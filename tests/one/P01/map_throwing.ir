@@ -1,0 +1,57 @@
+// What map_throwing.tt lowers to. The error of `map` has a type of its own ($1_1), so it goes to memory: %6 is among the
+// operands of try_apply, and the closure writes its error to %1 and ends with a bare throw.
+sil_stage canonical
+decls {
+  struct Bad: Error {}
+  func test(_ a: Array<Int>, _ limit: Int) throws -> Array<String>
+}
+sil hidden [ossa] @$s1M4testySaySSGSaySiG_SitKF : $@convention(thin) (@guaranteed Swift.Array<Swift.Int>, Swift.Int) -> (@owned Swift.Array<Swift.String>, @error any Swift.Error) {
+bb0(%0 : @guaranteed $Swift.Array<Swift.Int>, %1 : $Swift.Int):
+  %2 = alloc_stack $Swift.Array<Swift.Int>
+  %3 = copy_value %0
+  store %3 to [init] %2
+  %4 = function_ref @$s1M4testySaySSGSaySiG_SitKFSSSiKXEfU_ : $@convention(thin) (@in_guaranteed Swift.Int, Swift.Int) -> (@out Swift.String, @error_indirect any Swift.Error)
+  %5 = partial_apply [on_stack] %4(%1) : $@convention(thin) (@in_guaranteed Swift.Int, Swift.Int) -> (@out Swift.String, @error_indirect any Swift.Error)
+  %6 = alloc_stack $any Swift.Error
+  %7 = function_ref @$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF : $@convention(method) <$0_0, $1_0, $1_1 where $0_0: Swift.Collection, $1_1: Swift.Error> (@guaranteed @noescape @callee_guaranteed (@in_guaranteed $0_0.[Swift.Sequence]Element) -> (@out $1_0, @error_indirect $1_1), @in_guaranteed $0_0) -> (@owned Swift.Array<$1_0>, @error_indirect $1_1)
+  try_apply %7<Swift.Array<Swift.Int>, Swift.String, any Swift.Error>(%6, %5, %2) : $@convention(method) <$0_0, $1_0, $1_1 where $0_0: Swift.Collection, $1_1: Swift.Error> (@guaranteed @noescape @callee_guaranteed (@in_guaranteed $0_0.[Swift.Sequence]Element) -> (@out $1_0, @error_indirect $1_1), @in_guaranteed $0_0) -> (@owned Swift.Array<$1_0>, @error_indirect $1_1), normal bb1, error bb2
+bb1(%8 : @owned $Swift.Array<Swift.String>):
+  dealloc_stack %6
+  destroy_value %5
+  destroy_addr %2
+  dealloc_stack %2
+  return %8
+bb2:
+  %9 = load [take] %6
+  dealloc_stack %6
+  destroy_value %5
+  destroy_addr %2
+  dealloc_stack %2
+  throw %9
+}
+sil private [ossa] @$s1M4testySaySSGSaySiG_SitKFSSSiKXEfU_ : $@convention(thin) (@in_guaranteed Swift.Int, Swift.Int) -> (@out Swift.String, @error_indirect any Swift.Error) {
+bb0(%0 : $*Swift.String, %1 : $*any Swift.Error, %2 : $*Swift.Int, %3 : $Swift.Int):
+  %4 = load [trivial] %2
+  %5 = metatype $@thin Swift.Int.Type
+  %6 = function_ref @$sSi1goiySbSi_SitFZ : $@convention(method) (Swift.Int, Swift.Int, @thin Swift.Int.Type) -> Swift.Bool
+  %7 = apply %6(%4, %3, %5) : $@convention(method) (Swift.Int, Swift.Int, @thin Swift.Int.Type) -> Swift.Bool
+  %8 = struct_extract %7, #Swift.Bool._value
+  cond_br %8, bb1, bb2
+bb1:
+  %9 = metatype $@thin M.Bad.Type
+  %10 = function_ref @$s1M3BadVACycfC : $@convention(method) (@thin M.Bad.Type) -> M.Bad
+  %11 = apply %10(%9) : $@convention(method) (@thin M.Bad.Type) -> M.Bad
+  %12 = alloc_existential_box $any Swift.Error, $M.Bad
+  %13 = project_existential_box $M.Bad in %12
+  store %11 to [trivial] %13
+  store %12 to [init] %1
+  throw
+bb2:
+  %14 = alloc_stack $Swift.Int
+  store %4 to [trivial] %14
+  %15 = function_ref @$sSzsE11descriptionSSvg : $@convention(method) <$0_0 where $0_0: Swift.BinaryInteger> (@in_guaranteed $0_0) -> @owned Swift.String
+  %16 = apply %15<Swift.Int>(%14) : $@convention(method) <$0_0 where $0_0: Swift.BinaryInteger> (@in_guaranteed $0_0) -> @owned Swift.String
+  store %16 to [init] %0
+  dealloc_stack %14
+  return
+}

@@ -1,0 +1,42 @@
+decls {
+import Foundation
+
+func boxed(_ values: [Int]) -> NSArray { }
+
+func boxed(_ table: [String: Double]) -> NSDictionary { }
+
+func mixedRow(name: String, count: Int, ratio: Double) -> NSArray { }
+
+func utf16Length(_ text: String) -> Int { }
+}
+
+decls {
+import Foundation
+
+func kinds(in row: NSArray) -> [String] { }
+
+func total(_ dictionary: NSDictionary) -> Double { }
+
+func middle(of text: NSString) -> String { }
+}
+
+decls {
+import Foundation
+
+let array = boxed([31, -4, 500])
+let mutable = NSMutableArray(array: array)
+let table = boxed(["a": 1.5, "b": -10, "c": 40.25])
+}
+
+body @"M.boxed(_:)"#"(Swift.Array<Swift.Int>) -> __C.NSArray" {
+  (return loc=4:5 (convert ty="__C.NSArray" loc=4:12 how=bridge_to_objc explicit (var ty="Swift.Array<Swift.Int>" loc=4:12 ref=@"values")))
+}
+body @"M.boxed(_:)"#"(Swift.Dictionary<Swift.String, Swift.Double>) -> __C.NSDictionary" {
+  (return loc=8:5 (convert ty="__C.NSDictionary" loc=8:12 how=bridge_to_objc explicit (var ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=8:12 ref=@"table")))
+}
+body @"M.mixedRow(name:count:ratio:)"#"(Swift.String, Swift.Int, Swift.Double) -> __C.NSArray" {
+  (return loc=12:5 (array ty="__C.NSArray" loc=12:12 conf="__C.NSArray: Swift.ExpressibleByArrayLiteral" init=@"Foundation.(__C.NSArray).init(arrayLiteral:)"#"((Any)...) -> __C.NSArray" (convert ty="Any" loc=12:13 how=erase (var ty="Swift.String" loc=12:13 ref=@"name")) (convert ty="Any" loc=12:19 how=erase (var ty="Swift.Int" loc=12:19 ref=@"count")) (convert ty="Any" loc=12:26 how=erase (var ty="Swift.Double" loc=12:26 ref=@"ratio")) (convert ty="Any" loc=12:33 how=erase (array ty="Swift.Array<Swift.String>" loc=12:33 (var ty="Swift.String" loc=12:34 ref=@"name") (var ty="Swift.String" loc=12:40 ref=@"name"))) (convert ty="Any" loc=12:47 how=erase (call ty="__C.NSNull" loc=12:47 ref=@"Foundation.NSNull.init()"#"() -> __C.NSNull" dispatch=objc allocating base=(type ty="__C.NSNull.Type" loc=12:47) func="() -> __C.NSNull"))))
+}
+body @"M.utf16Length(_:)"#"(Swift.String) -> Swift.Int" {
+  (return loc=16:5 (member ty="Swift.Int" loc=16:31 ref=@"Foundation.NSString.length" dispatch=objc base=(convert ty="__C.NSString" loc=16:13 how=bridge_to_objc explicit (var ty="Swift.String" loc=16:13 ref=@"text"))))
+}

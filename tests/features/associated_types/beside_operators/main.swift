@@ -1,0 +1,5 @@
+let length = Length(meters: 2)
+print(scale(length, 1.5).meters, grow(length, 0.25).meters, (length * 3).meters)
+let word = Word(text: "ab")
+print(scale(word, 2).text, (word * 3).text, (word * "c").text)
+print(Length.Factor.self, Word.Factor.self)

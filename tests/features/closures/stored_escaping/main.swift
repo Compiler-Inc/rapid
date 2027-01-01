@@ -1,0 +1,17 @@
+let log = ButtonLog()
+let save = Button(title: "save") { print("tapped", $0) }
+let quiet = Button(title: "quiet")
+quiet.tap()
+log.attach(to: save, prefix: "first ")
+log.attach(to: save, prefix: "second ")
+log.attach(to: quiet, prefix: "")
+log.countTaps(of: save)
+log.countTaps(of: quiet)
+save.tap()
+save.tap()
+quiet.tap()
+print(log.lines)
+print(log.sum, save.taps, quiet.taps)
+save.onTap = nil
+save.tap()
+print(log.sum, log.lines.count, save.onTap == nil, quiet.onTap == nil)

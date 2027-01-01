@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Coin { case heads, tails, edge }
+final class Tosser {
+    var count = 0
+    func toss() -> Coin {
+        count += 1
+        print("toss", count)
+        return count % 3 == 0 ? .edge : (count % 2 == 0 ? .tails : .heads)
+    }
+}
+//--- b.swift
+func play(_ t: Tosser) {
+    switch t.toss() {
+    case .heads: print("heads")
+    case .tails: print("tails")
+    case .edge: print("edge")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let t = Tosser()
+        for _ in 0..<4 { play(t) }
+        print(t.count)
+    }
+}
+//=== expect
+toss 1
+heads
+toss 2
+tails
+toss 3
+edge
+toss 4
+tails
+4

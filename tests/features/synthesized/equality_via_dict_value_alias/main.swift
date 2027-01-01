@@ -1,0 +1,6 @@
+let a = Holder.Entry.convertible(42)
+let b = Holder.Entry.convertible("42")
+let c = Holder.Entry.text("ok")
+let d = Holder.Entry.list([.text("x"), .map(["k": .text("v")])])
+let e = Holder.Entry.list([.text("x"), .map(["k": .text("v")])])
+print(a == b, a == c, d == e)

@@ -1,0 +1,11 @@
+print(await number(), await word(3))
+await pause()
+let log = Log()
+await pauseTwice(log)
+print(log.lines)
+print(await find("a") as Any, await find("") as Any)
+print(await number(4) as Any, await number(nil) as Any)
+print(await dig("xy"), await dig(""))
+print(await big(3))
+for i in 0..<3 { print(await kind(i)) }
+print(await triple(), await small())

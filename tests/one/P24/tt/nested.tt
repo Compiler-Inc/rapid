@@ -1,0 +1,60 @@
+// Blocks that take blocks, blocks that may be nil, errors, classes and values of any type as objects.
+decls {
+  import Probe
+  import Foundation
+  func nest(_ o: PObj, _ f: @escaping (@escaping (String) -> Void) -> Void)
+  func maybeRun(_ o: PObj, _ f: (() -> Void)?)
+  func lines(_ o: PObj, _ f: (String?, Any) -> String?)
+  func report(_ o: PObj, _ e: (any Error)?)
+  func lastError(_ o: PObj) -> (any Error)?
+  func kind(_ o: PObj, _ c: PObj.Type) -> PObj.Type
+  func boxError(_ e: any Error) -> AnyObject
+  func boxMaybe(_ n: Int?) -> AnyObject
+  func boxNumber(_ n: Int) -> AnyObject
+  func boxGeneric<T>(_ t: T) -> AnyObject
+  func boxText(_ s: String) -> AnyObject
+  func boxAny(_ x: Any) -> AnyObject
+}
+body @"M.nest(_:_:)"#"(Probe.PObj, ((Swift.String) -> ()) -> ()) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.nest(_:)"#"(((Swift.String) -> ()) -> ()) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(((Swift.String) -> ()) -> ()) -> ()" (var ty="((Swift.String) -> ()) -> ()" ref=@"f")))
+}
+body @"M.maybeRun(_:_:)"#"(Probe.PObj, Swift.Optional<() -> ()>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.maybeRun(_:)"#"(Swift.Optional<() -> ()>) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<() -> ()>) -> ()" (var ty="Swift.Optional<() -> ()>" ref=@"f")))
+}
+body @"M.lines(_:_:)"#"(Probe.PObj, @noescape (Swift.Optional<Swift.String>, Any) -> Swift.Optional<Swift.String>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.lines(_:)"#"(@noescape (Swift.Optional<Swift.String>, Any) -> Swift.Optional<Swift.String>) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(@noescape (Swift.Optional<Swift.String>, Any) -> Swift.Optional<Swift.String>) -> ()"
+              (var ty="@noescape (Swift.Optional<Swift.String>, Any) -> Swift.Optional<Swift.String>" ref=@"f")))
+}
+body @"M.report(_:_:)"#"(Probe.PObj, Swift.Optional<any Swift.Error>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.report(_:)"#"(Swift.Optional<any Swift.Error>) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<any Swift.Error>) -> ()" (var ty="Swift.Optional<any Swift.Error>" ref=@"e")))
+}
+body @"M.lastError(_:)"#"(Probe.PObj) -> Swift.Optional<any Swift.Error>" {
+  (return (call ty="Swift.Optional<any Swift.Error>" ref=@"Probe.PObj.lastError()"#"() -> Swift.Optional<any Swift.Error>" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.Optional<any Swift.Error>"))
+}
+body @"M.kind(_:_:)"#"(Probe.PObj, Probe.PObj.Type) -> Probe.PObj.Type" {
+  (return (call ty="Probe.PObj.Type" ref=@"Probe.PObj.kind(_:)"#"(Probe.PObj.Type) -> Probe.PObj.Type" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="(Probe.PObj.Type) -> Probe.PObj.Type" (var ty="Probe.PObj.Type" ref=@"c")))
+}
+body @"M.boxError(_:)"#"(any Swift.Error) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="any Swift.Error" ref=@"e")))
+}
+body @"M.boxMaybe(_:)"#"(Swift.Optional<Swift.Int>) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="Swift.Optional<Swift.Int>" ref=@"n")))
+}
+body @"M.boxNumber(_:)"#"(Swift.Int) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.boxGeneric(_:)"#"($0_0) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="$0_0" ref=@"t")))
+}
+body @"M.boxText(_:)"#"(Swift.String) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="Swift.String" ref=@"s")))
+}
+body @"M.boxAny(_:)"#"(Any) -> AnyObject" {
+  (return (convert ty="AnyObject" how=bridge_to_objc (var ty="Any" ref=@"x")))
+}

@@ -1,0 +1,67 @@
+decls {
+enum Direction: Int {
+    case north, east, south, west
+
+    static let start: M.Direction = Direction.south
+
+    var opposite: Direction { get { } }
+
+    var isVertical: Bool { get { } }
+
+    func turned(right steps: Int) -> Direction { }
+
+    mutating func turnLeft() { }
+
+    init(degrees: Int) { }
+}
+}
+
+decls {
+enum Lamp {
+    case off
+    case on(level: Int)
+
+    var level: Int { get { } }
+
+    mutating func toggle() { }
+
+    mutating func dim(by amount: Int) { }
+}
+
+func walk(_ degrees: [Int]) -> [Direction] { }
+}
+
+decls {
+var lamp: M.Lamp = Lamp.off
+}
+
+body @"M.Lamp.level.get" {
+  (if loc=6:9 cond=(match pat=(case ty="M.Lamp" ref=@"M.Lamp.on(level:)" (var ty="Swift.Int" let @"level")) (var ty="M.Lamp" loc=6:34 ref=@"self")) then= {
+    (return loc=6:41 (var ty="Swift.Int" loc=6:48 ref=@"level"))
+  })
+  (return loc=7:9 (int ty="Swift.Int" loc=7:16 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Lamp.toggle()"#"() -> ()" {
+  (switch loc=11:9 subject=(load ty="M.Lamp" loc=11:16 (var ty="M.Lamp" lvalue loc=11:16 ref=@"self"))
+    (clause loc=12:9 pat=(case ty="M.Lamp" ref=@"M.Lamp.off") do= {
+      (expr (assign ty="()" loc=12:25 (var ty="M.Lamp" lvalue loc=12:20 ref=@"self") (case ty="M.Lamp" loc=12:28 ref=@"M.Lamp.on(level:)" func="(Swift.Int) -> M.Lamp" (int ty="Swift.Int" loc=12:38 text="70" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    })
+    (clause loc=13:9 pat=(case ty="M.Lamp" ref=@"M.Lamp.on(level:)" (any ty="Swift.Int")) do= {
+      (expr (assign ty="()" loc=13:24 (var ty="M.Lamp" lvalue loc=13:19 ref=@"self") (case ty="M.Lamp" loc=13:27 ref=@"M.Lamp.off" func="() -> M.Lamp")))
+    }))
+}
+body @"M.Lamp.dim(by:)"#"(Swift.Int) -> ()" {
+  (guard loc=18:9 cond=(match pat=(case ty="M.Lamp" ref=@"M.Lamp.on(level:)" (var ty="Swift.Int" let @"level")) (load ty="M.Lamp" loc=18:37 (var ty="M.Lamp" lvalue loc=18:37 ref=@"self"))) else= {
+    (return loc=18:49)
+  })
+  (expr (assign ty="()" loc=19:14 (var ty="M.Lamp" lvalue loc=19:9 ref=@"self") (ternary ty="M.Lamp" loc=19:31 (call ty="Swift.Bool" loc=19:22 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=19:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=19:16 ref=@"level") (var ty="Swift.Int" loc=19:24 ref=@"amount")) (case ty="M.Lamp" loc=19:34 ref=@"M.Lamp.on(level:)" func="(Swift.Int) -> M.Lamp" (call ty="Swift.Int" loc=19:50 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=19:50) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:44 ref=@"level") (var ty="Swift.Int" loc=19:52 ref=@"amount"))) (case ty="M.Lamp" loc=19:63 ref=@"M.Lamp.off" func="() -> M.Lamp"))))
+}
+body @"M.walk(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Array<M.Direction>" {
+  (let_var loc=24:5 pat=(var ty="Swift.Array<M.Direction>" var @"result") init=(array ty="Swift.Array<M.Direction>" loc=24:31))
+  (for_in loc=25:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=25:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=25:18 ref=@"degrees") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=25:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=25:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (let_var loc=26:9 pat=(var ty="M.Direction" var @"direction") init=(call ty="M.Direction" loc=26:25 ref=@"M.Direction.init(degrees:)"#"(Swift.Int) -> M.Direction" allocating base=(type ty="M.Direction.Type" loc=26:25) func="(Swift.Int) -> M.Direction" (var ty="Swift.Int" loc=26:44 ref=@"value")))
+    (expr (call ty="()" loc=27:19 ref=@"M.Direction.turnLeft()"#"() -> ()" base=(var ty="M.Direction" lvalue loc=27:9 ref=@"direction") func="() -> ()"))
+    (expr (call ty="()" loc=28:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Direction>" base=(var ty="Swift.Array<M.Direction>" lvalue loc=28:9 ref=@"result") func="(consuming M.Direction) -> ()" (load ty="M.Direction" loc=28:23 (var ty="M.Direction" lvalue loc=28:23 ref=@"direction"))))
+  })
+  (return loc=30:5 (load ty="Swift.Array<M.Direction>" loc=30:12 (var ty="Swift.Array<M.Direction>" lvalue loc=30:12 ref=@"result")))
+}

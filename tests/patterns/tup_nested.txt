@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+enum C { case r, g }
+func make(_ n: Int) -> ((Int, C), (Bool, String)) {
+    ((n, n % 2 == 0 ? .r : .g), (n > 3, "s\(n)"))
+}
+//--- b.swift
+func text(_ n: Int) -> String {
+    switch make(n) {
+    case ((0, _), _): return "zero"
+    case ((let i, .r), (true, let s)): return "red big \(i) \(s)"
+    case ((_, .r), (false, let s)): return "red small \(s)"
+    case ((let i, .g), let rest): return "green \(i) \(rest.0) \(rest.1)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 0..<6 { print(text(n)) }
+    }
+}
+//=== expect
+zero
+green 1 false s1
+red small s2
+green 3 false s3
+red big 4 s4
+green 5 true s5

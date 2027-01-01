@@ -1,0 +1,6 @@
+print(pairsEqual([("a", "b"), ("c", "d")], [("a", "b"), ("c", "d")]))
+print(pairsEqual([("a", "b")], [("a", "c")]))
+print(sortedEntries(["beta": 2, "alpha": 3, "gamma": 1]).joined(separator: ","))
+print(triplesEqual([(1, "x", true)], [(1, "x", true)]))
+print(labeledLess((key: "a", value: 1), (key: "a", value: 2)))
+print(labeledLess((key: "b", value: 1), (key: "a", value: 9)))

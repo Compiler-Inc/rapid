@@ -1,0 +1,5 @@
+let a = FlagRunner<PlainMaskSpec>.combined(.read, .write)
+let b = QualifiedFlagRunner<QualifiedMaskSpec>.combined(.write, .exec)
+let c = ExtendedFlagRunner<ExtendedMaskSpec>.combined(ExtendedMaskSpec(rawValue: 1), ExtendedMaskSpec(rawValue: 4))
+let d = Container.Group.Helper.OptionSet(raw: 9)
+print(a.rawValue, b.rawValue, c.rawValue, d.raw)

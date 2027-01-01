@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+struct Score { var points: Int }
+//--- b.swift
+func grade(_ s: Score) -> String {
+    switch s.points {
+    case ..<0: return "invalid"
+    case 0..<50: return "F"
+    case 50...59: return "D"
+    case 60...69: return "C"
+    case 70...84: return "B"
+    case 85...100: return "A"
+    case 101...: return "extra"
+    default: return "never"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for p in [-1, 0, 49, 50, 59, 60, 70, 84, 85, 100, 101] { print(p, grade(Score(points: p))) }
+    }
+}
+//=== expect
+-1 invalid
+0 F
+49 F
+50 D
+59 D
+60 C
+70 B
+84 B
+85 A
+100 A
+101 extra

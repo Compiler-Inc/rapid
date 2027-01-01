@@ -1,0 +1,70 @@
+decls {
+protocol Event {
+    var minute: Int { get }
+    func text() -> String
+}
+
+struct Goal: Event {
+    let minute: Int
+    let scorer: String
+    let own: Bool
+
+    func text() -> String { }
+}
+
+struct Weather: Event {
+    let minute: Int
+    let wind: (Double, Double, Double)
+    let note: String
+
+    func text() -> String { }
+}
+
+struct Whistle: Event {
+    let minute: Int
+    func text() -> String { }
+}
+}
+
+decls {
+struct Timeline {
+    private var events: [any Event] = []
+    var latest: (any Event)?
+
+    mutating func add(_ event: any Event) { }
+
+    func lines(after minute: Int) -> [String] { }
+}
+}
+
+decls {
+var match: M.Timeline = Timeline()
+let half: M.Timeline = match
+}
+
+body @"M.Timeline.add(_:)"#"(any M.Event) -> ()" {
+  (let_var loc=6:9 pat=(var ty="Swift.Int" var @"index") init=(member ty="Swift.Int" loc=6:28 ref=@"Swift.Array.count" subs="<any M.Event>" base=(load ty="Swift.Array<any M.Event>" loc=6:21 (member ty="Swift.Array<any M.Event>" lvalue loc=6:21 ref=@"M.Timeline.events" base=(var ty="M.Timeline" lvalue loc=6:21 ref=@"self")))))
+  (while loc=7:9 cond=(call ty="Swift.Bool" loc=7:25 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=7:25) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=7:21 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=7:15 (var ty="Swift.Int" lvalue loc=7:15 ref=@"index")) (int ty="Swift.Int" loc=7:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (closure ty="@noescape () throws -> Swift.Bool" loc=7:28 number=0 auto iso=none params={ } captures={ (address var=@"self" ty="M.Timeline") (address var=@"index" ty="Swift.Int") (value var=@"event" ty="any M.Event") } { (return (call ty="Swift.Bool" loc=7:53 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:53) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (open ty="Swift.Int" loc=7:46 hole=1 opened=1 value=(subscript ty="any M.Event" lvalue loc=7:34 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<any M.Event>" base=(member ty="Swift.Array<any M.Event>" lvalue loc=7:28 ref=@"M.Timeline.events" base=(var ty="M.Timeline" lvalue loc=7:28 ref=@"self")) func="(Swift.Int) -> any M.Event" (call ty="Swift.Int" loc=7:41 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=7:41) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=7:35 (var ty="Swift.Int" lvalue loc=7:35 ref=@"index")) (int ty="Swift.Int" loc=7:43 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) body=(member ty="Swift.Int" loc=7:46 ref=@"M.Event.minute" subs="<@opened(1, any M.Event)>" dispatch=witness conf="@opened(1, any M.Event): M.Event" base=(load ty="@opened(1, any M.Event)" loc=7:28 (placeholder ty="@opened(1, any M.Event)" lvalue loc=7:28 hole=1)))) (open ty="Swift.Int" loc=7:61 hole=2 opened=2 value=(var ty="any M.Event" loc=7:55 ref=@"event") body=(member ty="Swift.Int" loc=7:61 ref=@"M.Event.minute" subs="<@opened(2, any M.Event)>" dispatch=witness conf="@opened(2, any M.Event): M.Event" base=(placeholder ty="@opened(2, any M.Event)" loc=7:55 hole=2))))) })) do= {
+    (expr (call ty="()" loc=8:19 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=8:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=8:13 (var ty="Swift.Int" lvalue loc=8:13 ref=@"index")) (int ty="Swift.Int" loc=8:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (expr (call ty="()" loc=10:16 ref=@"Swift.Array.insert(_:at:)"#"(consuming $0_0, Swift.Int) -> ()" subs="<any M.Event>" base=(member ty="Swift.Array<any M.Event>" lvalue loc=10:9 ref=@"M.Timeline.events" base=(var ty="M.Timeline" lvalue loc=10:9 ref=@"self")) func="(consuming any M.Event, Swift.Int) -> ()" (var ty="any M.Event" loc=10:23 ref=@"event") (load ty="Swift.Int" loc=10:34 (var ty="Swift.Int" lvalue loc=10:34 ref=@"index"))))
+  (expr (assign ty="()" loc=11:16 (member ty="Swift.Optional<any M.Event>" lvalue loc=11:9 ref=@"M.Timeline.latest" base=(var ty="M.Timeline" lvalue loc=11:9 ref=@"self")) (convert ty="Swift.Optional<any M.Event>" how=wrap (var ty="any M.Event" loc=11:18 ref=@"event"))))
+}
+body @"M.Timeline.lines(after:)"#"(Swift.Int) -> Swift.Array<Swift.String>" {
+  (let_var loc=15:9 pat=(var ty="Swift.Array<Swift.String>" var @"result") init=(array ty="Swift.Array<Swift.String>" loc=15:32))
+  (for_in loc=16:9 pat=(var ty="any M.Event" let @"event") iterator=(call ty="Swift.IndexingIterator<Swift.Array<any M.Event>>" loc=16:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<any M.Event>>" base=(member ty="Swift.Array<any M.Event>" loc=16:22 ref=@"M.Timeline.events" base=(var ty="M.Timeline" loc=16:22 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<any M.Event>>") hole=1 next=(call ty="Swift.Optional<any M.Event>" loc=16:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<any M.Event>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<any M.Event>>" lvalue loc=16:9 hole=1) func="() -> Swift.Optional<any M.Event>") where=(call ty="Swift.Bool" loc=16:48 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=16:48) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (open ty="Swift.Int" loc=16:41 hole=2 opened=1 value=(var ty="any M.Event" loc=16:35 ref=@"event") body=(member ty="Swift.Int" loc=16:41 ref=@"M.Event.minute" subs="<@opened(1, any M.Event)>" dispatch=witness conf="@opened(1, any M.Event): M.Event" base=(placeholder ty="@opened(1, any M.Event)" loc=16:35 hole=2))) (var ty="Swift.Int" loc=16:50 ref=@"minute")) do= {
+    (expr (call ty="()" loc=17:20 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=17:13 ref=@"result") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=17:27 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=17:28 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:28 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:27 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=17:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:29 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=17:36 hole=3 opened=2 value=(var ty="any M.Event" loc=17:30 ref=@"event") body=(member ty="Swift.Int" loc=17:36 ref=@"M.Event.minute" subs="<@opened(2, any M.Event)>" dispatch=witness conf="@opened(2, any M.Event): M.Event" base=(placeholder ty="@opened(2, any M.Event)" loc=17:30 hole=3)))))
+      (expr (call ty="()" loc=17:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:43 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:43 text="' " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=17:46 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:46 ref=@"$interpolation") func="(Swift.String) -> ()" (open ty="Swift.String" loc=17:53 hole=4 opened=3 value=(var ty="any M.Event" loc=17:47 ref=@"event") body=(call ty="Swift.String" loc=17:53 ref=@"M.Event.text()"#"() -> Swift.String" subs="<@opened(3, any M.Event)>" dispatch=witness conf="@opened(3, any M.Event): M.Event" base=(placeholder ty="@opened(3, any M.Event)" loc=17:47 hole=4) func="() -> Swift.String"))))
+      (expr (call ty="()" loc=17:60 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:60 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:60 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })
+  (return loc=19:9 (load ty="Swift.Array<Swift.String>" loc=19:16 (var ty="Swift.Array<Swift.String>" lvalue loc=19:16 ref=@"result")))
+}
+body @"M.Timeline.init()"#"() -> M.Timeline" {
+  (return)
+}

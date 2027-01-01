@@ -1,0 +1,401 @@
+=== twice_private
+import Foundation
+class C: NSObject { @objc private func a() {}; @objc(a) private func b() {} }
+class D: NSObject { @objc private func a() {} }
+extension D { @objc(a) private func b() {} }
+--- a.swift:2 objc_redecl
+--- a.swift:4 objc_redecl
+=== twice_kinds
+import Foundation
+class C: NSObject {
+    @objc(go) func a() {}
+    @objc(go) class func b() {}
+    @objc(go) var c: Int { 1 }
+    @objc(there) class var d: Int { 1 }
+    @objc(there) var e: Int { 1 }
+    @objc func setE(_ v: Int) {}
+    @objc var f = 1
+    @objc func setF(_ v: Int) {}
+}
+--- a.swift:3 objc_redecl
+--- a.swift:10 objc_redecl
+=== twice_let
+import Foundation
+class C: NSObject {
+    @objc let f = 1
+    @objc func setF(_ v: Int) {}
+    @objc private(set) var g = 1
+    @objc func setG(_ v: Int) {}
+}
+--- a.swift:6 objc_redecl
+=== twice_inits
+import Foundation
+class C: NSObject {
+    @objc init(x: Int) {}
+    @objc(initWithX:) init(_ y: Int) {}
+    @objc func initWithX(_ y: Int) {}
+}
+--- a.swift:3 objc_redecl
+--- a.swift:4 objc_redecl
+=== twice_available
+import Foundation
+class C: NSObject {
+    @available(macOS, unavailable) @objc func a(_ x: Int) {}
+    @objc func a(_ x: String) {}
+    @available(*, deprecated) @objc func b(_ x: Int) {}
+    @objc func b(_ x: String) {}
+    @available(macOS, obsoleted: 11) @objc func c(_ x: Int) {}
+    @objc func c(_ x: String) {}
+}
+--- a.swift:4 objc_redecl_same
+--- a.swift:6 objc_redecl_same
+--- a.swift:8 objc_redecl_same
+=== twice_members
+import Foundation
+@objcMembers class C: NSObject {
+    func a(_ x: Int) {}
+    func a(_ x: String) {}
+    func b(_ x: Int) {}
+    @nonobjc func b(_ x: String) {}
+    func c(_ x: Int) {}
+    func c(_ x: (Int, Int)) {}
+}
+--- a.swift:4 objc_redecl_same
+=== twice_three
+import Foundation
+class C: NSObject {
+    @objc func a(_ x: Int) {}
+    @objc func a(_ x: String) {}
+    @objc func a(_ x: Bool) {}
+}
+--- a.swift:4 objc_redecl_same
+--- a.swift:5 objc_redecl_same
+=== twice_async
+import Foundation
+class C: NSObject {
+    @objc func a() async {}
+    @objc func a(completionHandler: @escaping () -> Void) {}
+    @objc func b() throws {}
+    @objc(bAndReturnError:) func other(_ x: Int) {}
+}
+--- a.swift:4 objc_redecl
+--- a.swift:6 objc_redecl
+=== twice_files/a.swift
+import Foundation
+class C: NSObject { @objc func a(x: Int) {} }
+extension C { @objc(bWithX:) func b(_ x: Int) {} }
+=== twice_files/b.swift
+import Foundation
+extension C { @objc(aWithX:) func c(_ x: Int) {}; @objc func b(x: Int) {} }
+--- a.swift:3 objc_redecl
+--- b.swift:2 objc_redecl
+=== twice_plain_class
+import Foundation
+class C { @objc func a(_ x: Int) {}; @objc func a(_ x: String) {} }
+--- a.swift:2 objc_redecl_same
+=== twice_in_protocol
+import Foundation
+@objc protocol P { func a(_ x: Int); func a(_ x: String) }
+@objc protocol Q { func a(_ x: Int); @objc(a:) func b(_ x: String) }
+---6 a.swift:2 objc_redecl_same
+---6 a.swift:3 objc_redecl
+=== above
+import Foundation
+class A: NSObject {
+    @objc func a() {}
+    @objc private func b() {}
+    @objc var c: Int { 1 }
+    @objc var d = 1
+    @objc class func e() {}
+    @objc init(x: Int) {}
+}
+class B: A {
+    @objc(a) func other() {}
+    @objc(b) func more() {}
+    @objc(c) func less() {}
+    @objc func setD(_ x: Int) {}
+    @objc(e) func instance() {}
+}
+class C: B { @objc func a(_ x: Int) {}; @objc(a) func last() {} }
+class D: A { @objc(initWithX:) init(_ y: Int) { super.init(x: y) } }
+--- a.swift:11 objc_override_other
+--- a.swift:12 objc_override_other
+--- a.swift:13 objc_override_other
+--- a.swift:14 objc_override_other
+--- a.swift:17 objc_override_other
+--- a.swift:18 objc_override_other
+=== above_same/a.swift
+import Foundation
+class A: NSObject { @objc func a(_ x: Int) {}; @objc private func p() {} }
+class B: A { @objc func a(_ x: String) {}; @objc private func p() {} }
+class C: B { override func a(_ x: Int) {} }
+=== above_same/b.swift
+import Foundation
+class D: A { @objc private func p() {} }
+class E: A { @objc func p() {} }
+--- a.swift:3 objc_override_other
+--- b.swift:2 objc_override_other
+--- b.swift:3 objc_override_other
+=== above_library
+import Foundation
+class A: NSObject {
+    @objc(description) func a() -> String { "" }
+    @objc(isEqual:) func b(_ x: Any?) -> Bool { false }
+    @objc(copy) func c() -> Any { 1 }
+}
+--- a.swift:5 objc_override_other
+=== right_selectors
+import Foundation
+class A: NSObject {
+    @objc func a(_ x: Int) {}
+    @objc func a(x: Int) {}
+    @objc func a() {}
+    @objc var b = 1
+    @objc func b(_ x: Int) {}
+    @objc func setBe(_ x: Int) {}
+    @objc class func a() {}
+    @objc convenience init(x: Int) { self.init() }
+    @objc convenience init(y: Int) { self.init() }
+    @objc subscript(i: Int) -> Int { get { 1 } set {} }
+    @objc subscript(s: String) -> Int { get { 1 } set {} }
+    @objc(run:error:) func run(_ x: Int) throws {}
+    @objc(go:) func go() throws {}
+    @objc(stop:) func stop() async {}
+    @objc(all:with:) func all(_ x: Int, _ y: Int) {}
+    @objc(first) var first: Int { 1 }
+    @objc(second) func second() {}
+}
+class B: A {
+    override func a() {}
+    override func a(x: Int) {}
+    override var b: Int { didSet {} }
+    @objc func c() {}
+}
+extension B { @objc func d() {} }
+=== pieces
+import Foundation
+class C: NSObject {
+    @objc(run:) func a() {}
+    @objc(run2:) func b(_ x: Int, _ y: Int) {}
+    @objc(run3) func c() throws {}
+    @objc(run4:) func d(_ x: Int) async {}
+    @objc(run5) func e() async {}
+    @objc(initMe) init(x: Int) {}
+    @objc(initYou:) init(y: Int, z: Int) {}
+    @objc(p:) let p = 1
+}
+@objc(K:) class K: NSObject {}
+--- a.swift:3 objc_name_func_mismatch
+--- a.swift:4 objc_name_func_mismatch
+--- a.swift:5 objc_name_func_mismatch
+--- a.swift:6 objc_name_func_mismatch
+--- a.swift:7 objc_name_func_mismatch
+--- a.swift:8 objc_name_func_mismatch
+--- a.swift:9 objc_name_func_mismatch
+--- a.swift:10 objc_name_req_nullary
+--- a.swift:12 objc_name_req_nullary
+=== order
+import Foundation
+class A: NSObject {
+    @objc(aWithX:) func b(_ y: Int) {}
+    @objc func a(x: Int) {}
+}
+class B: NSObject {
+    @objc(a) func b() {}
+    @objc(a) func c() {}
+}
+class C: NSObject {
+    @objc func setX(_ v: Int) {}
+    @objc var x = 1
+    @objc(y) var z: Int { 1 }
+    @objc var y: Int { 1 }
+}
+extension D { @objc(a) func b() {} }
+class D: NSObject { @objc(a) func c() {} }
+extension E { @objc func a(_ x: Int) {} }
+class E: NSObject { @objc func a(_ x: String) {} }
+--- a.swift:4 objc_redecl
+--- a.swift:8 objc_redecl
+--- a.swift:12 objc_redecl
+--- a.swift:14 objc_redecl
+--- a.swift:16 objc_redecl
+--- a.swift:18 objc_redecl_same
+=== order_files/a.swift
+import Foundation
+class A: NSObject { @objc func a(_ x: Int) {}; @objc(b) func c() {} }
+extension A { @objc(c) func h() {} }
+=== order_files/b.swift
+import Foundation
+extension A { @objc func a(_ x: String) {} }
+extension A { @objc(b) func d() {} }
+extension A { @objc(c) func k() {} }
+--- b.swift:2 objc_redecl_same
+--- b.swift:3 objc_redecl
+--- b.swift:4 objc_redecl
+=== with_override
+import Foundation
+class A: NSObject { @objc func a(_ x: Int) {}; @objc func b(_ x: Int) {} }
+class B: A {
+    @objc func a(_ x: String) {}
+    override func a(_ x: Int) {}
+    @objc(b:) func c(_ x: String) {}
+    override func b(_ x: Int) {}
+}
+class C: A { override func a(_ x: Int) {} }
+class D: C {
+    @objc(a:) func c(_ x: String) {}
+}
+--- a.swift:5 objc_redecl_same
+--- a.swift:7 objc_redecl
+--- a.swift:4 objc_override_other
+--- a.swift:6 objc_override_other
+--- a.swift:11 objc_override_other
+=== with_requirement
+import Foundation
+@objc protocol P { @objc(goThere:) func go(_ x: Int); @objc optional func stop() }
+class A: NSObject, P {
+    func go(_ x: Int) {}
+    @objc(goThere:) func other(_ x: Int) {}
+    @objc func stop() {}
+    @objc(stop) func stopIt() {}
+}
+--- a.swift:5 objc_redecl
+--- a.swift:7 objc_redecl
+=== right_generic
+import Foundation
+class G<T>: NSObject { func a(_ x: T) {}; func a(x: T) {} }
+class H: G<Int> { @objc func a(_ y: String) {}; @objc func b() {} }
+class I: NSObject {
+    private var token = 0
+    @objc dynamic var state: Int = 0
+    @IBAction func press(_ x: Any) {}
+    @objc func press(_ x: Any, with y: Int) {}
+    @objc func state(_ x: Int) {}
+}
+=== order_stated
+import Foundation
+class A: NSObject {
+    @objc(a) func b() {}
+    @objc(a) func c() {}
+}
+class B: NSObject {
+    @objc(a) func c() {}
+    @objc(a) func b() {}
+}
+class C: NSObject {
+    @objc(a) func b() {}
+    @objc(a) func c() {}
+    @objc(a) func d() {}
+}
+class D: NSObject {
+    @objc(a:) func b(_ x: Int) {}
+    @objc(a:) func b(_ x: String) {}
+}
+class E: NSObject {
+    @objc(a:) func b(x: Int) {}
+    @objc(a:) func b(y: Int) {}
+}
+class F: NSObject {
+    @objc(a:) func b(y: Int) {}
+    @objc(a:) func b(x: Int) {}
+}
+class G: NSObject {
+    @objc(a) func z() {}
+    @objc(a) func zz() {}
+    @objc(a) func aa() {}
+}
+--- a.swift:4 objc_redecl
+--- a.swift:8 objc_redecl
+--- a.swift:12 objc_redecl
+--- a.swift:13 objc_redecl
+--- a.swift:17 objc_redecl_same
+--- a.swift:21 objc_redecl
+--- a.swift:25 objc_redecl
+--- a.swift:29 objc_redecl
+--- a.swift:30 objc_redecl
+=== order_plain
+import Foundation
+class A: NSObject {
+    @objc func initWithX(_ y: Int) {}
+    @objc init(x: Int) {}
+}
+class B: NSObject {
+    @objc init(x: Int) {}
+    @objc func initWithX(_ y: Int) {}
+}
+class C: NSObject {
+    @objc func a(withX: Int) {}
+    @objc func aWithX(_ x: Int) {}
+}
+class D: NSObject {
+    @objc func aWithX(_ x: Int) {}
+    @objc func a(withX: Int) {}
+}
+class E: NSObject {
+    @objc func a(withX: Int) {}
+    @objc func a(x: Int) {}
+}
+class F: NSObject {
+    @objc func a(x: Int) {}
+    @objc func a(withX: Int) {}
+}
+class G: NSObject {
+    @objc func a(completionHandler: @escaping () -> Void) {}
+    @objc func a() async {}
+}
+class H: NSObject {
+    @objc func b(withX: Int) {}
+    @objc func bWithX(_ x: Int) {}
+    @objc func b(x: Int) {}
+}
+--- a.swift:4 objc_redecl
+--- a.swift:7 objc_redecl
+--- a.swift:11 objc_redecl
+--- a.swift:16 objc_redecl
+--- a.swift:20 objc_redecl
+--- a.swift:24 objc_redecl
+--- a.swift:27 objc_redecl
+--- a.swift:31 objc_redecl
+--- a.swift:33 objc_redecl
+=== order_more_files/a.swift
+import Foundation
+class A: NSObject {}
+class B: NSObject {}
+class C: NSObject {}
+class D: NSObject {}
+extension A { @objc(a) func c() {} }
+extension B { @objc(a) func b() {} }
+extension C { @objc func a(withX: Int) {} }
+extension D { @objc func aWithX(_ x: Int) {} }
+=== order_more_files/b.swift
+import Foundation
+extension A { @objc(a) func b() {} }
+extension B { @objc(a) func c() {} }
+extension C { @objc func aWithX(_ x: Int) {} }
+extension D { @objc func a(withX: Int) {} }
+--- a.swift:6 objc_redecl
+--- a.swift:8 objc_redecl
+--- b.swift:3 objc_redecl
+--- b.swift:5 objc_redecl
+=== order_extensions
+import Foundation
+class A: NSObject {}
+extension A { @objc(a) func b() {} }
+extension A { @objc(a) func c() {} }
+class B: NSObject {}
+extension B { @objc(a) func c() {} }
+extension B { @objc(a) func b() {} }
+class C: NSObject { @objc(a) func b() {} }
+extension C { @objc(a) func c() {} }
+class D: NSObject { @objc(a) func c() {} }
+extension D { @objc func a() {} }
+class E: NSObject { @objc var x = 1 }
+extension E { @objc func setX(_ v: Int) {} }
+class F: NSObject { @objc func setX(_ v: Int) {} }
+extension F { @objc var x: Int { get { 1 } set {} } }
+--- a.swift:4 objc_redecl
+--- a.swift:7 objc_redecl
+--- a.swift:9 objc_redecl
+--- a.swift:11 objc_redecl
+--- a.swift:13 objc_redecl
+--- a.swift:15 objc_redecl

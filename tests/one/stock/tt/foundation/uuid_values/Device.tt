@@ -1,0 +1,63 @@
+decls {
+import Foundation
+
+struct Device: Identifiable, Hashable {
+    let id: UUID
+    var slot: Int8
+    var name: String
+
+    init?(idText: String, slot: Int8, name: String) { }
+
+    var shortID: String { get { } }
+
+    var firstAndLastByte: (UInt8, UInt8) { get { } }
+}
+}
+
+decls {
+import Foundation
+
+struct DeviceIndex {
+    private var byID: [UUID: Device] = [:]
+
+    init() { }
+
+    var count: Int { get { } }
+
+    mutating func insert(_ device: Device) -> Device? { }
+
+    func find(_ id: UUID) -> Device? { }
+
+    func ids() -> [String] { }
+}
+
+func patternID(_ seed: UInt8) -> UUID { }
+}
+
+decls {
+import Foundation
+
+let text: Swift.String = "e621e1f8-c36c-495a-93fc-0c247a3e6e5f"
+var index: M.DeviceIndex = DeviceIndex()
+}
+
+body @"M.Device.init(idText:slot:name:)"#"(Swift.String, Swift.Int8, Swift.String) -> Swift.Optional<M.Device>" {
+  (guard loc=9:9 cond=(match pat=(some ty="Swift.Optional<Foundation.UUID>" (var ty="Foundation.UUID" let @"id")) (call ty="Swift.Optional<Foundation.UUID>" loc=9:24 ref=@"Foundation.UUID.init(uuidString:)"#"(borrowing Swift.String) -> Swift.Optional<Foundation.UUID>" allocating base=(type ty="Foundation.UUID.Type" loc=9:24) func="(borrowing Swift.String) -> Swift.Optional<Foundation.UUID>" (var ty="Swift.String" loc=9:41 ref=@"idText"))) else= {
+    (return loc=9:56 (nil ty="Swift.Optional<M.Device>"))
+  })
+  (expr (assign ty="()" loc=10:17 (member ty="Foundation.UUID" lvalue loc=10:14 ref=@"M.Device.id" direct base=(var ty="M.Device" lvalue loc=10:9 ref=@"self")) (var ty="Foundation.UUID" loc=10:19 ref=@"id")))
+  (expr (assign ty="()" loc=11:19 (member ty="Swift.Int8" lvalue loc=11:14 ref=@"M.Device.slot" direct base=(var ty="M.Device" lvalue loc=11:9 ref=@"self")) (var ty="Swift.Int8" loc=11:21 ref=@"slot")))
+  (expr (assign ty="()" loc=12:19 (member ty="Swift.String" lvalue loc=12:14 ref=@"M.Device.name" direct base=(var ty="M.Device" lvalue loc=12:9 ref=@"self")) (var ty="Swift.String" loc=12:21 ref=@"name")))
+  (return)
+}
+body @"M.Device.shortID.get" {
+  (return loc=16:9 (call ty="Swift.String" loc=16:16 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=16:16) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=16:37 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(member ty="Swift.String" loc=16:26 ref=@"Foundation.UUID.uuidString" base=(member ty="Foundation.UUID" loc=16:23 ref=@"M.Device.id" base=(var ty="M.Device" loc=16:23 ref=@"self"))) func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=16:44 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Device.firstAndLastByte.get" {
+  (return loc=20:9 (tuple ty="(Swift.UInt8, Swift.UInt8)" loc=20:16 (elem ty="Swift.UInt8" loc=20:25 index=0 (member ty="(Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8)" loc=20:20 ref=@"Foundation.UUID.uuid" base=(member ty="Foundation.UUID" loc=20:17 ref=@"M.Device.id" base=(var ty="M.Device" loc=20:17 ref=@"self")))) (elem ty="Swift.UInt8" loc=20:36 index=15 (member ty="(Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8)" loc=20:31 ref=@"Foundation.UUID.uuid" base=(member ty="Foundation.UUID" loc=20:28 ref=@"M.Device.id" base=(var ty="M.Device" loc=20:28 ref=@"self"))))))
+}
+body @"M.Device.__derived_struct_equals(_:_:)"#"(M.Device, M.Device) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Device.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Device.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Device>" func="(borrowing M.Device) -> Swift.Int" (var ty="M.Device" ref=@"self")))
+}

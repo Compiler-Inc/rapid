@@ -1,0 +1,13 @@
+// Patterns whose packs stand only behind `some P`, and expansions of types that are generic themselves.
+decls {
+  protocol P { func go() -> Int }
+  struct Box<T> { var t: T }
+  func hide<T: P>(_ t: T) -> some P
+  func take<each T: P>(_ t: repeat each T)
+  func hideAll<each T: P>(_ t: repeat each T)
+}
+body @"M.hideAll(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat @opaque(M.hide(_:), 0, <each $0_0>)}>" func="(repeat @opaque(M.hide(_:), 0, <each $0_0>)) -> ()"
+     pack={(pack_expand ty="repeat @opaque(M.hide(_:), 0, <each $0_0>)" (call ty="@opaque(M.hide(_:), 0, <@element(0, each $0_0)>)" ref=@"M.hide(_:)"#"($0_0) -> @opaque(M.hide(_:), 0, <$0_0>)" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> @opaque(M.hide(_:), 0, <@element(0, each $0_0)>)"
+        (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))}))
+}

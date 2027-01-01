@@ -1,0 +1,53 @@
+decls {
+import Foundation
+
+struct Almanac {
+    let calendar: Calendar
+
+    init() { }
+
+    func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date { }
+
+    func text(_ date: Date) -> String { }
+}
+}
+
+decls {
+import Foundation
+
+struct Billing {
+    let almanac: Almanac
+    let start: Date
+
+    func due(afterMonths months: Int) -> Date { }
+
+    func daysUntil(_ date: Date) -> Int { }
+
+    func isWeekend(_ date: Date) -> Bool { }
+
+    func span(to date: Date) -> DateComponents { }
+}
+}
+
+decls {
+import Foundation
+
+let almanac: M.Almanac = Almanac()
+let start: Foundation.Date = almanac.day(2024, 1, 31, hour: 15)
+let billing: M.Billing = Billing(almanac: almanac, start: start)
+let span: Foundation.DateComponents = billing.span(to: almanac.day(2026, 4, 5, hour: 15))
+}
+
+body @"M.Billing.due(afterMonths:)"#"(Swift.Int) -> Foundation.Date" {
+  (return loc=8:9 (call ty="Foundation.Date" loc=8:82 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Foundation.Date>" func="(consuming Swift.Optional<Foundation.Date>, @autoclosure @noescape () throws -> Foundation.Date) throws -> Foundation.Date" (call ty="Swift.Optional<Foundation.Date>" loc=8:33 ref=@"Foundation.Calendar.date(byAdding:value:to:wrappingComponents:)"#"(Foundation.Calendar.Component, Swift.Int, Foundation.Date, Swift.Bool) -> Swift.Optional<Foundation.Date>" base=(member ty="Foundation.Calendar" loc=8:24 ref=@"M.Almanac.calendar" base=(member ty="M.Almanac" loc=8:16 ref=@"M.Billing.almanac" base=(var ty="M.Billing" loc=8:16 ref=@"self"))) func="(Foundation.Calendar.Component, Swift.Int, Foundation.Date, Swift.Bool) -> Swift.Optional<Foundation.Date>" (case ty="Foundation.Calendar.Component" loc=8:49 ref=@"Foundation.Calendar.Component.month(_:)" func="() -> Foundation.Calendar.Component") (var ty="Swift.Int" loc=8:63 ref=@"months") (member ty="Foundation.Date" loc=8:75 ref=@"M.Billing.start" base=(var ty="M.Billing" loc=8:75 ref=@"self")) (default_arg ty="Swift.Bool" loc=8:37 func=@"Foundation.Calendar.date(byAdding:value:to:wrappingComponents:)"#"(Foundation.Calendar.Component, Swift.Int, Foundation.Date, Swift.Bool) -> Swift.Optional<Foundation.Date>" param=3)) (closure ty="@noescape () throws -> Foundation.Date" loc=8:85 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.Billing") } { (return (member ty="Foundation.Date" loc=8:85 ref=@"M.Billing.start" base=(var ty="M.Billing" loc=8:85 ref=@"self"))) })))
+}
+body @"M.Billing.daysUntil(_:)"#"(Foundation.Date) -> Swift.Int" {
+  (return loc=12:9 (call ty="Swift.Int" loc=12:83 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (member ty="Swift.Optional<Swift.Int>" loc=12:79 ref=@"Foundation.DateComponents.day" base=(call ty="Foundation.DateComponents" loc=12:33 ref=@"Foundation.Calendar.dateComponents(_:from:to:)"#"(Swift.Set<Foundation.Calendar.Component>, Foundation.Date, Foundation.Date) -> Foundation.DateComponents" base=(member ty="Foundation.Calendar" loc=12:24 ref=@"M.Almanac.calendar" base=(member ty="M.Almanac" loc=12:16 ref=@"M.Billing.almanac" base=(var ty="M.Billing" loc=12:16 ref=@"self"))) func="(Swift.Set<Foundation.Calendar.Component>, Foundation.Date, Foundation.Date) -> Foundation.DateComponents" (array ty="Swift.Set<Foundation.Calendar.Component>" loc=12:48 conf="Swift.Set<Foundation.Calendar.Component>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<Foundation.Calendar.Component>" (case ty="Foundation.Calendar.Component" loc=12:50 ref=@"Foundation.Calendar.Component.day(_:)" func="() -> Foundation.Calendar.Component")) (member ty="Foundation.Date" loc=12:62 ref=@"M.Billing.start" base=(var ty="M.Billing" loc=12:62 ref=@"self")) (var ty="Foundation.Date" loc=12:73 ref=@"date"))) (closure ty="@noescape () throws -> Swift.Int" loc=12:86 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=12:86 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+}
+body @"M.Billing.isWeekend(_:)"#"(Foundation.Date) -> Swift.Bool" {
+  (let_var loc=16:9 pat=(var ty="Swift.Int" let @"weekday") init=(call ty="Swift.Int" loc=16:40 ref=@"Foundation.Calendar.component(_:from:)"#"(Foundation.Calendar.Component, Foundation.Date) -> Swift.Int" base=(member ty="Foundation.Calendar" loc=16:31 ref=@"M.Almanac.calendar" base=(member ty="M.Almanac" loc=16:23 ref=@"M.Billing.almanac" base=(var ty="M.Billing" loc=16:23 ref=@"self"))) func="(Foundation.Calendar.Component, Foundation.Date) -> Swift.Int" (case ty="Foundation.Calendar.Component" loc=16:51 ref=@"Foundation.Calendar.Component.weekday(_:)" func="() -> Foundation.Calendar.Component") (var ty="Foundation.Date" loc=16:66 ref=@"date")))
+  (return loc=17:9 (call ty="Swift.Bool" loc=17:29 ref=@"Swift.Bool.||(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=17:29) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=17:24 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=17:16 ref=@"weekday") (int ty="Swift.Int" loc=17:27 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (closure ty="@noescape () throws -> Swift.Bool" loc=17:32 number=0 auto iso=none params={ } captures={ (value var=@"weekday" ty="Swift.Int") } { (return (call ty="Swift.Bool" loc=17:40 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=17:32 ref=@"weekday") (int ty="Swift.Int" loc=17:43 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) })))
+}
+body @"M.Billing.span(to:)"#"(Foundation.Date) -> Foundation.DateComponents" {
+  (return loc=21:9 (call ty="Foundation.DateComponents" loc=21:33 ref=@"Foundation.Calendar.dateComponents(_:from:to:)"#"(Swift.Set<Foundation.Calendar.Component>, Foundation.Date, Foundation.Date) -> Foundation.DateComponents" base=(member ty="Foundation.Calendar" loc=21:24 ref=@"M.Almanac.calendar" base=(member ty="M.Almanac" loc=21:16 ref=@"M.Billing.almanac" base=(var ty="M.Billing" loc=21:16 ref=@"self"))) func="(Swift.Set<Foundation.Calendar.Component>, Foundation.Date, Foundation.Date) -> Foundation.DateComponents" (array ty="Swift.Set<Foundation.Calendar.Component>" loc=21:48 conf="Swift.Set<Foundation.Calendar.Component>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<Foundation.Calendar.Component>" (case ty="Foundation.Calendar.Component" loc=21:50 ref=@"Foundation.Calendar.Component.year(_:)" func="() -> Foundation.Calendar.Component") (case ty="Foundation.Calendar.Component" loc=21:57 ref=@"Foundation.Calendar.Component.month(_:)" func="() -> Foundation.Calendar.Component") (case ty="Foundation.Calendar.Component" loc=21:65 ref=@"Foundation.Calendar.Component.day(_:)" func="() -> Foundation.Calendar.Component")) (member ty="Foundation.Date" loc=21:77 ref=@"M.Billing.start" base=(var ty="M.Billing" loc=21:77 ref=@"self")) (var ty="Foundation.Date" loc=21:88 ref=@"date")))
+}

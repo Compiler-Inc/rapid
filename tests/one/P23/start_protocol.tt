@@ -1,0 +1,13 @@
+// library: shared
+// start_protocol.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+protocol Runs { init() }
+extension Runs { static func main() async throws { } }
+@main struct App: Runs { init() { } }
+}
+
+body @"M.Runs.main()" { }
+body @"M.App.init()"#"() -> M.App" {
+  (return)
+}
+types { @"M.App" }

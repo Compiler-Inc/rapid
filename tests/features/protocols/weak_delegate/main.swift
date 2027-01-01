@@ -1,0 +1,8 @@
+let oven = Oven(model: "brick")
+print(oven.delegateName)
+shift("rosa", at: oven, steps: 3)
+print(oven.delegateName)
+oven.heat(steps: 2)
+print(oven.degrees)
+shift("benedict the second", at: oven, steps: 1)
+print(oven.delegateName, oven.degrees)

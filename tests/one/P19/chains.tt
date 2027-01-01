@@ -1,0 +1,85 @@
+decls {
+// The source of chains.tt: optional chains, functions in generic storage, changes through `super`, and willSet of a global.
+func n() -> Int { }
+func fn() -> (Int) -> Int { }
+func bump(_ a: inout Int) { }
+final class X { var s: S?; var next: X?; var a: Int; var c: Int { get { } set { } }; init(_ x: Int) { }; func run() { } }
+class C { var a: Int; var c: Int { get { } set { } }; init(_ x: Int) { } }
+struct S { var c: X; var i: Int; mutating func change() { } }
+struct Box<T> { var v: T; var t: (T, Int); var f: (T) -> T }
+func object(_ x: X) { }
+func deep(_ x: X) { }
+func computed(_ x: X) -> Int? { }
+func change(_ x: X) { }
+func write(_ x: X) { }
+func whole(_ b: inout Box<(Int) -> Int>) { }
+func element(_ b: inout Box<(Int) -> Int>) { }
+func inner(_ b: inout Box<Int>) { }
+func read(_ b: inout Box<(Int) -> Int>) -> (Int) -> Int { }
+class D: C { override var a: Int { didSet { } }; override var c: Int { get { } set { } } }
+nonisolated(unsafe) var h: Int = n()
+nonisolated(unsafe) var g: Int = n() { willSet { } }
+func global() { }
+}
+body @"M.n()"#"() -> Swift.Int" loc=2:6 end=2:6 {
+  (return loc=2:19 (call ty="Swift.Int" loc=2:27 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.fn()"#"() -> (Swift.Int) -> Swift.Int" loc=3:6 end=3:6 {
+  (return loc=3:29 (call ty="(Swift.Int) -> Swift.Int" loc=3:38 ref=@"M.fn()"#"() -> (Swift.Int) -> Swift.Int" func="() -> (Swift.Int) -> Swift.Int"))
+}
+body @"M.bump(_:)"#"(inout Swift.Int) -> ()" loc=4:6 end=4:6 { }
+body @"M.X.c.get" loc=5:58 end=5:58 {
+  (return loc=5:73 (call ty="Swift.Int" loc=5:81 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.X.c.set" loc=5:58 end=5:58 { }
+body @"M.X.run()"#"() -> ()" loc=5:148 end=5:148 { }
+body @"M.C.c.get" loc=6:27 end=6:27 {
+  (return loc=6:42 (call ty="Swift.Int" loc=6:50 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.C.c.set" loc=6:27 end=6:27 { }
+body @"M.C.init(_:)"#"(Swift.Int) -> M.C" loc=6:65 end=6:65 {
+  (expr loc=6:82 (assign ty="()" loc=6:84 (member ty="Swift.Int" lvalue loc=6:82 ref=@"M.C.a" direct base=(var ty="M.C" loc=6:82 ref=@"self")) (var ty="Swift.Int" loc=6:86 ref=@"x")))
+}
+body @"M.S.change()"#"() -> ()" loc=7:48 end=7:48 { }
+body @"M.object(_:)"#"(M.X) -> ()" loc=9:6 end=9:6 {
+  (expr loc=9:23 (opt_scope ty="Swift.Optional<()>" loc=9:33 (convert ty="Swift.Optional<()>" loc=9:33 how=wrap (call ty="()" loc=9:33 ref=@"M.X.run()"#"() -> ()" base=(load ty="M.X" loc=9:26 (member ty="M.X" lvalue loc=9:26 ref=@"M.S.c" direct base=(opt_bind ty="M.S" lvalue loc=9:26 (member ty="Swift.Optional<M.S>" lvalue loc=9:24 ref=@"M.X.s" direct base=(var ty="M.X" loc=9:23 ref=@"x"))))) func="() -> ()"))))
+}
+body @"M.deep(_:)"#"(M.X) -> ()" loc=10:6 end=10:6 {
+  (expr loc=10:21 (opt_scope ty="Swift.Optional<()>" loc=10:42 (convert ty="Swift.Optional<()>" loc=10:42 how=wrap (assign ty="()" loc=10:42 (member ty="Swift.Int" lvalue loc=10:38 ref=@"M.X.a" direct base=(load ty="M.X" loc=10:38 (opt_bind ty="M.X" lvalue loc=10:38 (member ty="Swift.Optional<M.X>" lvalue loc=10:33 ref=@"M.X.next" direct base=(load ty="M.X" loc=10:30 (member ty="M.X" lvalue loc=10:30 ref=@"M.S.c" direct base=(opt_bind ty="M.S" lvalue loc=10:30 (member ty="Swift.Optional<M.S>" lvalue loc=10:27 ref=@"M.X.s" direct base=(load ty="M.X" loc=10:27 (opt_bind ty="M.X" lvalue loc=10:27 (member ty="Swift.Optional<M.X>" lvalue loc=10:22 ref=@"M.X.next" direct base=(var ty="M.X" loc=10:21 ref=@"x")))))))))))) (call ty="Swift.Int" loc=10:45 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))))
+}
+body @"M.computed(_:)"#"(M.X) -> Swift.Optional<Swift.Int>" loc=11:6 end=11:6 {
+  (return loc=11:33 (opt_scope ty="Swift.Optional<Swift.Int>" loc=11:46 (convert ty="Swift.Optional<Swift.Int>" loc=11:46 how=wrap (load ty="Swift.Int" loc=11:46 (member ty="Swift.Int" lvalue loc=11:46 ref=@"M.X.c" base=(load ty="M.X" loc=11:43 (member ty="M.X" lvalue loc=11:43 ref=@"M.S.c" direct base=(opt_bind ty="M.S" lvalue loc=11:43 (member ty="Swift.Optional<M.S>" lvalue loc=11:41 ref=@"M.X.s" direct base=(var ty="M.X" loc=11:40 ref=@"x"))))))))))
+}
+body @"M.change(_:)"#"(M.X) -> ()" loc=12:6 end=12:6 {
+  (expr loc=12:23 (opt_scope ty="Swift.Optional<()>" loc=12:34 (convert ty="Swift.Optional<()>" loc=12:34 how=wrap (call ty="()" loc=12:34 ref=@"M.S.change()"#"() -> ()" base=(opt_bind ty="M.S" lvalue loc=12:26 (member ty="Swift.Optional<M.S>" lvalue loc=12:24 ref=@"M.X.s" direct base=(var ty="M.X" loc=12:23 ref=@"x"))) func="() -> ()"))))
+}
+body @"M.write(_:)"#"(M.X) -> ()" loc=13:6 end=13:6 {
+  (expr loc=13:22 (opt_scope ty="Swift.Optional<()>" loc=13:29 (convert ty="Swift.Optional<()>" loc=13:29 how=wrap (assign ty="()" loc=13:29 (member ty="Swift.Int" lvalue loc=13:25 ref=@"M.S.i" direct base=(opt_bind ty="M.S" lvalue loc=13:25 (member ty="Swift.Optional<M.S>" lvalue loc=13:23 ref=@"M.X.s" direct base=(var ty="M.X" loc=13:22 ref=@"x")))) (call ty="Swift.Int" loc=13:32 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))))
+}
+body @"M.whole(_:)"#"(inout M.Box<(Swift.Int) -> Swift.Int>) -> ()" loc=14:6 end=14:6 {
+  (expr loc=14:44 (assign ty="()" loc=14:48 (member ty="(Swift.Int) -> Swift.Int" lvalue loc=14:45 ref=@"M.Box.v" subs="<(Swift.Int) -> Swift.Int>" direct base=(var ty="M.Box<(Swift.Int) -> Swift.Int>" lvalue loc=14:44 ref=@"b")) (call ty="(Swift.Int) -> Swift.Int" loc=14:52 ref=@"M.fn()"#"() -> (Swift.Int) -> Swift.Int" func="() -> (Swift.Int) -> Swift.Int")))
+}
+body @"M.element(_:)"#"(inout M.Box<(Swift.Int) -> Swift.Int>) -> ()" loc=15:6 end=15:6 {
+  (expr loc=15:46 (assign ty="()" loc=15:52 (elem ty="(Swift.Int) -> Swift.Int" lvalue loc=15:49 index=0 (member ty="((Swift.Int) -> Swift.Int, Swift.Int)" lvalue loc=15:47 ref=@"M.Box.t" subs="<(Swift.Int) -> Swift.Int>" direct base=(var ty="M.Box<(Swift.Int) -> Swift.Int>" lvalue loc=15:46 ref=@"b"))) (call ty="(Swift.Int) -> Swift.Int" loc=15:56 ref=@"M.fn()"#"() -> (Swift.Int) -> Swift.Int" func="() -> (Swift.Int) -> Swift.Int")))
+}
+body @"M.inner(_:)"#"(inout M.Box<Swift.Int>) -> ()" loc=16:6 end=16:6 {
+  (expr loc=16:35 (assign ty="()" loc=16:39 (member ty="(Swift.Int) -> Swift.Int" lvalue loc=16:36 ref=@"M.Box.f" subs="<Swift.Int>" direct base=(var ty="M.Box<Swift.Int>" lvalue loc=16:35 ref=@"b")) (call ty="(Swift.Int) -> Swift.Int" loc=16:43 ref=@"M.fn()"#"() -> (Swift.Int) -> Swift.Int" func="() -> (Swift.Int) -> Swift.Int")))
+}
+body @"M.read(_:)"#"(inout M.Box<(Swift.Int) -> Swift.Int>) -> (Swift.Int) -> Swift.Int" loc=17:6 end=17:6 {
+  (return loc=17:59 (load ty="(Swift.Int) -> Swift.Int" loc=17:69 (elem ty="(Swift.Int) -> Swift.Int" lvalue loc=17:69 index=0 (member ty="((Swift.Int) -> Swift.Int, Swift.Int)" lvalue loc=17:67 ref=@"M.Box.t" subs="<(Swift.Int) -> Swift.Int>" direct base=(var ty="M.Box<(Swift.Int) -> Swift.Int>" lvalue loc=17:66 ref=@"b")))))
+}
+body @"M.D.a.didSet" loc=18:27 end=18:27 {
+  (expr loc=18:45 (call ty="()" loc=18:49 ref=@"M.bump(_:)"#"(inout Swift.Int) -> ()" func="(inout Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:56 (member ty="Swift.Int" lvalue loc=18:56 ref=@"M.C.a" dispatch=super base=(convert ty="M.C" loc=18:56 how=upcast (var ty="M.D" loc=18:56 ref=@"self"))))))
+}
+body @"M.D.c.get" loc=18:78 end=18:78 {
+  (return loc=18:93 (load ty="Swift.Int" loc=18:105 (member ty="Swift.Int" lvalue loc=18:105 ref=@"M.C.c" dispatch=super base=(convert ty="M.C" loc=18:105 how=upcast (var ty="M.D" loc=18:105 ref=@"self")))))
+}
+body @"M.D.c.set" loc=18:78 end=18:78 {
+  (expr loc=18:116 (call ty="()" loc=18:120 ref=@"M.bump(_:)"#"(inout Swift.Int) -> ()" func="(inout Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:127 (member ty="Swift.Int" lvalue loc=18:127 ref=@"M.C.c" dispatch=super base=(convert ty="M.C" loc=18:127 how=upcast (var ty="M.D" loc=18:127 ref=@"self"))))))
+}
+body @"M.g.willSet" loc=20:25 end=20:25 {
+  (expr loc=20:50 (call ty="()" loc=20:54 ref=@"M.bump(_:)"#"(inout Swift.Int) -> ()" func="(inout Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:56 (var ty="Swift.Int" lvalue loc=20:56 ref=@"M.h" direct))))
+}
+body @"M.global()"#"() -> ()" loc=21:6 end=21:6 {
+  (expr loc=21:17 (assign ty="()" loc=21:19 (var ty="Swift.Int" lvalue loc=21:17 ref=@"M.g") (call ty="Swift.Int" loc=21:22 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}

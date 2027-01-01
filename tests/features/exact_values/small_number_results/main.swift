@@ -1,0 +1,6 @@
+print(next(-128), next(126), next(-1), from100(-27), from100(100))
+print(twice(200), twice(72), twice(127), wrap(32767), wrap(-1), half(-7), half(Int32.min), rest(65535), rest(535))
+print(negated(127), negated(-127), flipped(15), flipped(255), product(2_000_000_000), product(1))
+print(left(255, 4), left(15, 4), left(240, 0), left(255, 8), left(255, 64), left(240, 256))
+print(right(-128, 7), right(-1, 100), right(-1, 300), right(127, 300), leftSigned(-1, 15), leftSigned(1, 15), leftSigned(3, 14))
+print(rightWide(UInt64.max, 63), rightWide(UInt64.max, 64), rightWide(UInt64.max, 62), sumWide(1), sumWide(9), sumWide(UInt64.max / 3))

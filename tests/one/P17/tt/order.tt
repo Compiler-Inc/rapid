@@ -1,0 +1,34 @@
+// In which order arguments are evaluated: places are accessed in parameter order, together with default arguments.
+decls {
+  class C { init() { }; func ok() -> Bool { }; func m(_ a: inout Int, _ b: Int = dflt(1), c: inout Int) -> Int { } }
+  struct S { var n: Int; mutating func only(_ a: Int = dflt(4), b: Int) { } }
+  func dflt(_ n: Int) -> Int { }
+  func f(_ a: inout Int, b: Int = dflt(1), c: Int, d: inout Int, e: Int = dflt(2)) { }
+  func inoutsAndDefaults() { }
+  func selfAndDefaults() { }
+  func b(_ n: Int) -> Int { }
+  func method(_ c: C) -> Int { }
+  func other(_ n: Int) async -> Int { }
+  func thrower(_ n: Int) async throws -> C { }
+  func calls() async throws -> C { }
+  func other2() -> Int { }
+}
+body @"M.inoutsAndDefaults()"#"() -> ()" {
+  (let_var pat=(var ty="Swift.Int" var @"x") init=(int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var pat=(var ty="Swift.Int" var @"y") init=(int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (expr (call ty="()" ref=@"M.f(_:b:c:d:e:)"#"(inout Swift.Int, Swift.Int, Swift.Int, inout Swift.Int, Swift.Int) -> ()" func="(inout Swift.Int, Swift.Int, Swift.Int, inout Swift.Int, Swift.Int) -> ()" order="0 2 3 1 4" (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"x")) (default_arg ty="Swift.Int" func=@"M.f(_:b:c:d:e:)"#"(inout Swift.Int, Swift.Int, Swift.Int, inout Swift.Int, Swift.Int) -> ()" param=1) (call ty="Swift.Int" ref=@"M.dflt(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"y")) (default_arg ty="Swift.Int" func=@"M.f(_:b:c:d:e:)"#"(inout Swift.Int, Swift.Int, Swift.Int, inout Swift.Int, Swift.Int) -> ()" param=4)))
+}
+body @"M.selfAndDefaults()"#"() -> ()" {
+  (let_var pat=(var ty="M.S" var @"s") init=(call ty="M.S" ref=@"M.S.init(n:)"#"(Swift.Int) -> M.S" allocating base=(type ty="M.S.Type") func="(Swift.Int) -> M.S" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" ref=@"M.S.only(_:b:)"#"(Swift.Int, Swift.Int) -> ()" base=(var ty="M.S" lvalue ref=@"s") func="(Swift.Int, Swift.Int) -> ()" order="1 0" (default_arg ty="Swift.Int" func=@"M.S.only(_:b:)"#"(Swift.Int, Swift.Int) -> ()" param=0) (call ty="Swift.Int" ref=@"M.b(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" ref=@"M.S.only(_:b:)"#"(Swift.Int, Swift.Int) -> ()" base=(var ty="M.S" lvalue ref=@"s") func="(Swift.Int, Swift.Int) -> ()" (call ty="Swift.Int" ref=@"M.dflt(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.method(_:)"#"(M.C) -> Swift.Int" {
+  (let_var pat=(var ty="Swift.Int" var @"x") init=(int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var pat=(var ty="Swift.Int" var @"y") init=(int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (return (call ty="Swift.Int" ref=@"M.C.m(_:_:c:)"#"(inout Swift.Int, Swift.Int, inout Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.C" ref=@"c") func="(inout Swift.Int, Swift.Int, inout Swift.Int) -> Swift.Int" order="0 2 1" (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"x")) (default_arg ty="Swift.Int" func=@"M.C.m(_:_:c:)"#"(inout Swift.Int, Swift.Int, inout Swift.Int) -> Swift.Int" param=1) (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"y"))))
+}
+body @"M.calls()"#"() async throws -> M.C" {
+  (let_var pat=(var ty="Swift.Int" let @"a") init=(await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.other(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (call ty="Swift.Int" ref=@"M.other2()"#"() -> Swift.Int" func="() -> Swift.Int"))))
+  (return (try ty="M.C" (await ty="M.C" (call ty="M.C" ref=@"M.thrower(_:)"#"(Swift.Int) async throws -> M.C" func="(Swift.Int) async throws -> M.C" throws async (var ty="Swift.Int" ref=@"a")))))
+}

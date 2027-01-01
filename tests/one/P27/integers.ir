@@ -1,0 +1,30 @@
+sil_stage canonical
+
+sil @integer_add : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = builtin "add_Int64"(%0, %1) : $Builtin.Int64
+  return %2
+}
+
+sil @integer_step : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  switch_value %1, case 4096: bb2(%0, %1), default bb2(%0, %2), case 2: bb2(%0, %0), case 0: bb2(%2, %2), case 18446744073709551615: bb1(%0), case 9223372036854775808: bb2(%0, %1), case 1: bb2(%0, %1)
+
+bb1(%3 : $Builtin.Int64):
+  %4 = integer_literal $Builtin.Int64, -1
+  br bb2(%3, %4)
+
+bb2(%5 : $Builtin.Int64, %6 : $Builtin.Int64):
+  %7 = function_ref @integer_add : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  %8 = apply %7(%5, %6) : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  return %8
+}
+
+sil @integer_sequence : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64):
+  %3 = function_ref @integer_step : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  %4 = apply %3(%0, %1) : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  %5 = apply %3(%4, %2) : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  return %5
+}

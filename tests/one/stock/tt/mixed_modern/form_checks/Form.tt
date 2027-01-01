@@ -1,0 +1,70 @@
+decls {
+struct Form {
+    var name: String
+    var age: Int
+    var agreed: Bool
+    var email: String?
+}
+
+struct Check {
+    let label: String
+    let passes: (Form) -> Bool
+}
+
+func longer(_ path: KeyPath<Form, String>, than count: Int, _ label: String) -> Check { }
+
+func present<Value>(_ path: KeyPath<Form, Value?>, _ label: String) -> Check { }
+
+func holds(_ path: KeyPath<Form, Bool>, _ label: String) -> Check { }
+}
+
+decls {
+@resultBuilder
+enum CheckBuilder {
+    static func buildExpression(_ check: Check) -> [Check] { }
+    static func buildBlock(_ parts: [Check]...) -> [Check] { }
+    static func buildOptional(_ part: [Check]?) -> [Check] { }
+    static func buildArray(_ parts: [[Check]]) -> [Check] { }
+}
+
+@dynamicMemberLookup
+struct Reviewed {
+    let form: Form
+    let problems: [String]
+
+    subscript<Value>(dynamicMember path: KeyPath<Form, Value>) -> Value { get { } }
+}
+
+struct Validator {
+    private let checks: [Check]
+
+    init(@CheckBuilder _ checks: () -> [Check]) { }
+
+    func callAsFunction(_ form: Form) -> Reviewed { }
+}
+
+func signUp(strict: Bool, ages: [Int]) -> Validator { }
+}
+
+decls {
+let forms: Swift.Array<M.Form> = [
+    Form(name: "al", age: 15, agreed: false),
+    Form(name: "beatrix", age: 47, agreed: true, email: "b@example.org"),
+]
+}
+
+body @"M.longer(_:than:_:)"#"(Swift.KeyPath<M.Form, Swift.String>, Swift.Int, Swift.String) -> M.Check" {
+  (return loc=14:5 (call ty="M.Check" loc=14:12 ref=@"M.Check.init(label:passes:)"#"(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" allocating base=(type ty="M.Check.Type" loc=14:12) func="(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" (var ty="Swift.String" loc=14:25 ref=@"label") (closure ty="(M.Form) -> Swift.Bool" loc=14:32 number=0 iso=none params={ (param @"$0" ty="M.Form") } captures={ (value var=@"path" ty="Swift.KeyPath<M.Form, Swift.String>") (value var=@"count" ty="Swift.Int") } {
+    (return (call ty="Swift.Bool" loc=14:58 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:58) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=14:52 ref=@"Swift.String.count" base=(apply_keypath ty="Swift.String" loc=14:36 (var ty="M.Form" loc=14:34 ref=@"$0") (var ty="Swift.KeyPath<M.Form, Swift.String>" loc=14:46 ref=@"path"))) (var ty="Swift.Int" loc=14:60 ref=@"count")))
+  })))
+}
+body @"M.present(_:_:)"#"(Swift.KeyPath<M.Form, Swift.Optional<$0_0>>, Swift.String) -> M.Check" {
+  (return loc=18:5 (call ty="M.Check" loc=18:12 ref=@"M.Check.init(label:passes:)"#"(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" allocating base=(type ty="M.Check.Type" loc=18:12) func="(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" (var ty="Swift.String" loc=18:25 ref=@"label") (closure ty="(M.Form) -> Swift.Bool" loc=18:32 number=0 iso=none params={ (param @"$0" ty="M.Form") } captures={ (value var=@"path" ty="Swift.KeyPath<M.Form, Swift.Optional<$0_0>>") } {
+    (return (call ty="Swift.Bool" loc=18:52 ref=@"Swift.Optional.!=(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<$0_0>" base=(type ty="Swift.Optional<$0_0>.Type" loc=18:52) func="@Sendable (borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" (apply_keypath ty="Swift.Optional<$0_0>" loc=18:36 (var ty="M.Form" loc=18:34 ref=@"$0") (var ty="Swift.KeyPath<M.Form, Swift.Optional<$0_0>>" loc=18:46 ref=@"path")) (nil ty="Swift._OptionalNilComparisonType" loc=18:55 conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")))
+  })))
+}
+body @"M.holds(_:_:)"#"(Swift.KeyPath<M.Form, Swift.Bool>, Swift.String) -> M.Check" {
+  (return loc=22:5 (call ty="M.Check" loc=22:12 ref=@"M.Check.init(label:passes:)"#"(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" allocating base=(type ty="M.Check.Type" loc=22:12) func="(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" (var ty="Swift.String" loc=22:25 ref=@"label") (closure ty="(M.Form) -> Swift.Bool" loc=22:40 number=0 iso=none params={ (param @"$0" ty="M.Form") } captures={ (value var=@"path" ty="Swift.KeyPath<M.Form, Swift.Bool>") } {
+    (return (apply_keypath ty="Swift.Bool" loc=22:44 (var ty="M.Form" loc=22:42 ref=@"$0") (var ty="Swift.KeyPath<M.Form, Swift.Bool>" loc=22:54 ref=@"path")))
+  })))
+}

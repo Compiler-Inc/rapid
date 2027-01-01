@@ -1,0 +1,59 @@
+decls {
+protocol Adjustable {
+    var label: String { get }
+    var level: Int { get set }
+}
+
+struct Dial: Adjustable {
+    let label: String
+    var level: Int
+    var enabled: Bool = true
+}
+
+struct Heater: Adjustable {
+    var watts: Double
+    var room: String
+
+    var label: String { get { } }
+
+    var level: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func raise(_ control: inout any Adjustable, by amount: Int) { }
+
+func status(of control: any Adjustable) -> String { }
+
+func reset(_ controls: [any Adjustable], to level: Int) -> [any Adjustable] { }
+}
+
+decls {
+var knob: any Adjustable = Dial(label: "volume", level: 14)
+var warm: any Adjustable = Heater(watts: 750, room: "hall")
+let before: any M.Adjustable = knob
+var plain: M.Heater = Heater(watts: 120.5, room: "attic")
+}
+
+body @"M.raise(_:by:)"#"(inout any M.Adjustable, Swift.Int) -> ()" refused="an existential opened as a place, outside of an assignment" { }
+body @"M.status(of:)"#"(any M.Adjustable) -> Swift.String" {
+  (return loc=6:5 (call ty="Swift.String" loc=6:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=6:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:14 ref=@"$interpolation") func="(Swift.String) -> ()" (open ty="Swift.String" loc=6:23 hole=1 opened=1 value=(var ty="any M.Adjustable" loc=6:15 ref=@"control") body=(member ty="Swift.String" loc=6:23 ref=@"M.Adjustable.label" subs="<@opened(1, any M.Adjustable)>" dispatch=witness conf="@opened(1, any M.Adjustable): M.Adjustable" base=(placeholder ty="@opened(1, any M.Adjustable)" loc=6:15 hole=1)))))
+    (expr (call ty="()" loc=6:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:29 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:29 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:32 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:32 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=6:41 hole=2 opened=2 value=(var ty="any M.Adjustable" loc=6:33 ref=@"control") body=(member ty="Swift.Int" loc=6:41 ref=@"M.Adjustable.level" subs="<@opened(2, any M.Adjustable)>" dispatch=witness conf="@opened(2, any M.Adjustable): M.Adjustable" base=(placeholder ty="@opened(2, any M.Adjustable)" loc=6:33 hole=2)))))
+    (expr (call ty="()" loc=6:47 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:47 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:47 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.reset(_:to:)"#"(Swift.Array<any M.Adjustable>, Swift.Int) -> Swift.Array<any M.Adjustable>" {
+  (let_var loc=10:5 pat=(var ty="Swift.Array<any M.Adjustable>" var @"result") init=(var ty="Swift.Array<any M.Adjustable>" loc=10:18 ref=@"controls"))
+  (for_in loc=11:5 pat=(var ty="Swift.Int" let @"index") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=11:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(member ty="Swift.Range<Swift.Int>" loc=11:25 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<any M.Adjustable>>" base=(load ty="Swift.Array<any M.Adjustable>" loc=11:18 (var ty="Swift.Array<any M.Adjustable>" lvalue loc=11:18 ref=@"result"))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=11:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=11:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (open ty="()" loc=12:23 hole=2 opened=1 value=(subscript ty="any M.Adjustable" lvalue loc=12:15 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<any M.Adjustable>" base=(var ty="Swift.Array<any M.Adjustable>" lvalue loc=12:9 ref=@"result") func="(Swift.Int) -> any M.Adjustable" (var ty="Swift.Int" loc=12:16 ref=@"index")) body=(assign ty="()" loc=12:29 (member ty="Swift.Int" lvalue loc=12:23 ref=@"M.Adjustable.level" subs="<@opened(1, any M.Adjustable)>" dispatch=witness conf="@opened(1, any M.Adjustable): M.Adjustable" base=(placeholder ty="@opened(1, any M.Adjustable)" lvalue loc=12:9 hole=2)) (call ty="Swift.Int" loc=12:37 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=12:31 ref=@"level") (var ty="Swift.Int" loc=12:39 ref=@"index")))))
+  })
+  (return loc=14:5 (load ty="Swift.Array<any M.Adjustable>" loc=14:12 (var ty="Swift.Array<any M.Adjustable>" lvalue loc=14:12 ref=@"result")))
+}

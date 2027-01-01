@@ -1,0 +1,76 @@
+decls {
+enum JobError: Error {
+    case failed(name: String, code: Int)
+}
+
+protocol Job: Sendable {
+    var name: String { get }
+    func run() async throws -> Double
+}
+
+struct Resize: Job {
+    let name: String
+    var width: Double
+    var factor: Double
+
+    func run() async throws -> Double { }
+}
+
+struct Upload: Job {
+    var parts: Int
+    var broken: Int?
+
+    var name: String { get { } }
+
+    func run() async throws -> Double { }
+}
+}
+
+decls {
+actor JobQueue {
+    private var waiting: [any Job] = []
+    private var results: [String: Result<Double, any Error>] = [:]
+
+    func add(_ job: any Job) { }
+
+    func runAll() async -> Int { }
+
+    func report() -> [String] { }
+}
+}
+
+decls {
+let queue: M.JobQueue = JobQueue()
+}
+
+body @"M.JobQueue.add(_:)"#"(any M.Job) -> ()" {
+  (expr (call ty="()" loc=6:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<any M.Job>" base=(member ty="Swift.Array<any M.Job>" lvalue loc=6:9 ref=@"M.JobQueue.waiting" dispatch=class base=(var ty="M.JobQueue" loc=6:9 ref=@"self")) func="(consuming any M.Job) -> ()" (var ty="any M.Job" loc=6:24 ref=@"job")))
+}
+body @"M.JobQueue.runAll()"#"() async -> Swift.Int" {
+  (let_var loc=10:9 pat=(var ty="Swift.Array<any M.Job>" let @"batch") init=(load ty="Swift.Array<any M.Job>" loc=10:21 (member ty="Swift.Array<any M.Job>" lvalue loc=10:21 ref=@"M.JobQueue.waiting" dispatch=class base=(var ty="M.JobQueue" loc=10:21 ref=@"self"))))
+  (expr (assign ty="()" loc=11:17 (member ty="Swift.Array<any M.Job>" lvalue loc=11:9 ref=@"M.JobQueue.waiting" dispatch=class base=(var ty="M.JobQueue" loc=11:9 ref=@"self")) (array ty="Swift.Array<any M.Job>" loc=11:19)))
+  (expr (await ty="()" loc=12:9 (call ty="()" loc=12:15 ref=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>), ()>" func="((Swift.String, Swift.Result<Swift.Double, any Swift.Error>).Type, ().Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>) async -> ()) async -> ()" order="0 3 1 2" async (type ty="(Swift.String, Swift.Result<Swift.Double, any Swift.Error>).Type" loc=12:33) (default_arg ty="().Type" loc=12:28 func=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" param=1 subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>), ()>") (default_arg ty="Swift.Optional<any _Concurrency.Actor>" loc=12:28 func=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" param=2 subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>), ()>") (closure ty="@noescape (inout _Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>) async -> ()" loc=12:75 number=0 iso=self params={ (param @"group" ty="_Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" own=inout) } captures={ (value var=@"batch" ty="Swift.Array<any M.Job>") (value var=@"self" ty="M.JobQueue") } {
+    (for_in loc=13:13 pat=(var ty="any M.Job" let @"job") iterator=(call ty="Swift.IndexingIterator<Swift.Array<any M.Job>>" loc=13:24 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<any M.Job>>" base=(var ty="Swift.Array<any M.Job>" loc=13:24 ref=@"batch") func="() -> Swift.IndexingIterator<Swift.Array<any M.Job>>") hole=1 next=(call ty="Swift.Optional<any M.Job>" loc=13:13 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<any M.Job>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<any M.Job>>" lvalue loc=13:13 hole=1) func="() -> Swift.Optional<any M.Job>") do= {
+      (expr (call ty="()" loc=14:23 ref=@"_Concurrency.TaskGroup.addTask(priority:operation:)"#"(Swift.Optional<_Concurrency.TaskPriority>, consuming @isolated(any) () async -> $0_0) -> ()" subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" base=(var ty="_Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" lvalue loc=14:17 ref=@"group") func="(Swift.Optional<_Concurrency.TaskPriority>, sending consuming @isolated(any) () async -> (Swift.String, Swift.Result<Swift.Double, any Swift.Error>)) -> ()" order="1 0" (default_arg ty="Swift.Optional<_Concurrency.TaskPriority>" loc=14:31 func=@"_Concurrency.TaskGroup.addTask(priority:operation:)"#"(Swift.Optional<_Concurrency.TaskPriority>, consuming @isolated(any) () async -> $0_0) -> ()" param=0 subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>") (convert ty="@isolated(any) () async -> (Swift.String, Swift.Result<Swift.Double, any Swift.Error>)" loc=14:31 how=func (closure ty="() async -> (Swift.String, Swift.Result<Swift.Double, any Swift.Error>)" loc=14:31 number=0 iso=none params={ } captures={ (value var=@"job" ty="any M.Job") } {
+        (do loc=15:21 thrown="any Swift.Error" exhaustive do= {
+          (return loc=16:25 (tuple ty="(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)" loc=16:32 (open ty="Swift.String" loc=16:37 hole=2 opened=1 value=(var ty="any M.Job" loc=16:33 ref=@"job") body=(member ty="Swift.String" loc=16:37 ref=@"M.Job.name" subs="<@opened(1, any M.Job)>" dispatch=witness conf="@opened(1, any M.Job): M.Job" base=(placeholder ty="@opened(1, any M.Job)" loc=16:33 hole=2))) (case ty="Swift.Result<Swift.Double, any Swift.Error>" loc=16:44 ref=@"Swift.Result.success(_:)" subs="<Swift.Double, any Swift.Error>" func="(Swift.Double) -> Swift.Result<Swift.Double, any Swift.Error>" (try ty="Swift.Double" loc=16:56 (await ty="Swift.Double" loc=16:56 (open ty="Swift.Double" loc=16:66 hole=3 opened=2 value=(var ty="any M.Job" loc=16:62 ref=@"job") body=(call ty="Swift.Double" loc=16:66 ref=@"M.Job.run()"#"() async throws -> Swift.Double" subs="<@opened(2, any M.Job)>" dispatch=witness conf="@opened(2, any M.Job): M.Job" base=(placeholder ty="@opened(2, any M.Job)" loc=16:62 hole=3) func="() async throws -> Swift.Double" throws async)))))))
+        }
+          (clause loc=17:23 pat=(var ty="any Swift.Error" let @"error") do= {
+            (return loc=18:25 (tuple ty="(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)" loc=18:32 (open ty="Swift.String" loc=18:37 hole=4 opened=3 value=(var ty="any M.Job" loc=18:33 ref=@"job") body=(member ty="Swift.String" loc=18:37 ref=@"M.Job.name" subs="<@opened(3, any M.Job)>" dispatch=witness conf="@opened(3, any M.Job): M.Job" base=(placeholder ty="@opened(3, any M.Job)" loc=18:33 hole=4))) (case ty="Swift.Result<Swift.Double, any Swift.Error>" loc=18:44 ref=@"Swift.Result.failure(_:)" subs="<Swift.Double, any Swift.Error>" func="(any Swift.Error) -> Swift.Result<Swift.Double, any Swift.Error>" (var ty="any Swift.Error" loc=18:52 ref=@"error"))))
+          }))
+      }))))
+    })
+    (for_in loc=22:13 async pat=(tuple ty="(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)" (var ty="Swift.String" let @"name") (var ty="Swift.Result<Swift.Double, any Swift.Error>" let @"result")) iterator=(call ty="_Concurrency.TaskGroup.Iterator<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" loc=22:41 ref=@"_Concurrency.TaskGroup.makeAsyncIterator()"#"() -> _Concurrency.TaskGroup.Iterator<$0_0>" subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" base=(load ty="_Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" loc=22:41 (var ty="_Concurrency.TaskGroup<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" lvalue loc=22:41 ref=@"group")) func="() -> _Concurrency.TaskGroup.Iterator<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>") hole=5 next=(call ty="Swift.Optional<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" loc=22:13 ref=@"_Concurrency.TaskGroup.Iterator.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<$0_0>" subs="<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" base=(placeholder ty="_Concurrency.TaskGroup.Iterator<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" lvalue loc=22:13 hole=5) func="(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<(Swift.String, Swift.Result<Swift.Double, any Swift.Error>)>" async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=22:13)) do= {
+      (expr (assign ty="()" loc=23:31 (subscript ty="Swift.Optional<Swift.Result<Swift.Double, any Swift.Error>>" lvalue loc=23:24 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Result<Swift.Double, any Swift.Error>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Result<Swift.Double, any Swift.Error>>" lvalue loc=23:17 ref=@"M.JobQueue.results" dispatch=class base=(var ty="M.JobQueue" loc=23:17 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Result<Swift.Double, any Swift.Error>>" (var ty="Swift.String" loc=23:25 ref=@"name")) (convert ty="Swift.Optional<Swift.Result<Swift.Double, any Swift.Error>>" how=wrap (var ty="Swift.Result<Swift.Double, any Swift.Error>" loc=23:33 ref=@"result"))))
+    })
+  }))))
+  (return loc=26:9 (member ty="Swift.Int" loc=26:22 ref=@"Swift.Array.count" subs="<any M.Job>" base=(var ty="Swift.Array<any M.Job>" loc=26:16 ref=@"batch")))
+}
+body @"M.JobQueue.report()"#"() -> Swift.Array<Swift.String>" refused="a pattern for a library enum case with values: the dump does not name its labels" { }
+body @"M.JobQueue.deinit" { }
+body @"M.JobQueue.init()"#"() -> M.JobQueue" {
+  (return)
+}
+body @"M.JobQueue.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.JobQueue>" (var ty="M.JobQueue" ref=@"self"))))
+}

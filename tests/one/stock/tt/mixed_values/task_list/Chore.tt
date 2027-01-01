@@ -1,0 +1,73 @@
+decls {
+enum Repeat {
+    case never
+    case every(days: Int)
+}
+
+struct Chore {
+    struct Step {
+        var title: String
+        var done: Swift.Bool = false
+    }
+
+    let id: Int32
+    var title: String
+    var repeats: Repeat = .never
+    var due: Int?
+    var steps: [Step] = []
+
+    var progress: Double { get { } }
+
+    var isDone: Bool {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct ChoreList {
+    var chores: [Chore]
+    var today: Int {
+        didSet (oldValue) { }
+    }
+    private(set) var history: [Int] = []
+
+    init(today: Int, chores: [Chore]) { }
+
+    subscript(id: Int32) -> Chore? {
+        get { }
+        set { }
+    }
+
+    mutating func finish(_ id: Int32) { }
+}
+
+func overdue(_ list: ChoreList) -> [String] { }
+}
+
+decls {
+var list: M.ChoreList = ChoreList(today: 100, chores: [
+    Chore(id: 3, title: "water the plants", repeats: .every(days: 4), due: 98, steps: [.init(title: "fill can")]),
+    Chore(id: -8, title: "taxes", due: 90, steps: [.init(title: "find papers", done: true), .init(title: "send")]),
+])
+}
+
+body @"M.Chore.progress.get" {
+  (guard loc=19:9 cond=(call ty="Swift.Bool" loc=19:15 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=19:15) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=19:22 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<M.Chore.Step>>" base=(member ty="Swift.Array<M.Chore.Step>" loc=19:16 ref=@"M.Chore.steps" base=(var ty="M.Chore" loc=19:16 ref=@"self")))) else= {
+    (return loc=19:37 (int ty="Swift.Double" loc=19:44 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))
+  })
+  (return loc=20:9 (call ty="Swift.Double" loc=20:55 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=20:55) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=20:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=20:16) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=20:48 ref=@"Swift.Array.count" subs="<M.Chore.Step>" base=(call ty="Swift.Array<M.Chore.Step>" loc=20:29 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Chore.Step>, Swift.Never>" base=(member ty="Swift.Array<M.Chore.Step>" loc=20:23 ref=@"M.Chore.steps" base=(var ty="M.Chore" loc=20:23 ref=@"self")) func="(@noescape (M.Chore.Step) -> Swift.Bool) -> Swift.Array<M.Chore.Step>" (closure ty="@noescape (M.Chore.Step) -> Swift.Bool" loc=20:36 number=0 iso=none params={ (param @"$0" ty="M.Chore.Step") } {
+    (return (member ty="Swift.Bool" loc=20:41 ref=@"M.Chore.Step.done" base=(var ty="M.Chore.Step" loc=20:38 ref=@"$0")))
+  })))) (call ty="Swift.Double" loc=20:57 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=20:57) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=20:70 ref=@"Swift.Array.count" subs="<M.Chore.Step>" base=(member ty="Swift.Array<M.Chore.Step>" loc=20:64 ref=@"M.Chore.steps" base=(var ty="M.Chore" loc=20:64 ref=@"self"))))))
+}
+body @"M.Chore.isDone.get" {
+  (return (call ty="Swift.Bool" loc=24:30 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=24:30) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=24:15 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=24:15) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=24:22 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<M.Chore.Step>>" base=(member ty="Swift.Array<M.Chore.Step>" loc=24:16 ref=@"M.Chore.steps" base=(var ty="M.Chore" loc=24:16 ref=@"self")))) (closure ty="@noescape () throws -> Swift.Bool" loc=24:33 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.Chore") } { (return (call ty="Swift.Bool" loc=24:39 ref=@"Swift.Sequence.allSatisfy(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Bool" subs="<Swift.Array<M.Chore.Step>>" base=(member ty="Swift.Array<M.Chore.Step>" loc=24:33 ref=@"M.Chore.steps" base=(var ty="M.Chore" loc=24:33 ref=@"self")) func="(@noescape (M.Chore.Step) throws -> Swift.Bool) throws -> Swift.Bool" (convert ty="@noescape (M.Chore.Step) throws -> Swift.Bool" loc=24:50 how=func (closure ty="@noescape (M.Chore.Step) -> Swift.Bool" loc=24:50 number=0 iso=none params={ (param @"$0" ty="M.Chore.Step") } {
+    (return (member ty="Swift.Bool" loc=24:55 ref=@"M.Chore.Step.done" base=(var ty="M.Chore.Step" loc=24:52 ref=@"$0")))
+  })))) })))
+}
+body @"M.Chore.isDone.set" {
+  (for_in loc=26:13 pat=(var ty="Swift.Int" let @"index") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=26:26 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(member ty="Swift.Range<Swift.Int>" loc=26:32 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<M.Chore.Step>>" base=(load ty="Swift.Array<M.Chore.Step>" loc=26:26 (member ty="Swift.Array<M.Chore.Step>" lvalue loc=26:26 ref=@"M.Chore.steps" base=(var ty="M.Chore" lvalue loc=26:26 ref=@"self")))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=26:13 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=26:13 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (assign ty="()" loc=27:35 (member ty="Swift.Bool" lvalue loc=27:30 ref=@"M.Chore.Step.done" base=(subscript ty="M.Chore.Step" lvalue loc=27:22 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Chore.Step>" base=(member ty="Swift.Array<M.Chore.Step>" lvalue loc=27:17 ref=@"M.Chore.steps" base=(var ty="M.Chore" lvalue loc=27:17 ref=@"self")) func="(Swift.Int) -> M.Chore.Step" (var ty="Swift.Int" loc=27:23 ref=@"index"))) (var ty="Swift.Bool" loc=27:37 ref=@"newValue")))
+  })
+}

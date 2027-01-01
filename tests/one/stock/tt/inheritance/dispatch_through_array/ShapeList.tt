@@ -1,0 +1,85 @@
+decls {
+class Shape {
+    var tag: String
+
+    init(tag: String) { }
+
+    var area: Double { get { } }
+    func corners() -> Int { }
+    func scale(by factor: Double) { }
+}
+
+func totalArea(_ shapes: [Shape]) -> Double { }
+}
+
+decls {
+func listing(_ shapes: [Shape]) -> String { }
+
+func scaleAll(_ shapes: [Shape], by factor: Double) { }
+
+func largest(_ shapes: [Shape]) -> Shape? { }
+}
+
+decls {
+class Rectangle: Shape {
+    var width: Double
+    var height: Double
+
+    init(_ width: Double, _ height: Double, tag: String = "rect") { }
+
+    override var area: Double { get { } }
+    override func corners() -> Int { }
+    override func scale(by factor: Double) { }
+}
+
+final class Square: Rectangle {
+    init(side: Double) { }
+
+    override func scale(by factor: Double) { }
+}
+
+final class Triangle: Shape {
+    var base: Float = 6
+    var height: Float = 5
+
+    override var area: Double { get { } }
+    override func corners() -> Int { }
+}
+}
+
+decls {
+let shapes: [Shape] = [Shape(tag: "none"), Rectangle(2, 3.5), Triangle(tag: "tri"), Square(side: 3)]
+}
+
+body @"M.listing(_:)"#"(Swift.Array<M.Shape>) -> Swift.String" {
+  (let_var loc=2:5 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=2:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=3:5 pat=(var ty="M.Shape" let @"shape") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Shape>>" base=(var ty="Swift.Array<M.Shape>" loc=3:18 ref=@"shapes") func="() -> Swift.IndexingIterator<Swift.Array<M.Shape>>") hole=1 next=(call ty="Swift.Optional<M.Shape>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shape>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Shape>") do= {
+    (expr (call ty="()" loc=4:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=4:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=4:9 (var ty="Swift.String" lvalue loc=4:9 ref=@"text")) (call ty="Swift.String" loc=4:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=4:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:18 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:17 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=4:19 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:19 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=4:26 (member ty="Swift.String" lvalue loc=4:26 ref=@"M.Shape.tag" dispatch=class base=(var ty="M.Shape" loc=4:20 ref=@"shape")))))
+      (expr (call ty="()" loc=4:30 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:30 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:30 text=":" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=4:32 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:32 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=4:39 ref=@"M.Shape.corners()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Shape" loc=4:33 ref=@"shape") func="() -> Swift.Int")))
+      (expr (call ty="()" loc=4:49 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:49 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:49 text=":" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=4:51 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:51 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=4:58 ref=@"M.Shape.area" dispatch=class base=(var ty="M.Shape" loc=4:52 ref=@"shape"))))
+      (expr (call ty="()" loc=4:63 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:63 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:63 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })
+  (return loc=6:5 (load ty="Swift.String" loc=6:12 (var ty="Swift.String" lvalue loc=6:12 ref=@"text")))
+}
+body @"M.scaleAll(_:by:)"#"(Swift.Array<M.Shape>, Swift.Double) -> ()" {
+  (for_in loc=10:5 pat=(var ty="M.Shape" let @"shape") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" loc=10:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Shape>>" base=(var ty="Swift.Array<M.Shape>" loc=10:18 ref=@"shapes") func="() -> Swift.IndexingIterator<Swift.Array<M.Shape>>") hole=1 next=(call ty="Swift.Optional<M.Shape>" loc=10:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shape>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" lvalue loc=10:5 hole=1) func="() -> Swift.Optional<M.Shape>") do= {
+    (expr (call ty="()" loc=11:15 ref=@"M.Shape.scale(by:)"#"(Swift.Double) -> ()" dispatch=class base=(var ty="M.Shape" loc=11:9 ref=@"shape") func="(Swift.Double) -> ()" (var ty="Swift.Double" loc=11:25 ref=@"factor")))
+  })
+}
+body @"M.largest(_:)"#"(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" {
+  (let_var loc=16:5 pat=(var ty="Swift.Optional<M.Shape>" var @"best") init=(nil ty="Swift.Optional<M.Shape>"))
+  (for_in loc=17:5 id=1 pat=(var ty="M.Shape" let @"shape") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" loc=17:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Shape>>" base=(var ty="Swift.Array<M.Shape>" loc=17:18 ref=@"shapes") func="() -> Swift.IndexingIterator<Swift.Array<M.Shape>>") hole=1 next=(call ty="Swift.Optional<M.Shape>" loc=17:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shape>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" lvalue loc=17:5 hole=1) func="() -> Swift.Optional<M.Shape>") do= {
+    (if loc=18:9 cond=(match pat=(some ty="Swift.Optional<M.Shape>" (var ty="M.Shape" let @"current")) (load ty="Swift.Optional<M.Shape>" loc=18:26 (var ty="Swift.Optional<M.Shape>" lvalue loc=18:26 ref=@"best"))) cond=(call ty="Swift.Bool" loc=18:45 ref=@"Swift.Comparable.>=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=18:45) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=18:40 ref=@"M.Shape.area" dispatch=class base=(var ty="M.Shape" loc=18:32 ref=@"current")) (member ty="Swift.Double" loc=18:54 ref=@"M.Shape.area" dispatch=class base=(var ty="M.Shape" loc=18:48 ref=@"shape"))) then= {
+      (continue loc=18:61 to=1)
+    })
+    (expr (assign ty="()" loc=19:14 (var ty="Swift.Optional<M.Shape>" lvalue loc=19:9 ref=@"best") (convert ty="Swift.Optional<M.Shape>" how=wrap (var ty="M.Shape" loc=19:16 ref=@"shape"))))
+  })
+  (return loc=21:5 (load ty="Swift.Optional<M.Shape>" loc=21:12 (var ty="Swift.Optional<M.Shape>" lvalue loc=21:12 ref=@"best")))
+}

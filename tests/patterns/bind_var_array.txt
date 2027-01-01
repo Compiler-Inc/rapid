@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+enum Bag { case items([String]), count(Int) }
+//--- b.swift
+func add(_ b: Bag, _ s: String) -> Bag {
+    switch b {
+    case .items(var xs):
+        xs.append(s)
+        return .items(xs)
+    case .count(var n):
+        n += 1
+        return .count(n)
+    }
+}
+func show(_ b: Bag) {
+    switch b {
+    case .items(let xs): print(xs.joined(separator: ","))
+    case .count(let n): print(n)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let b = Bag.items(["a"])
+        let c = add(add(b, "b"), "c")
+        show(b)
+        show(c)
+        show(add(.count(6), "z"))
+    }
+}
+//=== expect
+a
+a,b,c
+7

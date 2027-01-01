@@ -1,0 +1,13 @@
+var lane = FlagLane()
+lane.add(2)
+lane.add(5)
+print(lane.has(2), lane.has(3), lane.has(5), lane.slotNumber(lane.firstIndex))
+
+var a = TagSet()
+a.include(Tag(1))
+a.include(Tag(4))
+var b = TagSet()
+b.include(Tag(4))
+b.include(Tag(7))
+let c = a.merged(with: b)
+print(c.contains(Tag(1)), c.contains(Tag(2)), c.contains(Tag(7)), c.values())

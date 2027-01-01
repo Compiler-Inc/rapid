@@ -1,0 +1,12 @@
+let mia = Contact(id: 501, name: "mia", visits: 2)
+let renamed = Contact(id: 501, name: "mia with a new surname", visits: 9.5)
+let paul = Contact(id: -6, name: "paul", visits: 2)
+print(mia == renamed, mia != paul, mia.hashValue == renamed.hashValue)
+print(distinctNames([paul, renamed, mia, paul]))
+let first = Badge(number: 7, holder: mia)
+let second = Badge(number: 7, holder: renamed)
+second.scratched = true
+print(first == second, first === second, first == Badge(number: 8, holder: mia))
+print(distinct([first, second, Badge(number: 7, holder: paul)]).count)
+print(sameVisit(Visit(badge: first, hour: 14), Visit(badge: second, hour: 14)))
+print(sameVisit(Visit(badge: first, hour: 14), Visit(badge: second, hour: 15)))

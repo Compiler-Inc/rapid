@@ -1,0 +1,48 @@
+decls {
+enum Status: String {
+    case active
+    case onHold = "on-hold"
+    case archived
+    case waitingForReview = "waiting for a second review"
+    case unknown = ""
+}
+
+enum Flag: Character {
+    case yes = "y"
+    case no = "n"
+}
+
+func parse(_ words: [String]) -> [Status] { }
+}
+
+decls {
+func label(_ status: Status) -> String { }
+
+func isYes(_ character: Character) -> Bool? { }
+}
+
+decls {
+let found: Swift.Array<M.Status> = parse(["active", "onHold", "on-hold", "", "Archived", "archived", "waiting for a second review"])
+}
+
+body @"M.label(_:)"#"(M.Status) -> Swift.String" {
+  (switch loc=2:5 subject=(var ty="M.Status" loc=2:12 ref=@"status")
+    (clause loc=3:5 pat=(case ty="M.Status" ref=@"M.Status.active") pat=(case ty="M.Status" ref=@"M.Status.archived") do= {
+      (return loc=4:9 (call ty="Swift.String" loc=4:38 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:38) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=4:20 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:20) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=4:16 text="<" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="Swift.String" loc=4:29 ref=@"M.Status.rawValue" base=(var ty="M.Status" loc=4:22 ref=@"status"))) (string ty="Swift.String" loc=4:40 text=">" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    })
+    (clause loc=5:5 pat=(case ty="M.Status" ref=@"M.Status.onHold") do= {
+      (return loc=6:9 (call ty="Swift.String" loc=6:26 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=6:26) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=6:16 text="paused:" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="Swift.String" loc=6:35 ref=@"M.Status.rawValue" base=(var ty="M.Status" loc=6:28 ref=@"status"))))
+    })
+    (clause loc=7:5 pat=(case ty="M.Status" ref=@"M.Status.waitingForReview") do= {
+      (return loc=8:9 (call ty="Swift.String" loc=8:26 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=8:26) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=8:16 text="review:" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="Swift.String" loc=8:35 ref=@"M.Status.rawValue" base=(var ty="M.Status" loc=8:28 ref=@"status"))))
+    })
+    (clause loc=9:5 pat=(case ty="M.Status" ref=@"M.Status.unknown") do= {
+      (return loc=10:9 (call ty="Swift.String" loc=10:27 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:27) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=10:16 text="unknown:" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="Swift.String" loc=10:36 ref=@"M.Status.rawValue" base=(var ty="M.Status" loc=10:29 ref=@"status"))))
+    }))
+}
+body @"M.isYes(_:)"#"(Swift.Character) -> Swift.Optional<Swift.Bool>" {
+  (guard loc=15:5 cond=(match pat=(some ty="Swift.Optional<M.Flag>" (var ty="M.Flag" let @"flag")) (call ty="Swift.Optional<M.Flag>" loc=15:22 ref=@"M.Flag.init(rawValue:)"#"(Swift.Character) -> Swift.Optional<M.Flag>" allocating base=(type ty="M.Flag.Type" loc=15:22) func="(Swift.Character) -> Swift.Optional<M.Flag>" (var ty="Swift.Character" loc=15:37 ref=@"character"))) else= {
+    (return loc=15:55 (nil ty="Swift.Optional<Swift.Bool>" loc=15:62))
+  })
+  (return loc=16:5 (convert ty="Swift.Optional<Swift.Bool>" how=wrap (call ty="Swift.Bool" loc=16:17 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Flag>" dispatch=witness conf="M.Flag: Swift.Equatable" base=(type ty="M.Flag.Type" loc=16:17) func="(borrowing M.Flag, borrowing M.Flag) -> Swift.Bool" (var ty="M.Flag" loc=16:12 ref=@"flag") (case ty="M.Flag" loc=16:21 ref=@"M.Flag.yes" func="() -> M.Flag"))))
+}

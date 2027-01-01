@@ -1,0 +1,17 @@
+// self.init and super.init: the arguments first, then the object out of its variable, and what comes back into it.
+decls {
+  struct Bad: Error { init() }
+  func make() throws -> Int
+  func flag() -> Bool
+  struct S { var a: Int; init(a: Int); init(twice: Int); init?(maybe: Int); init?(chain: Int); init(trying: Int) throws }
+  class A { var a: Int; init(a: Int); init(risky: Int) throws; convenience init(short: Int); init?(maybe: Int) }
+  class B: A { let c: A; init(b: Int, c: A); init(throwing: Int, c: A) throws }
+}
+body @"M.S.init(twice:)"#"(Swift.Int) -> M.S" {
+  (expr (call ty="()" ref=@"M.S.init(a:)"#"(Swift.Int) -> M.S" base=(var ty="M.S" lvalue ref=@"self") func="(Swift.Int) -> M.S"
+              (var ty="Swift.Int" ref=@"twice")))
+}
+body @"M.S.init(trying:)" {
+  (expr (call ty="()" ref=@"M.S.init(a:)"#"(Swift.Int) -> M.S" base=(var ty="M.S" lvalue ref=@"self") func="(Swift.Int) -> M.S"
+              (try ty="Swift.Int" (call ty="Swift.Int" ref=@"M.make()" func="() throws -> Swift.Int" throws))))
+}

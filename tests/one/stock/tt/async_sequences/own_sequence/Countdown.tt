@@ -1,0 +1,73 @@
+decls {
+func numbers(from start: Int, by step: Int) async -> [Int] { }
+
+func read(_ lines: [String]) async -> String { }
+
+func byHand() async -> Int { }
+}
+
+decls {
+struct Countdown: AsyncSequence {
+    typealias Element = Int
+    let start: Int
+    let step: Int
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        var current: Int
+        let step: Int
+
+        mutating func next() async -> Int? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+
+struct FaultyLines: AsyncSequence {
+    typealias Element = String
+    let lines: [String]
+
+    struct Fault: Error {
+        let line: Int8
+    }
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        let lines: [String]
+        var index: Swift.Int = 0
+
+        mutating func next() async throws -> String? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+}
+
+decls {
+}
+
+body @"M.Countdown.AsyncIterator.next()"#"() async -> Swift.Optional<Swift.Int>" {
+  (guard loc=11:13 cond=(call ty="Swift.Bool" loc=11:27 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=11:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=11:19 (member ty="Swift.Int" lvalue loc=11:19 ref=@"M.Countdown.AsyncIterator.current" base=(var ty="M.Countdown.AsyncIterator" lvalue loc=11:19 ref=@"self"))) (int ty="Swift.Int" loc=11:30 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=11:39 (nil ty="Swift.Optional<Swift.Int>" loc=11:46))
+  })
+  (expr (await ty="()" loc=12:13 (call ty="()" loc=12:24 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=12:19) func="() async -> ()" async)))
+  (defer loc=13:13 {
+    (expr (call ty="()" loc=13:29 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=13:29) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=13:21 (member ty="Swift.Int" lvalue loc=13:21 ref=@"M.Countdown.AsyncIterator.current" base=(var ty="M.Countdown.AsyncIterator" lvalue loc=13:21 ref=@"self"))) (member ty="Swift.Int" loc=13:32 ref=@"M.Countdown.AsyncIterator.step" base=(load ty="M.Countdown.AsyncIterator" loc=13:32 (var ty="M.Countdown.AsyncIterator" lvalue loc=13:32 ref=@"self")))))
+  })
+  (return loc=14:13 (convert ty="Swift.Optional<Swift.Int>" how=wrap (load ty="Swift.Int" loc=14:20 (member ty="Swift.Int" lvalue loc=14:20 ref=@"M.Countdown.AsyncIterator.current" base=(var ty="M.Countdown.AsyncIterator" lvalue loc=14:20 ref=@"self")))))
+}
+body @"M.Countdown.makeAsyncIterator()"#"() -> M.Countdown.AsyncIterator" {
+  (return loc=19:9 (call ty="M.Countdown.AsyncIterator" loc=19:16 ref=@"M.Countdown.AsyncIterator.init(current:step:)"#"(Swift.Int, Swift.Int) -> M.Countdown.AsyncIterator" allocating base=(type ty="M.Countdown.AsyncIterator.Type" loc=19:16) func="(Swift.Int, Swift.Int) -> M.Countdown.AsyncIterator" (member ty="Swift.Int" loc=19:39 ref=@"M.Countdown.start" base=(var ty="M.Countdown" loc=19:39 ref=@"self")) (member ty="Swift.Int" loc=19:52 ref=@"M.Countdown.step" base=(var ty="M.Countdown" loc=19:52 ref=@"self"))))
+}
+body @"M.FaultyLines.AsyncIterator.next()"#"() async throws -> Swift.Optional<Swift.String>" {
+  (if loc=36:13 cond=(call ty="Swift.Bool" loc=36:22 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=36:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=36:16 (member ty="Swift.Int" lvalue loc=36:16 ref=@"M.FaultyLines.AsyncIterator.index" base=(var ty="M.FaultyLines.AsyncIterator" lvalue loc=36:16 ref=@"self"))) (member ty="Swift.Int" loc=36:31 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=36:25 ref=@"M.FaultyLines.AsyncIterator.lines" base=(load ty="M.FaultyLines.AsyncIterator" loc=36:25 (var ty="M.FaultyLines.AsyncIterator" lvalue loc=36:25 ref=@"self"))))) then= {
+    (return loc=36:39 (nil ty="Swift.Optional<Swift.String>" loc=36:46))
+  })
+  (let_var loc=37:13 pat=(var ty="Swift.String" let @"line") init=(subscript ty="Swift.String" loc=37:29 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=37:24 ref=@"M.FaultyLines.AsyncIterator.lines" base=(load ty="M.FaultyLines.AsyncIterator" loc=37:24 (var ty="M.FaultyLines.AsyncIterator" lvalue loc=37:24 ref=@"self"))) func="(Swift.Int) -> Swift.String" (load ty="Swift.Int" loc=37:30 (member ty="Swift.Int" lvalue loc=37:30 ref=@"M.FaultyLines.AsyncIterator.index" base=(var ty="M.FaultyLines.AsyncIterator" lvalue loc=37:30 ref=@"self")))))
+  (expr (call ty="()" loc=38:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=38:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=38:13 (member ty="Swift.Int" lvalue loc=38:13 ref=@"M.FaultyLines.AsyncIterator.index" base=(var ty="M.FaultyLines.AsyncIterator" lvalue loc=38:13 ref=@"self"))) (int ty="Swift.Int" loc=38:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (if loc=39:13 cond=(member ty="Swift.Bool" loc=39:21 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=39:16 ref=@"line")) then= {
+    (throw loc=39:31 (convert ty="any Swift.Error" loc=39:37 how=erase confs={ "M.FaultyLines.Fault: Swift.Error" } (call ty="M.FaultyLines.Fault" loc=39:37 ref=@"M.FaultyLines.Fault.init(line:)"#"(Swift.Int8) -> M.FaultyLines.Fault" allocating base=(type ty="M.FaultyLines.Fault.Type" loc=39:37) func="(Swift.Int8) -> M.FaultyLines.Fault" (call ty="Swift.Int8" loc=39:49 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int8, Swift.Int>" allocating base=(type ty="Swift.Int8.Type" loc=39:49) func="(Swift.Int) -> Swift.Int8" (load ty="Swift.Int" loc=39:54 (member ty="Swift.Int" lvalue loc=39:54 ref=@"M.FaultyLines.AsyncIterator.index" base=(var ty="M.FaultyLines.AsyncIterator" lvalue loc=39:54 ref=@"self")))))))
+  })
+  (return loc=40:13 (convert ty="Swift.Optional<Swift.String>" how=wrap (var ty="Swift.String" loc=40:20 ref=@"line")))
+}
+body @"M.FaultyLines.makeAsyncIterator()"#"() -> M.FaultyLines.AsyncIterator" {
+  (return loc=45:9 (call ty="M.FaultyLines.AsyncIterator" loc=45:16 ref=@"M.FaultyLines.AsyncIterator.init(lines:index:)"#"(Swift.Array<Swift.String>, Swift.Int) -> M.FaultyLines.AsyncIterator" allocating base=(type ty="M.FaultyLines.AsyncIterator.Type" loc=45:16) func="(Swift.Array<Swift.String>, Swift.Int) -> M.FaultyLines.AsyncIterator" (member ty="Swift.Array<Swift.String>" loc=45:37 ref=@"M.FaultyLines.lines" base=(var ty="M.FaultyLines" loc=45:37 ref=@"self")) (default_arg ty="Swift.Int" loc=45:29 func=@"M.FaultyLines.AsyncIterator.init(lines:index:)"#"(Swift.Array<Swift.String>, Swift.Int) -> M.FaultyLines.AsyncIterator" param=1)))
+}

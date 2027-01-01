@@ -1,0 +1,19 @@
+decls {
+@MainActor private(set) var updates: Swift.Int = 0
+private(set) nonisolated(unsafe) var plain: Swift.Array<Swift.Int> = [1]
+private(set) var made: Int { get { } set { } }
+struct S { private(set) var n: Swift.Int = 1; @MainActor private(set) static var m: Swift.Int = 2; private(set) var h: Int { get { } set { } } }
+@MainActor func bump() { }
+}
+
+decls {
+func far() async -> Int { }
+@MainActor func near(_ s: S) -> Int { }
+}
+
+decls {
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:7 how=erase (load ty="Swift.Array<Swift.Int>" loc=1:7 (var ty="Swift.Array<Swift.Int>" lvalue loc=1:7 ref=@"M.plain")))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

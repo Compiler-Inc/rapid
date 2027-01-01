@@ -1,0 +1,54 @@
+decls {
+final class Memo: Document {}
+
+func archive(_ documents: [Document]) -> [String] { }
+}
+
+decls {
+class Document {
+    let id: Int
+    var title: String
+    var draft: Bool = true
+    var rating: Double?
+    private var revision: Int16 = 400
+
+    init(id: Int, title: String) { }
+
+    func save() -> Int16 { }
+
+    func header() -> String { }
+}
+}
+
+decls {
+final class Invoice: Document {
+    var paid: Bool
+    var amounts: [Double]
+    var reference: String?
+    let priority: Int8
+
+    init(id: Int, amounts: [Double], priority: Int8) { }
+
+    func pay(reference: String) -> Double { }
+
+    override func header() -> String { }
+}
+}
+
+decls {
+let invoice: M.Invoice = Invoice(id: 9001, amounts: [12.5, -2.25, 100], priority: -5)
+let memo: M.Memo = Memo(id: 17, title: "picnic")
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Invoice" let @"M.invoice") init=(call ty="M.Invoice" loc=1:15 ref=@"M.Invoice.init(id:amounts:priority:)"#"(Swift.Int, Swift.Array<Swift.Double>, Swift.Int8) -> M.Invoice" allocating base=(type ty="M.Invoice.Type" loc=1:15) func="(Swift.Int, Swift.Array<Swift.Double>, Swift.Int8) -> M.Invoice" (int ty="Swift.Int" loc=1:27 text="9001" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (array ty="Swift.Array<Swift.Double>" loc=1:42 (float ty="Swift.Double" loc=1:43 text="12.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (float ty="Swift.Double" loc=1:49 text="2.25" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Double" loc=1:56 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (int ty="Swift.Int8" loc=1:72 text="5" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Memo" let @"M.memo") init=(call ty="M.Memo" loc=2:12 ref=@"M.Memo.init(id:title:)"#"(Swift.Int, Swift.String) -> M.Memo" allocating base=(type ty="M.Memo.Type" loc=2:12) func="(Swift.Int, Swift.String) -> M.Memo" (int ty="Swift.Int" loc=2:21 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=2:32 text="picnic" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:15 how=erase (call ty="Swift.String" loc=3:15 ref=@"M.Invoice.header()"#"() -> Swift.String" base=(var ty="M.Invoice" loc=3:7 ref=@"M.invoice") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:12 how=erase (call ty="Swift.String" loc=4:12 ref=@"M.Document.header()"#"() -> Swift.String" dispatch=class base=(convert ty="M.Document" loc=4:7 how=upcast (var ty="M.Memo" loc=4:7 ref=@"M.memo")) func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:15 how=erase (call ty="Swift.Double" loc=5:15 ref=@"M.Invoice.pay(reference:)"#"(Swift.String) -> Swift.Double" base=(var ty="M.Invoice" loc=5:7 ref=@"M.invoice") func="(Swift.String) -> Swift.Double" (string ty="Swift.String" loc=5:30 text="bank transfer of the third of May" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:15 how=erase (call ty="Swift.String" loc=6:15 ref=@"M.Invoice.header()"#"() -> Swift.String" base=(var ty="M.Invoice" loc=6:7 ref=@"M.invoice") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (for_in loc=7:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=7:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=7:13 ref=@"M.archive(_:)"#"(Swift.Array<M.Document>) -> Swift.Array<Swift.String>" func="(Swift.Array<M.Document>) -> Swift.Array<Swift.String>" (array ty="Swift.Array<M.Document>" loc=7:21 (convert ty="M.Document" loc=7:22 how=upcast (var ty="M.Invoice" loc=7:22 ref=@"M.invoice")) (convert ty="M.Document" loc=7:31 how=upcast (var ty="M.Memo" loc=7:31 ref=@"M.memo")) (call ty="M.Document" loc=7:37 ref=@"M.Document.init(id:title:)"#"(Swift.Int, Swift.String) -> M.Document" allocating base=(type ty="M.Document.Type" loc=7:37) func="(Swift.Int, Swift.String) -> M.Document" (int ty="Swift.Int" loc=7:50 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=7:61 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=7:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=7:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=7:69 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:75 (convert ty="Any" loc=7:75 how=erase (var ty="Swift.String" loc=7:75 ref=@"line"))) (default_arg ty="Swift.String" loc=7:74 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:74 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:15 how=erase (call ty="Swift.Int16" loc=8:15 ref=@"M.Document.save()"#"() -> Swift.Int16" dispatch=class base=(convert ty="M.Document" loc=8:7 how=upcast (var ty="M.Invoice" loc=8:7 ref=@"M.invoice")) func="() -> Swift.Int16")) (convert ty="Any" loc=8:28 how=erase (call ty="Swift.Int16" loc=8:28 ref=@"M.Document.save()"#"() -> Swift.Int16" dispatch=class base=(convert ty="M.Document" loc=8:23 how=upcast (var ty="M.Memo" loc=8:23 ref=@"M.memo")) func="() -> Swift.Int16")) (convert ty="Any" loc=8:44 how=erase (load ty="Swift.Array<Swift.Double>" loc=8:44 (member ty="Swift.Array<Swift.Double>" lvalue loc=8:44 ref=@"M.Invoice.amounts" base=(var ty="M.Invoice" loc=8:36 ref=@"M.invoice")))) (convert ty="Any" loc=8:61 how=erase (load ty="Swift.String" loc=8:61 (member ty="Swift.String" lvalue loc=8:61 ref=@"M.Document.title" dispatch=class base=(convert ty="M.Document" loc=8:53 how=upcast (var ty="M.Invoice" loc=8:53 ref=@"M.invoice")))))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

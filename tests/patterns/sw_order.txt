@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Sig { case v(Int), w(Int, Int) }
+//--- b.swift
+func first(_ s: Sig) -> String {
+    switch s {
+    case .v(1): return "v one"
+    case .v(let x) where x > 100: return "v big"
+    case .w(1, 1): return "w one one"
+    case .v(2), .w(_, 2): return "two"
+    case .w(1, _): return "w one any"
+    case .v: return "v"
+    case .w: return "w"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(first(.v(1)))
+        print(first(.v(101)))
+        print(first(.v(2)))
+        print(first(.v(3)))
+        print(first(.w(1, 1)))
+        print(first(.w(1, 2)))
+        print(first(.w(1, 3)))
+        print(first(.w(3, 3)))
+    }
+}
+//=== expect
+v one
+v big
+two
+v
+w one one
+two
+w one any
+w

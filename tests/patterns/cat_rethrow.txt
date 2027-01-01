@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+enum Deep: Error { case a(Int), b(Int), c }
+func dig(_ n: Int) throws {
+    switch n % 3 {
+    case 0: throw Deep.a(n)
+    case 1: throw Deep.b(n)
+    default: throw Deep.c
+    }
+}
+//--- b.swift
+func middle(_ n: Int) throws {
+    do { try dig(n) }
+    catch Deep.a(let x) { print("middle a", x) }
+}
+func outer(_ n: Int) {
+    do {
+        try middle(n)
+        print("fine")
+    }
+    catch Deep.b(let x) { print("outer b", x) }
+    catch { print("outer rest") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 3..<6 { outer(n) }
+    }
+}
+//=== expect
+middle a 3
+fine
+outer b 4
+outer rest

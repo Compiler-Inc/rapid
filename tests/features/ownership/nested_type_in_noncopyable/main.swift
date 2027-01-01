@@ -1,0 +1,6 @@
+print(describeCopy())
+print(describeNonCopy())
+print(String(describing: Handler<CopyDec>.DecodeMode.last))
+print(String(describing: Handler<NonCopyDec>.RemovalState.removalCompleted))
+print(String(describing: Handler<CopyDec>.Level1.Level2.beta))
+print(String(describing: NCBox<NonCopyDec>.Kind.two))

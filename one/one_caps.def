@@ -1,0 +1,61 @@
+/*
+ * one_caps.def: what a source file can need. ONE_CAP(id, "name", state)
+ *
+ * state: OPEN    files that use it may be compiled by the new path
+ *        CLOSED  such files are refused (ONE_WHY_CLOSED); `--one-open=<name>` or `--one-open=all` opens it for tests
+ *
+ * A capability opens when its cases in tests/features link and run in both directions with the stock compiler's
+ * objects, at -Onone and -O, without leaks. The commit that opens it names those cases. A report of wrong code closes
+ * it in the same line. Add lines at the end; never reorder or remove.
+ *
+ * Who notes that a file uses one: the node's CAP in tt_nodes.def; expand.h for what expansion removes; caps_scan.c for
+ * those that no node shows, from the declarations and references of the typed tree. tests/one/P37 has one file per
+ * capability and checks that it is refused for exactly that one while it is closed.
+ */
+#ifndef ONE_CAP
+#error "define ONE_CAP(id, name, state) before including one_caps.def"
+#endif
+ONE_CAP(BASE,          "base",            CLOSED) /* functions, calls, structs, stored properties, arithmetic */
+ONE_CAP(CONTROL,       "control",         CLOSED) /* if, guard, loops, labels, defer */
+ONE_CAP(COLLECTIONS,   "collections",     CLOSED)
+ONE_CAP(OPTIONALS,     "optionals",       CLOSED)
+ONE_CAP(STRINGS,       "strings",         CLOSED)
+ONE_CAP(INTERPOLATION, "interpolation",   CLOSED)
+ONE_CAP(ENUMS,         "enums",           CLOSED)
+ONE_CAP(PATTERNS,      "patterns",        CLOSED)
+ONE_CAP(TUPLES,        "tuples",          CLOSED)
+ONE_CAP(CLOSURES,      "closures",        CLOSED)
+ONE_CAP(ACCESSORS,     "accessors",       CLOSED) /* computed, observed, lazy, inout, mutating, subscripts */
+ONE_CAP(GLOBALS,       "globals",         CLOSED) /* globals, statics, top-level code, @main */
+ONE_CAP(ERRORS,        "errors",          CLOSED)
+ONE_CAP(TYPED_THROWS,  "typed-throws",    CLOSED)
+ONE_CAP(CLASSES,       "classes",         CLOSED)
+ONE_CAP(PROTOCOLS,     "protocols",       CLOSED)
+ONE_CAP(EXISTENTIALS,  "existentials",    CLOSED)
+ONE_CAP(CASTS,         "casts",           CLOSED)
+ONE_CAP(GENERIC_FUNCS, "generic-funcs",   CLOSED)
+ONE_CAP(GENERIC_TYPES, "generic-types",   CLOSED)
+ONE_CAP(OPAQUE,        "opaque",          CLOSED)
+ONE_CAP(PACKS,         "packs",           CLOSED)
+ONE_CAP(BUILDERS,      "builders",        CLOSED)
+ONE_CAP(WRAPPERS,      "wrappers",        CLOSED)
+ONE_CAP(KEYPATHS,      "keypaths",        CLOSED)
+ONE_CAP(DYNAMIC,       "dynamic-members", CLOSED)
+ONE_CAP(DERIVED,       "derived",         CLOSED) /* synthesized conformances except Codable */
+ONE_CAP(CODABLE,       "codable",         CLOSED)
+ONE_CAP(OBSERVATION,   "observation",     CLOSED)
+ONE_CAP(MACROS,        "macros",          CLOSED)
+ONE_CAP(ASYNC,         "async",           CLOSED)
+ONE_CAP(ISOLATION,     "isolation",       CLOSED) /* global actors, default isolation, hops */
+ONE_CAP(ACTORS,        "actors",          CLOSED)
+ONE_CAP(STRUCTURED,    "structured",      CLOSED) /* async let, groups, async sequences, continuations */
+ONE_CAP(OBJC_CALLS,    "objc-calls",      CLOSED)
+ONE_CAP(OBJC_CLASSES,  "objc-classes",    CLOSED)
+ONE_CAP(C_INTEROP,     "c-interop",       CLOSED)
+ONE_CAP(AVAILABILITY,  "availability",    CLOSED)
+ONE_CAP(CLIENT_BODIES, "client-bodies",   CLOSED) /* library functions without a symbol */
+ONE_CAP(REGEX,         "regex",           CLOSED)
+ONE_CAP(OWNERSHIP,     "ownership",       CLOSED) /* noncopyable types, consuming, borrowing */
+ONE_CAP(LIBRARY,       "library",         CLOSED) /* @inlinable, @frozen, library evolution */
+ONE_CAP(INLINE_C,      "inline-c",        CLOSED) /* functions whose body is in a C header */
+ONE_CAP(OPTIMIZE,      "optimize",        CLOSED) /* -O and -Osize: an option of the build, noted when the module is opened */

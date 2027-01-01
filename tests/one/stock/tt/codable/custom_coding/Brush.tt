@@ -1,0 +1,134 @@
+decls {
+import Foundation
+
+struct Millimeters: Codable, Equatable {
+    var value: Double
+
+    init(value: Double) { }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+
+struct Brush: Codable, Equatable {
+    var width: Millimeters
+    var tint: Tint
+}
+
+func brushText(_ brush: Brush) throws -> String { }
+
+func brush(from text: String) throws -> Brush { }
+}
+
+decls {
+struct Tint: Equatable {
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+    var name: String?
+}
+
+extension Tint: Codable {
+    private enum Keys: String, CodingKey {
+        case channels
+        case name
+    }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+}
+
+decls {
+let wide: M.Brush = Brush(width: Millimeters(value: 4.5), tint: Tint(red: 200, green: 17, blue: 3, name: "rust"))
+let text: Swift.String = try brushText(wide)
+let short: M.Brush = try brush(from: #"{"width":25,"tint":{"channels":[1,2]}}"#)
+}
+
+body @"M.Millimeters.init(value:)"#"(Swift.Double) -> M.Millimeters" {
+  (expr (assign ty="()" loc=7:20 (member ty="Swift.Double" lvalue loc=7:14 ref=@"M.Millimeters.value" direct base=(var ty="M.Millimeters" lvalue loc=7:9 ref=@"self")) (var ty="Swift.Double" loc=7:22 ref=@"value")))
+  (return)
+}
+body @"M.Millimeters.init(from:)"#"(any Swift.Decoder) throws -> M.Millimeters" {
+  (let_var loc=11:9 pat=(var ty="any Swift.SingleValueDecodingContainer" let @"container") init=(try ty="any Swift.SingleValueDecodingContainer" loc=11:37 (open ty="any Swift.SingleValueDecodingContainer" loc=11:37 hole=1 opened=1 value=(var ty="any Swift.Decoder" loc=11:29 ref=@"decoder") body=(call ty="any Swift.SingleValueDecodingContainer" loc=11:37 ref=@"Swift.Decoder.singleValueContainer()"#"() throws -> any Swift.SingleValueDecodingContainer" subs="<@opened(1, any Swift.Decoder)>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" loc=11:29 hole=1) func="() throws -> any Swift.SingleValueDecodingContainer" throws))))
+  (expr (assign ty="()" loc=12:15 (member ty="Swift.Double" lvalue loc=12:9 ref=@"M.Millimeters.value" direct base=(var ty="M.Millimeters" lvalue loc=12:9 ref=@"self")) (try ty="Swift.Double" loc=12:51 (call ty="Swift.Double" loc=12:51 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=12:51) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (open ty="Swift.Double" loc=12:31 hole=2 opened=2 value=(var ty="any Swift.SingleValueDecodingContainer" loc=12:21 ref=@"container") body=(call ty="Swift.Double" loc=12:31 ref=@"Swift.SingleValueDecodingContainer.decode(_:)"#"(Swift.Double.Type) throws -> Swift.Double" subs="<@opened(2, any Swift.SingleValueDecodingContainer)>" dispatch=witness conf="@opened(2, any Swift.SingleValueDecodingContainer): Swift.SingleValueDecodingContainer" base=(placeholder ty="@opened(2, any Swift.SingleValueDecodingContainer)" loc=12:21 hole=2) func="(Swift.Double.Type) throws -> Swift.Double" throws (type ty="Swift.Double.Type" loc=12:38))) (int ty="Swift.Double" loc=12:53 text="10" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+  (return)
+}
+body @"M.Millimeters.encode(to:)"#"(any Swift.Encoder) throws -> ()" {
+  (let_var loc=16:9 pat=(var ty="any Swift.SingleValueEncodingContainer" var @"container") init=(open ty="any Swift.SingleValueEncodingContainer" loc=16:33 hole=1 opened=1 value=(var ty="any Swift.Encoder" loc=16:25 ref=@"encoder") body=(call ty="any Swift.SingleValueEncodingContainer" loc=16:33 ref=@"Swift.Encoder.singleValueContainer()"#"() -> any Swift.SingleValueEncodingContainer" subs="<@opened(1, any Swift.Encoder)>" dispatch=witness conf="@opened(1, any Swift.Encoder): Swift.Encoder" base=(placeholder ty="@opened(1, any Swift.Encoder)" loc=16:25 hole=1) func="() -> any Swift.SingleValueEncodingContainer")))
+  (expr (try ty="()" loc=17:23 (open ty="()" loc=17:23 hole=2 opened=2 value=(var ty="any Swift.SingleValueEncodingContainer" lvalue loc=17:13 ref=@"container") body=(call ty="()" loc=17:23 ref=@"Swift.SingleValueEncodingContainer.encode(_:)"#"(Swift.Double) throws -> ()" subs="<@opened(2, any Swift.SingleValueEncodingContainer)>" dispatch=witness conf="@opened(2, any Swift.SingleValueEncodingContainer): Swift.SingleValueEncodingContainer" base=(placeholder ty="@opened(2, any Swift.SingleValueEncodingContainer)" lvalue loc=17:13 hole=2) func="(Swift.Double) throws -> ()" throws (call ty="Swift.Double" loc=17:36 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:36) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=17:30 ref=@"M.Millimeters.value" base=(var ty="M.Millimeters" loc=17:30 ref=@"self")) (int ty="Swift.Double" loc=17:38 text="10" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))))
+}
+body @"M.Millimeters.__derived_struct_equals(_:_:)"#"(M.Millimeters, M.Millimeters) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Brush.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Brush.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="width" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Brush.CodingKeys" lvalue ref=@"self") (case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width" func="() -> M.Brush.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="tint" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Brush.CodingKeys" lvalue ref=@"self") (case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint" func="() -> M.Brush.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Brush.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Brush.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Brush.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Brush.CodingKeys>"))
+}
+body @"M.Brush.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Brush.CodingKeys, M.Brush.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Brush.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Brush.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Brush.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Brush.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Brush.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Brush.CodingKeys>" func="(borrowing M.Brush.CodingKeys) -> Swift.Int" (var ty="M.Brush.CodingKeys" ref=@"self")))
+}
+body @"M.Brush.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Brush.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Brush.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width") do= {
+      (return (string ty="Swift.String" text="width" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint") do= {
+      (return (string ty="Swift.String" text="tint" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Brush.__derived_struct_equals(_:_:)"#"(M.Brush, M.Brush) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Brush.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Brush.init(from:)"#"(any Swift.Decoder) throws -> M.Brush" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Brush.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Brush.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" throws (type ty="M.Brush.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="M.Millimeters" lvalue ref=@"M.Brush.width" direct base=(var ty="M.Brush" lvalue ref=@"self")) (try ty="M.Millimeters" (call ty="M.Millimeters" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Brush.CodingKeys, M.Millimeters>" base=(var ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" ref=@"container") func="(M.Millimeters.Type, M.Brush.CodingKeys) throws -> M.Millimeters" throws (type ty="M.Millimeters.Type") (case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.width" func="() -> M.Brush.CodingKeys")))))
+  (expr (assign ty="()" (member ty="M.Tint" lvalue ref=@"M.Brush.tint" direct base=(var ty="M.Brush" lvalue ref=@"self")) (try ty="M.Tint" (call ty="M.Tint" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Brush.CodingKeys, M.Tint>" base=(var ty="Swift.KeyedDecodingContainer<M.Brush.CodingKeys>" ref=@"container") func="(M.Tint.Type, M.Brush.CodingKeys) throws -> M.Tint" throws (type ty="M.Tint.Type") (case ty="M.Brush.CodingKeys" ref=@"M.Brush.CodingKeys.tint" func="() -> M.Brush.CodingKeys")))))
+  (return)
+}
+body @"M.brushText(_:)"#"(M.Brush) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.brush(from:)"#"(Swift.String) throws -> M.Brush" refused="a member of a library class: the dump does not say if it is final" { }

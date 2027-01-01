@@ -1,0 +1,5 @@
+let counter = Counter(step: 7)
+print(await drive(counter, names: ["a", "bb"]))
+print(await counter.summary())
+print(await counter.total, await counter.ratio)
+print(await hammer(Counter(step: -3, total: 50), times: 200))

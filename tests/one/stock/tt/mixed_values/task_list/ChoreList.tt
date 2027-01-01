@@ -1,0 +1,108 @@
+decls {
+enum Repeat {
+    case never
+    case every(days: Int)
+}
+
+struct Chore {
+    struct Step {
+        var title: String
+        var done: Swift.Bool = false
+    }
+
+    let id: Int32
+    var title: String
+    var repeats: Repeat = .never
+    var due: Int?
+    var steps: [Step] = []
+
+    var progress: Double { get { } }
+
+    var isDone: Bool {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct ChoreList {
+    var chores: [Chore]
+    var today: Int {
+        didSet (oldValue) { }
+    }
+    private(set) var history: [Int] = []
+
+    init(today: Int, chores: [Chore]) { }
+
+    subscript(id: Int32) -> Chore? {
+        get { }
+        set { }
+    }
+
+    mutating func finish(_ id: Int32) { }
+}
+
+func overdue(_ list: ChoreList) -> [String] { }
+}
+
+decls {
+var list: M.ChoreList = ChoreList(today: 100, chores: [
+    Chore(id: 3, title: "water the plants", repeats: .every(days: 4), due: 98, steps: [.init(title: "fill can")]),
+    Chore(id: -8, title: "taxes", due: 90, steps: [.init(title: "find papers", done: true), .init(title: "send")]),
+])
+}
+
+body @"M.ChoreList.today.didSet" {
+  (expr (call ty="()" loc=4:26 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=4:18 ref=@"M.ChoreList.history" base=(var ty="M.ChoreList" lvalue loc=4:18 ref=@"self")) func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=4:33 ref=@"oldValue")))
+}
+body @"M.ChoreList.today.set" {
+  (let_var pat=(var ty="Swift.Int" let @"tmp") init=(load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.ChoreList.today" direct base=(var ty="M.ChoreList" lvalue ref=@"self"))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.ChoreList.today" direct base=(var ty="M.ChoreList" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"newValue")))
+  (expr (call ty="()" ref=@"M.ChoreList.today.didSet" base=(var ty="M.ChoreList" lvalue ref=@"self") func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"tmp")))
+}
+body @"M.ChoreList.init(today:chores:)"#"(Swift.Int, Swift.Array<M.Chore>) -> M.ChoreList" {
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.ChoreList.today" direct base=(var ty="M.ChoreList" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Int" loc=9:22 ref=@"today")))
+  (expr (assign ty="()" loc=10:21 (member ty="Swift.Array<M.Chore>" lvalue loc=10:14 ref=@"M.ChoreList.chores" direct base=(var ty="M.ChoreList" lvalue loc=10:9 ref=@"self")) (var ty="Swift.Array<M.Chore>" loc=10:23 ref=@"chores")))
+  (return)
+}
+body @"M.ChoreList.subscript(_:).get"#"(Swift.Int32) -> Swift.Optional<M.Chore>" {
+  (return (call ty="Swift.Optional<M.Chore>" loc=14:22 ref=@"Swift.Sequence.first(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Chore>>" base=(member ty="Swift.Array<M.Chore>" loc=14:15 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" loc=14:15 ref=@"self")) func="(@noescape (M.Chore) throws -> Swift.Bool) throws -> Swift.Optional<M.Chore>" (convert ty="@noescape (M.Chore) throws -> Swift.Bool" loc=14:28 how=func (closure ty="@noescape (M.Chore) -> Swift.Bool" loc=14:28 number=0 iso=none params={ (param @"$0" ty="M.Chore") } captures={ (value var=@"id" ty="Swift.Int32") } {
+    (return (call ty="Swift.Bool" loc=14:36 ref=@"Swift.Int32.==(_:_:)"#"(Swift.Int32, Swift.Int32) -> Swift.Bool" base=(type ty="Swift.Int32.Type" loc=14:36) func="@Sendable (Swift.Int32, Swift.Int32) -> Swift.Bool" (member ty="Swift.Int32" loc=14:33 ref=@"M.Chore.id" base=(var ty="M.Chore" loc=14:30 ref=@"$0")) (var ty="Swift.Int32" loc=14:39 ref=@"id")))
+  }))))
+}
+body @"M.ChoreList.subscript(_:).set"#"(Swift.Int32) -> Swift.Optional<M.Chore>" {
+  (guard loc=16:13 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"index")) (call ty="Swift.Optional<Swift.Int>" loc=16:38 ref=@"Swift.Collection.firstIndex(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<M.Chore>>" base=(load ty="Swift.Array<M.Chore>" loc=16:31 (member ty="Swift.Array<M.Chore>" lvalue loc=16:31 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" lvalue loc=16:31 ref=@"self"))) func="(@noescape (M.Chore) throws -> Swift.Bool) throws -> Swift.Optional<Swift.Int>" (convert ty="@noescape (M.Chore) throws -> Swift.Bool" loc=16:56 how=func (closure ty="@noescape (M.Chore) -> Swift.Bool" loc=16:56 number=0 iso=none params={ (param @"$0" ty="M.Chore") } captures={ (value var=@"id" ty="Swift.Int32") } {
+    (return (call ty="Swift.Bool" loc=16:64 ref=@"Swift.Int32.==(_:_:)"#"(Swift.Int32, Swift.Int32) -> Swift.Bool" base=(type ty="Swift.Int32.Type" loc=16:64) func="@Sendable (Swift.Int32, Swift.Int32) -> Swift.Bool" (member ty="Swift.Int32" loc=16:61 ref=@"M.Chore.id" base=(var ty="M.Chore" loc=16:58 ref=@"$0")) (var ty="Swift.Int32" loc=16:67 ref=@"id")))
+  })))) else= {
+    (if loc=17:17 cond=(match pat=(some ty="Swift.Optional<M.Chore>" (var ty="M.Chore" let @"newValue~2")) (var ty="Swift.Optional<M.Chore>" loc=17:24 ref=@"newValue")) then= {
+      (expr (call ty="()" loc=17:42 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Chore>" base=(member ty="Swift.Array<M.Chore>" lvalue loc=17:35 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" lvalue loc=17:35 ref=@"self")) func="(consuming M.Chore) -> ()" (var ty="M.Chore" loc=17:49 ref=@"newValue~2")))
+    })
+    (return loc=18:17)
+  })
+  (if loc=20:13 cond=(match pat=(some ty="Swift.Optional<M.Chore>" (var ty="M.Chore" let @"newValue~3")) (var ty="Swift.Optional<M.Chore>" loc=20:20 ref=@"newValue")) then= {
+    (expr (assign ty="()" loc=21:31 (subscript ty="M.Chore" lvalue loc=21:23 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Chore>" base=(member ty="Swift.Array<M.Chore>" lvalue loc=21:17 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" lvalue loc=21:17 ref=@"self")) func="(Swift.Int) -> M.Chore" (var ty="Swift.Int" loc=21:24 ref=@"index")) (var ty="M.Chore" loc=21:33 ref=@"newValue~3")))
+  } else= {
+    (expr (call ty="M.Chore" loc=23:24 ref=@"Swift.Array.remove(at:)"#"(Swift.Int) -> $0_0" subs="<M.Chore>" base=(member ty="Swift.Array<M.Chore>" lvalue loc=23:17 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" lvalue loc=23:17 ref=@"self")) func="(Swift.Int) -> M.Chore" (var ty="Swift.Int" loc=23:35 ref=@"index")))
+  })
+}
+body @"M.ChoreList.finish(_:)"#"(Swift.Int32) -> ()" {
+  (guard loc=29:9 cond=(match pat=(some ty="Swift.Optional<M.Chore>" (var ty="M.Chore" var @"chore")) (load ty="Swift.Optional<M.Chore>" loc=29:31 (subscript ty="Swift.Optional<M.Chore>" lvalue loc=29:31 ref=@"M.ChoreList.subscript(_:)"#"(Swift.Int32) -> Swift.Optional<M.Chore>" base=(var ty="M.ChoreList" lvalue loc=29:27 ref=@"self") func="(Swift.Int32) -> Swift.Optional<M.Chore>" (var ty="Swift.Int32" loc=29:32 ref=@"id")))) else= {
+    (return loc=29:43)
+  })
+  (expr (assign ty="()" loc=30:22 (member ty="Swift.Bool" lvalue loc=30:15 ref=@"M.Chore.isDone" base=(var ty="M.Chore" lvalue loc=30:9 ref=@"chore")) (bool ty="Swift.Bool" loc=30:24 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (if loc=31:9 cond=(match pat=(case ty="M.Repeat" ref=@"M.Repeat.every(days:)" (var ty="Swift.Int" let @"days")) (load ty="M.Repeat" loc=31:42 (member ty="M.Repeat" lvalue loc=31:42 ref=@"M.Chore.repeats" base=(var ty="M.Chore" lvalue loc=31:36 ref=@"chore")))) then= {
+    (expr (assign ty="()" loc=32:23 (member ty="Swift.Optional<Swift.Int>" lvalue loc=32:19 ref=@"M.Chore.due" base=(var ty="M.Chore" lvalue loc=32:13 ref=@"chore")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=32:46 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=32:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=32:36 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (load ty="Swift.Optional<Swift.Int>" loc=32:32 (member ty="Swift.Optional<Swift.Int>" lvalue loc=32:32 ref=@"M.Chore.due" base=(var ty="M.Chore" lvalue loc=32:26 ref=@"chore"))) (closure ty="@noescape () throws -> Swift.Int" loc=32:39 number=0 auto iso=none params={ } captures={ (address var=@"self" ty="M.ChoreList") } { (return (load ty="Swift.Int" loc=32:39 (member ty="Swift.Int" lvalue loc=32:39 ref=@"M.ChoreList.today" base=(var ty="M.ChoreList" lvalue loc=32:39 ref=@"self")))) })) (var ty="Swift.Int" loc=32:48 ref=@"days")))))
+    (expr (assign ty="()" loc=33:26 (member ty="Swift.Bool" lvalue loc=33:19 ref=@"M.Chore.isDone" base=(var ty="M.Chore" lvalue loc=33:13 ref=@"chore")) (bool ty="Swift.Bool" loc=33:28 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  })
+  (expr (assign ty="()" loc=35:18 (subscript ty="Swift.Optional<M.Chore>" lvalue loc=35:13 ref=@"M.ChoreList.subscript(_:)"#"(Swift.Int32) -> Swift.Optional<M.Chore>" base=(var ty="M.ChoreList" lvalue loc=35:9 ref=@"self") func="(Swift.Int32) -> Swift.Optional<M.Chore>" (var ty="Swift.Int32" loc=35:14 ref=@"id")) (convert ty="Swift.Optional<M.Chore>" how=wrap (load ty="M.Chore" loc=35:20 (var ty="M.Chore" lvalue loc=35:20 ref=@"chore")))))
+}
+body @"M.overdue(_:)"#"(M.ChoreList) -> Swift.Array<Swift.String>" {
+  (return loc=40:5 (call ty="Swift.Array<Swift.String>" loc=42:10 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Chore>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Chore>" loc=41:10 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Chore>, Swift.Never>" base=(member ty="Swift.Array<M.Chore>" loc=40:17 ref=@"M.ChoreList.chores" base=(var ty="M.ChoreList" loc=40:12 ref=@"list")) func="(@noescape (M.Chore) -> Swift.Bool) -> Swift.Array<M.Chore>" (closure ty="@noescape (M.Chore) -> Swift.Bool" loc=41:17 number=0 iso=none params={ (param @"chore" ty="M.Chore") } captures={ (value var=@"list" ty="M.ChoreList") } {
+    (return (call ty="Swift.Bool" loc=41:62 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Bool>" func="(consuming Swift.Optional<Swift.Bool>, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Optional<Swift.Bool>" loc=41:38 ref=@"Swift.Optional.map(_:)"#"(@noescape ($0_0) throws($1_0) -> $1_1) throws($1_0) -> Swift.Optional<$1_1>" subs="<Swift.Int, Swift.Never, Swift.Bool>" base=(member ty="Swift.Optional<Swift.Int>" loc=41:34 ref=@"M.Chore.due" base=(var ty="M.Chore" loc=41:28 ref=@"chore")) func="(@noescape (Swift.Int) -> Swift.Bool) -> Swift.Optional<Swift.Bool>" (closure ty="@noescape (Swift.Int) -> Swift.Bool" loc=41:42 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"list" ty="M.ChoreList") } {
+      (return (call ty="Swift.Bool" loc=41:47 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=41:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=41:44 ref=@"$0") (member ty="Swift.Int" loc=41:54 ref=@"M.ChoreList.today" base=(var ty="M.ChoreList" loc=41:49 ref=@"list"))))
+    })) (closure ty="@noescape () throws -> Swift.Bool" loc=41:65 number=0 auto iso=none params={ } { (return (bool ty="Swift.Bool" loc=41:65 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")) })))
+  })) func="(@noescape (M.Chore) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Chore) -> Swift.String" loc=42:14 number=1 iso=none params={ (param @"$0~2" ty="M.Chore") } {
+    (return (member ty="Swift.String" loc=42:19 ref=@"M.Chore.title" base=(var ty="M.Chore" loc=42:16 ref=@"$0~2")))
+  })))
+}

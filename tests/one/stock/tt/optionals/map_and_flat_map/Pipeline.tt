@@ -1,0 +1,41 @@
+decls {
+func parsed(_ text: String) -> Int? { }
+
+func doubledText(_ text: String?) -> String? { }
+
+func number(from text: String?) -> Int? { }
+
+func scaled(_ value: Int?, by factor: Double) -> Double? { }
+}
+
+decls {
+struct Size {
+    var width: Int
+    var height: Int8
+}
+
+func size(_ text: String?) -> Size? { }
+
+func reciprocal(_ text: String?) -> Double? { }
+
+func total(_ texts: [String]) -> Int { }
+}
+
+decls {
+}
+
+body @"M.size(_:)"#"(Swift.Optional<Swift.String>) -> Swift.Optional<M.Size>" {
+  (return loc=7:5 (call ty="Swift.Optional<M.Size>" loc=7:31 ref=@"Swift.Optional.map(_:)"#"(@noescape ($0_0) throws($1_0) -> $1_1) throws($1_0) -> Swift.Optional<$1_1>" subs="<Swift.Int, Swift.Never, M.Size>" base=(call ty="Swift.Optional<Swift.Int>" loc=7:12 ref=@"M.number(from:)"#"(Swift.Optional<Swift.String>) -> Swift.Optional<Swift.Int>" func="(Swift.Optional<Swift.String>) -> Swift.Optional<Swift.Int>" (var ty="Swift.Optional<Swift.String>" loc=7:25 ref=@"text")) func="(@noescape (Swift.Int) -> M.Size) -> Swift.Optional<M.Size>" (closure ty="@noescape (Swift.Int) -> M.Size" loc=7:35 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (call ty="M.Size" loc=7:37 ref=@"M.Size.init(width:height:)"#"(Swift.Int, Swift.Int8) -> M.Size" allocating base=(type ty="M.Size.Type" loc=7:37) func="(Swift.Int, Swift.Int8) -> M.Size" (var ty="Swift.Int" loc=7:49 ref=@"$0") (int ty="Swift.Int8" loc=7:61 text="3" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  })))
+}
+body @"M.reciprocal(_:)"#"(Swift.Optional<Swift.String>) -> Swift.Optional<Swift.Double>" {
+  (return loc=11:5 (call ty="Swift.Optional<Swift.Double>" loc=12:10 ref=@"Swift.Optional.flatMap(_:)"#"(@noescape ($0_0) throws($1_0) -> Swift.Optional<$1_1>) throws($1_0) -> Swift.Optional<$1_1>" subs="<Swift.Int, Swift.Never, Swift.Double>" base=(call ty="Swift.Optional<Swift.Int>" loc=11:12 ref=@"M.number(from:)"#"(Swift.Optional<Swift.String>) -> Swift.Optional<Swift.Int>" func="(Swift.Optional<Swift.String>) -> Swift.Optional<Swift.Int>" (var ty="Swift.Optional<Swift.String>" loc=11:25 ref=@"text")) func="(@noescape (Swift.Int) -> Swift.Optional<Swift.Double>) -> Swift.Optional<Swift.Double>" (closure ty="@noescape (Swift.Int) -> Swift.Optional<Swift.Double>" loc=12:18 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (ternary ty="Swift.Optional<Swift.Double>" loc=12:28 (call ty="Swift.Bool" loc=12:23 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=12:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=12:20 ref=@"$0") (int ty="Swift.Int" loc=12:26 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (nil ty="Swift.Optional<Swift.Double>" loc=12:30) (convert ty="Swift.Optional<Swift.Double>" how=wrap (call ty="Swift.Double" loc=12:38 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=12:38) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (int ty="Swift.Double" loc=12:36 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (call ty="Swift.Double" loc=12:40 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=12:40) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=12:47 ref=@"$0"))))))
+  })))
+}
+body @"M.total(_:)"#"(Swift.Array<Swift.String>) -> Swift.Int" {
+  (return loc=16:5 (call ty="Swift.Int" loc=16:44 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<Swift.Int>, Swift.Int>" base=(call ty="Swift.Array<Swift.Int>" loc=16:18 ref=@"Swift.Sequence.compactMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Optional<$1_0>) throws -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.Int>" base=(var ty="Swift.Array<Swift.String>" loc=16:12 ref=@"texts") func="(@noescape (Swift.String) throws -> Swift.Optional<Swift.Int>) throws -> Swift.Array<Swift.Int>" (convert ty="@noescape (Swift.String) throws -> Swift.Optional<Swift.Int>" loc=16:29 how=func (closure ty="@noescape (Swift.String) -> Swift.Optional<Swift.Int>" loc=16:29 number=0 iso=none params={ (param @"$0" ty="Swift.String") } {
+    (return (call ty="Swift.Optional<Swift.Int>" loc=16:31 ref=@"M.parsed(_:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=16:38 ref=@"$0")))
+  }))) func="(Swift.Int, @noescape (Swift.Int, Swift.Int) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=16:51 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, Swift.Int) throws -> Swift.Int" loc=16:54 how=func (closure ty="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" loc=16:54 number=0 auto iso=none params={ (param @"lhs" ty="Swift.Int") (param @"rhs" ty="Swift.Int") } { (return (call ty="Swift.Int" loc=16:54 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=16:54) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"lhs") (var ty="Swift.Int" ref=@"rhs"))) }))))
+}

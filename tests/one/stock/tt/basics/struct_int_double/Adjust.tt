@@ -1,0 +1,18 @@
+decls {
+func adjusted(_ r: Reading, by factor: Double) -> Reading { }
+}
+
+decls {
+struct Reading {
+    var id: Int
+    var value: Double
+}
+}
+
+decls {
+let r: M.Reading = adjusted(Reading(id: 7, value: 2.5), by: -4)
+}
+
+body @"M.adjusted(_:by:)"#"(M.Reading, Swift.Double) -> M.Reading" {
+  (return loc=2:5 (call ty="M.Reading" loc=2:12 ref=@"M.Reading.init(id:value:)"#"(Swift.Int, Swift.Double) -> M.Reading" allocating base=(type ty="M.Reading.Type" loc=2:12) func="(Swift.Int, Swift.Double) -> M.Reading" (call ty="Swift.Int" loc=2:29 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=2:26 ref=@"M.Reading.id" base=(var ty="M.Reading" loc=2:24 ref=@"r")) (int ty="Swift.Int" loc=2:31 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Double" loc=2:51 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=2:51) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=2:45 ref=@"M.Reading.value" base=(var ty="M.Reading" loc=2:43 ref=@"r")) (var ty="Swift.Double" loc=2:53 ref=@"factor"))))
+}

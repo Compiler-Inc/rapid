@@ -1,0 +1,93 @@
+decls {
+import SwiftUI
+
+struct Cell: View {
+    let title: String
+    let width: CGFloat
+
+    var body: some View { get { } }
+}
+
+struct Column: View {
+    let cells: [Cell]
+
+    var widest: CGFloat { get { } }
+    var titles: [String] { get { } }
+
+    var body: some View { get { } }
+}
+
+func combined<Key: PreferenceKey>(_ key: Key.Type, _ values: [Key.Value]) -> Key.Value { }
+}
+
+decls {
+import SwiftUI
+
+struct WidestKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { }
+}
+
+struct TitlesKey: PreferenceKey {
+    static let defaultValue: [String] = []
+
+    static func reduce(value: inout [String], nextValue: () -> [String]) { }
+}
+
+struct FirstKey: PreferenceKey {
+    static let defaultValue: Int? = nil
+
+    static func reduce(value: inout Int?, nextValue: () -> Int?) { }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let column: M.Column = Column(cells: [
+    Cell(title: "one", width: 14),
+    Cell(title: "two", width: 92.5),
+    Cell(title: "three", width: 60),
+])
+var calls: Swift.Int = 0
+var first: Int? = 5
+}
+
+opaque @"M.Cell.body" { "@opaque(SwiftUI.View.preference(key:value:), 0, <@opaque(SwiftUI.View.preference(key:value:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>), M.WidestKey>), M.TitlesKey>)" }
+opaque @"M.Column.body" { "SwiftUICore.VStack<SwiftUI.ForEach<Swift.Range<Swift.Int>, Swift.Int, M.Cell>>" }
+global pat=(var ty="CoreFoundation.CGFloat" let @"M.WidestKey.defaultValue") {
+  (return (int ty="CoreFoundation.CGFloat" loc=4:40 text="0" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int"))
+}
+global pat=(var ty="Swift.Array<Swift.String>" let @"M.TitlesKey.defaultValue") {
+  (return (array ty="Swift.Array<Swift.String>" loc=12:41))
+}
+global pat=(var ty="Swift.Optional<Swift.Int>" let @"M.FirstKey.defaultValue") {
+  (return (nil ty="Swift.Optional<Swift.Int>" loc=20:37))
+}
+body @"M.WidestKey.reduce(value:nextValue:)"#"(inout CoreFoundation.CGFloat, @noescape () -> CoreFoundation.CGFloat) -> ()" {
+  (expr (assign ty="()" loc=7:15 (var ty="CoreFoundation.CGFloat" lvalue loc=7:9 ref=@"value") (call ty="CoreFoundation.CGFloat" loc=7:17 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<CoreFoundation.CGFloat>" func="(CoreFoundation.CGFloat, CoreFoundation.CGFloat) -> CoreFoundation.CGFloat" (load ty="CoreFoundation.CGFloat" loc=7:21 (var ty="CoreFoundation.CGFloat" lvalue loc=7:21 ref=@"value")) (call ty="CoreFoundation.CGFloat" loc=7:28 value=(var ty="@noescape () -> CoreFoundation.CGFloat" loc=7:28 ref=@"nextValue") func="@noescape () -> CoreFoundation.CGFloat"))))
+}
+body @"M.WidestKey.init()"#"() -> M.WidestKey" {
+  (return)
+}
+body @"M.TitlesKey.reduce(value:nextValue:)"#"(inout Swift.Array<Swift.String>, @noescape () -> Swift.Array<Swift.String>) -> ()" {
+  (expr (call ty="()" loc=15:15 ref=@"Swift.Array.append(contentsOf:)"#"(consuming $1_0) -> ()" subs="<Swift.String, Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=15:9 ref=@"value") func="(consuming Swift.Array<Swift.String>) -> ()" (call ty="Swift.Array<Swift.String>" loc=15:34 value=(var ty="@noescape () -> Swift.Array<Swift.String>" loc=15:34 ref=@"nextValue") func="@noescape () -> Swift.Array<Swift.String>")))
+}
+body @"M.TitlesKey.init()"#"() -> M.TitlesKey" {
+  (return)
+}
+body @"M.FirstKey.reduce(value:nextValue:)"#"(inout Swift.Optional<Swift.Int>, @noescape () -> Swift.Optional<Swift.Int>) -> ()" {
+  (expr (assign ty="()" loc=23:15 (var ty="Swift.Optional<Swift.Int>" lvalue loc=23:9 ref=@"value") (call ty="Swift.Optional<Swift.Int>" loc=23:23 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> Swift.Optional<$0_0>) throws -> Swift.Optional<$0_0>" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Optional<Swift.Int>) throws -> Swift.Optional<Swift.Int>" (load ty="Swift.Optional<Swift.Int>" loc=23:17 (var ty="Swift.Optional<Swift.Int>" lvalue loc=23:17 ref=@"value")) (closure ty="@noescape () throws -> Swift.Optional<Swift.Int>" loc=23:26 number=0 auto iso=none params={ } captures={ (value var=@"nextValue" ty="@noescape () -> Swift.Optional<Swift.Int>") } { (return (call ty="Swift.Optional<Swift.Int>" loc=23:26 value=(var ty="@noescape () -> Swift.Optional<Swift.Int>" loc=23:26 ref=@"nextValue") func="@noescape () -> Swift.Optional<Swift.Int>")) }))))
+}
+body @"M.FirstKey.init()"#"() -> M.FirstKey" {
+  (return)
+}

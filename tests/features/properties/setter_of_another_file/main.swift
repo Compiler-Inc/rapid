@@ -1,0 +1,7 @@
+print(read(), read(), updates)
+print(texts())
+var totalsNow = Totals()
+totalsNow.more()
+print(totals(totalsNow), Totals.words)
+print(boxes(), boxes())
+print(await fromAnywhere())

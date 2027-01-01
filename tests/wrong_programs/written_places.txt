@@ -1,0 +1,285 @@
+=== escaping_places
+enum E { case a(@escaping () -> Void) }
+struct S { subscript(_ x: @escaping () -> Int) -> Int { x() }; init(_ x: @escaping () -> Void) {} }
+typealias F = (@escaping () -> Void) -> Void
+typealias G = @escaping () -> Void
+func a(_ x: (@escaping () -> Void) -> Void) {}
+func b(_ x: (@escaping () -> Void, Int)) {}
+func c(_ x: @escaping () -> Void...) {}
+--- a.swift:1 escaping_non_function_parameter
+--- a.swift:4 escaping_non_function_parameter
+--- a.swift:6 escaping_non_function_parameter
+--- a.swift:7 escaping_non_function_parameter
+=== autoclosure_places
+typealias F = () -> Int
+func a(_ x: @autoclosure F) {}
+func b() -> @autoclosure () -> Int { { 1 } }
+var c: @autoclosure () -> Int { { 1 } }
+func d(_ x: [@autoclosure () -> Int]) {}
+func e(_ x: (@autoclosure () -> Int) -> Void) {}
+func f(_ x: @autoclosure (() -> Int)?) {}
+func g(_ x: @autoclosure [Int]) {}
+--- a.swift:3 attr_only_on_parameters
+--- a.swift:4 attr_only_on_parameters
+--- a.swift:5 attr_only_on_parameters
+--- a.swift:7 autoclosure_function_type
+--- a.swift:8 autoclosure_function_type
+=== sendable_places
+func a(_ x: @Sendable Int?) {}
+func b(_ x: [@Sendable Int]) {}
+func c(_ x: @Sendable (() -> Void)?) {}
+func d(_ x: @Sendable (Int, Int)) {}
+struct T {}
+func e(_ x: @escaping T) {}
+func f(_ x: @escaping [Int]) {}
+func g(_ x: @escaping (Int, Int)) {}
+--- a.swift:1 type_attr_requires_function_type
+--- a.swift:2 type_attr_requires_function_type
+--- a.swift:3 type_attr_requires_function_type
+--- a.swift:4 type_attr_requires_function_type
+--- a.swift:6 type_attr_requires_function_type
+--- a.swift:7 type_attr_requires_function_type
+--- a.swift:8 type_attr_requires_function_type
+=== right_generic_words
+typealias F<T> = (T) -> Void
+func a<T>(_ x: @escaping F<T>) {}
+protocol P { associatedtype A; typealias B = () -> Void }
+struct S<A>: P { func b(_ x: @escaping B) {} }
+func c(_ x: @escaping (() -> Void)) {}
+func d(_ x: @escaping @Sendable @MainActor () async throws -> Void) {}
+=== iuo_more
+func a(_ x: Int!...) {}
+func b() -> [Int!] { [] }
+func c(_ x: () -> Int!) {}
+func d(_ x: inout Int!) {}
+func e(_ x: Int!?) {}
+enum E { case a(Int!, b: Int!) }
+func f() -> (() -> Int!)? { nil }
+struct S { let a: Int!; weak var b: AnyObject!; init?(_ x: Int!) { nil } }
+let g = [1 as Int?] as [Int!]
+func h() { let l: Int! = 1; print(l!) }
+--- a.swift:1 iuo_invalid_here
+--- a.swift:2 iuo_invalid_here
+--- a.swift:3 iuo_invalid_here
+--- a.swift:5 iuo_invalid_here
+--- a.swift:7 iuo_invalid_here
+--- a.swift:9 iuo_invalid_here
+=== iuo_parens
+func a(_ x: (Int!)) {}
+var b: (Int!) { 1 }
+--- a.swift:1 iuo_invalid_here
+--- a.swift:2 iuo_invalid_here
+=== labels_more
+func a() -> (b: Int) { 1 }
+func b(_ x: () -> (c: Int)) {}
+func c(_ x: (_: Int, _: Int)) {}
+func d(_ x: (a: Int, (b: Int, b: Int))) {}
+enum E { case a((x: Int, x: Int)); case b(x: Int, x: Int); case c(x: Int) }
+func e() { let l: (q: Int, q: Int); l = (1, 2); print(l) }
+--- a.swift:1 tuple_single_element
+--- a.swift:2 tuple_single_element
+--- a.swift:4 tuple_duplicate_label
+--- a.swift:5 tuple_duplicate_label
+--- a.swift:6 tuple_duplicate_label
+=== local_types_generic
+struct G<T> {
+    func f() { struct L {} }
+    var v: Int { enum M {}; return 1 }
+    init() { class C {} }
+}
+extension Array {
+    func f() { struct N {} }
+}
+protocol P {}
+extension P {
+    func g() { struct O {} }
+}
+func h(_ x: some P) { struct Q {} }
+func i<T>(_ x: T) {
+    func j() { struct R {} }
+    let c = { struct S {}; print(1) }
+    c()
+}
+func k() { struct U<T> { var t: T }; print(U(t: 1)) }
+func l<T>(_ x: T) { typealias A = T; let y: A = x; print(y) }
+struct V { func m() { struct W {} } }
+--- a.swift:2 unsupported_type_nested_in_generic_function
+--- a.swift:3 unsupported_type_nested_in_generic_function
+--- a.swift:4 unsupported_type_nested_in_generic_function
+--- a.swift:7 unsupported_type_nested_in_generic_function
+--- a.swift:11 unsupported_type_nested_in_generic_function
+--- a.swift:13 unsupported_type_nested_in_generic_function
+--- a.swift:15 unsupported_type_nested_in_generic_function
+--- a.swift:16 unsupported_type_nested_in_generic_closure
+=== static_more
+extension Array where Element == Int { static let a = 1 }
+struct G<T> {
+    @MainActor static var b = 1
+    nonisolated(unsafe) static var c = 1
+    static let d: Int = { 1 }()
+    static var e: Int { 1 }
+    enum In { static let f = 1 }
+}
+enum Out { struct H<T> { }; static let g = 1 }
+extension G.In { static let h = 1 }
+class C { class let i = 1; @MainActor class var j = 1 }
+final class D { class var k: Int { 1 }; static let l = 1 }
+--- a.swift:3 unimplemented_static_var
+--- a.swift:4 unimplemented_static_var
+--- a.swift:5 unimplemented_static_var
+--- a.swift:7 unimplemented_static_var
+--- a.swift:10 unimplemented_static_var
+--- a.swift:11 unimplemented_static_var
+=== right_static_places
+protocol P { static var a: Int { get } }
+struct S: P { static let a = 1 }
+extension S { static let b = 1; struct T { static let c = 1 } }
+func f() { struct L { static let d = 1 }; print(L.d) }
+class C<X> { static var e: Int { 1 }; class var f: Int { 1 } }
+=== initial_value_and_accessors
+struct S {
+    var _a: Int
+    var a: Int = 1 { @storageRestrictions(initializes: _a) init { _a = newValue } get { _a } set { _a = newValue } }
+    var b = 1 { willSet {} get { 1 } }
+    lazy var c = 1 { didSet {} }
+    var d: Int = 1 { willSet {} didSet {} }
+}
+--- a.swift:4 computed_property_missing_type
+=== operators_more
+precedencegroup A { higherThan: B }
+precedencegroup B { higherThan: C }
+precedencegroup C { higherThan: A }
+precedencegroup D { higherThan: D }
+infix operator +++
+prefix operator +++
+postfix operator +++
+prefix operator +++
+infix operator ***: A
+--- a.swift:1 precedence_group_cycle
+--- a.swift:4 precedence_group_cycle
+--- a.swift:8 operator_redeclared
+=== group_circle_lower
+precedencegroup A { lowerThan: B }
+precedencegroup B { lowerThan: A }
+--- a.swift:1 precedence_group_cycle
+--- a.swift:2 precedence_group_lower_within_module
+=== group_circle_mixed
+precedencegroup A { higherThan: B }
+precedencegroup B { lowerThan: A }
+--- a.swift:1 precedence_group_cycle
+--- a.swift:2 precedence_group_lower_within_module
+=== group_twice_files/a.swift
+precedencegroup A { higherThan: AdditionPrecedence }
+=== group_twice_files/b.swift
+precedencegroup A { higherThan: AdditionPrecedence }
+=== local_functions_more
+func f(_ p: Int?) {
+    func a() {}
+    func a() -> Int { 1 }
+    func a(x: Int) {}
+    func b() -> Int { 1 }
+    func b() -> Int { 2 }
+    func c() async {}
+    func c() {}
+    func d() throws {}
+    func d() {}
+    func e<T>(_ t: T) {}
+    func e(_ t: Int) {}
+}
+--- a.swift:6 invalid_redecl
+--- a.swift:10 invalid_redecl
+=== guard_names
+func f(_ p: Int?, _ q: Int?) {
+    guard let p else { return }
+    if p > 1 { let p = 2; print(p) }
+    let c = { let p = 3; print(p) }
+    c()
+    guard case let r? = q else { return }
+    let r = 1
+    guard let s = q else { let s = 1; print(s); return }
+    var s = 2
+    s += r
+    let t = 1
+    guard let t = q else { return }
+    print(t, s)
+}
+func g(_ x: Int?) { let x = x; guard let x else { return }; print(x) }
+--- a.swift:7 invalid_redecl
+--- a.swift:9 invalid_redecl
+=== guard_and_parameter
+func f(_ p: Int?) {
+    guard let p = p else { return }
+    let q = p
+    func p2() {}
+    print(q)
+}
+func g(_ p: Int?) {
+    guard let p = p else { return }
+    class p {}
+}
+--- a.swift:8 value_of_metatype_type
+--- a.swift:9 invalid_redecl
+=== private_across/a.swift
+private func f(_ x: Int) {}
+func g(_ x: Int) {}
+private struct S {}
+class C { fileprivate func m() {}; private var v: Int { 1 } }
+=== private_across/b.swift
+func f(_ x: Int) {}
+private func g(_ x: Int) {}
+private struct S {}
+extension C { func m() {}; private var v: Int { 1 } }
+--- a.swift:1 invalid_redecl
+--- a.swift:4 invalid_redecl
+--- b.swift:2 invalid_redecl
+=== right_static_bound
+extension Set<Int> { static let a: Self = [1] }
+extension Array<String>? { static let b = 1 }
+struct G<T> { struct In {} }
+extension G<Int> { static let c = 1 }
+extension G<Int>.In { static let d = 1 }
+typealias Ints = Set<Int>
+extension Ints { static let e: Self = [1] }
+enum H { typealias Two = Array<String> }
+extension H.Two { static let f = 1 }
+
+=== invalid_conventions_and_aliases
+func b1(_ f: @convention(method) (Int) -> Int) {}
+func b2(_ f: @convention(objc_method) (Int) -> Int) {}
+func b3(_ f: @convention(tauto) (Int) -> Int) {}
+func b4(_ f: @convention(thick) (Int) -> Int) {}
+typealias N = Int
+typealias F = (Int) -> Int
+typealias OptF = (() -> Void)?
+func e1(_ x: @autoclosure N) {}
+func e2(_ x: @autoclosure F) {}
+func d1(_ x: @escaping N) {}
+func d2(_ x: @escaping OptF) {}
+func c<T>(_ x: @escaping T) {}
+protocol P { associatedtype A; func d(_ x: @escaping A) }
+let l: Int? = 1 as Int!
+--- a.swift:1 unsupported_convention
+--- a.swift:2 unsupported_convention
+--- a.swift:3 unsupported_convention
+--- a.swift:4 unsupported_convention
+--- a.swift:8 autoclosure_function_type
+--- a.swift:9 autoclosure_function_input_nonunit
+--- a.swift:10 type_attr_requires_function_type
+--- a.swift:11 escaping_optional_type_argument
+--- a.swift:12 type_attr_requires_function_type
+--- a.swift:13 type_attr_requires_function_type
+--- a.swift:14 iuo_invalid_here
+=== static_partly_bound
+extension Array where Element == Int { static let zero3 = [0, 0, 0] }
+extension Dictionary where Key == String { static let empty3: [String: Int] = [:] }
+struct G<T, U> {}
+extension G where T == Int { static let a: Int = 1 }
+protocol P {}
+struct S: P {}
+extension P where Self == S { static let b = 1 }
+--- a.swift:2 unimplemented_static_var
+--- a.swift:4 unimplemented_static_var
+--- a.swift:7 unimplemented_static_var
+=== right_full_where_static
+struct G<T, U> {}
+extension G where T == Int, U == String { static let a: Int = 1 }

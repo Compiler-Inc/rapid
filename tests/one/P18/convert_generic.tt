@@ -1,0 +1,12 @@
+// Conversions of functions whose types have generic parameters in them.
+decls {
+  func ty<E: Error>(_ f: @escaping () throws(E) -> Int) -> () throws -> Int
+  func same<T>(_ x: T) -> T
+  func gg<T>(_ f: @escaping (T) -> Int) -> (T) -> Int
+}
+body @"M.ty(_:)" {
+  (return (convert ty="() throws -> Swift.Int" how=func (var ty="() throws($0_0) -> Swift.Int" ref=@"f")))
+}
+body @"M.gg(_:)" {
+  (return (call ty="($0_0) -> Swift.Int" ref=@"M.same(_:)" subs="<($0_0) -> Swift.Int>" func="(($0_0) -> Swift.Int) -> ($0_0) -> Swift.Int" (var ty="($0_0) -> Swift.Int" ref=@"f")))
+}

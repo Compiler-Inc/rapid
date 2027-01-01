@@ -1,0 +1,5 @@
+print(await sum(Doubles()), await sum(Table()))
+print(await lines(Doubles()))
+print(await lines(Table()))
+print(await Table()[all: "x"])
+print(await vault())

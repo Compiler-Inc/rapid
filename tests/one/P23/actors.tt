@@ -1,0 +1,108 @@
+// library: shared
+// actors.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+// Actors: inits that wait, executors, deinits.
+@MainActor func ui() -> Int { }
+@concurrent nonisolated func work() async -> Int { }
+@concurrent nonisolated func risky() async throws -> Int { }
+actor Early {
+    var n: Int
+    init() async { }
+}
+actor Late {
+    var n: Int
+    var m: Swift.Int = 2
+    init(_ x: Int) async throws { }
+    func here() -> Int { }
+}
+actor Child {
+    var n: Int
+    init() async { }
+}
+actor Lazy<T: Sendable> {
+    var n: T
+    init(_ x: T) async { }
+    func get() -> T { }
+}
+@MainActor final class Screen {
+    var n: Int
+    init() async { }
+}
+@MainActor struct Line {
+    var n: Int
+    init() async { }
+}
+nonisolated struct Free {
+    var n: Int
+    init() async { }
+}
+@globalActor actor Disk { static var shared: Disk { get { } } }
+@Disk final class Sector { isolated deinit { } }
+}
+
+body @"M.ui()" {
+  (return (int ty="Swift.Int" loc=2:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=3:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.risky()" {
+  (return (int ty="Swift.Int" loc=4:60 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Early.init()"#"() async -> M.Early" {
+  (expr (discard ty="()" loc=7:22 (await ty="Swift.Int" loc=7:24 (call ty="Swift.Int" loc=7:30 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (expr (assign ty="()" loc=7:40 (member ty="Swift.Int" lvalue loc=7:38 ref=@"M.Early.n" direct base=(var ty="M.Early" loc=7:38 ref=@"self")) (await ty="Swift.Int" loc=7:42 (call ty="Swift.Int" loc=7:48 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+  (return)
+}
+body @"M.Early.deinit" { }
+body @"M.Late.init(_:)"#"(Swift.Int) async throws -> M.Late" {
+  (expr (assign ty="()" loc=13:11 (member ty="Swift.Int" lvalue loc=13:9 ref=@"M.Late.n" direct base=(var ty="M.Late" loc=13:9 ref=@"self")) (var ty="Swift.Int" loc=13:13 ref=@"x")))
+  (expr (assign ty="()" loc=14:11 (member ty="Swift.Int" lvalue loc=14:9 ref=@"M.Late.m" direct base=(var ty="M.Late" loc=14:9 ref=@"self")) (try ty="Swift.Int" loc=14:17 (await ty="Swift.Int" loc=14:17 (call ty="Swift.Int" loc=14:23 ref=@"M.risky()"#"() async throws -> Swift.Int" func="() async throws -> Swift.Int" throws async)))))
+  (expr (discard ty="()" loc=15:11 (call ty="Swift.Int" loc=15:13 ref=@"M.Late.here()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Late" loc=15:13 ref=@"self") func="() -> Swift.Int")))
+  (return)
+}
+body @"M.Late.here()" {
+  (return (int ty="Swift.Int" loc=17:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Late.deinit" { }
+body @"M.Child.init()"#"() async -> M.Child" {
+  (async_let loc=22:15 pat=(var ty="Swift.Int" let @"a") init=(closure ty="() async -> Swift.Int" loc=22:23 number=0 auto iso=none params={ } { (return (call ty="Swift.Int" loc=22:23 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)) }))
+  (expr (assign ty="()" loc=23:11 (member ty="Swift.Int" lvalue loc=23:9 ref=@"M.Child.n" direct base=(var ty="M.Child" loc=23:9 ref=@"self")) (int ty="Swift.Int" loc=23:13 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=24:11 (member ty="Swift.Int" lvalue loc=24:9 ref=@"M.Child.n" direct base=(var ty="M.Child" loc=24:9 ref=@"self")) (await ty="Swift.Int" loc=24:13 (load ty="Swift.Int" loc=24:19 async (var ty="Swift.Int" loc=24:19 ref=@"a")))))
+  (return)
+}
+body @"M.Child.deinit" { }
+body @"M.Lazy.init(_:)"#"($0_0) async -> M.Lazy<$0_0>" {
+  (expr (assign ty="()" loc=29:28 (member ty="$0_0" lvalue loc=29:26 ref=@"M.Lazy.n" subs="<$0_0>" direct base=(var ty="M.Lazy<$0_0>" loc=29:26 ref=@"self")) (var ty="$0_0" loc=29:30 ref=@"x")))
+  (expr (discard ty="()" loc=29:35 (await ty="Swift.Int" loc=29:37 (call ty="Swift.Int" loc=29:43 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return)
+}
+body @"M.Lazy.get()" {
+  (return (load ty="$0_0" loc=30:23 (member ty="$0_0" lvalue loc=30:23 ref=@"M.Lazy.n" subs="<$0_0>" dispatch=class base=(var ty="M.Lazy<$0_0>" loc=30:23 ref=@"self"))))
+}
+body @"M.Lazy.deinit" { }
+body @"M.Screen.init()"#"() async -> M.Screen" {
+  (expr (assign ty="()" loc=34:22 (member ty="Swift.Int" lvalue loc=34:20 ref=@"M.Screen.n" direct base=(var ty="M.Screen" loc=34:20 ref=@"self")) (await ty="Swift.Int" loc=34:24 (call ty="Swift.Int" loc=34:30 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return)
+}
+body @"M.Screen.deinit" { }
+body @"M.Line.init()"#"() async -> M.Line" {
+  (expr (assign ty="()" loc=38:22 (member ty="Swift.Int" lvalue loc=38:20 ref=@"M.Line.n" direct base=(var ty="M.Line" lvalue loc=38:20 ref=@"self")) (int ty="Swift.Int" loc=38:24 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (discard ty="()" loc=38:29 (await ty="Swift.Int" loc=38:31 (call ty="Swift.Int" loc=38:37 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return)
+}
+body @"M.Free.init()"#"() async -> M.Free" {
+  (expr (assign ty="()" loc=42:22 (member ty="Swift.Int" lvalue loc=42:20 ref=@"M.Free.n" direct base=(var ty="M.Free" lvalue loc=42:20 ref=@"self")) (await ty="Swift.Int" loc=42:24 (call ty="Swift.Int" loc=42:30 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+  (return)
+}
+body @"M.Disk.shared.get" {
+  (return (let ty="M.Disk" loc=44:53 hole=1 value=(type ty="M.Disk.Type" loc=44:53) body=(call ty="M.Disk" loc=44:53 ref=@"M.Disk.init()"#"() -> M.Disk" allocating base=(placeholder ty="M.Disk.Type" loc=44:53 hole=1) func="() -> M.Disk")))
+}
+body @"M.Disk.deinit" { }
+body @"M.Disk.init()"#"() -> M.Disk" {
+  (return)
+}
+body @"M.Sector.deinit" { }
+body @"M.Sector.init()"#"() -> M.Sector" {
+  (return)
+}

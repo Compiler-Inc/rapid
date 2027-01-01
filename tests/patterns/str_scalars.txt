@@ -1,0 +1,24 @@
+//=== Main
+//--- a.swift
+struct Text { var s: String }
+//--- b.swift
+func classes(_ t: Text) -> [Int] {
+    t.s.unicodeScalars.map { u in
+        switch u {
+        case "a"..."f": return 1
+        case "0"..."9": return 2
+        case "\u{1F600}": return 3
+        case _ where u.value > 0x7F: return 4
+        default: return 5
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(classes(Text(s: "af09g\u{1F600}\u{E9}")))
+    }
+}
+//=== expect
+[1, 1, 2, 2, 5, 3, 4]

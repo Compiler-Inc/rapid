@@ -1,0 +1,7 @@
+print(testAtomics8())
+print(testAtomics16())
+print(testAtomics32())
+print(testAtomics64())
+print(testAtomics128())
+print(testAtomicsWordAndPtr())
+print(testFences())

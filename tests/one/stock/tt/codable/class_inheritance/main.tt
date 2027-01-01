@@ -1,0 +1,59 @@
+decls {
+import Foundation
+
+final class Truck: Vehicle {
+    var load: Double
+    var trailer: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case load
+        case trailer
+    }
+
+    init(name: String, load: Double, trailer: String?) { }
+
+    required init(from decoder: any Decoder) throws { }
+
+    override func encode(to encoder: any Encoder) throws { }
+
+    override func summary() -> String { }
+}
+
+func vehicleText(_ vehicle: Vehicle) throws -> String { }
+
+func vehicle(from text: String) throws -> Vehicle { }
+
+func truck(from text: String) throws -> Truck { }
+}
+
+decls {
+class Vehicle: Codable {
+    let wheels: Int
+    var name: String
+
+    init(wheels: Int, name: String) { }
+
+    func summary() -> String { }
+}
+}
+
+decls {
+let plain: M.Vehicle = Vehicle(wheels: 3, name: "trike")
+let heavy: M.Truck = Truck(name: "hauler", load: 12.75, trailer: "flat bed")
+let fleet: [Vehicle] = [plain, heavy, Truck(name: "van", load: -1.5, trailer: nil)]
+let back: M.Truck = try truck(from: try vehicleText(heavy))
+let base: M.Vehicle = try vehicle(from: try vehicleText(heavy))
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Vehicle" let @"M.plain") init=(call ty="M.Vehicle" loc=1:13 ref=@"M.Vehicle.init(wheels:name:)"#"(Swift.Int, Swift.String) -> M.Vehicle" allocating base=(type ty="M.Vehicle.Type" loc=1:13) func="(Swift.Int, Swift.String) -> M.Vehicle" (int ty="Swift.Int" loc=1:29 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=1:38 text="trike" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=2:1 pat=(var ty="M.Truck" let @"M.heavy") init=(call ty="M.Truck" loc=2:13 ref=@"M.Truck.init(name:load:trailer:)"#"(Swift.String, Swift.Double, Swift.Optional<Swift.String>) -> M.Truck" allocating base=(type ty="M.Truck.Type" loc=2:13) func="(Swift.String, Swift.Double, Swift.Optional<Swift.String>) -> M.Truck" (string ty="Swift.String" loc=2:25 text="hauler" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=2:41 text="12.75" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=2:57 text="flat bed" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (let_var loc=3:1 pat=(var ty="Swift.Array<M.Vehicle>" let @"M.fleet") init=(array ty="Swift.Array<M.Vehicle>" loc=3:24 (var ty="M.Vehicle" loc=3:25 ref=@"M.plain") (convert ty="M.Vehicle" loc=3:32 how=upcast (var ty="M.Truck" loc=3:32 ref=@"M.heavy")) (convert ty="M.Vehicle" loc=3:39 how=upcast (call ty="M.Truck" loc=3:39 ref=@"M.Truck.init(name:load:trailer:)"#"(Swift.String, Swift.Double, Swift.Optional<Swift.String>) -> M.Truck" allocating base=(type ty="M.Truck.Type" loc=3:39) func="(Swift.String, Swift.Double, Swift.Optional<Swift.String>) -> M.Truck" (string ty="Swift.String" loc=3:51 text="van" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=3:64 text="1.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (nil ty="Swift.Optional<Swift.String>" loc=3:79)))))
+  (for_in loc=4:1 pat=(var ty="M.Vehicle" let @"entry") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Vehicle>>" loc=4:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Vehicle>>" base=(var ty="Swift.Array<M.Vehicle>" loc=4:14 ref=@"M.fleet") func="() -> Swift.IndexingIterator<Swift.Array<M.Vehicle>>") hole=1 next=(call ty="Swift.Optional<M.Vehicle>" loc=4:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Vehicle>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Vehicle>>" lvalue loc=4:1 hole=1) func="() -> Swift.Optional<M.Vehicle>") do= {
+    (expr (call ty="()" loc=5:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:11 (convert ty="Any" loc=5:15 how=erase (try ty="Swift.String" loc=5:15 (call ty="Swift.String" loc=5:15 ref=@"M.vehicleText(_:)"#"(M.Vehicle) throws -> Swift.String" func="(M.Vehicle) throws -> Swift.String" throws (var ty="M.Vehicle" loc=5:27 ref=@"entry"))))) (default_arg ty="Swift.String" loc=5:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (let_var loc=7:1 pat=(var ty="M.Truck" let @"M.back") init=(try ty="M.Truck" loc=7:16 (call ty="M.Truck" loc=7:16 ref=@"M.truck(from:)"#"(Swift.String) throws -> M.Truck" func="(Swift.String) throws -> M.Truck" throws (try ty="Swift.String" loc=7:32 (call ty="Swift.String" loc=7:32 ref=@"M.vehicleText(_:)"#"(M.Vehicle) throws -> Swift.String" func="(M.Vehicle) throws -> Swift.String" throws (convert ty="M.Vehicle" loc=7:44 how=upcast (var ty="M.Truck" loc=7:44 ref=@"M.heavy")))))))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:12 how=erase (call ty="Swift.String" loc=8:12 ref=@"M.Truck.summary()"#"() -> Swift.String" base=(var ty="M.Truck" loc=8:7 ref=@"M.back") func="() -> Swift.String")) (convert ty="Any" loc=8:28 how=erase (call ty="Swift.Bool" loc=8:28 ref=@"Swift.!==(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=8:23 how=erase (var ty="M.Truck" loc=8:23 ref=@"M.back"))) (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=8:32 how=erase (var ty="M.Truck" loc=8:32 ref=@"M.heavy")))))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=9:1 pat=(var ty="M.Vehicle" let @"M.base") init=(try ty="M.Vehicle" loc=9:16 (call ty="M.Vehicle" loc=9:16 ref=@"M.vehicle(from:)"#"(Swift.String) throws -> M.Vehicle" func="(Swift.String) throws -> M.Vehicle" throws (try ty="Swift.String" loc=9:34 (call ty="Swift.String" loc=9:34 ref=@"M.vehicleText(_:)"#"(M.Vehicle) throws -> Swift.String" func="(M.Vehicle) throws -> Swift.String" throws (convert ty="M.Vehicle" loc=9:46 how=upcast (var ty="M.Truck" loc=9:46 ref=@"M.heavy")))))))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:12 how=erase (call ty="Swift.String" loc=10:12 ref=@"M.Vehicle.summary()"#"() -> Swift.String" dispatch=class base=(var ty="M.Vehicle" loc=10:7 ref=@"M.base") func="() -> Swift.String")) (convert ty="Any" loc=10:28 how=erase (is ty="Swift.Bool" loc=10:28 to="M.Truck" (var ty="M.Vehicle" loc=10:23 ref=@"M.base")))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

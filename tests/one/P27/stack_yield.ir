@@ -1,0 +1,32 @@
+sil_stage canonical
+
+sil private @mix_capture : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64):
+  %3 = builtin "xor_Int64"(%0, %1) : $Builtin.Int64
+  %4 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  return %4
+}
+
+// The same borrowed context is read before yielding and on either continuation.
+sil @stack_yield : $@yield_once @convention(thin) (Builtin.Int64, Builtin.Int64, @inout Builtin.Int64) -> @yields Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $*Builtin.Int64):
+  %3 = function_ref @mix_capture
+  %4 = partial_apply [on_stack] %3(%0, %1)
+  %5 = integer_literal $Builtin.Int64, 7
+  %6 = apply %4(%5)
+  yield %6, resume bb1, unwind bb2
+
+bb1:
+  %7 = integer_literal $Builtin.Int64, 41
+  %8 = apply %4(%7)
+  store %8 to [trivial] %2
+  dealloc_stack %4
+  return
+
+bb2:
+  %9 = integer_literal $Builtin.Int64, 73
+  %10 = apply %4(%9)
+  store %10 to [trivial] %2
+  dealloc_stack %4
+  unwind
+}

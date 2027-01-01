@@ -1,0 +1,56 @@
+decls {
+struct Message: Sendable {
+    let id: Int
+    var body: String
+    var urgency: Double?
+}
+
+enum Event: Sendable {
+    case arrived(Message)
+    case dropped(id: Int, reason: String)
+    case quiet
+}
+
+final class Settings: Sendable {
+    let retries: Int8
+    let greeting: String
+
+    init(retries: Int8, greeting: String) { }
+}
+
+struct Rule: Sendable {
+    let name: String
+    let accepts: @Sendable (Message) -> Bool
+}
+}
+
+decls {
+func route(_ message: Message, rules: [Rule], settings: Settings) async -> Event { }
+
+func text(for event: Event) -> String { }
+
+func shorterThan(_ limit: Int) -> Rule { }
+}
+
+decls {
+let settings: M.Settings = Settings(retries: 6, greeting: "dear")
+let rules: Swift.Array<M.Rule> = [shorterThan(12), Rule(name: "positive", accepts: { $0.id > 0 })]
+let messages: Swift.Array<M.Message> = [
+    Message(id: 14, body: "reader", urgency: 0.5),
+    Message(id: 15, body: "a very long message"),
+    Message(id: -16, body: "short"),
+    Message(id: 17, body: ""),
+    Message(id: 18, body: "friend"),
+]
+}
+
+main type="() async throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Settings" let @"M.settings") init=(call ty="M.Settings" loc=1:16 ref=@"M.Settings.init(retries:greeting:)"#"(Swift.Int8, Swift.String) -> M.Settings" allocating base=(type ty="M.Settings.Type" loc=1:16) func="(Swift.Int8, Swift.String) -> M.Settings" (int ty="Swift.Int8" loc=1:34 text="6" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=1:47 text="dear" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=2:1 pat=(var ty="Swift.Array<M.Rule>" let @"M.rules") init=(array ty="Swift.Array<M.Rule>" loc=2:13 (call ty="M.Rule" loc=2:14 ref=@"M.shorterThan(_:)"#"(Swift.Int) -> M.Rule" func="(Swift.Int) -> M.Rule" (int ty="Swift.Int" loc=2:26 text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="M.Rule" loc=2:31 ref=@"M.Rule.init(name:accepts:)"#"(Swift.String, @Sendable (M.Message) -> Swift.Bool) -> M.Rule" allocating base=(type ty="M.Rule.Type" loc=2:31) func="(Swift.String, @Sendable (M.Message) -> Swift.Bool) -> M.Rule" (string ty="Swift.String" loc=2:42 text="positive" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (closure ty="@Sendable (M.Message) -> Swift.Bool" loc=2:63 number=0 iso=none params={ (param @"$0" ty="M.Message") } {
+    (return (call ty="Swift.Bool" loc=2:71 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=2:71) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=2:68 ref=@"M.Message.id" base=(var ty="M.Message" loc=2:65 ref=@"$0")) (int ty="Swift.Int" loc=2:73 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }))))
+  (let_var loc=3:1 pat=(var ty="Swift.Array<M.Message>" let @"M.messages") init=(array ty="Swift.Array<M.Message>" loc=3:16 (call ty="M.Message" loc=4:5 ref=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" allocating base=(type ty="M.Message.Type" loc=4:5) func="(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" (int ty="Swift.Int" loc=4:17 text="14" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=4:27 text="reader" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (convert ty="Swift.Optional<Swift.Double>" how=wrap (float ty="Swift.Double" loc=4:46 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))) (call ty="M.Message" loc=5:5 ref=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" allocating base=(type ty="M.Message.Type" loc=5:5) func="(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" (int ty="Swift.Int" loc=5:17 text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=5:27 text="a very long message" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Optional<Swift.Double>" loc=5:12 func=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" param=2)) (call ty="M.Message" loc=6:5 ref=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" allocating base=(type ty="M.Message.Type" loc=6:5) func="(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" (int ty="Swift.Int" loc=6:17 text="16" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=6:28 text="short" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Optional<Swift.Double>" loc=6:12 func=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" param=2)) (call ty="M.Message" loc=7:5 ref=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" allocating base=(type ty="M.Message.Type" loc=7:5) func="(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" (int ty="Swift.Int" loc=7:17 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=7:27 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Optional<Swift.Double>" loc=7:12 func=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" param=2)) (call ty="M.Message" loc=8:5 ref=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" allocating base=(type ty="M.Message.Type" loc=8:5) func="(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" (int ty="Swift.Int" loc=8:17 text="18" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=8:27 text="friend" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Optional<Swift.Double>" loc=8:12 func=@"M.Message.init(id:body:urgency:)"#"(Swift.Int, Swift.String, Swift.Optional<Swift.Double>) -> M.Message" param=2))))
+  (for_in loc=10:1 pat=(var ty="M.Message" let @"message") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Message>>" loc=10:16 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Message>>" base=(var ty="Swift.Array<M.Message>" loc=10:16 ref=@"M.messages") func="() -> Swift.IndexingIterator<Swift.Array<M.Message>>") hole=1 next=(call ty="Swift.Optional<M.Message>" loc=10:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Message>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Message>>" lvalue loc=10:1 hole=1) func="() -> Swift.Optional<M.Message>") do= {
+    (expr (call ty="()" loc=11:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:11 (convert ty="Any" loc=11:11 how=erase (call ty="Swift.String" loc=11:11 ref=@"M.text(for:)"#"(M.Event) -> Swift.String" func="(M.Event) -> Swift.String" (await ty="M.Event" loc=11:21 (call ty="M.Event" loc=11:27 ref=@"M.route(_:rules:settings:)"#"(M.Message, Swift.Array<M.Rule>, M.Settings) async -> M.Event" func="(M.Message, Swift.Array<M.Rule>, M.Settings) async -> M.Event" async (var ty="M.Message" loc=11:33 ref=@"message") (var ty="Swift.Array<M.Rule>" loc=11:49 ref=@"M.rules") (var ty="M.Settings" loc=11:66 ref=@"M.settings")))))) (default_arg ty="Swift.String" loc=11:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+}

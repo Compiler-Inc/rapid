@@ -1,0 +1,47 @@
+sil hidden [decl=#"M.hideAll(_:)"] [ossa] @$s1M7hideAllyyxxQpRvzAA1PRzlF : $@convention(thin) <each $0_0 where $0_0: M.P> (@pack_guaranteed Pack{repeat each $0_0}) -> () {
+bb0(%0 : $*Pack{repeat each $0_0}):
+  %1 = alloc_pack $Pack{repeat @opaque(M.hide(_:), 0, <each $0_0>)}
+  %2 = alloc_stack $(repeat @opaque(M.hide(_:), 0, <each $0_0>))
+  %3 = integer_literal $Builtin.Word, 0
+  %4 = pack_length $Pack{repeat each $0_0}
+  br bb1(%3)
+
+bb1(%5 : $Builtin.Word):
+  %6 = builtin "cmp_eq_Word"(%5, %4) : $Builtin.Int1
+  cond_br %6, bb2, bb3
+
+bb2:
+  %7 = function_ref @$s1M4takeyyxxQpRvzAA1PRzlF : $@convention(thin) <each $0_0 where $0_0: M.P> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  apply %7<Pack{repeat @opaque(M.hide(_:), 0, <each $0_0>)}>(%1) : $@convention(thin) <each $0_0 where $0_0: M.P> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  %8 = pack_length $Pack{repeat each $0_0}
+  %9 = integer_literal $Builtin.Word, 0
+  br bb4(%8)
+
+bb3:
+  open_pack_element %5 of $each $0_0, id 0
+  %10 = pack_element_get %5 of %0 as $*@element(0, each $0_0)
+  %11 = tuple_pack_element_addr %5 of %2 as $*@opaque(M.hide(_:), 0, <@element(0, each $0_0)>)
+  %12 = function_ref @$s1M4hideyQrxAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out @opaque(M.hide(_:), 0, <$0_0>)
+  apply %12<@element(0, each $0_0)>(%11, %10) : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out @opaque(M.hide(_:), 0, <$0_0>)
+  pack_element_set %11 into %5 of %1
+  %13 = integer_literal $Builtin.Word, 1
+  %14 = builtin "add_Word"(%5, %13) : $Builtin.Word
+  br bb1(%14)
+
+bb4(%15 : $Builtin.Word):
+  %16 = builtin "cmp_eq_Word"(%15, %9) : $Builtin.Int1
+  cond_br %16, bb5, bb6
+
+bb5:
+  dealloc_stack %2
+  dealloc_pack %1
+  return
+
+bb6:
+  %17 = integer_literal $Builtin.Word, 1
+  %18 = builtin "sub_Word"(%15, %17) : $Builtin.Word
+  open_pack_element %18 of $each $0_0, id 2
+  %19 = tuple_pack_element_addr %18 of %2 as $*@opaque(M.hide(_:), 0, <@element(2, each $0_0)>)
+  destroy_addr %19
+  br bb4(%18)
+}

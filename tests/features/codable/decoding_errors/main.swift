@@ -1,0 +1,7 @@
+print(parse(#"{"station":"s4","value":-31,"tags":["a","b"],"detail":{"depth":2.5}}"#))
+print(parse(#"{"station":"s4","tags":[],"detail":{"depth":2.5}}"#))
+print(parse(#"{"station":"s4","value":1,"tags":[],"detail":{}}"#))
+print(parse(#"{"station":17,"value":1,"tags":[],"detail":{"depth":2.5}}"#))
+print(parse(#"{"station":"s4","value":1,"tags":["a",5],"detail":{"depth":2.5}}"#))
+print(parse(#"{"station":"s4","value":null,"tags":[],"detail":{"depth":2.5}}"#))
+print(parse(#"{"station":"s4","#))

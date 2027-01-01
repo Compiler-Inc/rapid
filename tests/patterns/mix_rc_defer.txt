@@ -1,0 +1,75 @@
+//=== Main
+//--- a.swift
+final class Lock {
+    let name: String
+    private(set) var depth = 0
+    init(_ name: String) { self.name = name }
+    func lock() { depth += 1; print("lock", name, depth) }
+    func unlock() { depth -= 1; print("unlock", name, depth) }
+    deinit { print("deinit", name) }
+}
+enum Access { case shared(Lock), exclusive(Lock, Lock), free }
+enum Busy: Error { case at(String) }
+//--- b.swift
+func with(_ a: Access, fail: Bool) throws -> Int {
+    switch a {
+    case .shared(let l):
+        l.lock()
+        defer { l.unlock() }
+        if fail { throw Busy.at(l.name) }
+        return l.depth
+    case .exclusive(let l, let m):
+        l.lock()
+        defer { l.unlock() }
+        m.lock()
+        defer { m.unlock() }
+        if fail { throw Busy.at(l.name + m.name) }
+        return l.depth + m.depth
+    case .free where fail: throw Busy.at("nowhere")
+    case .free: return 0
+    }
+}
+func attempt(_ a: Access, _ fail: Bool) {
+    do { print("depth", try with(a, fail: fail)) }
+    catch Busy.at("nowhere") { print("nowhere") }
+    catch Busy.at(let s) { print("busy", s) }
+    catch { print("?") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        func run() {
+            let a = Lock("a")
+            attempt(.shared(a), false)
+            attempt(.shared(a), true)
+            attempt(.exclusive(a, a), false)
+            attempt(.exclusive(a, a), true)
+            attempt(.free, false)
+            attempt(.free, true)
+        }
+        run()
+        print("end")
+    }
+}
+//=== expect
+lock a 1
+unlock a 0
+depth 1
+lock a 1
+unlock a 0
+busy a
+lock a 1
+lock a 2
+unlock a 1
+unlock a 0
+depth 4
+lock a 1
+lock a 2
+unlock a 1
+unlock a 0
+busy aa
+depth 0
+nowhere
+deinit a
+end

@@ -1,0 +1,6 @@
+print(offsetNested(for: 30))
+print(offsetNested(for: 60))
+print(openBinaryFirst(for: -10))
+print(openBinaryFirst(for: -30))
+print(openPrefixFirst(for: -10))
+print(openPrefixFirst(for: -60))

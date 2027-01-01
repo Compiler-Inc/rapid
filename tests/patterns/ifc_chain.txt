@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum Box { case value(Int), wrapped(Int?), empty }
+//--- b.swift
+func sum(_ a: Box, _ b: Box) -> Int {
+    if case .value(let x) = a, case .value(let y) = b, x != y {
+        return x + y
+    }
+    if case .wrapped(let o) = a, let x = o, case .empty = b {
+        return x
+    }
+    return -1
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(sum(.value(1), .value(2)))
+        print(sum(.value(2), .value(2)))
+        print(sum(.wrapped(5), .empty))
+        print(sum(.wrapped(nil), .empty))
+        print(sum(.empty, .value(1)))
+    }
+}
+//=== expect
+3
+-1
+5
+-1
+-1

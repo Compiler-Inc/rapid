@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+indirect enum Json { case null, bool(Bool), num(Double), str(String), arr([Json]), obj([(String, Json)]) }
+//--- b.swift
+func text(_ j: Json) -> String {
+    switch j {
+    case .null: return "null"
+    case .bool(true): return "true"
+    case .bool(false): return "false"
+    case .num(let d) where d == d.rounded(): return String(Int(d))
+    case .num(let d): return String(d)
+    case .str(let s): return "\"" + s + "\""
+    case .arr(let xs) where xs.isEmpty: return "[]"
+    case .arr(let xs): return "[" + xs.map(text).joined(separator: ",") + "]"
+    case .obj(let kv): return "{" + kv.map { "\"\($0.0)\":" + text($0.1) }.joined(separator: ",") + "}"
+    }
+}
+extension Json {
+    subscript(key: String) -> Json? {
+        guard case .obj(let kv) = self else { return nil }
+        for case (key, let v) in kv { return v }
+        return nil
+    }
+    subscript(index: Int) -> Json? {
+        if case .arr(let xs) = self, xs.indices ~= index { return xs[index] }
+        return nil
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let j = Json.obj([("a", .arr([.num(1), .num(2.5), .null])), ("b", .bool(true)), ("c", .obj([("d", .str("x"))])), ("e", .arr([]))])
+        print(text(j))
+        if case .num(let d)?? = j["a"].map({ $0[1] }) { print("a[1]", d) }
+        if case .str(let s)?? = j["c"].map({ $0["d"] }) { print("c.d", s) }
+        print(j["zz"] == nil ? "no zz" : "zz", j[0] == nil ? "no index" : "index")
+    }
+}
+//=== expect
+{"a":[1,2.5,null],"b":true,"c":{"d":"x"},"e":[]}
+a[1] 2.5
+c.d x
+no zz no index

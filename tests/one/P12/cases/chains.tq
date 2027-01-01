@@ -1,0 +1,70 @@
+in @"M.read(_:)"
+body @"M.read(_:)"
+expr 5 "x.a?.n" type="Swift.Optional<Swift.Int>" keeps (ref @"M.In.n" expr of="M.In")
+expr 5 "x.a?" type="M.In" keeps
+expr 5 "x.a" type="Swift.Optional<M.In>" keeps (ref @"M.Out.a" expr of="M.Out")
+expr 5 "x" type="M.Out" keeps (ref @"x")
+in @"M.flat(_:)"
+body @"M.flat(_:)"
+expr 6 "x.a?.o" type="Swift.Optional<Swift.Int>" keeps (ref @"M.In.o" expr of="M.In")
+expr 6 "x.a?" type="M.In" keeps
+expr 6 "x.a" type="Swift.Optional<M.In>" keeps (ref @"M.Out.a" expr of="M.Out")
+expr 6 "x" type="M.Out" keeps (ref @"x")
+in @"M.force(_:)"
+body @"M.force(_:)"
+expr 7 "x.a!.n" type="Swift.Int" keeps (ref @"M.In.n" expr of="M.In")
+expr 7 "x.a!" type="M.In" keeps
+expr 7 "x.a" type="Swift.Optional<M.In>" keeps (ref @"M.Out.a" expr of="M.Out")
+expr 7 "x" type="M.Out" keeps (ref @"x")
+in @"M.set(_:_:)"
+body @"M.set(_:_:)"
+expr 8 "x.a?.n = v" type="Swift.Optional<()>" keeps
+expr 8 "x.a?.n" type="Swift.Int" lvalue keeps (ref @"M.In.n" expr of="M.In")
+expr 8 "x.a?" type="M.In" lvalue keeps
+expr 8 "x.a" type="Swift.Optional<M.In>" lvalue keeps (ref @"M.Out.a" expr of="M.Out")
+expr 8 "x" type="M.Out" lvalue keeps (ref @"x")
+expr 8 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.add(_:_:)"
+body @"M.add(_:_:)"
+expr 9 "x.a?.n += v" type="Swift.Optional<()>" keeps
+  (call (ref @"Swift.Int.+=(_:_:)" type of="Swift.Int.Type") func="@Sendable (inout Swift.Int, Swift.Int) -> ()")
+expr 9 "x.a?.n" type="Swift.Int" lvalue keeps (ref @"M.In.n" expr of="M.In")
+expr 9 "x.a?" type="M.In" lvalue keeps
+expr 9 "x.a" type="Swift.Optional<M.In>" lvalue keeps (ref @"M.Out.a" expr of="M.Out")
+expr 9 "x" type="M.Out" lvalue keeps (ref @"x")
+expr 9 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.put(_:_:)"
+body @"M.put(_:_:)"
+expr 10 "x.a!.n = v" type="()" keeps
+expr 10 "x.a!.n" type="Swift.Int" lvalue keeps (ref @"M.In.n" expr of="M.In")
+expr 10 "x.a!" type="M.In" lvalue keeps
+expr 10 "x.a" type="Swift.Optional<M.In>" lvalue keeps (ref @"M.Out.a" expr of="M.Out")
+expr 10 "x" type="M.Out" lvalue keeps (ref @"x")
+expr 10 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.swap(_:_:)"
+body @"M.swap(_:_:)"
+expr 11 "(a, b) = (b, a)" type="()" keeps
+expr 11 "(a, b)" type="(Swift.Int, Swift.Int)" lvalue keeps
+expr 11 "(b, a)" type="(Swift.Int, Swift.Int)" keeps
+expr 11 "a" type="Swift.Int" lvalue keeps (ref @"a")
+expr 11 "a" nth=2 type="Swift.Int" lvalue keeps (ref @"a")
+expr 11 "b" type="Swift.Int" lvalue keeps (ref @"b")
+expr 11 "b" nth=2 type="Swift.Int" lvalue keeps (ref @"b")
+in @"M.drop(_:)"
+body @"M.drop(_:)"
+expr 12 "_ = a" type="()" keeps
+expr 12 "_" type="Swift.Int" lvalue keeps
+expr 12 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.deep(_:)"
+body @"M.deep(_:)"
+expr 13 "x.next?.i?.n" type="Swift.Optional<Swift.Int>" lvalue keeps (ref @"M.In.n" expr of="M.In")
+expr 13 "x.next?.i?" type="M.In" lvalue keeps
+expr 13 "x.next?.i" type="Swift.Optional<M.In>" lvalue keeps (ref @"M.Obj.i" expr of="M.Obj")
+expr 13 "x.next?" type="M.Obj" lvalue keeps
+expr 13 "x.next" type="Swift.Optional<M.Obj>" lvalue keeps (ref @"M.Obj.next" expr of="M.Obj")
+expr 13 "x" type="M.Obj" keeps (ref @"x")
+in @"M.wrap(_:)"
+body @"M.wrap(_:)"
+expr 14 "x" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"x")
+in @"M.Obj.init()"
+body @"M.Obj.init()"

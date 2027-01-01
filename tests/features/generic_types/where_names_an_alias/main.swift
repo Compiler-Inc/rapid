@@ -1,0 +1,6 @@
+let numbers = Reader(base: [1, 1, 2])
+print(numbers.different(), numbers.sum, Reader<[Int]>.Part(reader: numbers).sum(), numbers.same())
+print(Reader(base: ["a", "b"]).joined)
+print(Named([5]).next(), Named(["x"]).first(or: "y"), Named<[String]>([]).first(or: "y"))
+let inner = Outer<Int>.Inner(both: (1, 2))
+print(inner.text, tell(inner), tell(Outer<Int>.Inner(both: (3, "x"))))

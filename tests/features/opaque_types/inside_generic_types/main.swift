@@ -1,0 +1,6 @@
+let buffer = Reader.Buffer([1, 2, 3])
+print(buffer.use(2), buffer.use(100), outside(buffer))
+let pair = Reader<[Int]>.Pair(other: "a", base: [7, 8])
+print(pair.use(), pair.same(), Reader<[Int]>.Pair<String>.Deep(inner: 4.5).use())
+let set = Reader<[Int]>.Set(reader: Reader(base: [1, 1, 2]))
+print(set.use(), set.both(), set[1].count, set.once.contains(2))

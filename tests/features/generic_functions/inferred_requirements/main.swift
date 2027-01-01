@@ -1,0 +1,5 @@
+print(useGroups([[1, 2], [2, 3]]))
+print(Groups([Set(["a"])]).count(), groups(Groups([Set([1.5])])), total([Set(["a", "b"])]), primary([Set(["a"])]))
+print(useKeyed(), keyed(Keyed("a")))
+print(useAliases(), distinct(["a"]), first(1, "k"))
+print(useMembers(), both(Pair(["a"], Set(["b"]))), unique(Unique(["a", "b"])))

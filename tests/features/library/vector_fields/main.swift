@@ -1,0 +1,15 @@
+import simd
+
+let a = SIMD3<Float>(2, 3, 4)
+let b = SIMD3<Float>(5, 6, 7)
+let c = SIMD3<Float>(8, 9, 10)
+let m = diagonal(a)
+print(m.columns.0, m.columns.1, m.columns.2)
+print(shifted(m, b), transform(c))
+let pair = reversed(simd_float2x3(columns: (a, b)))
+print(pair.columns.0, pair.columns.1)
+print(second(simd_double2x3(columns: (SIMD3(1, 2, 3), SIMD3(4, 5, 6)))))
+print(last(simd_half2x3(columns: (SIMD3(7, 8, 9), SIMD3(10, 11, 12)))))
+let group = swapped(Triple(values: (a, b, c)))
+print(group.values.0, group.values.1, group.values.2)
+print(first(simd_float3x4(columns: (SIMD4(1, 2, 3, 4), SIMD4(5, 6, 7, 8), SIMD4(9, 10, 11, 12)))))

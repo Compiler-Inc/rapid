@@ -1,0 +1,73 @@
+decls {
+struct Move {
+    var piece: String
+    var steps: Int8
+    var score: Double
+}
+
+final class Game {
+    private let undo: M.Stack<M.Move> = Stack<Move>(name: "undo")
+    private(set) var score: Swift.Double = 0.0
+
+    func play(_ piece: String, steps: Int8) { }
+
+    func takeBack() -> String { }
+
+    var summary: String { get { } }
+}
+}
+
+decls {
+final class Stack<Element> {
+    let name: String
+    private var items: [Element]
+    private(set) var peak: Swift.Int = 0
+
+    init(name: String, items: [Element] = []) { }
+
+    deinit { }
+
+    var top: Element? { get { } }
+
+    func push(_ item: Element) { }
+
+    @discardableResult
+    func pop() -> Element? { }
+}
+}
+
+decls {
+var game: Game? = Game()
+var words: Stack<String>? = Stack(name: "words", items: ["alpha", "beta"])
+let alias: Swift.Optional<M.Stack<Swift.String>> = words
+}
+
+body @"M.Stack.init(name:items:)"#"(Swift.String, Swift.Array<$0_0>) -> M.Stack<$0_0>" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Stack.name" subs="<$0_0>" direct base=(var ty="M.Stack<$0_0>" loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.Array<$0_0>" lvalue loc=8:14 ref=@"M.Stack.items" subs="<$0_0>" direct base=(var ty="M.Stack<$0_0>" loc=8:9 ref=@"self")) (var ty="Swift.Array<$0_0>" loc=8:22 ref=@"items")))
+  (expr (assign ty="()" loc=9:19 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.Stack.peak" subs="<$0_0>" direct base=(var ty="M.Stack<$0_0>" loc=9:9 ref=@"self")) (member ty="Swift.Int" loc=9:27 ref=@"Swift.Array.count" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" loc=9:21 ref=@"items"))))
+  (return)
+}
+body @"M.Stack.deinit" {
+  (expr (call ty="()" loc=13:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=13:15 (convert ty="Any" loc=13:15 how=erase (call ty="Swift.String" loc=13:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="20" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=13:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:15 text="stack " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:23 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:23 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=13:24 ref=@"M.Stack.name" subs="<$0_0>" direct base=(var ty="M.Stack<$0_0>" loc=13:24 ref=@"self"))))
+    (expr (call ty="()" loc=13:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:29 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:29 text=" dropped with " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:44 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:44 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=13:51 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=13:45 (member ty="Swift.Array<$0_0>" lvalue loc=13:45 ref=@"M.Stack.items" subs="<$0_0>" direct base=(var ty="M.Stack<$0_0>" loc=13:45 ref=@"self"))))))
+    (expr (call ty="()" loc=13:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:57 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:57 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=13:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=13:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.Stack.top.get" {
+  (return loc=17:9 (member ty="Swift.Optional<$0_0>" loc=17:22 ref=@"Swift.BidirectionalCollection.last" subs="<Swift.Array<$0_0>>" base=(load ty="Swift.Array<$0_0>" loc=17:16 (member ty="Swift.Array<$0_0>" lvalue loc=17:16 ref=@"M.Stack.items" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=17:16 ref=@"self")))))
+}
+body @"M.Stack.push(_:)"#"($0_0) -> ()" {
+  (expr (call ty="()" loc=21:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=21:9 ref=@"M.Stack.items" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=21:9 ref=@"self")) func="(consuming $0_0) -> ()" (var ty="$0_0" loc=21:22 ref=@"item")))
+  (if loc=22:9 cond=(call ty="Swift.Bool" loc=22:24 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=22:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=22:18 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=22:12 (member ty="Swift.Array<$0_0>" lvalue loc=22:12 ref=@"M.Stack.items" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=22:12 ref=@"self")))) (load ty="Swift.Int" loc=22:26 (member ty="Swift.Int" lvalue loc=22:26 ref=@"M.Stack.peak" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=22:26 ref=@"self")))) then= {
+    (expr (assign ty="()" loc=23:18 (member ty="Swift.Int" lvalue loc=23:13 ref=@"M.Stack.peak" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=23:13 ref=@"self")) (member ty="Swift.Int" loc=23:26 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=23:20 (member ty="Swift.Array<$0_0>" lvalue loc=23:20 ref=@"M.Stack.items" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=23:20 ref=@"self"))))))
+  })
+}
+body @"M.Stack.pop()"#"() -> Swift.Optional<$0_0>" {
+  (return loc=29:9 (call ty="Swift.Optional<$0_0>" loc=29:22 ref=@"Swift.RangeReplaceableCollection.popLast()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(member ty="Swift.Array<$0_0>" lvalue loc=29:16 ref=@"M.Stack.items" subs="<$0_0>" base=(var ty="M.Stack<$0_0>" loc=29:16 ref=@"self")) func="() -> Swift.Optional<$0_0>"))
+}

@@ -1,0 +1,41 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Src { case direct(Obj), list([Obj]), none }
+//--- b.swift
+final class Keeper {
+    var kept: [Obj] = []
+    func take(_ s: Src) {
+        switch s {
+        case .direct(let o): kept.append(o)
+        case .list(let os): kept.append(contentsOf: os)
+        case .none: kept.removeAll()
+        }
+        print("kept", kept.count)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let k = Keeper()
+        k.take(.direct(Obj(1)))
+        k.take(.list([Obj(2), Obj(3)]))
+        print("clear")
+        k.take(Src.none)
+        print("end")
+    }
+}
+//=== expect
+kept 1
+kept 3
+clear
+deinit 1
+deinit 2
+deinit 3
+kept 0
+end

@@ -1,0 +1,84 @@
+decls {
+import SwiftUI
+
+struct Card<Content: View>: View {
+    let inset: CGFloat
+    let title: String
+    private let content: Content
+
+    init(title: String, inset: CGFloat = 8, @ViewBuilder content: () -> Content) { }
+
+    var contentName: String { get { } }
+
+    var body: some View { get { } }
+}
+
+struct SplitRow<Leading: View, Trailing: View>: View {
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct Dashboard: View {
+    let wide: Bool
+
+    var card: some View { get { } }
+
+    var body: some View { get { } }
+}
+
+@MainActor
+func singleCard(side: CGFloat) -> Card<Color> { }
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let single: M.Card<SwiftUI.Color> = singleCard(side: 2.5)
+let pair = Card(title: "pair") {
+    Color.red.frame(width: 9, height: 9)
+    Color.red.frame(width: 30, height: 4)
+}
+}
+
+opaque @"M.Card.body" { "@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" }
+opaque @"M.SplitRow.body" { "SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" }
+opaque @"M.Dashboard.card" { "M.Card<SwiftUI.TupleView<(@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>), Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>)>>" }
+opaque @"M.Dashboard.body" { "M.SplitRow<@opaque(M.Dashboard.card, 0), @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" }
+body @"M.Card.init(title:inset:content:)"#"(Swift.String, CoreFoundation.CGFloat, @noescape () -> $0_0) -> M.Card<$0_0>" {
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.String" lvalue loc=9:14 ref=@"M.Card.title" subs="<$0_0>" direct base=(var ty="M.Card<$0_0>" lvalue loc=9:9 ref=@"self")) (var ty="Swift.String" loc=9:22 ref=@"title")))
+  (expr (assign ty="()" loc=10:20 (member ty="CoreFoundation.CGFloat" lvalue loc=10:14 ref=@"M.Card.inset" subs="<$0_0>" direct base=(var ty="M.Card<$0_0>" lvalue loc=10:9 ref=@"self")) (var ty="CoreFoundation.CGFloat" loc=10:22 ref=@"inset")))
+  (expr (assign ty="()" loc=11:22 (member ty="$0_0" lvalue loc=11:14 ref=@"M.Card.content" subs="<$0_0>" direct base=(var ty="M.Card<$0_0>" lvalue loc=11:9 ref=@"self")) (call ty="$0_0" loc=11:24 value=(var ty="@noescape () -> $0_0" loc=11:24 ref=@"content") func="@noescape () -> $0_0")))
+  (return)
+}
+body @"M.Card.contentName.get" {
+  (return (call ty="Swift.String" loc=15:9 ref=@"Swift.String.init(describing:)"#"($0_0) -> Swift.String" subs="<$0_0.Type>" allocating base=(type ty="Swift.String.Type" loc=15:9) func="($0_0.Type) -> Swift.String" (type ty="$0_0.Type" loc=15:28)))
+}
+body @"M.Card.body.get" {
+  (let_var pat=(var ty="@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" var @"$__builder0~2") init=(call ty="@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" loc=22:10 ref=@"SwiftUICore.(SwiftUI.View).padding(_:)"#"(CoreFoundation.CGFloat) -> @opaque_result(0)" subs="<SwiftUICore.VStack<$0_0>>" base=(call ty="SwiftUICore.VStack<$0_0>" loc=19:9 ref=@"SwiftUICore.VStack.init(alignment:spacing:content:)"#"(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" subs="<$0_0>" allocating base=(type ty="SwiftUICore.VStack<$0_0>.Type" loc=19:9) func="(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" order="1 2 0" (default_arg ty="SwiftUI.HorizontalAlignment" loc=19:15 func=@"SwiftUICore.VStack.init(alignment:spacing:content:)"#"(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" param=0 subs="<$0_0>") (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=19:25 text="1" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (closure ty="@noescape () -> $0_0" loc=19:28 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.Card<$0_0>") } {
+    (let_var pat=(var ty="$0_0" var @"$__builder0") init=(member ty="$0_0" loc=20:13 ref=@"M.Card.content" subs="<$0_0>" base=(var ty="M.Card<$0_0>" loc=20:13 ref=@"self")))
+    (return (call ty="$0_0" loc=19:28 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<$0_0>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=19:28) func="($0_0) -> $0_0" (load ty="$0_0" loc=20:13 (var ty="$0_0" lvalue loc=20:13 ref=@"$__builder0"))))
+  })) func="(CoreGraphics.CGFloat) -> @opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" (member ty="CoreFoundation.CGFloat" loc=22:18 ref=@"M.Card.inset" subs="<$0_0>" base=(var ty="M.Card<$0_0>" loc=22:18 ref=@"self"))))
+  (return (convert ty="@opaque(M.Card.body, 0, <$0_0>)" loc=18:25 how=to_opaque (call ty="@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" loc=18:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=18:25) func="(@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)) -> @opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" (load ty="@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" loc=19:9 (var ty="@opaque(SwiftUI.View.padding(_:), 0, <SwiftUICore.VStack<$0_0>>)" lvalue loc=19:9 ref=@"$__builder0~2")))))
+}
+body @"M.SplitRow.body.get" {
+  (let_var pat=(var ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" var @"$__builder0~2") init=(call ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" loc=31:9 ref=@"SwiftUICore.HStack.init(alignment:spacing:content:)"#"(SwiftUI.VerticalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.HStack<$0_0>" subs="<SwiftUI.TupleView<($0_0, $0_1)>>" allocating base=(type ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>.Type" loc=31:9) func="(SwiftUI.VerticalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> SwiftUI.TupleView<($0_0, $0_1)>) -> SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" order="1 2 0" (default_arg ty="SwiftUI.VerticalAlignment" loc=31:15 func=@"SwiftUICore.HStack.init(alignment:spacing:content:)"#"(SwiftUI.VerticalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.HStack<$0_0>" param=0 subs="<SwiftUI.TupleView<($0_0, $0_1)>>") (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=31:25 text="13" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (closure ty="@noescape () -> SwiftUI.TupleView<($0_0, $0_1)>" loc=31:29 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.SplitRow<$0_0, $0_1>") } {
+    (let_var pat=(var ty="$0_0" var @"$__builder0") init=(call ty="$0_0" loc=32:13 value=(member ty="() -> $0_0" loc=32:13 ref=@"M.SplitRow.leading" subs="<$0_0, $0_1>" base=(var ty="M.SplitRow<$0_0, $0_1>" loc=32:13 ref=@"self")) func="() -> $0_0"))
+    (let_var pat=(var ty="$0_1" var @"$__builder1") init=(call ty="$0_1" loc=33:13 value=(member ty="() -> $0_1" loc=33:13 ref=@"M.SplitRow.trailing" subs="<$0_0, $0_1>" base=(var ty="M.SplitRow<$0_0, $0_1>" loc=33:13 ref=@"self")) func="() -> $0_1"))
+    (return (call ty="SwiftUI.TupleView<($0_0, $0_1)>" loc=31:29 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"(repeat $0_0) -> SwiftUI.TupleView<(repeat $0_0)>" subs="<Pack{$0_0, $0_1}>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=31:29) func="($0_0, $0_1) -> SwiftUI.TupleView<($0_0, $0_1)>" (load ty="$0_0" loc=32:13 (var ty="$0_0" lvalue loc=32:13 ref=@"$__builder0")) (load ty="$0_1" loc=33:13 (var ty="$0_1" lvalue loc=33:13 ref=@"$__builder1"))))
+  })))
+  (return (convert ty="@opaque(M.SplitRow.body, 0, <$0_0, $0_1>)" loc=30:25 how=to_opaque (call ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" loc=30:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=30:25) func="(SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>) -> SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" (load ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" loc=31:9 (var ty="SwiftUICore.HStack<SwiftUI.TupleView<($0_0, $0_1)>>" lvalue loc=31:9 ref=@"$__builder0~2")))))
+}

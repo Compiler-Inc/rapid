@@ -1,0 +1,37 @@
+decls {
+func caption(_ series: Series<Int>) -> String { }
+
+func genericKind<Point>(_ series: Series<Point>) -> String { }
+
+func distinctText(_ words: Series<String>, _ numbers: Series<Int>) -> String { }
+}
+
+decls {
+struct Series<Point> {
+    var title: String
+    var points: [Point]
+
+    func kind() -> String { }
+}
+
+extension Series where Point == Int {
+    func kind() -> String { }
+
+    func scaled(by factor: Int) -> Series<Double> { }
+}
+
+extension Series<Double> {
+    var peak: Double { get { } }
+}
+
+extension Series where Point: Hashable {
+    var distinct: Int { get { } }
+}
+}
+
+decls {
+let steps: M.Series<Swift.Int> = Series(title: "steps", points: [30, -11, 30, 6])
+let words: M.Series<Swift.String> = Series(title: "words", points: ["a", "b", "a", "a"])
+}
+
+main refused="a name that two members share" { }

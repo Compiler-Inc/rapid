@@ -1,0 +1,35 @@
+decls {
+struct StopError: Error {
+    let at: Int
+}
+
+func collect(_ count: Int, _ make: (Int) throws -> Int) rethrows -> [Int] { }
+
+func twice(_ body: () throws -> Void) rethrows { }
+}
+
+decls {
+func squares(_ count: Int) -> [Int] { }
+
+func limited(_ count: Int, _ limit: Int) throws -> [Int] { }
+
+func runs(failingAt n: Int) -> String { }
+
+func total(_ texts: [String]) throws -> Int { }
+}
+
+decls {
+var seen: Swift.Int = 0
+}
+
+body @"M.collect(_:_:)"#"(Swift.Int, @noescape (Swift.Int) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" {
+  (let_var loc=6:5 pat=(var ty="Swift.Array<Swift.Int>" var @"out") init=(array ty="Swift.Array<Swift.Int>" loc=6:22))
+  (for_in loc=7:5 pat=(var ty="Swift.Int" let @"i") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=7:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=7:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=7:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=7:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=7:18 ref=@"count")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=8:13 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=8:9 ref=@"out") func="(consuming Swift.Int) -> ()" (try ty="Swift.Int" loc=8:24 (call ty="Swift.Int" loc=8:24 value=(var ty="@noescape (Swift.Int) throws -> Swift.Int" loc=8:24 ref=@"make") func="@noescape (Swift.Int) throws -> Swift.Int" throws (var ty="Swift.Int" loc=8:29 ref=@"i")))))
+  })
+  (return loc=10:5 (load ty="Swift.Array<Swift.Int>" loc=10:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=10:12 ref=@"out")))
+}
+body @"M.twice(_:)"#"(@noescape () throws -> ()) throws -> ()" {
+  (expr (try ty="()" loc=14:9 (call ty="()" loc=14:9 value=(var ty="@noescape () throws -> ()" loc=14:9 ref=@"body") func="@noescape () throws -> ()" throws)))
+  (expr (try ty="()" loc=15:9 (call ty="()" loc=15:9 value=(var ty="@noescape () throws -> ()" loc=15:9 ref=@"body") func="@noescape () throws -> ()" throws)))
+}

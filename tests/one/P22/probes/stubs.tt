@@ -1,0 +1,66 @@
+decls { class Base {
+    let x: Int
+    init(in x: Int, `default` y: Int, _ z: Int)
+    init(text: String, count: inout Int) throws
+    init(a: Int) async
+    init?(b: Int) async throws
+    convenience init()
+}
+class Derived: Base {
+    var extra: Int
+    var first: Int = 7
+    init(extra: Int)
+
+
+
+}
+@MainActor class Third {
+    var more: Int
+    init(more: Int)
+}
+class Outer {
+    final class Inner: Third {
+        var deep: Int
+        init(deep: Int)
+
+
+
+    }
+}
+}
+types { @"M.Base" @"M.Derived" @"M.Third" @"M.Outer" @"M.Outer.Inner" }
+global pat=(var ty="Swift.Int" var @"M.Derived.first") { (return (int ty="Swift.Int" text="7" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }
+body @"M.Base.init(in:default:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Base" {
+  (expr (assign ty="()" loc=4:58 (member ty="Swift.Int" lvalue loc=4:56 ref=@"M.Base.x" direct base=(var ty="M.Base" loc=4:51 ref=@"self")) (var ty="Swift.Int" loc=4:60 ref=@"x")))
+  (return)
+}
+body @"M.Base.init(text:count:)"#"(Swift.String, inout Swift.Int) throws -> M.Base" {
+  (expr (assign ty="()" loc=5:53 (member ty="Swift.Int" lvalue loc=5:51 ref=@"M.Base.x" direct base=(var ty="M.Base" loc=5:51 ref=@"self")) (int ty="Swift.Int" loc=5:55 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Base.init(a:)"#"(Swift.Int) async -> M.Base" {
+  (expr (assign ty="()" loc=6:28 (member ty="Swift.Int" lvalue loc=6:26 ref=@"M.Base.x" direct base=(var ty="M.Base" loc=6:26 ref=@"self")) (var ty="Swift.Int" loc=6:30 ref=@"a")))
+  (return)
+}
+body @"M.Base.init(b:)"#"(Swift.Int) async throws -> Swift.Optional<M.Base>" {
+  (expr (assign ty="()" loc=7:36 (member ty="Swift.Int" lvalue loc=7:34 ref=@"M.Base.x" direct base=(var ty="M.Base" loc=7:34 ref=@"self")) (var ty="Swift.Int" loc=7:38 ref=@"b")))
+  (return)
+}
+body @"M.Base.init()"#"() -> M.Base" {
+  (expr (call ty="()" loc=8:31 ref=@"M.Base.init(in:default:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Base" dispatch=class base=(convert ty="M.Base" loc=8:26 how=upcast (var ty="@dynamic_self M.Base" loc=8:26 ref=@"self")) func="(Swift.Int, Swift.Int, Swift.Int) -> M.Base" (int ty="Swift.Int" loc=8:40 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=8:52 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=8:55 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Derived.init(extra:)"#"(Swift.Int) -> M.Derived" {
+  (expr (assign ty="()" loc=14:20 (member ty="Swift.Int" lvalue loc=14:14 ref=@"M.Derived.extra" direct base=(var ty="M.Derived" loc=14:9 ref=@"self")) (var ty="Swift.Int" loc=14:22 ref=@"extra")))
+  (expr (call ty="()" loc=15:15 ref=@"M.Base.init(in:default:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Base" base=(convert ty="M.Base" loc=15:9 how=upcast (var ty="M.Derived" loc=15:9 ref=@"self")) func="(Swift.Int, Swift.Int, Swift.Int) -> M.Base" (int ty="Swift.Int" loc=15:24 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=15:36 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=15:39 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Third.init(more:)"#"(Swift.Int) -> M.Third" {
+  (expr (assign ty="()" loc=20:33 (member ty="Swift.Int" lvalue loc=20:28 ref=@"M.Third.more" direct base=(var ty="M.Third" loc=20:23 ref=@"self")) (var ty="Swift.Int" loc=20:35 ref=@"more")))
+  (return)
+}
+body @"M.Outer.Inner.init(deep:)"#"(Swift.Int) -> M.Outer.Inner" {
+  (expr (assign ty="()" loc=27:23 (member ty="Swift.Int" lvalue loc=27:18 ref=@"M.Outer.Inner.deep" direct base=(var ty="M.Outer.Inner" loc=27:13 ref=@"self")) (var ty="Swift.Int" loc=27:25 ref=@"deep")))
+  (expr (call ty="()" loc=28:19 ref=@"M.Third.init(more:)"#"(Swift.Int) -> M.Third" base=(convert ty="M.Third" loc=28:13 how=upcast (var ty="M.Outer.Inner" loc=28:13 ref=@"self")) func="@_Concurrency.MainActor @Sendable (Swift.Int) -> M.Third" (var ty="Swift.Int" loc=28:30 ref=@"deep")))
+  (return)
+}

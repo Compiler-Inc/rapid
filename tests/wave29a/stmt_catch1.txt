@@ -1,0 +1,13 @@
+//=== native Main/d.swift
+//=== Main
+//--- a.swift
+enum Er: Error { case a, b }
+func t(_ i: Int) throws -> Int { if i == 0 { throw Er.a }; if i == 1 { throw Er.b }; return i }
+func f(_ i: Int) -> Int { do { return try t(i) } catch Er.a { return 10 } catch { return 20 } }
+func go() { print(f(0)); print(f(1)); print(f(2)) }
+//--- d.swift
+@main struct Drv { static func main() { go() } }
+//=== expect
+10
+20
+2

@@ -1,0 +1,45 @@
+// Errors that leave a call: owned, in memory, of another type, and those that cannot come.
+decls {
+  class C {}
+  struct Bad: Error { var why: C }
+  func make() -> C
+  func risky() throws -> C
+  func typed() throws(Bad) -> C
+  func generic<E: Error>(_ c: C, _ e: E.Type) throws(E) -> C
+  func pass() throws -> C
+  func passTyped() throws(Bad) -> C
+  func convertTyped() throws -> C
+  func passGeneric<E: Error>(_ e: E.Type) throws(E) -> C
+  func genericWithBad() throws(Bad) -> C
+  func genericWithAny() throws -> C
+  func genericWithNever() -> C
+}
+body @"M.pass()"#"() throws -> M.C" {
+  (let_var pat=(var ty="M.C" let @"c") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (expr (try ty="M.C" (call ty="M.C" ref=@"M.risky()"#"() throws -> M.C" func="() throws -> M.C" throws)))
+  (return (var ty="M.C" ref=@"c"))
+}
+body @"M.passTyped()"#"() throws(M.Bad) -> M.C" {
+  (return (try ty="M.C" (call ty="M.C" ref=@"M.typed()"#"() throws(M.Bad) -> M.C" func="() throws(M.Bad) -> M.C" throws)))
+}
+body @"M.passGeneric(_:)"#"($0_0.Type) throws($0_0) -> M.C" {
+  (let_var pat=(var ty="M.C" let @"c") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (return (try ty="M.C" (call ty="M.C" ref=@"M.generic(_:_:)"#"(M.C, $0_0.Type) throws($0_0) -> M.C" subs="<$0_0>"
+                              func="(M.C, $0_0.Type) throws($0_0) -> M.C" throws
+                              (var ty="M.C" ref=@"c") (var ty="$0_0.Type" ref=@"e"))))
+}
+body @"M.genericWithBad()"#"() throws(M.Bad) -> M.C" {
+  (return (try ty="M.C" (call ty="M.C" ref=@"M.generic(_:_:)"#"(M.C, $0_0.Type) throws($0_0) -> M.C" subs="<M.Bad>"
+                              func="(M.C, M.Bad.Type) throws(M.Bad) -> M.C" throws
+                              (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C") (type ty="M.Bad.Type"))))
+}
+body @"M.genericWithAny()"#"() throws -> M.C" {
+  (return (try ty="M.C" (call ty="M.C" ref=@"M.generic(_:_:)"#"(M.C, $0_0.Type) throws($0_0) -> M.C" subs="<any Swift.Error>"
+                              func="(M.C, (any Swift.Error).Type) throws -> M.C" throws
+                              (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C") (type ty="(any Swift.Error).Type"))))
+}
+body @"M.genericWithNever()"#"() -> M.C" {
+  (return (call ty="M.C" ref=@"M.generic(_:_:)"#"(M.C, $0_0.Type) throws($0_0) -> M.C" subs="<Swift.Never>"
+                func="(M.C, Swift.Never.Type) -> M.C"
+                (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C") (type ty="Swift.Never.Type")))
+}

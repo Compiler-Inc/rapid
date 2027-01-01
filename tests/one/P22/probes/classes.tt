@@ -1,0 +1,85 @@
+// classes.swift
+decls {
+  class Node {
+    var value: Int
+    let name: String
+    var next: Node?
+    init(value: Int, name: String)
+    convenience init(value: Int)
+    deinit
+  }
+  class Empty {}
+  class Counter {
+    var count: Int = 0
+    var label: String = "c"
+  }
+  final class Loop {
+    weak var owner: Node?
+    unowned let parent: Node
+    init(parent: Node)
+  }
+  class Base {
+    let x: Int
+    init(x: Int)
+    init?(maybe: Int)
+  }
+  class Derived: Base {
+    var extra: String
+    init(extra: String)
+    init?(failing: Int)
+  }
+  class Inherits: Base {
+    var more: Int = 4
+  }
+  class Box<T> {
+    var item: T
+    init(_ item: T)
+  }
+  class ImplicitSuper: Counter {
+    var z: Int
+    init(z: Int)
+  }
+}
+types { @"M.Node" @"M.Empty" @"M.Counter" @"M.Loop" @"M.Base" @"M.Derived" @"M.Inherits" @"M.Box" @"M.ImplicitSuper"  }
+body @"M.Node.init(value:name:)"#"(Swift.Int, Swift.String) -> M.Node" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Node.value" direct base=(var ty="M.Node" ref=@"self")) (var ty="Swift.Int" ref=@"value")))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Node.name" direct base=(var ty="M.Node" ref=@"self")) (var ty="Swift.String" ref=@"name")))
+}
+global pat=(var ty="Swift.Optional<M.Node>" var @"M.Node.next") { (return (nil ty="Swift.Optional<M.Node>")) }
+body @"M.Node.init(value:)"#"(Swift.Int) -> M.Node" {
+  (expr (call ty="()" ref=@"M.Node.init(value:name:)"#"(Swift.Int, Swift.String) -> M.Node" base=(convert ty="M.Node" how=upcast (var ty="@dynamic_self M.Node" ref=@"self"))
+    func="(Swift.Int, Swift.String) -> M.Node" (var ty="Swift.Int" ref=@"value") (string ty="Swift.String" text="node" conf="Swift.String: Swift.ExpressibleByStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")))
+}
+body @"M.Node.deinit" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Node.value" direct base=(var ty="M.Node" ref=@"self")) (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Int" var @"M.Counter.count") { (return (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.String" var @"M.Counter.label") { (return (string ty="Swift.String" text="c" conf="Swift.String: Swift.ExpressibleByStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")) }
+global pat=(var ty="Swift.Optional<M.Node>" var @"M.Loop.owner") { (return (nil ty="Swift.Optional<M.Node>")) }
+global pat=(var ty="Swift.Int" var @"M.Inherits.more") { (return (int ty="Swift.Int" text="4" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+body @"M.Loop.init(parent:)"#"(M.Node) -> M.Loop" {
+  (expr (assign ty="()" (member ty="@sil_unowned M.Node" lvalue ref=@"M.Loop.parent" direct base=(var ty="M.Loop" ref=@"self")) (convert ty="@sil_unowned M.Node" how=lvalue_ref (var ty="M.Node" ref=@"parent"))))
+}
+body @"M.Base.init(x:)"#"(Swift.Int) -> M.Base" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Base.x" direct base=(var ty="M.Base" ref=@"self")) (var ty="Swift.Int" ref=@"x")))
+}
+body @"M.Base.init(maybe:)"#"(Swift.Int) -> Swift.Optional<M.Base>" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"maybe") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then={ (return (nil ty="Swift.Optional<M.Base>")) })
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Base.x" direct base=(var ty="M.Base" ref=@"self")) (var ty="Swift.Int" ref=@"maybe")))
+}
+body @"M.Derived.init(extra:)"#"(Swift.String) -> M.Derived" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Derived.extra" direct base=(var ty="M.Derived" ref=@"self")) (var ty="Swift.String" ref=@"extra")))
+  (expr (call ty="()" ref=@"M.Base.init(x:)"#"(Swift.Int) -> M.Base" base=(convert ty="M.Base" how=upcast (var ty="M.Derived" ref=@"self"))
+    func="(Swift.Int) -> M.Base" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.Derived.init(failing:)"#"(Swift.Int) -> Swift.Optional<M.Derived>" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Derived.extra" direct base=(var ty="M.Derived" ref=@"self")) (string ty="Swift.String" text="f" conf="Swift.String: Swift.ExpressibleByStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")))
+  (expr (call ty="Swift.Optional<()>" ref=@"M.Base.init(maybe:)"#"(Swift.Int) -> Swift.Optional<M.Base>" base=(convert ty="M.Base" how=upcast (var ty="M.Derived" ref=@"self"))
+    func="(Swift.Int) -> Swift.Optional<M.Base>" (var ty="Swift.Int" ref=@"failing")))
+}
+body @"M.Box.init(_:)"#"($0_0) -> M.Box<$0_0>" {
+  (expr (assign ty="()" (member ty="$0_0" lvalue ref=@"M.Box.item" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" ref=@"self")) (var ty="$0_0" ref=@"item")))
+}
+body @"M.ImplicitSuper.init(z:)"#"(Swift.Int) -> M.ImplicitSuper" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.ImplicitSuper.z" direct base=(var ty="M.ImplicitSuper" ref=@"self")) (var ty="Swift.Int" ref=@"z")))
+}

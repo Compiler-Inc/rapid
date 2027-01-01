@@ -1,0 +1,47 @@
+// Packs that the callee takes, patterns that throw, elements that are functions or metatypes.
+decls {
+  class C { func get(_ n: Int) -> Int }
+  struct Row<each T> { var count: Int; init(_ t: repeat each T) }
+  func take<each T>(_ t: repeat each T)
+  func check<T>(_ t: T) throws -> T
+  func types<each T>(_ t: repeat (each T).Type)
+  func three(_ n: Int, _ s: String, _ c: C) -> Row<Int, String, C>
+  func pass<each T>(_ t: repeat each T) -> Row<repeat each T>
+  func checked<each T>(_ t: repeat each T) throws
+  func typesOf<each T>(_ t: repeat each T)
+  func makeTuple<each T>(_ t: repeat each T)
+  func consume<each T>(_ t: consuming (repeat each T))
+}
+body @"M.three(_:_:_:)"#"(Swift.Int, Swift.String, M.C) -> M.Row<Pack{Swift.Int, Swift.String, M.C}>" {
+  (return (call ty="M.Row<Pack{Swift.Int, Swift.String, M.C}>" ref=@"M.Row.init(_:)"#"(repeat each $0_0) -> M.Row<Pack{repeat each $0_0}>"
+                subs="<Pack{Swift.Int, Swift.String, M.C}>" allocating base=(type ty="M.Row<Pack{Swift.Int, Swift.String, M.C}>.Type")
+                func="(Swift.Int, Swift.String, M.C) -> M.Row<Pack{Swift.Int, Swift.String, M.C}>"
+                pack={(var ty="Swift.Int" ref=@"n") (var ty="Swift.String" ref=@"s") (var ty="M.C" ref=@"c")}))
+}
+body @"M.pass(_:)"#"(repeat each $0_0) -> M.Row<Pack{repeat each $0_0}>" {
+  (return (call ty="M.Row<Pack{repeat each $0_0}>" ref=@"M.Row.init(_:)"#"(repeat each $0_0) -> M.Row<Pack{repeat each $0_0}>"
+                subs="<Pack{repeat each $0_0}>" allocating base=(type ty="M.Row<Pack{repeat each $0_0}>.Type")
+                func="(repeat each $0_0) -> M.Row<Pack{repeat each $0_0}>"
+                pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))}))
+}
+body @"M.checked(_:)"#"(repeat each $0_0) throws -> ()" {
+  (expr (try ty="()" (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+     pack={(pack_expand ty="repeat each $0_0"
+             (call ty="@element(0, each $0_0)" ref=@"M.check(_:)"#"($0_0) throws -> $0_0" subs="<@element(0, each $0_0)>" throws
+                   func="(@element(0, each $0_0)) throws -> @element(0, each $0_0)"
+                   (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))})))
+}
+body @"M.typesOf(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.types(_:)"#"(repeat (each $0_0).Type) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat (each $0_0).Type) -> ()"
+     pack={(pack_expand ty="repeat (each $0_0).Type" (type ty="@element(0, each $0_0).Type"))}))
+}
+body @"M.makeTuple(_:)"#"(repeat each $0_0) -> ()" {
+  (let_var pat=(var ty="(repeat each $0_0)" let @"all") init=(tuple ty="(repeat each $0_0)"
+     (pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+     pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(1, each $0_0)" (var ty="(repeat each $0_0)" ref=@"all")))}))
+}
+body @"M.consume(_:)"#"(consuming (repeat each $0_0)) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+     pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="(repeat each $0_0)" ref=@"t")))}))
+}

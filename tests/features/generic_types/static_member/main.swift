@@ -1,0 +1,6 @@
+let board = checkers(size: 5)
+print(board.lit, board[1, 0], board[2, 4], board.cells.count)
+print(names().cells, names()[2, 1])
+print(strides())
+print(Grid<Bool>.tiny.lit, Grid<Bool>.tiny.columns)
+print((Grid.filled(with: 2.5, columns: 2, rows: 1) + Grid(columns: 2, cells: [-1, 7])).cells)

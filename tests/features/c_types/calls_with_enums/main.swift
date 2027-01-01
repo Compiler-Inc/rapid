@@ -1,0 +1,16 @@
+import Foundation
+
+let formats = Formats()
+let day = Date(timeIntervalSince1970: 86_400 * 365)
+print(formats.dates.string(from: day), formats.numbers.string(from: 0.256)!)
+print(formats.styles.0.rawValue, formats.styles.1.rawValue, formats.numbers.roundingMode == .down)
+print(formats.use(.short).rawValue, formats.use(.medium, .returnCacheDataDontLoad).rawValue, formats.policy.rawValue)
+print(formats.dates.string(from: day), formats.order == nil)
+formats.order = compare("a", "A", .caseInsensitive)
+print(formats.order!.rawValue, compare("a", "b").rawValue, compare("b", "a").rawValue)
+print(file(.documentDirectory, in: .userDomainMask), file(.cachesDirectory, in: .userDomainMask))
+print(sort(["pear", "apple", "fig"]))
+print(try kind(of: "/")! == .typeDirectory, try kind(of: "/")!.rawValue)
+print(key(.languageCode).rawValue, name(of: NSLocale(localeIdentifier: "de_CH"), for: .countryCode))
+print(runMode(.main) == nil, note(Notification.Name("done")).rawValue, activity(.processInfo) == .critical)
+print(domain(of: NSError(domain: "here", code: 3)))

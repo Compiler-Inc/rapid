@@ -1,0 +1,49 @@
+// Methods and inits of the superclass that Objective-C has; `as` between a type and its class.
+decls {
+  import Probe
+  import Foundation
+  class K: PObj {
+    let size: Int
+    override func count() -> Int
+    override func title() -> String
+    override class func reset()
+    init(size: Int)
+    init?(half: Int)
+  }
+  func toClass(_ s: String) -> NSString
+  func name() -> NSString
+  func toValue(_ s: NSString) -> String
+}
+body @"M.K.count()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PObj.count()"#"() -> Swift.Int" dispatch=objc_super
+                base=(convert ty="Probe.PObj" how=upcast (var ty="M.K" ref=@"self")) func="() -> Swift.Int"))
+}
+body @"M.K.title()"#"() -> Swift.String" {
+  (return (call ty="Swift.String" ref=@"Probe.PObj.title()"#"() -> Swift.String" dispatch=objc_super
+                base=(convert ty="Probe.PObj" how=upcast (var ty="M.K" ref=@"self")) func="() -> Swift.String"))
+}
+body @"M.K.reset()"#"() -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.reset()"#"() -> ()" dispatch=objc_super
+              base=(convert ty="Probe.PObj.Type" how=upcast_meta (var ty="M.K.Type" ref=@"self")) func="() -> ()"))
+}
+body @"M.K.init(size:)"#"(Swift.Int) -> M.K" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.K.size" direct base=(var ty="M.K" ref=@"self"))
+                (var ty="Swift.Int" ref=@"size")))
+  (expr (call ty="()" ref=@"Probe.PObj.init(name:)"#"(Swift.String) -> Probe.PObj" dispatch=objc_super
+              base=(convert ty="Probe.PObj" how=upcast (var ty="M.K" ref=@"self")) func="(Swift.String) -> Probe.PObj"
+              (call ty="Swift.String" ref=@"M.toValue(_:)"#"(Probe.NSString) -> Swift.String" func="(Probe.NSString) -> Swift.String"
+                    (call ty="Probe.NSString" ref=@"M.name()"#"() -> Probe.NSString" func="() -> Probe.NSString"))))
+}
+body @"M.K.init(half:)"#"(Swift.Int) -> Swift.Optional<M.K>" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.K.size" direct base=(var ty="M.K" ref=@"self"))
+                (var ty="Swift.Int" ref=@"half")))
+  (expr (call ty="Swift.Optional<()>" ref=@"Probe.PObj.init(number:)"#"(Swift.Int) -> Swift.Optional<Probe.PObj>" dispatch=objc_super
+              base=(convert ty="Probe.PObj" how=upcast (var ty="M.K" ref=@"self"))
+              func="(Swift.Int) -> Swift.Optional<Probe.PObj>" (var ty="Swift.Int" ref=@"half")))
+}
+body @"M.toClass(_:)"#"(Swift.String) -> Probe.NSString" {
+  (return (convert ty="Probe.NSString" how=bridge_to_objc (var ty="Swift.String" ref=@"s")))
+}
+body @"M.toValue(_:)"#"(Probe.NSString) -> Swift.String" {
+  (return (convert ty="Swift.String" how=bridge_from_objc (var ty="Probe.NSString" ref=@"s")))
+}

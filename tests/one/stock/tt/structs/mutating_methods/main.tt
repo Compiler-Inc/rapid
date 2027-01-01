@@ -1,0 +1,42 @@
+decls {
+struct Counter {
+    var value: Int
+    var step: Int8
+    var changes: Swift.Int = 0
+
+    mutating func advance() { }
+
+    mutating func advance(times: Int) -> Int { }
+
+    mutating func reverse() { }
+
+    mutating func reset(to start: Int) { }
+
+    func advanced() -> Counter { }
+}
+}
+
+decls {
+func runTwice(_ counter: inout Counter) { }
+
+func bounce(from start: Int, step: Int8) -> [Int] { }
+}
+
+decls {
+var counter: M.Counter = Counter(value: 10, step: -4)
+let later: M.Counter = counter.advanced()
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Counter" var @"M.counter") init=(call ty="M.Counter" loc=1:15 ref=@"M.Counter.init(value:step:changes:)"#"(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" allocating base=(type ty="M.Counter.Type" loc=1:15) func="(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" (int ty="Swift.Int" loc=1:30 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int8" loc=1:40 text="4" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (default_arg ty="Swift.Int" loc=1:22 func=@"M.Counter.init(value:step:changes:)"#"(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"M.runTwice(_:)"#"(inout M.Counter) -> ()" func="(inout M.Counter) -> ()" (inout ty="M.Counter" loc=2:10 (var ty="M.Counter" lvalue loc=2:11 ref=@"M.counter"))))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:15 how=erase (load ty="Swift.Int" loc=3:15 (member ty="Swift.Int" lvalue loc=3:15 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=3:7 ref=@"M.counter")))) (convert ty="Any" loc=3:30 how=erase (load ty="Swift.Int8" loc=3:30 (member ty="Swift.Int8" lvalue loc=3:30 ref=@"M.Counter.step" base=(var ty="M.Counter" lvalue loc=3:22 ref=@"M.counter")))) (convert ty="Any" loc=3:44 how=erase (load ty="Swift.Int" loc=3:44 (member ty="Swift.Int" lvalue loc=3:44 ref=@"M.Counter.changes" base=(var ty="M.Counter" lvalue loc=3:36 ref=@"M.counter"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=4:1 pat=(var ty="M.Counter" let @"M.later") init=(call ty="M.Counter" loc=4:21 ref=@"M.Counter.advanced()"#"() -> M.Counter" base=(load ty="M.Counter" loc=4:13 (var ty="M.Counter" lvalue loc=4:13 ref=@"M.counter")) func="() -> M.Counter"))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:15 how=erase (load ty="Swift.Int" loc=5:15 (member ty="Swift.Int" lvalue loc=5:15 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=5:7 ref=@"M.counter")))) (convert ty="Any" loc=5:28 how=erase (member ty="Swift.Int" loc=5:28 ref=@"M.Counter.value" base=(var ty="M.Counter" loc=5:22 ref=@"M.later"))) (convert ty="Any" loc=5:41 how=erase (member ty="Swift.Int" loc=5:41 ref=@"M.Counter.changes" base=(var ty="M.Counter" loc=5:35 ref=@"M.later")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:15 how=erase (call ty="Swift.Int" loc=6:15 ref=@"M.Counter.advance(times:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.Counter" lvalue loc=6:7 ref=@"M.counter") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=6:30 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:9 ref=@"M.Counter.reset(to:)"#"(Swift.Int) -> ()" base=(var ty="M.Counter" lvalue loc=7:1 ref=@"M.counter") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=7:19 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:15 how=erase (load ty="Swift.Int" loc=8:15 (member ty="Swift.Int" lvalue loc=8:15 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=8:7 ref=@"M.counter")))) (convert ty="Any" loc=8:30 how=erase (load ty="Swift.Int8" loc=8:30 (member ty="Swift.Int8" lvalue loc=8:30 ref=@"M.Counter.step" base=(var ty="M.Counter" lvalue loc=8:22 ref=@"M.counter")))) (convert ty="Any" loc=8:44 how=erase (load ty="Swift.Int" loc=8:44 (member ty="Swift.Int" lvalue loc=8:44 ref=@"M.Counter.changes" base=(var ty="M.Counter" lvalue loc=8:36 ref=@"M.counter"))))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=9:1 ref=@"M.runTwice(_:)"#"(inout M.Counter) -> ()" func="(inout M.Counter) -> ()" (inout ty="M.Counter" loc=9:10 (var ty="M.Counter" lvalue loc=9:11 ref=@"M.counter"))))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:15 how=erase (load ty="Swift.Int" loc=10:15 (member ty="Swift.Int" lvalue loc=10:15 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=10:7 ref=@"M.counter"))))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:7 how=erase (call ty="Swift.Array<Swift.Int>" loc=11:7 ref=@"M.bounce(from:step:)"#"(Swift.Int, Swift.Int8) -> Swift.Array<Swift.Int>" func="(Swift.Int, Swift.Int8) -> Swift.Array<Swift.Int>" (int ty="Swift.Int" loc=11:20 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int8" loc=11:30 text="7" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

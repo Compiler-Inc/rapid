@@ -1,0 +1,49 @@
+//=== Main
+//--- a.swift
+enum Method: String { case get = "GET", post = "POST", delete = "DELETE" }
+struct Request { var method: Method?; var path: [Substring]; var body: String? }
+func request(_ line: String) -> Request {
+    let p = line.split(separator: " ", maxSplits: 2)
+    return Request(method: Method(rawValue: String(p[0])), path: p[1].split(separator: "/"), body: p.count > 2 ? String(p[2]) : nil)
+}
+//--- b.swift
+enum Response { case ok(String), created(id: Int), error(Int, String) }
+func handle(_ r: Request) -> Response {
+    switch (r.method, r.path.count, r.path.first, r.body) {
+    case (nil, _, _, _): return .error(405, "method")
+    case (.get?, 0, _, _): return .ok("index")
+    case (.get?, 1, "users"?, _): return .ok("all users")
+    case (.get?, 2, "users"?, _):
+        guard case let id? = Int(r.path[1]) else { return .error(400, "id") }
+        return .ok("user \(id)")
+    case (.post?, 1, "users"?, let b?) where !b.isEmpty: return .created(id: b.count)
+    case (.post?, _, _, nil): return .error(400, "body")
+    case (.delete?, 2..., "users"?, _): return .ok("deleted")
+    case (.some(let m), _, _, _): return .error(404, m.rawValue)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for l in ["GET /", "GET /users", "GET /users/12", "GET /users/me", "POST /users ann", "POST /users", "POST /x y", "DELETE /users/1", "DELETE /users", "PUT /users"] {
+            switch handle(request(l)) {
+            case .ok(let s): print("200", s)
+            case .created(let id): print("201", id)
+            case .error(let c, let s) where c >= 405: print("ERR", c, s)
+            case .error(let c, let s): print(c, s)
+            }
+        }
+    }
+}
+//=== expect
+200 index
+200 all users
+200 user 12
+400 id
+201 3
+400 body
+404 POST
+200 deleted
+404 DELETE
+ERR 405 method

@@ -1,0 +1,13 @@
+//=== native Main/d.swift
+//=== Main
+//--- a.swift
+struct A: Error {}
+func t(_ i: Int) throws -> Int { if i == 0 { throw A() }; return i }
+func f(_ i: Int, _ q: Bool) -> Int { do { return try t(i) } catch where q { return 10 } catch { return 20 } }
+func go() { print(f(0, true)); print(f(0, false)); print(f(2, true)) }
+//--- d.swift
+@main struct Drv { static func main() { go() } }
+//=== expect
+10
+20
+2

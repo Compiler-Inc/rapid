@@ -1,0 +1,12 @@
+var counter = Counter(value: 10)
+print(counter.next(), counter.next(), counter.value)
+print(counter.reset())
+print(counter.reset())
+print(counter.value, counter.history)
+let door = Door()
+print(visit(door, &counter))
+print(visit(door, &counter))
+print(door.isOpen, door.visits, counter.value)
+var stack = ["red", "green", "blue"]
+print(pop(&stack) ?? "none", pop(&stack) ?? "none", stack)
+print(pop(&stack) ?? "none", pop(&stack) ?? "none", stack)

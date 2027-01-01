@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+struct P40 { var name: String; var n: Int; var xs: [Int]; var d: Double }
+enum E40 { case rec(P40), five(Int, Int, Int, Int, Int), text(String), none }
+//--- b.swift
+func t(_ v: E40) -> String {
+    switch v {
+    case .rec(let r): return "\(r.name) \(r.n) \(r.xs) \(r.d)"
+    case .five(let a, _, _, _, let e): return "\(a)...\(e)"
+    case .text(let s): return s
+    case .none: return "none"
+    }
+}
+func grow(_ v: E40) -> E40 {
+    guard case .rec(var r) = v else { return v }
+    r.xs.append(r.n)
+    r.n += 1
+    return .rec(r)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let v = E40.rec(P40(name: "r", n: 1, xs: [], d: 0.5))
+        print(t(grow(grow(v))))
+        print(t(v))
+        print(t(.five(1, 2, 3, 4, 5)), t(.text("t")), t(E40.none))
+        print(MemoryLayout<P40>.size, MemoryLayout<E40>.size)
+    }
+}
+//=== expect
+r 3 [1, 2] 0.5
+r 1 [] 0.5
+1...5 t none
+40 41

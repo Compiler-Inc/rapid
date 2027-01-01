@@ -1,0 +1,46 @@
+//=== Main
+//--- a.swift
+enum Atom { case run(Character, Int), number(Int), mark }
+func compress(_ s: String) -> [Atom] {
+    var out: [Atom] = []
+    for c in s {
+        switch (out.last, c) {
+        case (.run(c, let n)?, _): out[out.count - 1] = .run(c, n + 1)
+        case (.number(let v)?, "0"..."9"): out[out.count - 1] = .number(v * 10 + (c.wholeNumberValue ?? 0))
+        case (_, "0"..."9"): out.append(.number(c.wholeNumberValue ?? 0))
+        case (_, "\u{E9}"), (_, "\u{1F44D}\u{1F3FD}"): out.append(.mark)
+        case (_, let other): out.append(.run(other, 1))
+        }
+    }
+    return out
+}
+//--- b.swift
+func text(_ s: String) -> String {
+    var r = ""
+    for a in compress(s) {
+        switch a {
+        case .run(let c, 1): r.append(c)
+        case .run(let c, 2...3): r += "\(c)\(c)"
+        case .run(let c, let n): r += "\(c)*\(n)"
+        case .number(0): r += "zero"
+        case .number(let n): r += "<\(n)>"
+        case .mark: r += "!"
+        }
+    }
+    return r
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["aaaab", "aab12c0", "caf\u{E9}", "cafe\u{301}", "ok\u{1F44D}\u{1F3FD}", "007", ""] { print(text(s)) }
+    }
+}
+//=== expect
+a*4b
+aab<12>czero
+caf!
+caf!
+ok!
+<7>
+

@@ -1,0 +1,63 @@
+in @"M.number()"
+body @"M.number()"
+expr 3 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+in @"M.object()"
+body @"M.object()"
+expr 4 "object()" type="any M.P" keeps (call (ref @"M.object()") func="() -> any M.P")
+in @"M.two(_:_:)"
+body @"M.two(_:_:)"
+in @"M.both(_:_:)"
+body @"M.both(_:_:)"
+in @"M.late()"
+body @"M.late()"
+expr 7 "two(number(), &object().x)" type="()" keeps (call (ref @"M.two(_:_:)") func="(Swift.Int, inout Swift.Int) -> ()")
+expr 7 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 7 "&object().x" type="Swift.Int" keeps
+expr 7 "object().x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 7 "object()" type="any M.P" keeps (call (ref @"M.object()") func="() -> any M.P")
+in @"M.quiet(_:)"
+body @"M.quiet(_:)"
+expr 8 "two(number(), &p.x)" type="()" keeps (call (ref @"M.two(_:_:)") func="(Swift.Int, inout Swift.Int) -> ()")
+expr 8 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 8 "&p.x" type="Swift.Int" keeps
+expr 8 "p.x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 8 "p" type="any M.P" keeps (ref @"p")
+in @"M.places(_:)"
+body @"M.places(_:)"
+expr 9 "both(&a[number()], &object().x)" type="()" keeps (call (ref @"M.both(_:_:)") func="(inout Swift.Int, inout Swift.Int) -> ()")
+expr 9 "&a[number()]" type="Swift.Int" keeps
+expr 9 "a[number()]" type="Swift.Int" lvalue keeps
+  (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 9 "a" type="Swift.Array<Swift.Int>" lvalue keeps (ref @"a")
+expr 9 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 9 "&object().x" type="Swift.Int" keeps
+expr 9 "object().x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 9 "object()" type="any M.P" keeps (call (ref @"M.object()") func="() -> any M.P")
+in @"M.value(_:)"
+body @"M.value(_:)"
+expr 10 "f(number(), &object().x)" type="()" keeps (call value func="@noescape (Swift.Int, inout Swift.Int) -> ()")
+expr 10 "f" type="@noescape (Swift.Int, inout Swift.Int) -> ()" keeps (ref @"f")
+expr 10 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 10 "&object().x" type="Swift.Int" keeps
+expr 10 "object().x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 10 "object()" type="any M.P" keeps (call (ref @"M.object()") func="() -> any M.P")
+in @"M.tuple(_:)"
+body @"M.tuple(_:)"
+expr 11 "(a[number()], object().x) = (number(), number())" type="()" keeps
+expr 11 "a[number()]" type="Swift.Int" lvalue keeps
+  (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 11 "a" type="Swift.Array<Swift.Int>" lvalue keeps (ref @"a")
+expr 11 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 11 "number()" nth=2 type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 11 "number()" nth=3 type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")
+expr 11 "object().x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 11 "object()" type="any M.P" keeps (call (ref @"M.object()") func="() -> any M.P")
+expr 11 "(number(), number())" type="(Swift.Int, Swift.Int)" keeps
+in @"M.inParens(_:)"
+body @"M.inParens(_:)"
+expr 12 "(p.x) += number()" type="()" keeps
+  (call (ref @"Swift.Int.+=(_:_:)" type of="Swift.Int.Type") func="@Sendable (inout Swift.Int, Swift.Int) -> ()")
+expr 12 "(p.x)" type="Swift.Int" lvalue keeps
+expr 12 "p.x" type="Swift.Int" lvalue keeps (ref @"M.P.x" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 12 "p" type="any M.P" keeps (ref @"p")
+expr 12 "number()" type="Swift.Int" keeps (call (ref @"M.number()") func="() -> Swift.Int")

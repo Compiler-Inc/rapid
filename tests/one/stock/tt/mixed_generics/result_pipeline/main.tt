@@ -1,0 +1,72 @@
+decls {
+struct Order: Equatable {
+    var item: String
+    var quantity: Int
+}
+
+struct SplitWords: Stage {
+    func process(_ input: String) -> Result<[String], StageError> { }
+}
+
+struct ParseOrder: Stage {
+    let limit: Int
+
+    func process(_ input: [String]) -> Result<Order, StageError> { }
+}
+
+func pricing(limit: Int, unit: Double) -> some Stage<String, Double> { }
+
+func outcome<Value>(_ input: String, through stage: some Stage<String, Value>) -> String { }
+}
+
+decls {
+protocol Stage<Input, Output> {
+    associatedtype Input
+    associatedtype Output
+    func process(_ input: Input) -> Result<Output, StageError>
+}
+
+enum StageError: Error, Equatable {
+    case rejected(String, code: Int)
+    case empty
+}
+
+struct Chain<First: Stage, Second: Stage>: Stage where First.Output == Second.Input {
+    let first: First
+    let second: Second
+
+    func process(_ input: First.Input) -> Result<Second.Output, StageError> { }
+}
+
+struct Transform<Input, Output>: Stage {
+    let body: (Input) -> Output
+
+    func process(_ input: Input) -> Result<Output, StageError> { }
+}
+
+extension Stage {
+    func then<Next: Stage>(_ next: Next) -> Chain<Self, Next> where Next.Input == Output { }
+
+    func map<Final>(_ body: @escaping (Output) -> Final) -> some Stage<Input, Final> { }
+}
+}
+
+decls {
+let stage = pricing(limit: 40, unit: 2.25)
+let parse: M.Chain<M.SplitWords, M.ParseOrder> = SplitWords().then(ParseOrder(limit: 5))
+}
+
+opaque @"M.pricing(limit:unit:)"#"(Swift.Int, Swift.Double) -> @opaque(M.pricing(limit:unit:), 0)" { "@opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.Double>)" }
+opaque @"M.Stage.map(_:)"#"(($0_0.[M.Stage]Output) -> $1_0) -> @opaque(M.Stage.map(_:), 0, <$0_0, $1_0>)" { "M.Chain<$0_0, M.Transform<$0_0.[M.Stage]Output, $1_0>>" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="@opaque(M.pricing(limit:unit:), 0)" let @"M.stage") init=(call ty="@opaque(M.pricing(limit:unit:), 0)" loc=1:13 ref=@"M.pricing(limit:unit:)"#"(Swift.Int, Swift.Double) -> @opaque_result(0)" func="(Swift.Int, Swift.Double) -> @opaque(M.pricing(limit:unit:), 0)" (int ty="Swift.Int" loc=1:28 text="40" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=1:38 text="2.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (for_in loc=2:1 pat=(var ty="Swift.String" let @"input") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=2:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(array ty="Swift.Array<Swift.String>" loc=2:14 (string ty="Swift.String" loc=2:15 text="nails 12" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:27 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:31 text="bolts 41" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:43 text="hinges" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:53 text="long list of things" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:76 text="screws -3" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=2:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=2:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=3:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:11 (convert ty="Any" loc=3:11 how=erase (call ty="Swift.String" loc=3:11 ref=@"M.outcome(_:through:)"#"(Swift.String, $0_1) -> Swift.String" subs="<Swift.Double, @opaque(M.pricing(limit:unit:), 0)>" func="(Swift.String, @opaque(M.pricing(limit:unit:), 0)) -> Swift.String" (var ty="Swift.String" loc=3:19 ref=@"input") (var ty="@opaque(M.pricing(limit:unit:), 0)" loc=3:35 ref=@"M.stage")))) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (let_var loc=5:1 pat=(var ty="M.Chain<M.SplitWords, M.ParseOrder>" let @"M.parse") init=(call ty="M.Chain<M.SplitWords, M.ParseOrder>" loc=5:26 ref=@"M.Stage.then(_:)"#"($1_0) -> M.Chain<$0_0, $1_0>" subs="<M.SplitWords, M.ParseOrder>" base=(call ty="M.SplitWords" loc=5:13 ref=@"M.SplitWords.init()"#"() -> M.SplitWords" allocating base=(type ty="M.SplitWords.Type" loc=5:13) func="() -> M.SplitWords") func="(M.ParseOrder) -> M.Chain<M.SplitWords, M.ParseOrder>" (call ty="M.ParseOrder" loc=5:31 ref=@"M.ParseOrder.init(limit:)"#"(Swift.Int) -> M.ParseOrder" allocating base=(type ty="M.ParseOrder.Type" loc=5:31) func="(Swift.Int) -> M.ParseOrder" (int ty="Swift.Int" loc=5:49 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:31 how=erase (call ty="Swift.Bool" loc=6:31 ref=@"Swift.Result.==(_:_:)"#"(Swift.Result<$0_0, $0_1>, Swift.Result<$0_0, $0_1>) -> Swift.Bool" subs="<M.Order, M.StageError>" base=(type ty="Swift.Result<M.Order, M.StageError>.Type" loc=6:31) func="(Swift.Result<M.Order, M.StageError>, Swift.Result<M.Order, M.StageError>) -> Swift.Bool" (call ty="Swift.Result<M.Order, M.StageError>" loc=6:13 ref=@"M.Chain.process(_:)"#"($0_0.[M.Stage]Input) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" subs="<M.SplitWords, M.ParseOrder>" base=(var ty="M.Chain<M.SplitWords, M.ParseOrder>" loc=6:7 ref=@"M.parse") func="(Swift.String) -> Swift.Result<M.Order, M.StageError>" (string ty="Swift.String" loc=6:21 text="rope 5" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (case ty="Swift.Result<M.Order, M.StageError>" loc=6:35 ref=@"Swift.Result.success(_:)" subs="<M.Order, M.StageError>" func="(M.Order) -> Swift.Result<M.Order, M.StageError>" (call ty="M.Order" loc=6:43 ref=@"M.Order.init(item:quantity:)"#"(Swift.String, Swift.Int) -> M.Order" allocating base=(type ty="M.Order.Type" loc=6:43) func="(Swift.String, Swift.Int) -> M.Order" (string ty="Swift.String" loc=6:55 text="rope" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=6:73 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:31 how=erase (call ty="Swift.Bool" loc=7:31 ref=@"Swift.Result.==(_:_:)"#"(Swift.Result<$0_0, $0_1>, Swift.Result<$0_0, $0_1>) -> Swift.Bool" subs="<M.Order, M.StageError>" base=(type ty="Swift.Result<M.Order, M.StageError>.Type" loc=7:31) func="(Swift.Result<M.Order, M.StageError>, Swift.Result<M.Order, M.StageError>) -> Swift.Bool" (call ty="Swift.Result<M.Order, M.StageError>" loc=7:13 ref=@"M.Chain.process(_:)"#"($0_0.[M.Stage]Input) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" subs="<M.SplitWords, M.ParseOrder>" base=(var ty="M.Chain<M.SplitWords, M.ParseOrder>" loc=7:7 ref=@"M.parse") func="(Swift.String) -> Swift.Result<M.Order, M.StageError>" (string ty="Swift.String" loc=7:21 text="rope 6" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (case ty="Swift.Result<M.Order, M.StageError>" loc=7:35 ref=@"Swift.Result.failure(_:)" subs="<M.Order, M.StageError>" func="(M.StageError) -> Swift.Result<M.Order, M.StageError>" (case ty="M.StageError" loc=7:44 ref=@"M.StageError.rejected(_:code:)" func="(Swift.String, Swift.Int) -> M.StageError" (string ty="Swift.String" loc=7:53 text="too many" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=7:71 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (call ty="Swift.String" loc=8:7 ref=@"M.outcome(_:through:)"#"(Swift.String, $0_1) -> Swift.String" subs="<Swift.String, @opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.String>)>" func="(Swift.String, @opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.String>)) -> Swift.String" (string ty="Swift.String" loc=8:15 text="wire 3" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (call ty="@opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.String>)" loc=8:40 ref=@"M.Stage.map(_:)"#"(($0_0.[M.Stage]Output) -> $1_0) -> @opaque_result(0)" subs="<M.Chain<M.SplitWords, M.ParseOrder>, Swift.String>" base=(var ty="M.Chain<M.SplitWords, M.ParseOrder>" loc=8:34 ref=@"M.parse") func="((M.Order) -> Swift.String) -> @opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.String>)" (closure ty="(M.Order) -> Swift.String" loc=8:44 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.Order") } {
+    (return (member ty="Swift.String" loc=8:49 ref=@"M.Order.item" base=(var ty="M.Order" loc=8:46 ref=@"$0")))
+  }))))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

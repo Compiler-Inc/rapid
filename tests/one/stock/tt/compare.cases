@@ -1,0 +1,201 @@
+=== equal, but for places, order and numbers
+--- A
+decls { let s = "}\("}")"; /* } */ }
+body @"M.f(_:)"#"(Swift.Int) -> ()" {
+  (while id=4 loc=1:1 cond=(var ty="any M.P" ref=@"x~2" lvalue) do={ (break to=4) })
+  (expr (open ty="()" hole=7 opened=9 value=(var ty="any M.P" ref=@"p") body=(placeholder ty="@opened(9, any M.P)" hole=7)))
+}
+main { }
+--- B
+main { }
+body @"M.f(_:)"#"(Swift.Int) -> ()" {
+  (while loc=2:2 id=1 cond=(var lvalue ty="any M.P" ref=@"x") do= { (break to=1) })
+  (expr (open ty="()" opened=1 hole=1 value=(var ty="any M.P" ref=@"p") body=(placeholder ty="@opened(1, any M.P)" hole=1)))
+}
+--- out
+2 equal, 0 different, 0 only in A, 0 only in B, 0 not compared
+=== the outermost difference first
+--- A
+body @"M.f()"#"() -> ()" { (return (call ty="Swift.Int" throws func="() -> Swift.Int" (var ty="Swift.Int" ref=@"a"))) }
+--- B
+body @"M.f()"#"() -> ()" { (return (call ty="Swift.Int" func="() -> Swift.Int" (var ty="Swift.Int8" ref=@"b"))) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (return) > 1 (call): only in A
+  A A.tt:1:57: throws
+  B B.tt:1:36: nothing, in (call ty="Swift.Int" func="() -> Swift.Int" ..)
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== another node, another type
+--- A
+body @"M.f()"#"() -> ()" { (return (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))) }
+body @"M.g()"#"() -> ()" { (return (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))) }
+--- B
+body @"M.f()"#"() -> ()" { (return (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.a"))) }
+body @"M.g()"#"() -> ()" { (return (load ty="Swift.Int" (var ty="Swift.UInt" lvalue ref=@"a"))) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (return) > 1 (load): another node
+  A A.tt:1:57: (var ty="Swift.Int" lvalue ref=@"a")
+  B B.tt:1:57: (member ty="Swift.Int" lvalue ref=@"M.a")
+body @"M.g()"#"() -> ()"
+  in (body) > { } > 1 (return) > 1 (load) > 1 (var): another value
+  A A.tt:2:62: ty="Swift.Int"
+  B B.tt:2:62: ty="Swift.UInt"
+0 equal, 2 different, 0 only in A, 0 only in B, 0 not compared
+=== names that are connected in another way
+--- A
+body @"M.f()"#"() -> ()" { (expr (tuple ty="()" (var ref=@"x") (var ref=@"x~2") (var ref=@"x~2"))) }
+--- B
+body @"M.f()"#"() -> ()" { (expr (tuple ty="()" (var ref=@"x") (var ref=@"x~2") (var ref=@"x"))) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (expr) > 1 (tuple) > 3 (var): another value
+  A A.tt:1:86: ref=@"x~2"
+  B B.tt:1:86: ref=@"x"
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== refused and missing
+--- A
+body @"M.f()"#"() -> ()" refused="an unknown thing" { }
+body @"M.g()"#"() -> ()" { }
+global top_level pat=(var ty="Swift.Int" let @"M.x") { }
+--- B
+body @"M.f()"#"() -> ()" { }
+body @"M.g()"#"(Swift.Int) -> ()" { }
+global top_level pat=(var ty="Swift.Int" let @"M.x") { }
+--- out
+body @"M.f()"#"() -> ()"
+  not compared, refused in A: an unknown thing
+body @"M.g()"#"() -> ()"
+  only in A
+body @"M.g()"#"(Swift.Int) -> ()"
+  only in B
+1 equal, 0 different, 1 only in A, 1 only in B, 1 not compared
+=== what is listed may differ
+--- args --ignore init --ignore raw
+--- A
+body @"M.f()"#"() -> ()" { (return (int ty="Swift.Int" text="1" init=@"M.a"#"()" raw="Builtin.IntLiteral")) }
+--- B
+body @"M.f()"#"() -> ()" { (return (int ty="Swift.Int" text="1")) }
+--- out
+1 equal, 0 different, 0 only in A, 0 only in B, 0 not compared
+=== places on demand
+--- args --loc --first
+--- A
+body @"M.f()"#"() -> ()" { (return loc=1:2) }
+main { }
+--- B
+body @"M.f()"#"() -> ()" { (return loc=1:3) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (return): another value
+  A A.tt:1:36: loc=1:2
+  B B.tt:1:36: loc=1:3
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared, the rest not looked at
+=== a broken file
+--- A
+body @"M.f()"#"() -> ()" { (return
+--- B
+main { }
+--- out
+tt_compare: A.tt:2: the file ends inside ( )
+=== numbers do not depend on the order of attributes
+--- A
+body @"M.f()"#"() -> ()" { (expr (open hole=1 opened=1 value=(open hole=2 opened=2 value=(var ref=@"p") body=(placeholder hole=2 ty="@opened(2, any M.P)")) body=(placeholder hole=1 ty="@opened(1, any M.P)"))) }
+--- B
+body @"M.f()"#"() -> ()" { (expr (open body=(placeholder ty="@opened(8, any M.P)" hole=8) value=(open opened=5 body=(placeholder ty="@opened(5, any M.P)" hole=5) hole=5 value=(var ref=@"p")) opened=8 hole=8)) }
+--- out
+1 equal, 0 different, 0 only in A, 0 only in B, 0 not compared
+=== the second hole of a node
+--- A
+body @"M.f()"#"() -> ()" { (expr (convert how=dict hole=1 inner=(placeholder hole=1) hole2=2 inner2=(placeholder hole=2))) }
+--- B
+body @"M.f()"#"() -> ()" { (expr (convert how=dict hole=1 inner=(placeholder hole=1) hole2=2 inner2=(placeholder hole=1))) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (expr) > 1 (convert) > inner2 (placeholder): another value
+  A A.tt:1:114: hole=2
+  B B.tt:1:114: hole=1
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== a clause that is fallen into is no jump target
+--- A
+body @"M.f()"#"() -> ()" { (switch id=1 subject=(var ref=@"x") (clause pat=(any) do={ (fallthrough to=1) }) (clause default do={ (break to=1) })) }
+--- B
+body @"M.f()"#"() -> ()" { (switch id=7 subject=(var ref=@"x") (clause pat=(any) do={ (fallthrough to=2) }) (clause default do={ (break to=7) })) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (switch) > 1 (clause) > do { } > 1 (fallthrough): another value
+  A A.tt:1:100: to=1
+  B B.tt:1:100: to=2
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== text of the program is no type
+--- A
+body @"M.f()"#"() -> ()" { (return (string ty="Swift.String" text="@opened(1, x)")) }
+--- B
+body @"M.f()"#"() -> ()" { (return (string ty="Swift.String" text="@opened(2, x)")) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (return) > 1 (string): another value
+  A A.tt:1:62: text="@opened(1, x)"
+  B B.tt:1:62: text="@opened(2, x)"
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== another name in the source
+--- A
+body @"M.f()"#"() -> ()" { (expr (var ref=@"x~2")) }
+--- B
+body @"M.f()"#"() -> ()" { (expr (var ref=@"y~2")) }
+--- out
+body @"M.f()"#"() -> ()"
+  in (body) > { } > 1 (expr) > 1 (var): another value
+  A A.tt:1:39: ref=@"x~2"
+  B B.tt:1:39: ref=@"y~2"
+0 equal, 1 different, 0 only in A, 0 only in B, 0 not compared
+=== declarations with patterns, strings and comments that hold brackets
+--- A
+decls {
+let a = /[{"]+\/{/, b = 4 / 2 / 1, c = #/ } / " /#, d = #"\#("}" + "{") \("#, e = """
+  { " "" \("\("{")")
+  """ /* { /* } */ { */ // {
+}
+opaque @"M.f()"#"() -> ()" { "M.A" }
+types { @"M.A" }
+main { (return) }
+--- B
+decls { }
+main { (return) }
+--- out
+1 equal, 0 different, 0 only in A, 0 only in B, 0 not compared
+=== items with one name
+--- A
+body @"M.f()"#"() -> ()" { }
+body @"M.f()"#"() -> ()" { (return) }
+body @"M.f()"#"() -> ()" { }
+--- B
+body @"M.f()"#"() -> ()" { }
+body @"M.f()"#"() -> ()" { }
+--- out
+body @"M.f()"#"() -> ()" number 2
+  in (body) > { }: only in A
+  A A.tt:2:28: (return)
+  B B.tt:2:26: nothing, in { }
+body @"M.f()"#"() -> ()" number 3
+  only in A
+1 equal, 1 different, 1 only in A, 0 only in B, 0 not compared
+=== nothing at all
+--- A
+--- B
+--- out
+0 equal, 0 different, 0 only in A, 0 only in B, 0 not compared
+=== a string without an end
+--- A
+main { (return ty="Swift.Int
+--- B
+main { }
+--- out
+tt_compare: A.tt:2: a string does not end
+=== declarations without an end
+--- A
+decls { let a = "}"
+--- B
+main { }
+--- out
+tt_compare: A.tt:2: the declarations do not end

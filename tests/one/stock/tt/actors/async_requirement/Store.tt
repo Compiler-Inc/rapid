@@ -1,0 +1,74 @@
+decls {
+func copy(_ keys: [String], from source: any Store, to target: any Store) async -> String { }
+}
+
+decls {
+protocol Store: Sendable {
+    var name: String { get }
+    var count: Int { get async }
+    func value(for key: String) async -> Int?
+    func save(_ value: Int, for key: String) async throws
+}
+
+enum StoreError: Error {
+    case readOnly(String)
+}
+
+actor MemoryStore: Store {
+    nonisolated let name: String
+    private var values: [String: Int] = [:]
+
+    init(name: String) { }
+
+    var count: Int { get { } }
+
+    func value(for key: String) -> Int? { }
+
+    func save(_ value: Int, for key: String) { }
+}
+
+struct FixedStore: Store {
+    let name: String
+    let answer: Int
+
+    var count: Int { get { } }
+
+    func value(for key: String) async -> Int? { }
+
+    func save(_ value: Int, for key: String) async throws { }
+}
+}
+
+decls {
+let memory: M.MemoryStore = MemoryStore(name: "memory")
+let fixed: M.FixedStore = FixedStore(name: "fixed", answer: 40)
+let stores: [any Store] = [memory, fixed]
+}
+
+body @"M.MemoryStore.init(name:)"#"(Swift.String) -> M.MemoryStore" {
+  (expr (assign ty="()" loc=17:19 (member ty="Swift.String" lvalue loc=17:14 ref=@"M.MemoryStore.name" direct base=(var ty="M.MemoryStore" loc=17:9 ref=@"self")) (var ty="Swift.String" loc=17:21 ref=@"name")))
+  (return)
+}
+body @"M.MemoryStore.count.get" {
+  (return (member ty="Swift.Int" loc=20:29 ref=@"Swift.Dictionary.count" subs="<Swift.String, Swift.Int>" base=(load ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=20:22 (member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=20:22 ref=@"M.MemoryStore.values" dispatch=class base=(var ty="M.MemoryStore" loc=20:22 ref=@"self")))))
+}
+body @"M.MemoryStore.value(for:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" {
+  (return loc=23:9 (load ty="Swift.Optional<Swift.Int>" loc=23:22 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=23:22 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=23:16 ref=@"M.MemoryStore.values" dispatch=class base=(var ty="M.MemoryStore" loc=23:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=23:23 ref=@"key"))))
+}
+body @"M.MemoryStore.save(_:for:)"#"(Swift.Int, Swift.String) -> ()" {
+  (expr (assign ty="()" loc=27:21 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=27:15 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=27:9 ref=@"M.MemoryStore.values" dispatch=class base=(var ty="M.MemoryStore" loc=27:9 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=27:16 ref=@"key")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=27:23 ref=@"value"))))
+}
+body @"M.MemoryStore.deinit" { }
+body @"M.MemoryStore.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.MemoryStore>" (var ty="M.MemoryStore" ref=@"self"))))
+}
+body @"M.FixedStore.count.get" {
+  (return (int ty="Swift.Int" loc=35:22 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.FixedStore.value(for:)"#"(Swift.String) async -> Swift.Optional<Swift.Int>" {
+  (expr (await ty="()" loc=38:9 (call ty="()" loc=38:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=38:15) func="() async -> ()" async)))
+  (return loc=39:9 (ternary ty="Swift.Optional<Swift.Int>" loc=39:28 (member ty="Swift.Bool" loc=39:20 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=39:16 ref=@"key")) (nil ty="Swift.Optional<Swift.Int>" loc=39:30) (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=39:43 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=39:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=39:36 ref=@"M.FixedStore.answer" base=(var ty="M.FixedStore" loc=39:36 ref=@"self")) (member ty="Swift.Int" loc=39:49 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=39:45 ref=@"key"))))))
+}
+body @"M.FixedStore.save(_:for:)"#"(Swift.Int, Swift.String) async throws -> ()" {
+  (throw loc=43:9 (convert ty="any Swift.Error" loc=43:26 how=erase confs={ "M.StoreError: Swift.Error" } (case ty="M.StoreError" loc=43:26 ref=@"M.StoreError.readOnly(_:)" func="(Swift.String) -> M.StoreError" (var ty="Swift.String" loc=43:35 ref=@"key"))))
+}

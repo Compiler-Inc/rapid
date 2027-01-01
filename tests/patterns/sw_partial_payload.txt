@@ -1,0 +1,40 @@
+//=== Main
+//--- a.swift
+enum Event {
+    case key(code: Int, shift: Bool)
+    case mouse(Int, Int, Int)
+    case quit
+}
+//--- b.swift
+func handle(_ e: Event) -> String {
+    switch e {
+    case .key(code: 27, shift: _): return "escape"
+    case .key(let code, true): return "shift+\(code)"
+    case .key(let code, false): return "key \(code)"
+    case .mouse(0, _, _): return "left edge"
+    case .mouse(_, 0, let button): return "top edge \(button)"
+    case .mouse(let x, let y, _): return "at \(x) \(y)"
+    case .quit: return "quit"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(handle(.key(code: 27, shift: true)))
+        print(handle(.key(code: 65, shift: true)))
+        print(handle(.key(code: 65, shift: false)))
+        print(handle(.mouse(0, 0, 1)))
+        print(handle(.mouse(5, 0, 2)))
+        print(handle(.mouse(5, 6, 3)))
+        print(handle(.quit))
+    }
+}
+//=== expect
+escape
+shift+65
+key 65
+left edge
+top edge 2
+at 5 6
+quit

@@ -1,0 +1,47 @@
+decls {
+struct Grid {
+    let rows: Int
+    let columns: Int
+    var cells: [Int16]
+    var writes: Swift.Int = 0
+
+    init(rows: Int, columns: Int, fill: Int16) { }
+
+    subscript(row: Int, column: Int) -> Int16 {
+        get { }
+        set { }
+    }
+
+    subscript(row row: Int) -> [Int16] {
+        get { }
+        set(values) { }
+    }
+}
+}
+
+decls {
+func negate(_ value: inout Int16) { }
+
+func paint(_ grid: inout Grid) { }
+
+func copyRow(_ grid: Grid, from source: Int, to target: Int) -> Grid { }
+}
+
+decls {
+var grid: M.Grid = Grid(rows: 2, columns: 3, fill: 7)
+let copied: M.Grid = copyRow(grid, from: 1, to: 0)
+}
+
+body @"M.negate(_:)"#"(inout Swift.Int16) -> ()" {
+  (expr (assign ty="()" loc=2:11 (var ty="Swift.Int16" lvalue loc=2:5 ref=@"value") (call ty="Swift.Int16" loc=2:13 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int16>" dispatch=witness conf="Swift.Int16: Swift.SignedNumeric" base=(type ty="Swift.Int16.Type" loc=2:13) func="(Swift.Int16) -> Swift.Int16" (load ty="Swift.Int16" loc=2:14 (var ty="Swift.Int16" lvalue loc=2:14 ref=@"value")))))
+}
+body @"M.paint(_:)"#"(inout M.Grid) -> ()" {
+  (expr (assign ty="()" loc=6:16 (subscript ty="Swift.Int16" lvalue loc=6:9 ref=@"M.Grid.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int16" base=(var ty="M.Grid" lvalue loc=6:5 ref=@"grid") func="(Swift.Int, Swift.Int) -> Swift.Int16" (int ty="Swift.Int" loc=6:10 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=6:13 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int16" loc=6:18 text="500" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=7:16 ref=@"Swift.Int16.+=(_:_:)"#"(inout Swift.Int16, Swift.Int16) -> ()" base=(type ty="Swift.Int16.Type" loc=7:16) func="@Sendable (inout Swift.Int16, Swift.Int16) -> ()" (inout ty="Swift.Int16" loc=7:5 (subscript ty="Swift.Int16" lvalue loc=7:9 ref=@"M.Grid.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int16" base=(var ty="M.Grid" lvalue loc=7:5 ref=@"grid") func="(Swift.Int, Swift.Int) -> Swift.Int16" (int ty="Swift.Int" loc=7:10 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=7:13 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (int ty="Swift.Int16" loc=7:19 text="30" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=8:5 ref=@"M.negate(_:)"#"(inout Swift.Int16) -> ()" func="(inout Swift.Int16) -> ()" (inout ty="Swift.Int16" loc=8:12 (subscript ty="Swift.Int16" lvalue loc=8:17 ref=@"M.Grid.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int16" base=(var ty="M.Grid" lvalue loc=8:13 ref=@"grid") func="(Swift.Int, Swift.Int) -> Swift.Int16" (int ty="Swift.Int" loc=8:18 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=8:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}
+body @"M.copyRow(_:from:to:)"#"(M.Grid, Swift.Int, Swift.Int) -> M.Grid" {
+  (let_var loc=12:5 pat=(var ty="M.Grid" var @"result") init=(var ty="M.Grid" loc=12:18 ref=@"grid"))
+  (expr (assign ty="()" loc=13:25 (subscript ty="Swift.Array<Swift.Int16>" lvalue loc=13:11 ref=@"M.Grid.subscript(row:)"#"(Swift.Int) -> Swift.Array<Swift.Int16>" base=(var ty="M.Grid" lvalue loc=13:5 ref=@"result") func="(Swift.Int) -> Swift.Array<Swift.Int16>" (var ty="Swift.Int" loc=13:17 ref=@"target")) (subscript ty="Swift.Array<Swift.Int16>" loc=13:31 ref=@"M.Grid.subscript(row:)"#"(Swift.Int) -> Swift.Array<Swift.Int16>" base=(var ty="M.Grid" loc=13:27 ref=@"grid") func="(Swift.Int) -> Swift.Array<Swift.Int16>" (var ty="Swift.Int" loc=13:37 ref=@"source"))))
+  (return loc=14:5 (load ty="M.Grid" loc=14:12 (var ty="M.Grid" lvalue loc=14:12 ref=@"result")))
+}

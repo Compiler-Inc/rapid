@@ -1,0 +1,228 @@
+=== right_private
+struct S {
+  private var a = 1
+  private mutating func b() { a = 2 }
+  private init(x: Int) {}
+  init() { self.init(x: 1) }
+  private struct N { var c = 1; private var d = 1; func e() { _ = d } }
+  private var n = N()
+  mutating func use() { _ = n.c; b(); S.f(&self) }
+  private static func f(_ s: inout S) { s.b() }
+  struct Inner { func g(_ s: inout S) { s.b(); _ = s.a } }
+}
+extension S {
+  mutating func h() { b(); _ = a; _ = n.c; _ = S(x: 1); _ = \S.a }
+  private func i() {}
+}
+extension S { func j() { i() } }
+extension S.Inner { func k(_ s: inout S) { s.b() } }
+=== right_private_top
+private struct P { var a = 1; init() {} }
+private let p = P()
+private func f() -> Int { p.a }
+struct Q { private let q = P(); func g() { _ = q.a; _ = f() } }
+private extension Q { func h() {} ; var z: Int { 1 } }
+func k(_ q: Q) { q.h(); _ = q.z }
+=== right_private_enum
+struct S {
+  private enum E { case a, b(Int) }
+  private var e = E.a
+  func f() { switch e { case .a: break; case .b(let x): _ = x } }
+}
+private enum T { case c }
+func g() { let t = T.c; _ = t }
+=== right_private_class
+class A {
+  private var a = 1
+  private class B { private(set) var c = 1 }
+  private let b = B()
+  func f() { _ = b.c }
+  deinit { _ = a }
+}
+class C: A { private var a = 2; override func f() { _ = a } }
+=== right_private_set
+struct S { private(set) var a = 1; fileprivate(set) var b = 2 }
+func f(_ s: S) { _ = s.a }
+=== right_private_setter_file
+struct S { fileprivate var a = 1 }
+func f(_ s: inout S) { s.a = 2 }
+=== right_overload_visible
+struct S { func f(_ a: Int) {} }
+extension S { private func f(_ a: String) {} }
+func g(_ s: S) { s.f(1) }
+=== right_shows
+struct I {}
+private struct P {}
+fileprivate struct F {}
+struct S {
+  private var p = P()
+  fileprivate func f() -> P { p }
+  private struct N {}
+  private func g(_ n: N) {}
+  private typealias A = N
+  private var h: [A] = []
+  fileprivate var i: (F, P)?
+}
+private func k(_ p: P) -> F { F() }
+private class K<T> {}
+private class L: K<P> {}
+public func pub(_ a: Int) -> String { "" }
+public struct PS { var i = I(); init(_ i: I) {} }
+private extension S { func m(_ p: P) {} }
+private protocol Q { func q(_ p: P) }
+public protocol R { associatedtype T; func r() -> T }
+struct Rn: R { func r() -> I { I() } }
+extension I: Q { fileprivate func q(_ p: P) {} }
+=== right_local
+func f() {
+  struct A { private var a = 1; func b() {} }
+  func g(_ a: A) -> A { a }
+  let x = g(A())
+  x.b()
+}
+=== method
+struct S { private func a() {} }
+struct T { func f(_ s: S) { s.a() } }
+--- a.swift:2 candidate_inaccessible
+=== setter
+struct S { private(set) var a = 1 }
+func f(_ s: inout S) { s.a = 2 }
+--- a.swift:2 assignment_lhs_is_immutable_property
+=== other_file/a.swift
+struct S { fileprivate var a = 1; private func b() {}; fileprivate init() {} }
+private func c() {}
+=== other_file/b.swift
+func f(_ s: S) {
+  _ = s.a
+  s.b()
+  _ = S()
+  c()
+}
+--- b.swift:2 candidate_inaccessible
+--- b.swift:3 candidate_inaccessible
+--- b.swift:4 init_candidate_inaccessible
+--- b.swift:5 candidate_inaccessible
+=== other_file_extension/a.swift
+class S { private var a = 1; fileprivate static let k = 1 }
+=== other_file_extension/b.swift
+extension S {
+  func f() {
+    _ = a
+    _ = self.a
+    _ = S.k
+    _ = \S.a
+  }
+}
+--- b.swift:3 candidate_inaccessible
+--- b.swift:4 candidate_inaccessible
+--- b.swift:5 candidate_inaccessible
+--- b.swift:6 candidate_inaccessible
+=== extension_member
+struct S {}
+extension S { private var a: Int { 1 } }
+let x = S().a
+--- a.swift:3 candidate_inaccessible
+=== nested
+struct S { struct N { private var a = 1 }; func f(_ n: N) { _ = n.a } }
+--- a.swift:1 candidate_inaccessible
+=== case_private
+struct S { private enum E { case a } }
+let x = S.E.a
+--- a.swift:2 candidate_inaccessible
+=== subclass
+class A { private func a() {}; private init(x: Int) {}; init() {} }
+class B: A { func b() { a() }; override init() { super.init(x: 1) } }
+--- a.swift:2 candidate_inaccessible
+=== shows_function
+private struct P {}
+struct I {}
+func a(_ p: P) {}
+func b() -> [P] { [] }
+public func c(_ i: I) {}
+public func d() -> (I, Int) { (I(), 1) }
+internal func e(_ f: (P) -> Void) {}
+--- a.swift:3 function_type_access
+--- a.swift:4 function_type_access
+--- a.swift:5 function_type_access
+--- a.swift:6 function_type_access
+--- a.swift:7 function_type_access
+=== shows_member
+struct I {}
+public struct S {
+  private struct N {}
+  func a(_ n: N) {}
+  public init(_ i: I) {}
+  public subscript(i: I) -> Int { 1 }
+  public subscript(i: Int) -> I { I() }
+  fileprivate func b() -> N { N() }
+}
+--- a.swift:4 function_type_access
+--- a.swift:5 function_type_access
+--- a.swift:6 subscript_type_access
+--- a.swift:7 subscript_type_access
+--- a.swift:8 function_type_access
+=== shows_variable
+private struct P {}
+struct I {}
+let a: P? = nil
+let b = P()
+public let c = I()
+public var d: [I] { [] }
+struct S { var e: P; let f = [P()] }
+--- a.swift:3 pattern_type_access
+--- a.swift:4 pattern_type_access_inferred
+--- a.swift:5 pattern_type_access_inferred
+--- a.swift:6 pattern_type_access
+--- a.swift:7 pattern_type_access
+=== shows_types
+private protocol Q {}
+private class C {}
+private struct P {}
+protocol R: Q {}
+class D: C {}
+struct S<T: Q> {}
+struct T<U> where U: Q {}
+enum E { case a(P), b }
+typealias A = P
+class G<X> {}
+class H: G<P> {}
+public protocol Z { associatedtype V: Q; associatedtype W = P }
+--- a.swift:4 protocol_access
+--- a.swift:5 class_super_access
+--- a.swift:6 generic_param_access
+--- a.swift:7 generic_param_access
+--- a.swift:8 enum_case_access
+--- a.swift:9 type_alias_underlying_type_access
+--- a.swift:11 class_super_access
+--- a.swift:12 associated_type_access
+=== shows_generic
+private protocol Q {}
+func f<T: Q>(_ a: T) {}
+func g<T>(_ a: T) where T: Q {}
+func h(_ a: some Q) {}
+func i(_ a: any Q) {}
+--- a.swift:2 generic_param_access
+--- a.swift:3 generic_param_access
+--- a.swift:4 generic_param_access
+--- a.swift:5 function_type_access
+=== shows_alias
+struct S { private typealias A = Int; func f(_ a: A) {} }
+private typealias B = Int
+func g() -> B { 1 }
+--- a.swift:1 function_type_access
+--- a.swift:3 function_type_access
+=== shows_throws
+private struct E: Error {}
+func f() throws(E) {}
+--- a.swift:2 function_type_access
+=== shows_private_scope
+struct S {
+  private struct N {}
+  struct M { private struct K {}; private func f(_ n: N) {}; private func g(_ k: K) {} }
+  private func h(_ k: M.K) {}
+}
+--- a.swift:4 candidate_inaccessible
+=== raw_type
+private enum R: Int { case a }
+struct I {}
+public enum E: Int { case a }

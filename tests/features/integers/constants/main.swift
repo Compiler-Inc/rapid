@@ -1,0 +1,7 @@
+print(edges())
+print(reported())
+print(shifted())
+print(neverReached(7))
+print(joined(true))
+print(counted())
+print(fractions())

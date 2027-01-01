@@ -1,0 +1,256 @@
+decls {
+struct Item: Codable, Equatable {
+    var code: String
+    var count: Int16
+    var weight: Double
+}
+
+struct Inventory: Codable, Equatable {
+    var items: [Item] = []
+    var limits: [String: Int] = [:]
+    var shelves: [Int: [String]] = [:]
+    var featured: [String: Item] = [:]
+    var flags: [Bool] = []
+}
+
+extension Inventory {
+    var totalWeight: Double { get { } }
+
+    var sortedLimitNames: [String] { get { } }
+}
+}
+
+decls {
+import Foundation
+
+func inventoryText(_ inventory: Inventory) throws -> String { }
+
+func inventory(from text: String) throws -> Inventory { }
+
+func items(from text: String) throws -> [Item] { }
+
+func restocked(_ inventory: Inventory, with extra: [Item]) -> Inventory { }
+}
+
+decls {
+let bolt: M.Item = Item(code: "bolt", count: 250, weight: 0.5)
+let start: M.Inventory = Inventory(items: [bolt], limits: ["bolt": 900, "anvil": -2], shelves: [3: ["top", "low"], 12: []], flags: [true, false, true])
+let extra: Swift.Array<M.Item> = try items(from: #"[{"code":"nut","count":-6,"weight":0.25},{"code":"anvil","count":2,"weight":70.5}]"#)
+let full: M.Inventory = restocked(start, with: extra)
+let text: Swift.String = try inventoryText(full)
+let back: M.Inventory = try inventory(from: text)
+}
+
+body @"M.Item.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Item.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="code" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Item.CodingKeys" lvalue ref=@"self") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code" func="() -> M.Item.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="count" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Item.CodingKeys" lvalue ref=@"self") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count" func="() -> M.Item.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="weight" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=3))) do= {
+      (expr (assign ty="()" (var ty="M.Item.CodingKeys" lvalue ref=@"self") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight" func="() -> M.Item.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Item.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Item.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Item.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Item.CodingKeys>"))
+}
+body @"M.Item.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Item.CodingKeys, M.Item.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Item.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Item.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Item.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Item.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Item.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Item.CodingKeys>" func="(borrowing M.Item.CodingKeys) -> Swift.Int" (var ty="M.Item.CodingKeys" ref=@"self")))
+}
+body @"M.Item.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Item.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Item.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code") do= {
+      (return (string ty="Swift.String" text="code" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count") do= {
+      (return (string ty="Swift.String" text="count" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight") do= {
+      (return (string ty="Swift.String" text="weight" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Item.__derived_struct_equals(_:_:)"#"(M.Item, M.Item) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Item.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Item.init(from:)"#"(any Swift.Decoder) throws -> M.Item" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Item.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Item.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Item.CodingKeys>" throws (type ty="M.Item.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Item.code" direct base=(var ty="M.Item" lvalue ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.Item.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Item.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.code" func="() -> M.Item.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Int16" lvalue ref=@"M.Item.count" direct base=(var ty="M.Item" lvalue ref=@"self")) (try ty="Swift.Int16" (call ty="Swift.Int16" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int16.Type, $0_0) throws -> Swift.Int16" subs="<M.Item.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" ref=@"container") func="(Swift.Int16.Type, M.Item.CodingKeys) throws -> Swift.Int16" throws (type ty="Swift.Int16.Type") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.count" func="() -> M.Item.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Item.weight" direct base=(var ty="M.Item" lvalue ref=@"self")) (try ty="Swift.Double" (call ty="Swift.Double" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Double.Type, $0_0) throws -> Swift.Double" subs="<M.Item.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Item.CodingKeys>" ref=@"container") func="(Swift.Double.Type, M.Item.CodingKeys) throws -> Swift.Double" throws (type ty="Swift.Double.Type") (case ty="M.Item.CodingKeys" ref=@"M.Item.CodingKeys.weight" func="() -> M.Item.CodingKeys")))))
+  (return)
+}
+body @"M.Inventory.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Inventory.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="items" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Inventory.CodingKeys" lvalue ref=@"self") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items" func="() -> M.Inventory.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="limits" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Inventory.CodingKeys" lvalue ref=@"self") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits" func="() -> M.Inventory.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="shelves" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=3))) do= {
+      (expr (assign ty="()" (var ty="M.Inventory.CodingKeys" lvalue ref=@"self") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves" func="() -> M.Inventory.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=4 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="featured" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=4))) do= {
+      (expr (assign ty="()" (var ty="M.Inventory.CodingKeys" lvalue ref=@"self") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured" func="() -> M.Inventory.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=5 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="flags" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=5))) do= {
+      (expr (assign ty="()" (var ty="M.Inventory.CodingKeys" lvalue ref=@"self") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags" func="() -> M.Inventory.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Inventory.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Inventory.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Inventory.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Inventory.CodingKeys>"))
+}
+body @"M.Inventory.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Inventory.CodingKeys, M.Inventory.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Inventory.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Inventory.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Inventory.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Inventory.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Inventory.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Inventory.CodingKeys>" func="(borrowing M.Inventory.CodingKeys) -> Swift.Int" (var ty="M.Inventory.CodingKeys" ref=@"self")))
+}
+body @"M.Inventory.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Inventory.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Inventory.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items") do= {
+      (return (string ty="Swift.String" text="items" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits") do= {
+      (return (string ty="Swift.String" text="limits" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves") do= {
+      (return (string ty="Swift.String" text="shelves" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured") do= {
+      (return (string ty="Swift.String" text="featured" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags") do= {
+      (return (string ty="Swift.String" text="flags" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Inventory.__derived_struct_equals(_:_:)"#"(M.Inventory, M.Inventory) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Inventory.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Inventory.init()"#"() -> M.Inventory" {
+  (return)
+}
+body @"M.Inventory.init(from:)"#"(any Swift.Decoder) throws -> M.Inventory" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Inventory.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Inventory.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" throws (type ty="M.Inventory.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Array<M.Item>" lvalue ref=@"M.Inventory.items" direct base=(var ty="M.Inventory" lvalue ref=@"self")) (try ty="Swift.Array<M.Item>" (call ty="Swift.Array<M.Item>" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Inventory.CodingKeys, Swift.Array<M.Item>>" base=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"container") func="(Swift.Array<M.Item>.Type, M.Inventory.CodingKeys) throws -> Swift.Array<M.Item>" throws (type ty="Swift.Array<M.Item>.Type") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.items" func="() -> M.Inventory.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue ref=@"M.Inventory.limits" direct base=(var ty="M.Inventory" lvalue ref=@"self")) (try ty="Swift.Dictionary<Swift.String, Swift.Int>" (call ty="Swift.Dictionary<Swift.String, Swift.Int>" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Inventory.CodingKeys, Swift.Dictionary<Swift.String, Swift.Int>>" base=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"container") func="(Swift.Dictionary<Swift.String, Swift.Int>.Type, M.Inventory.CodingKeys) throws -> Swift.Dictionary<Swift.String, Swift.Int>" throws (type ty="Swift.Dictionary<Swift.String, Swift.Int>.Type") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.limits" func="() -> M.Inventory.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" lvalue ref=@"M.Inventory.shelves" direct base=(var ty="M.Inventory" lvalue ref=@"self")) (try ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" (call ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Inventory.CodingKeys, Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>>" base=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"container") func="(Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>.Type, M.Inventory.CodingKeys) throws -> Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" throws (type ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>.Type") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.shelves" func="() -> M.Inventory.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Dictionary<Swift.String, M.Item>" lvalue ref=@"M.Inventory.featured" direct base=(var ty="M.Inventory" lvalue ref=@"self")) (try ty="Swift.Dictionary<Swift.String, M.Item>" (call ty="Swift.Dictionary<Swift.String, M.Item>" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Inventory.CodingKeys, Swift.Dictionary<Swift.String, M.Item>>" base=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"container") func="(Swift.Dictionary<Swift.String, M.Item>.Type, M.Inventory.CodingKeys) throws -> Swift.Dictionary<Swift.String, M.Item>" throws (type ty="Swift.Dictionary<Swift.String, M.Item>.Type") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.featured" func="() -> M.Inventory.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Array<Swift.Bool>" lvalue ref=@"M.Inventory.flags" direct base=(var ty="M.Inventory" lvalue ref=@"self")) (try ty="Swift.Array<Swift.Bool>" (call ty="Swift.Array<Swift.Bool>" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Inventory.CodingKeys, Swift.Array<Swift.Bool>>" base=(var ty="Swift.KeyedDecodingContainer<M.Inventory.CodingKeys>" ref=@"container") func="(Swift.Array<Swift.Bool>.Type, M.Inventory.CodingKeys) throws -> Swift.Array<Swift.Bool>" throws (type ty="Swift.Array<Swift.Bool>.Type") (case ty="M.Inventory.CodingKeys" ref=@"M.Inventory.CodingKeys.flags" func="() -> M.Inventory.CodingKeys")))))
+  (return)
+}
+body @"M.Inventory.totalWeight.get" {
+  (return loc=17:9 (call ty="Swift.Double" loc=17:22 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<M.Item>, Swift.Double>" base=(member ty="Swift.Array<M.Item>" loc=17:16 ref=@"M.Inventory.items" base=(var ty="M.Inventory" loc=17:16 ref=@"self")) func="(Swift.Double, @noescape (Swift.Double, M.Item) throws -> Swift.Double) throws -> Swift.Double" (int ty="Swift.Double" loc=17:29 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Double, M.Item) throws -> Swift.Double" loc=17:32 how=func (closure ty="@noescape (Swift.Double, M.Item) -> Swift.Double" loc=17:32 number=0 iso=none params={ (param @"$0" ty="Swift.Double") (param @"$1" ty="M.Item") } {
+    (return (call ty="Swift.Double" loc=17:37 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:37) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=17:34 ref=@"$0") (call ty="Swift.Double" loc=17:56 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:56) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=17:39 ref=@"Swift.Double.init(_:)"#"($0_0) -> Swift.Double" subs="<Swift.Int16>" allocating base=(type ty="Swift.Double.Type" loc=17:39) func="(Swift.Int16) -> Swift.Double" (member ty="Swift.Int16" loc=17:49 ref=@"M.Item.count" base=(var ty="M.Item" loc=17:46 ref=@"$1"))) (member ty="Swift.Double" loc=17:61 ref=@"M.Item.weight" base=(var ty="M.Item" loc=17:58 ref=@"$1")))))
+  }))))
+}
+body @"M.Inventory.sortedLimitNames.get" {
+  (return (call ty="Swift.Array<Swift.String>" loc=20:50 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Dictionary.Keys<Swift.String, Swift.Int>>" base=(member ty="Swift.Dictionary.Keys<Swift.String, Swift.Int>" loc=20:45 ref=@"Swift.Dictionary.keys" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=20:38 ref=@"M.Inventory.limits" base=(var ty="M.Inventory" loc=20:38 ref=@"self"))) func="() -> Swift.Array<Swift.String>"))
+}

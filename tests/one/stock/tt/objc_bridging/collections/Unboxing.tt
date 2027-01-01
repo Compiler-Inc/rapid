@@ -1,0 +1,36 @@
+decls {
+import Foundation
+
+func boxed(_ values: [Int]) -> NSArray { }
+
+func boxed(_ table: [String: Double]) -> NSDictionary { }
+
+func mixedRow(name: String, count: Int, ratio: Double) -> NSArray { }
+
+func utf16Length(_ text: String) -> Int { }
+}
+
+decls {
+import Foundation
+
+func kinds(in row: NSArray) -> [String] { }
+
+func total(_ dictionary: NSDictionary) -> Double { }
+
+func middle(of text: NSString) -> String { }
+}
+
+decls {
+import Foundation
+
+let array = boxed([31, -4, 500])
+let mutable = NSMutableArray(array: array)
+let table = boxed(["a": 1.5, "b": -10, "c": 40.25])
+}
+
+body @"M.kinds(in:)"#"(__C.NSArray) -> Swift.Array<Swift.String>" refused="a cast with an Objective-C type: whether it bridges is not said" { }
+body @"M.total(_:)"#"(__C.NSDictionary) -> Swift.Double" refused="a cast with an Objective-C type: whether it bridges is not said" { }
+body @"M.middle(of:)"#"(__C.NSString) -> Swift.String" {
+  (let_var loc=27:5 pat=(var ty="Swift.Int" let @"start") init=(call ty="Swift.Int" loc=27:29 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=27:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=27:22 ref=@"Foundation.NSString.length" dispatch=objc base=(var ty="__C.NSString" loc=27:17 ref=@"text")) (int ty="Swift.Int" loc=27:31 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=28:5 (call ty="Swift.String" loc=28:17 ref=@"Foundation.NSString.substring(with:)"#"(Foundation._NSRange) -> Swift.String" dispatch=objc base=(var ty="__C.NSString" loc=28:12 ref=@"text") func="(Foundation._NSRange) -> Swift.String" (call ty="Foundation._NSRange" loc=28:33 ref=@"Foundation._NSRange.init(location:length:)"#"(Swift.Int, Swift.Int) -> Foundation._NSRange" allocating base=(type ty="Foundation._NSRange.Type" loc=28:33) func="(Swift.Int, Swift.Int) -> Foundation._NSRange" (var ty="Swift.Int" loc=28:51 ref=@"start") (call ty="Swift.Int" loc=28:78 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=28:78) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=28:71 ref=@"Foundation.NSString.length" dispatch=objc base=(var ty="__C.NSString" loc=28:66 ref=@"text")) (call ty="Swift.Int" loc=28:82 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=28:82) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=28:80 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=28:84 ref=@"start"))))))
+}

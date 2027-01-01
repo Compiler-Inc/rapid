@@ -1,0 +1,92 @@
+decls {
+struct Traits: OptionSet, Sendable {
+    let rawValue: UInt16
+
+    static let rare: M.Traits = Traits(rawValue: 1 << 2)
+    static let damaged: M.Traits = Traits(rawValue: 1 << 9)
+}
+
+struct Volume: Sendable {
+    let id: Int
+    var title: String
+    var price: Double
+    var traits: Traits = []
+}
+
+enum CatalogError: Error {
+    case unknownShelf(String)
+}
+
+actor Catalog {
+    private let shelves: [String: [Volume]]
+    private(set) var requests: Swift.Int = 0
+
+    init(shelves: [String: [Volume]]) { }
+
+    func volumes(on shelf: String) async throws -> [Volume] { }
+}
+}
+
+decls {
+import Observation
+
+@MainActor
+@Observable
+final class LibraryModel {
+    enum State {
+        case empty
+        case loaded(Int)
+        case failed(String)
+    }
+
+    private(set) var state: State = .empty
+    private(set) var volumes: [Volume] = []
+    private let catalog: Catalog
+
+    init(catalog: Catalog) { }
+
+    var rareTitles: [String] { get { } }
+
+    func load(_ shelf: String) async { }
+
+    func total(_ path: KeyPath<Volume, Double>) -> Double { }
+}
+
+@MainActor
+func headline(_ model: LibraryModel) -> String { }
+}
+
+decls {
+let catalog: M.Catalog = Catalog(shelves: [
+    "maps": [
+        Volume(id: 11, title: "coast", price: 80.5, traits: [.rare, .damaged]),
+        Volume(id: 12, title: "alps", price: 7.25),
+        Volume(id: 13, title: "delta", price: 19, traits: .rare),
+    ],
+    "bare": [],
+])
+let model: M.LibraryModel = LibraryModel(catalog: catalog)
+}
+
+global pat=(var ty="M.Traits" let @"M.Traits.rare") {
+  (return (call ty="M.Traits" loc=4:23 ref=@"M.Traits.init(rawValue:)"#"(Swift.UInt16) -> M.Traits" allocating base=(type ty="M.Traits.Type" loc=4:23) func="(Swift.UInt16) -> M.Traits" (call ty="Swift.UInt16" loc=4:42 ref=@"Swift.BinaryInteger.<<(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt16, Swift.Int>" dispatch=witness conf="Swift.UInt16: Swift.BinaryInteger" base=(type ty="Swift.UInt16.Type" loc=4:42) func="(Swift.UInt16, Swift.Int) -> Swift.UInt16" (int ty="Swift.UInt16" loc=4:40 text="1" conf="Swift.UInt16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt16" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=4:45 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+global pat=(var ty="M.Traits" let @"M.Traits.damaged") {
+  (return (call ty="M.Traits" loc=5:26 ref=@"M.Traits.init(rawValue:)"#"(Swift.UInt16) -> M.Traits" allocating base=(type ty="M.Traits.Type" loc=5:26) func="(Swift.UInt16) -> M.Traits" (call ty="Swift.UInt16" loc=5:45 ref=@"Swift.BinaryInteger.<<(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt16, Swift.Int>" dispatch=witness conf="Swift.UInt16: Swift.BinaryInteger" base=(type ty="Swift.UInt16.Type" loc=5:45) func="(Swift.UInt16, Swift.Int) -> Swift.UInt16" (int ty="Swift.UInt16" loc=5:43 text="1" conf="Swift.UInt16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt16" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=5:48 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Catalog.init(shelves:)"#"(Swift.Dictionary<Swift.String, Swift.Array<M.Volume>>) -> M.Catalog" {
+  (expr (assign ty="()" loc=24:22 (member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Volume>>" lvalue loc=24:14 ref=@"M.Catalog.shelves" direct base=(var ty="M.Catalog" loc=24:9 ref=@"self")) (var ty="Swift.Dictionary<Swift.String, Swift.Array<M.Volume>>" loc=24:24 ref=@"shelves")))
+  (return)
+}
+body @"M.Catalog.volumes(on:)"#"(Swift.String) async throws -> Swift.Array<M.Volume>" {
+  (expr (call ty="()" loc=28:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=28:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=28:9 (member ty="Swift.Int" lvalue loc=28:9 ref=@"M.Catalog.requests" dispatch=class base=(var ty="M.Catalog" loc=28:9 ref=@"self"))) (int ty="Swift.Int" loc=28:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (await ty="()" loc=29:9 (call ty="()" loc=29:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=29:15) func="() async -> ()" async)))
+  (guard loc=30:9 cond=(match pat=(some ty="Swift.Optional<Swift.Array<M.Volume>>" (var ty="Swift.Array<M.Volume>" let @"volumes")) (subscript ty="Swift.Optional<Swift.Array<M.Volume>>" loc=30:36 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<M.Volume>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Volume>>" loc=30:29 ref=@"M.Catalog.shelves" base=(var ty="M.Catalog" loc=30:29 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<M.Volume>>" (var ty="Swift.String" loc=30:37 ref=@"shelf"))) else= {
+    (throw loc=30:51 (convert ty="any Swift.Error" loc=30:70 how=erase confs={ "M.CatalogError: Swift.Error" } (case ty="M.CatalogError" loc=30:70 ref=@"M.CatalogError.unknownShelf(_:)" func="(Swift.String) -> M.CatalogError" (var ty="Swift.String" loc=30:83 ref=@"shelf"))))
+  })
+  (return loc=31:9 (var ty="Swift.Array<M.Volume>" loc=31:16 ref=@"volumes"))
+}
+body @"M.Catalog.deinit" { }
+body @"M.Catalog.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.Catalog>" (var ty="M.Catalog" ref=@"self"))))
+}

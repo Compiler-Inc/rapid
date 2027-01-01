@@ -1,0 +1,83 @@
+decls {
+import SwiftUI
+
+struct Dial: View {
+    @Binding var value: Int
+    let step: Int
+
+    func turnUp() { }
+
+    func turnDown(times: Int) { }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct Mixer: View {
+    @State private var level: Swift.Int = 35
+    @State private var name: Swift.String = "main"
+    let step: Int
+
+    init(step: Int) { }
+
+    var body: some View { get { } }
+}
+
+struct Channel {
+    var gain: Int
+    var title: String
+}
+
+@MainActor
+final class Desk {
+    var channel: M.Channel = Channel(gain: 40, title: "drums")
+    var writes: Swift.Int = 0
+
+    var gain: Binding<Int> { get { } }
+
+    var whole: Binding<Channel> { get { } }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let desk: M.Desk = Desk()
+let dial: M.Dial = Dial(value: desk.gain, step: 7)
+let member: M.Dial = Dial(value: desk.whole.gain, step: 100)
+}
+
+opaque @"M.Dial.body" { "@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" }
+opaque @"M.Mixer.body" { "SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" }
+body @"M.Dial.value.get" {
+  (return (member ty="Swift.Int" ref=@"SwiftUICore.Binding.wrappedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.Binding<Swift.Int>" ref=@"M.Dial._value" direct base=(var ty="M.Dial" ref=@"self"))))
+}
+body @"M.Dial.value.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.Binding.wrappedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.Binding<Swift.Int>" ref=@"M.Dial._value" direct base=(var ty="M.Dial" ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Dial.$value.get" {
+  (return (member ty="SwiftUICore.Binding<Swift.Int>" ref=@"SwiftUICore.Binding.projectedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.Binding<Swift.Int>" ref=@"M.Dial._value" direct base=(var ty="M.Dial" ref=@"self"))))
+}
+body @"M.Dial.turnUp()"#"() -> ()" {
+  (expr (call ty="()" loc=8:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=8:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=8:9 (member ty="Swift.Int" lvalue loc=8:9 ref=@"M.Dial.value" base=(var ty="M.Dial" loc=8:9 ref=@"self"))) (member ty="Swift.Int" loc=8:18 ref=@"M.Dial.step" base=(var ty="M.Dial" loc=8:18 ref=@"self"))))
+}
+body @"M.Dial.turnDown(times:)"#"(Swift.Int) -> ()" {
+  (for_in loc=12:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=12:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=12:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=12:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=12:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=12:22 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=12:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=12:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=13:19 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=13:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=13:13 (member ty="Swift.Int" lvalue loc=13:13 ref=@"M.Dial.value" base=(var ty="M.Dial" loc=13:13 ref=@"self"))) (member ty="Swift.Int" loc=13:22 ref=@"M.Dial.step" base=(var ty="M.Dial" loc=13:22 ref=@"self"))))
+  })
+}
+body @"M.Dial.body.get" {
+  (let_var pat=(var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" var @"$__builder0") init=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=18:19 ref=@"SwiftUICore.(SwiftUI.View).frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" subs="<SwiftUI.Color>" base=(var ty="SwiftUI.Color" loc=18:15 ref=@"SwiftUICore.(SwiftUI.Color).red" base=(type ty="SwiftUI.Color.Type" loc=18:9)) func="(Swift.Optional<CoreGraphics.CGFloat>, Swift.Optional<CoreGraphics.CGFloat>, SwiftUI.Alignment) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (call ty="CoreFoundation.CGFloat" loc=18:32 ref=@"CoreFoundation.CGFloat.init(_:)"#"($0_0) -> CoreFoundation.CGFloat" subs="<Swift.Int>" allocating base=(type ty="CoreFoundation.CGFloat.Type" loc=18:32) func="(Swift.Int) -> CoreFoundation.CGFloat" (load ty="Swift.Int" loc=18:40 (member ty="Swift.Int" lvalue loc=18:40 ref=@"M.Dial.value" base=(var ty="M.Dial" loc=18:40 ref=@"self"))))) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=18:56 text="10" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (default_arg ty="SwiftUI.Alignment" loc=18:24 func=@"SwiftUI.View.frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" param=2 subs="<SwiftUI.Color>")))
+  (return (convert ty="@opaque(M.Dial.body, 0)" loc=17:25 how=to_opaque (call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=17:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=17:25) func="(@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (load ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=18:9 (var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" lvalue loc=18:9 ref=@"$__builder0")))))
+}

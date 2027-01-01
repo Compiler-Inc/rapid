@@ -1,0 +1,27 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.hidden(_:)"] [ossa] @$s1M6hiddenyQrAA1SVF : $@convention(thin) (@guaranteed M.S) -> @out @opaque(M.hidden(_:), 0) {
+bb0(%0 : $*@opaque(M.hidden(_:), 0), %1 : @guaranteed $M.S):
+  %2 = unchecked_addr_cast %0 to $*M.S
+  %3 = copy_value %1
+  store %3 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.hiddenGeneric(_:)"] [ossa] @$s1M13hiddenGenericyQrxAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out @opaque(M.hiddenGeneric(_:), 0, <$0_0>) {
+bb0(%0 : $*@opaque(M.hiddenGeneric(_:), 0, <$0_0>), %1 : $*$0_0):
+  %2 = unchecked_addr_cast %0 to $*$0_0
+  copy_addr %1 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.seen(_:)"] [ossa] @$s1M4seenyAA1SVADF : $@convention(thin) (@guaranteed M.S) -> @owned M.S {
+bb0(%0 : @guaranteed $M.S):
+  %1 = alloc_stack $@opaque(M.hidden(_:), 0)
+  %2 = function_ref @$s1M6hiddenyQrAA1SVF : $@convention(thin) (@guaranteed M.S) -> @out @opaque(M.hidden(_:), 0)
+  apply %2(%1, %0) : $@convention(thin) (@guaranteed M.S) -> @out @opaque(M.hidden(_:), 0)
+  %3 = unchecked_addr_cast %1 to $*M.S
+  %4 = load [take] %3
+  dealloc_stack %1
+  return %4
+}

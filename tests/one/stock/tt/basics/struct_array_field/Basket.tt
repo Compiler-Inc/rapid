@@ -1,0 +1,25 @@
+decls {
+struct Basket {
+    var items: [Int]
+
+    var total: Int { get { } }
+
+    mutating func add(_ item: Int) { }
+}
+}
+
+decls {
+var basket: M.Basket = Basket(items: [4, 9])
+let before: M.Basket = basket
+}
+
+body @"M.Basket.total.get" {
+  (let_var loc=5:9 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=5:19 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=6:9 pat=(var ty="Swift.Int" let @"item") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=6:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Int>" loc=6:21 ref=@"M.Basket.items" base=(var ty="M.Basket" loc=6:21 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=6:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=6:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=7:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:13 (var ty="Swift.Int" lvalue loc=7:13 ref=@"sum")) (var ty="Swift.Int" loc=7:20 ref=@"item")))
+  })
+  (return loc=9:9 (load ty="Swift.Int" loc=9:16 (var ty="Swift.Int" lvalue loc=9:16 ref=@"sum")))
+}
+body @"M.Basket.add(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" loc=13:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=13:9 ref=@"M.Basket.items" base=(var ty="M.Basket" lvalue loc=13:9 ref=@"self")) func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=13:22 ref=@"item")))
+}

@@ -1,0 +1,7 @@
+print(warmths(), Season.allCases.count)
+print(following(.spring).warmth, following(.winter).warmth)
+print(Suit.allCases.map { $0.rawValue })
+print(Gate.allCases.map { $0.rawValue })
+print(caseCount(Season.self), caseCount(Suit.self), caseCount(Gate.self))
+print(Suit(rawValue: "round bells") == .bells, Gate(rawValue: 5) == nil)
+print(Season.allCases.filter { $0.warmth > 10 }.count)

@@ -1,0 +1,43 @@
+// Library functions without a symbol: their bodies are made when something asks for them, once, and shared.
+decls {
+  class C {}
+  class Gen<T> {}
+  func finalize(_ a: Array<Int>) -> Array<Int>
+  func nested(_ a: Gen<Gen<C>>) -> Gen<Gen<C>>
+  func others(_ b: Builtin.Int1)
+  func broken()
+  func members(_ c: C) -> C
+}
+body @"Swift._finalizeUninitializedArray(_:)" {
+  (let_var pat=(var ty="Swift.Array<$0_0>" var @"mutableArray") init=(var ty="Swift.Array<$0_0>" ref=@"array"))
+  (expr (call ty="()" ref=@"Swift.Array._endMutation()" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" lvalue ref=@"mutableArray") func="() -> ()"))
+  (return (load ty="Swift.Array<$0_0>" (var ty="Swift.Array<$0_0>" lvalue ref=@"mutableArray")))
+}
+body @"Swift.Array._endMutation()" {
+  (expr (builtin ty="()" name="endCOWMutation" subs="<Swift.Array<$0_0>>" (inout ty="Swift.Array<$0_0>" (var ty="Swift.Array<$0_0>" lvalue ref=@"self"))))
+}
+body @"Swift._chain(_:)" {
+  (return (call ty="$0_0" ref=@"Swift._chain(_:)" subs="<$0_0>" func="(consuming $0_0) -> $0_0" (var ty="$0_0" ref=@"x")))
+}
+body @"Swift._ping()" { (expr (call ty="()" ref=@"Swift._pong()" func="() -> ()")) }
+body @"Swift._pong()" { (expr (call ty="()" ref=@"Swift._ping()" func="() -> ()")) }
+body @"Swift._callsMissing()" { (expr (call ty="()" ref=@"Swift._missing()" func="() -> ()")) }
+body @"M.finalize(_:)" {
+  (return (call ty="Swift.Array<Swift.Int>" ref=@"Swift._finalizeUninitializedArray(_:)" subs="<Swift.Int>" func="(consuming Swift.Array<Swift.Int>) -> Swift.Array<Swift.Int>" (var ty="Swift.Array<Swift.Int>" ref=@"a")))
+}
+body @"M.nested(_:)" {
+  (return (call ty="M.Gen<M.Gen<M.C>>" ref=@"Swift._chain(_:)" subs="<M.Gen<M.Gen<M.C>>>" func="(consuming M.Gen<M.Gen<M.C>>) -> M.Gen<M.Gen<M.C>>" (var ty="M.Gen<M.Gen<M.C>>" ref=@"a")))
+}
+body @"M.others(_:)" {
+  (expr (call ty="()" ref=@"Swift._ping()" func="() -> ()"))
+  (expr (call ty="()" ref=@"Swift._pong()" func="() -> ()"))
+  (expr (call ty="()" ref=@"Swift._hasSymbol()" func="() -> ()"))
+}
+body @"M.broken()" { (expr (call ty="()" ref=@"Swift._callsMissing()" func="() -> ()")) }
+body @"Swift._Pair.init(twice:)" {
+  (expr (call ty="()" ref=@"Swift._Pair.init(a:)" subs="<$0_0>" base=(var ty="Swift._Pair<$0_0>" lvalue ref=@"self") func="($0_0) -> Swift._Pair<$0_0>" (var ty="$0_0" ref=@"a")))
+}
+body @"Swift._Pair.again.get" { (return (member ty="$0_0" ref=@"Swift._Pair.a" subs="<$0_0>" direct base=(var ty="Swift._Pair<$0_0>" ref=@"self"))) }
+body @"M.members(_:)" {
+  (return (member ty="M.C" ref=@"Swift._Pair.again" subs="<M.C>" base=(call ty="Swift._Pair<M.C>" ref=@"Swift._Pair.init(twice:)" subs="<M.C>" allocating base=(type ty="Swift._Pair<M.C>.Type") func="(M.C) -> Swift._Pair<M.C>" (var ty="M.C" ref=@"c"))))
+}

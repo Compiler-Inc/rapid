@@ -1,0 +1,36 @@
+// Closures given to Objective-C, one that it may keep and one that it may not, and a block that it gives.
+decls {
+  import Probe
+  import Foundation
+  func run(_ o: PObj, _ f: @escaping () -> Void)
+  func each(_ o: PObj, _ f: (String) -> Void)
+  func map(_ o: PObj) -> (Int) -> Int
+  func call(_ f: @convention(block) (Int) -> Int, _ n: Int) -> Int
+  func twice(_ n: Int) -> Int
+  func pass()
+}
+body @"M.run(_:_:)"#"(Probe.PObj, () -> ()) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.run(_:)"#"(() -> ()) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(() -> ()) -> ()" (var ty="() -> ()" ref=@"f")))
+}
+body @"M.each(_:_:)"#"(Probe.PObj, @noescape (Swift.String) -> ()) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.each(_:)"#"(@noescape (Swift.String) -> ()) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(@noescape (Swift.String) -> ()) -> ()" (var ty="@noescape (Swift.String) -> ()" ref=@"f")))
+}
+body @"M.map(_:)"#"(Probe.PObj) -> (Swift.Int) -> Swift.Int" {
+  (return (call ty="(Swift.Int) -> Swift.Int" ref=@"Probe.PObj.makeMap()"#"() -> (Swift.Int) -> Swift.Int" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> (Swift.Int) -> Swift.Int"))
+}
+body @"M.call(_:_:)"#"(@formal(block) @noescape (Swift.Int) -> Swift.Int, Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" value=(var ty="@formal(block) @noescape (Swift.Int) -> Swift.Int" ref=@"f")
+                func="@formal(block) @noescape (Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.twice(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return (var ty="Swift.Int" ref=@"n"))
+}
+body @"M.pass()"#"() -> ()" {
+  (expr (call ty="()" ref=@"Probe.PCall(_:)"#"(@formal(c) @noescape (Swift.Int) -> Swift.Int) -> ()"
+              func="(@formal(c) @noescape (Swift.Int) -> Swift.Int) -> ()"
+              (convert ty="@formal(c) @noescape (Swift.Int) -> Swift.Int" how=func
+                       (func ty="(Swift.Int) -> Swift.Int" ref=@"M.twice(_:)"#"(Swift.Int) -> Swift.Int"))))
+}

@@ -1,0 +1,122 @@
+decls {
+class Media {
+    let title: String
+    init(title: String) { }
+}
+
+final class Song: Media {
+    let seconds: Int
+    init(title: String, seconds: Int) { }
+}
+
+class Film: Media {
+    let rating: Double
+    init(title: String, rating: Double) { }
+}
+
+final class ShortFilm: Film {
+    let festival: String? = "spring"
+}
+
+func describe(_ media: Media) -> String { }
+}
+
+decls {
+func identify(_ value: Any) -> String { }
+
+func totalSeconds(_ library: [Media]) -> Int { }
+}
+
+decls {
+let library: [Media] = [
+    Song(title: "Rain", seconds: 215),
+    Song(title: "Night", seconds: 1200),
+    Film(title: "Harbour", rating: 7.5),
+    ShortFilm(title: "Kite", rating: 8.25),
+    Media(title: "Leaflet"),
+]
+let values: [Any] = [0, -5, 31, 2.75, "text", (3, 4), [1, 2, 3], library[0], true, Int8(4)]
+}
+
+body @"M.Media.init(title:)"#"(Swift.String) -> M.Media" {
+  (expr (assign ty="()" loc=3:38 (member ty="Swift.String" lvalue loc=3:32 ref=@"M.Media.title" direct base=(var ty="M.Media" loc=3:27 ref=@"self")) (var ty="Swift.String" loc=3:40 ref=@"title")))
+  (return)
+}
+body @"M.Media.deinit" { }
+body @"M.Song.init(title:seconds:)"#"(Swift.String, Swift.Int) -> M.Song" {
+  (expr (assign ty="()" loc=9:22 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.Song.seconds" direct base=(var ty="M.Song" loc=9:9 ref=@"self")) (var ty="Swift.Int" loc=9:24 ref=@"seconds")))
+  (expr (call ty="()" loc=10:15 ref=@"M.Media.init(title:)"#"(Swift.String) -> M.Media" base=(convert ty="M.Media" loc=10:9 how=upcast (var ty="M.Song" loc=10:9 ref=@"self")) func="(Swift.String) -> M.Media" (var ty="Swift.String" loc=10:27 ref=@"title")))
+  (return)
+}
+body @"M.Song.init(title:)"#"(Swift.String) -> M.Song" {
+  (expr (call ty="Swift.Never" loc=6:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=6:13 text="M.Song" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=6:13 text="init(title:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=6:13 text="M/Media.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=6:13 text="6" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=6:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Song.deinit" { }
+body @"M.Film.init(title:rating:)"#"(Swift.String, Swift.Double) -> M.Film" {
+  (expr (assign ty="()" loc=17:21 (member ty="Swift.Double" lvalue loc=17:14 ref=@"M.Film.rating" direct base=(var ty="M.Film" loc=17:9 ref=@"self")) (var ty="Swift.Double" loc=17:23 ref=@"rating")))
+  (expr (call ty="()" loc=18:15 ref=@"M.Media.init(title:)"#"(Swift.String) -> M.Media" base=(convert ty="M.Media" loc=18:9 how=upcast (var ty="M.Film" loc=18:9 ref=@"self")) func="(Swift.String) -> M.Media" (var ty="Swift.String" loc=18:27 ref=@"title")))
+  (return)
+}
+body @"M.Film.init(title:)"#"(Swift.String) -> M.Film" {
+  (expr (call ty="Swift.Never" loc=14:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=14:7 text="M.Film" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=14:7 text="init(title:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=14:7 text="M/Media.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=14:7 text="14" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=14:7 text="7" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Film.deinit" { }
+body @"M.ShortFilm.init(title:rating:)"#"(Swift.String, Swift.Double) -> M.ShortFilm" {
+  (expr (call ty="()" ref=@"M.Film.init(title:rating:)"#"(Swift.String, Swift.Double) -> M.Film" base=(convert ty="M.Film" how=upcast (var ty="M.ShortFilm" ref=@"self")) func="(Swift.String, Swift.Double) -> M.Film" (var ty="Swift.String" ref=@"title") (var ty="Swift.Double" ref=@"rating")))
+  (return)
+}
+body @"M.ShortFilm.deinit" { }
+body @"M.describe(_:)"#"(M.Media) -> Swift.String" {
+  (switch loc=27:5 subject=(var ty="M.Media" loc=27:12 ref=@"media")
+    (clause loc=28:5 pat=(is ty="M.Media" to="M.Song" (var ty="M.Song" let @"song")) where=(call ty="Swift.Bool" loc=28:46 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=28:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=28:38 ref=@"M.Song.seconds" base=(var ty="M.Song" loc=28:33 ref=@"song")) (int ty="Swift.Int" loc=28:48 text="600" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) do= {
+      (return loc=29:9 (call ty="Swift.String" loc=29:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=29:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=29:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=29:16 text="long song " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=29:28 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=29:28 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=29:34 ref=@"M.Media.title" base=(convert ty="M.Media" loc=29:29 how=upcast (var ty="M.Song" loc=29:29 ref=@"song")))))
+        (expr (call ty="()" loc=29:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=29:40 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=29:40 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))
+    })
+    (clause loc=30:5 pat=(is ty="M.Media" to="M.Song" (var ty="M.Song" let @"song~2")) do= {
+      (return loc=31:9 (call ty="Swift.String" loc=31:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=31:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:17 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:16 text="song " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=31:23 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:23 ref=@"$interpolation~2") func="(Swift.String) -> ()" (member ty="Swift.String" loc=31:29 ref=@"M.Media.title" base=(convert ty="M.Media" loc=31:24 how=upcast (var ty="M.Song" loc=31:24 ref=@"song~2")))))
+        (expr (call ty="()" loc=31:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:35 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:35 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=31:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:37 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=31:43 ref=@"M.Song.seconds" base=(var ty="M.Song" loc=31:38 ref=@"song~2"))))
+        (expr (call ty="()" loc=31:51 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:51 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:51 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+      }))))
+    })
+    (clause loc=32:5 pat=(is ty="M.Media" to="M.ShortFilm") do= {
+      (return loc=33:9 (call ty="Swift.String" loc=33:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~3") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=33:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=33:17 ref=@"$interpolation~3") func="(Swift.String) -> ()" (string ty="Swift.String" loc=33:16 text="short " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=33:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=33:24 ref=@"$interpolation~3") func="(Swift.String) -> ()" (member ty="Swift.String" loc=33:31 ref=@"M.Media.title" base=(var ty="M.Media" loc=33:25 ref=@"media"))))
+        (expr (call ty="()" loc=33:37 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=33:37 ref=@"$interpolation~3") func="(Swift.String) -> ()" (string ty="Swift.String" loc=33:37 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~3")))
+      }))))
+    })
+    (clause loc=34:5 pat=(is ty="M.Media" to="M.Film" (var ty="M.Film" let @"film")) do= {
+      (return loc=35:9 (call ty="Swift.String" loc=35:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~4") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=35:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:17 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:16 text="film " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=35:23 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:23 ref=@"$interpolation~4") func="(Swift.String) -> ()" (member ty="Swift.String" loc=35:29 ref=@"M.Media.title" base=(convert ty="M.Media" loc=35:24 how=upcast (var ty="M.Film" loc=35:24 ref=@"film")))))
+        (expr (call ty="()" loc=35:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:35 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:35 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=35:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:37 ref=@"$interpolation~4") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=35:43 ref=@"M.Film.rating" base=(var ty="M.Film" loc=35:38 ref=@"film"))))
+        (expr (call ty="()" loc=35:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:50 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:50 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~4")))
+      }))))
+    })
+    (clause loc=36:5 default do= {
+      (return loc=37:9 (call ty="Swift.String" loc=37:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~5") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=37:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:17 ref=@"$interpolation~5") func="(Swift.String) -> ()" (string ty="Swift.String" loc=37:16 text="media " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=37:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:24 ref=@"$interpolation~5") func="(Swift.String) -> ()" (member ty="Swift.String" loc=37:31 ref=@"M.Media.title" base=(var ty="M.Media" loc=37:25 ref=@"media"))))
+        (expr (call ty="()" loc=37:37 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:37 ref=@"$interpolation~5") func="(Swift.String) -> ()" (string ty="Swift.String" loc=37:37 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~5")))
+      }))))
+    }))
+}

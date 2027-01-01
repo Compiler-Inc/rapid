@@ -1,0 +1,66 @@
+decls {
+struct Board {
+    private var pieces: [Square: Piece] = [:]
+    private var visited: Set<Square> = []
+
+    init() { }
+
+    mutating func place(_ piece: Piece, at square: Square) -> Piece? { }
+
+    func piece(at square: Square) -> Piece? { }
+
+    func visitedNames() -> [String] { }
+
+    func tally() -> [Piece: Int] { }
+}
+}
+
+decls {
+struct Square: Hashable {
+    let column: Character
+    let row: Int8
+}
+
+enum Piece: Hashable {
+    case pawn
+    case tower(moved: Bool)
+    case crowned(name: String)
+}
+}
+
+decls {
+var board: M.Board = Board()
+let corner: M.Square = Square(column: "a", row: 1)
+let tally: Swift.Dictionary<M.Piece, Swift.Int> = board.tally()
+}
+
+body @"M.Board.init()"#"() -> M.Board" {
+  (return)
+}
+body @"M.Board.place(_:at:)"#"(M.Piece, M.Square) -> Swift.Optional<M.Piece>" {
+  (expr (call ty="(inserted: Swift.Bool, memberAfterInsert: M.Square)" loc=8:17 ref=@"Swift.Set.insert(_:)"#"(consuming $0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<M.Square>" base=(member ty="Swift.Set<M.Square>" lvalue loc=8:9 ref=@"M.Board.visited" base=(var ty="M.Board" lvalue loc=8:9 ref=@"self")) func="(consuming M.Square) -> (inserted: Swift.Bool, memberAfterInsert: M.Square)" (var ty="M.Square" loc=8:24 ref=@"square")))
+  (return loc=9:9 (call ty="Swift.Optional<M.Piece>" loc=9:23 ref=@"Swift.Dictionary.updateValue(_:forKey:)"#"(consuming $0_1, $0_0) -> Swift.Optional<$0_1>" subs="<M.Square, M.Piece>" base=(member ty="Swift.Dictionary<M.Square, M.Piece>" lvalue loc=9:16 ref=@"M.Board.pieces" base=(var ty="M.Board" lvalue loc=9:16 ref=@"self")) func="(consuming M.Piece, M.Square) -> Swift.Optional<M.Piece>" (var ty="M.Piece" loc=9:35 ref=@"piece") (var ty="M.Square" loc=9:50 ref=@"square")))
+}
+body @"M.Board.piece(at:)"#"(M.Square) -> Swift.Optional<M.Piece>" {
+  (return loc=13:9 (subscript ty="Swift.Optional<M.Piece>" loc=13:22 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<M.Square, M.Piece>" base=(member ty="Swift.Dictionary<M.Square, M.Piece>" loc=13:16 ref=@"M.Board.pieces" base=(var ty="M.Board" loc=13:16 ref=@"self")) func="(M.Square) -> Swift.Optional<M.Piece>" (var ty="M.Square" loc=13:23 ref=@"square")))
+}
+body @"M.Board.visitedNames()"#"() -> Swift.Array<Swift.String>" {
+  (return loc=17:9 (call ty="Swift.Array<Swift.String>" loc=17:56 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=17:24 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Set<M.Square>, Swift.String, Swift.Never>" base=(member ty="Swift.Set<M.Square>" loc=17:16 ref=@"M.Board.visited" base=(var ty="M.Board" loc=17:16 ref=@"self")) func="(@noescape (M.Square) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Square) -> Swift.String" loc=17:28 number=0 iso=none params={ (param @"$0" ty="M.Square") } {
+    (return (call ty="Swift.String" loc=17:30 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=17:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:30 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=17:32 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Character>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:32 ref=@"$interpolation") func="(Swift.Character) -> ()" (member ty="Swift.Character" loc=17:36 ref=@"M.Square.column" base=(var ty="M.Square" loc=17:33 ref=@"$0"))))
+      (expr (call ty="()" loc=17:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:43 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:43 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=17:44 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:44 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=17:48 ref=@"M.Square.row" base=(var ty="M.Square" loc=17:45 ref=@"$0"))))
+      (expr (call ty="()" loc=17:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))))
+  })) func="() -> Swift.Array<Swift.String>"))
+}
+body @"M.Board.tally()"#"() -> Swift.Dictionary<M.Piece, Swift.Int>" {
+  (let_var loc=21:9 pat=(var ty="Swift.Dictionary<M.Piece, Swift.Int>" var @"result") init=(dict ty="Swift.Dictionary<M.Piece, Swift.Int>" loc=21:36))
+  (for_in loc=22:9 pat=(var ty="M.Piece" let @"piece") iterator=(call ty="Swift.Dictionary.Values.Iterator<M.Square, M.Piece>" loc=22:22 ref=@"Swift.Dictionary.Values.makeIterator()"#"() -> Swift.Dictionary.Values.Iterator<$0_0, $0_1>" subs="<M.Square, M.Piece>" base=(member ty="Swift.Dictionary.Values<M.Square, M.Piece>" loc=22:29 ref=@"Swift.Dictionary.values" subs="<M.Square, M.Piece>" base=(member ty="Swift.Dictionary<M.Square, M.Piece>" loc=22:22 ref=@"M.Board.pieces" base=(var ty="M.Board" loc=22:22 ref=@"self"))) func="() -> Swift.Dictionary.Values.Iterator<M.Square, M.Piece>") hole=1 next=(call ty="Swift.Optional<M.Piece>" loc=22:9 ref=@"Swift.Dictionary.Values.Iterator.next()"#"() -> Swift.Optional<$0_1>" subs="<M.Square, M.Piece>" base=(placeholder ty="Swift.Dictionary.Values.Iterator<M.Square, M.Piece>" lvalue loc=22:9 hole=1) func="() -> Swift.Optional<M.Piece>") do= {
+    (expr (call ty="()" loc=23:39 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=23:39) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=23:13 (subscript ty="Swift.Int" lvalue loc=23:19 ref=@"Swift.Dictionary.subscript(_:default:)"#"($0_0, @autoclosure @noescape () -> $0_1) -> $0_1" subs="<M.Piece, Swift.Int>" base=(var ty="Swift.Dictionary<M.Piece, Swift.Int>" lvalue loc=23:13 ref=@"result") func="(M.Piece, @autoclosure @noescape () -> Swift.Int) -> Swift.Int" (var ty="M.Piece" loc=23:20 ref=@"piece") (closure ty="@noescape () -> Swift.Int" loc=23:36 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=23:36 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))) (int ty="Swift.Int" loc=23:42 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=25:9 (load ty="Swift.Dictionary<M.Piece, Swift.Int>" loc=25:16 (var ty="Swift.Dictionary<M.Piece, Swift.Int>" lvalue loc=25:16 ref=@"result")))
+}

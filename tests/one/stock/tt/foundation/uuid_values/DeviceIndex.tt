@@ -1,0 +1,65 @@
+decls {
+import Foundation
+
+struct Device: Identifiable, Hashable {
+    let id: UUID
+    var slot: Int8
+    var name: String
+
+    init?(idText: String, slot: Int8, name: String) { }
+
+    var shortID: String { get { } }
+
+    var firstAndLastByte: (UInt8, UInt8) { get { } }
+}
+}
+
+decls {
+import Foundation
+
+struct DeviceIndex {
+    private var byID: [UUID: Device] = [:]
+
+    init() { }
+
+    var count: Int { get { } }
+
+    mutating func insert(_ device: Device) -> Device? { }
+
+    func find(_ id: UUID) -> Device? { }
+
+    func ids() -> [String] { }
+}
+
+func patternID(_ seed: UInt8) -> UUID { }
+}
+
+decls {
+import Foundation
+
+let text: Swift.String = "e621e1f8-c36c-495a-93fc-0c247a3e6e5f"
+var index: M.DeviceIndex = DeviceIndex()
+}
+
+body @"M.DeviceIndex.init()"#"() -> M.DeviceIndex" {
+  (return)
+}
+body @"M.DeviceIndex.count.get" {
+  (return (member ty="Swift.Int" loc=8:27 ref=@"Swift.Dictionary.count" subs="<Foundation.UUID, M.Device>" base=(member ty="Swift.Dictionary<Foundation.UUID, M.Device>" loc=8:22 ref=@"M.DeviceIndex.byID" base=(var ty="M.DeviceIndex" loc=8:22 ref=@"self"))))
+}
+body @"M.DeviceIndex.insert(_:)"#"(M.Device) -> Swift.Optional<M.Device>" {
+  (let_var loc=11:9 pat=(var ty="Swift.Optional<M.Device>" let @"old") init=(load ty="Swift.Optional<M.Device>" loc=11:23 (subscript ty="Swift.Optional<M.Device>" lvalue loc=11:23 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Foundation.UUID, M.Device>" base=(member ty="Swift.Dictionary<Foundation.UUID, M.Device>" lvalue loc=11:19 ref=@"M.DeviceIndex.byID" base=(var ty="M.DeviceIndex" lvalue loc=11:19 ref=@"self")) func="(Foundation.UUID) -> Swift.Optional<M.Device>" (member ty="Foundation.UUID" loc=11:31 ref=@"M.Device.id" base=(var ty="M.Device" loc=11:24 ref=@"device")))))
+  (expr (assign ty="()" loc=12:25 (subscript ty="Swift.Optional<M.Device>" lvalue loc=12:13 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Foundation.UUID, M.Device>" base=(member ty="Swift.Dictionary<Foundation.UUID, M.Device>" lvalue loc=12:9 ref=@"M.DeviceIndex.byID" base=(var ty="M.DeviceIndex" lvalue loc=12:9 ref=@"self")) func="(Foundation.UUID) -> Swift.Optional<M.Device>" (member ty="Foundation.UUID" loc=12:21 ref=@"M.Device.id" base=(var ty="M.Device" loc=12:14 ref=@"device"))) (convert ty="Swift.Optional<M.Device>" how=wrap (var ty="M.Device" loc=12:27 ref=@"device"))))
+  (return loc=13:9 (var ty="Swift.Optional<M.Device>" loc=13:16 ref=@"old"))
+}
+body @"M.DeviceIndex.find(_:)"#"(Foundation.UUID) -> Swift.Optional<M.Device>" {
+  (return loc=17:9 (subscript ty="Swift.Optional<M.Device>" loc=17:20 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Foundation.UUID, M.Device>" base=(member ty="Swift.Dictionary<Foundation.UUID, M.Device>" loc=17:16 ref=@"M.DeviceIndex.byID" base=(var ty="M.DeviceIndex" loc=17:16 ref=@"self")) func="(Foundation.UUID) -> Swift.Optional<M.Device>" (var ty="Foundation.UUID" loc=17:21 ref=@"id")))
+}
+body @"M.DeviceIndex.ids()"#"() -> Swift.Array<Swift.String>" {
+  (return loc=21:9 (call ty="Swift.Array<Swift.String>" loc=21:48 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=21:26 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Dictionary.Keys<Foundation.UUID, M.Device>, Swift.String, Swift.Never>" base=(member ty="Swift.Dictionary.Keys<Foundation.UUID, M.Device>" loc=21:21 ref=@"Swift.Dictionary.keys" subs="<Foundation.UUID, M.Device>" base=(member ty="Swift.Dictionary<Foundation.UUID, M.Device>" loc=21:16 ref=@"M.DeviceIndex.byID" base=(var ty="M.DeviceIndex" loc=21:16 ref=@"self"))) func="(@noescape (Foundation.UUID) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Foundation.UUID) -> Swift.String" loc=21:30 number=0 iso=none params={ (param @"$0" ty="Foundation.UUID") } {
+    (return (member ty="Swift.String" loc=21:35 ref=@"Foundation.UUID.uuidString" base=(var ty="Foundation.UUID" loc=21:32 ref=@"$0")))
+  })) func="() -> Swift.Array<Swift.String>"))
+}
+body @"M.patternID(_:)"#"(Swift.UInt8) -> Foundation.UUID" {
+  (return loc=26:5 (call ty="Foundation.UUID" loc=26:12 ref=@"Foundation.UUID.init(uuid:)"#"((Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8)) -> Foundation.UUID" allocating base=(type ty="Foundation.UUID.Type" loc=26:12) func="((Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8)) -> Foundation.UUID" (tuple ty="(Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.UInt8)" loc=26:23 (var ty="Swift.UInt8" loc=26:24 ref=@"seed") (int ty="Swift.UInt8" loc=26:30 text="1" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:33 text="2" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:36 text="3" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:39 text="4" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:42 text="5" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:45 text="6" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:48 text="7" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:51 text="8" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:54 text="9" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:57 text="10" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:61 text="11" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:65 text="12" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:69 text="13" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=26:73 text="14" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (call ty="Swift.UInt8" loc=26:82 ref=@"Swift.FixedWidthInteger.&+(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.UInt8>" base=(type ty="Swift.UInt8.Type" loc=26:82) func="(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (var ty="Swift.UInt8" loc=26:77 ref=@"seed") (int ty="Swift.UInt8" loc=26:85 text="15" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral")))))
+}

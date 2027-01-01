@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+enum Gate { case open(Int), shut }
+func ask(_ s: String, _ g: Gate) -> Gate { print("ask", s); return g }
+//--- b.swift
+func pass(_ a: Gate, _ b: Gate) {
+    if case .open(let x) = ask("a", a), x > 1, case .open(let y) = ask("b", b) {
+        print("pass", x, y)
+    } else {
+        print("blocked")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        pass(.open(2), .open(3))
+        pass(.open(1), .open(3))
+        pass(.shut, .open(3))
+        pass(.open(2), .shut)
+    }
+}
+//=== expect
+ask a
+ask b
+pass 2 3
+ask a
+blocked
+ask a
+blocked
+ask a
+ask b
+blocked

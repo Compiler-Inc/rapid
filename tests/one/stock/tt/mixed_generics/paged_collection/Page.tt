@@ -1,0 +1,86 @@
+decls {
+struct Page<Element> {
+    let number: Int
+    let elements: [Element]
+}
+
+extension Page: Equatable where Element: Equatable {}
+extension Page: Hashable where Element: Hashable {}
+
+extension Page: Sequence {
+    func makeIterator() -> IndexingIterator<[Element]> { }
+}
+
+struct Paged<Base: Collection>: Sequence, IteratorProtocol {
+    private let base: Base
+    private let size: Int
+    private var position: Base.Index
+    private var number: Swift.Int = 1
+
+    init(_ base: Base, size: Int) { }
+
+    mutating func next() -> Page<Base.Element>? { }
+}
+
+extension Collection {
+    func paged(by size: Int) -> Paged<Self> { }
+}
+}
+
+decls {
+protocol Weighted {
+    associatedtype Weight: Numeric & Comparable
+    var weight: Weight { get }
+}
+
+struct Sack: Weighted, Hashable {
+    var label: String
+    var weight: Double
+}
+
+struct Coin: Weighted, Hashable {
+    var weight: Int
+}
+
+extension Sequence where Element: Weighted {
+    func totalWeight() -> Element.Weight { }
+}
+
+func pageWeights<C: Collection>(_ items: C, size: Int) -> [C.Element.Weight] where C.Element: Weighted { }
+
+func distinctPages(_ coins: [Coin], size: Int) -> Int { }
+}
+
+decls {
+let sacks: Swift.Array<M.Sack> = [2.5, 4, -1, 10.25, 0.5].map { Sack(label: "sack of \($0)", weight: $0) }
+let coins: Swift.Array<M.Coin> = [5, 10, 5, 10, 10, 5, 5, 10].map { Coin(weight: $0) }
+let pages: Swift.Array<M.Page<M.Coin>> = Array(coins.paged(by: 2))
+}
+
+body @"M.Page.__derived_struct_equals(_:_:)"#"(M.Page<$0_0>, M.Page<$0_0>) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Page.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Page.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Page<$0_0>>" func="(borrowing M.Page<$0_0>) -> Swift.Int" (var ty="M.Page<$0_0>" ref=@"self")))
+}
+body @"M.Page.makeIterator()"#"() -> Swift.IndexingIterator<Swift.Array<$0_0>>" {
+  (return loc=11:9 (call ty="Swift.IndexingIterator<Swift.Array<$0_0>>" loc=11:25 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0>>" base=(member ty="Swift.Array<$0_0>" loc=11:16 ref=@"M.Page.elements" subs="<$0_0>" base=(var ty="M.Page<$0_0>" loc=11:16 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<$0_0>>"))
+}
+body @"M.Paged.init(_:size:)"#"($0_0, Swift.Int) -> M.Paged<$0_0>" {
+  (expr (assign ty="()" loc=22:19 (member ty="$0_0" lvalue loc=22:14 ref=@"M.Paged.base" subs="<$0_0>" direct base=(var ty="M.Paged<$0_0>" lvalue loc=22:9 ref=@"self")) (var ty="$0_0" loc=22:21 ref=@"base")))
+  (expr (assign ty="()" loc=23:19 (member ty="Swift.Int" lvalue loc=23:14 ref=@"M.Paged.size" subs="<$0_0>" direct base=(var ty="M.Paged<$0_0>" lvalue loc=23:9 ref=@"self")) (var ty="Swift.Int" loc=23:21 ref=@"size")))
+  (expr (assign ty="()" loc=24:23 (member ty="$0_0.[Swift.Collection]Index" lvalue loc=24:14 ref=@"M.Paged.position" subs="<$0_0>" direct base=(var ty="M.Paged<$0_0>" lvalue loc=24:9 ref=@"self")) (member ty="$0_0.[Swift.Collection]Index" loc=24:30 ref=@"Swift.Collection.startIndex" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(var ty="$0_0" loc=24:25 ref=@"base"))))
+  (return)
+}
+body @"M.Paged.next()"#"() -> Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>" {
+  (guard loc=28:9 cond=(call ty="Swift.Bool" loc=28:24 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[Swift.Collection]Index>" base=(type ty="$0_0.[Swift.Collection]Index.Type" loc=28:24) func="(borrowing $0_0.[Swift.Collection]Index, borrowing $0_0.[Swift.Collection]Index) -> Swift.Bool" (load ty="$0_0.[Swift.Collection]Index" loc=28:15 (member ty="$0_0.[Swift.Collection]Index" lvalue loc=28:15 ref=@"M.Paged.position" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=28:15 ref=@"self"))) (member ty="$0_0.[Swift.Collection]Index" loc=28:32 ref=@"Swift.Collection.endIndex" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(member ty="$0_0" loc=28:27 ref=@"M.Paged.base" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=28:27 (var ty="M.Paged<$0_0>" lvalue loc=28:27 ref=@"self"))))) else= {
+    (return loc=29:13 (nil ty="Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>" loc=29:20))
+  })
+  (let_var loc=31:9 pat=(var ty="$0_0.[Swift.Collection]Index" let @"end") init=(call ty="$0_0.[Swift.Collection]Index" loc=31:82 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<$0_0.[Swift.Collection]Index>" func="(consuming Swift.Optional<$0_0.[Swift.Collection]Index>, @autoclosure @noescape () throws -> $0_0.[Swift.Collection]Index) throws -> $0_0.[Swift.Collection]Index" (call ty="Swift.Optional<$0_0.[Swift.Collection]Index>" loc=31:24 ref=@"Swift.Collection.index(_:offsetBy:limitedBy:)"#"($0_0.[Swift.Collection]Index, Swift.Int, $0_0.[Swift.Collection]Index) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(member ty="$0_0" loc=31:19 ref=@"M.Paged.base" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=31:19 (var ty="M.Paged<$0_0>" lvalue loc=31:19 ref=@"self"))) func="($0_0.[Swift.Collection]Index, Swift.Int, $0_0.[Swift.Collection]Index) -> Swift.Optional<$0_0.[Swift.Collection]Index>" (load ty="$0_0.[Swift.Collection]Index" loc=31:30 (member ty="$0_0.[Swift.Collection]Index" lvalue loc=31:30 ref=@"M.Paged.position" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=31:30 ref=@"self"))) (member ty="Swift.Int" loc=31:50 ref=@"M.Paged.size" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=31:50 (var ty="M.Paged<$0_0>" lvalue loc=31:50 ref=@"self"))) (member ty="$0_0.[Swift.Collection]Index" loc=31:72 ref=@"Swift.Collection.endIndex" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(member ty="$0_0" loc=31:67 ref=@"M.Paged.base" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=31:67 (var ty="M.Paged<$0_0>" lvalue loc=31:67 ref=@"self"))))) (closure ty="@noescape () throws -> $0_0.[Swift.Collection]Index" loc=31:85 number=0 auto iso=none params={ } captures={ (address var=@"self" ty="M.Paged<$0_0>") } { (return (member ty="$0_0.[Swift.Collection]Index" loc=31:90 ref=@"Swift.Collection.endIndex" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(member ty="$0_0" loc=31:85 ref=@"M.Paged.base" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=31:85 (var ty="M.Paged<$0_0>" lvalue loc=31:85 ref=@"self"))))) })))
+  (let_var loc=32:9 pat=(var ty="M.Page<$0_0.[Swift.Sequence]Element>" let @"page") init=(call ty="M.Page<$0_0.[Swift.Sequence]Element>" loc=32:20 ref=@"M.Page.init(number:elements:)"#"(Swift.Int, Swift.Array<$0_0>) -> M.Page<$0_0>" subs="<$0_0.[Swift.Sequence]Element>" allocating base=(type ty="M.Page<$0_0.[Swift.Sequence]Element>.Type" loc=32:20) func="(Swift.Int, Swift.Array<$0_0.[Swift.Sequence]Element>) -> M.Page<$0_0.[Swift.Sequence]Element>" (load ty="Swift.Int" loc=32:33 (member ty="Swift.Int" lvalue loc=32:33 ref=@"M.Paged.number" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=32:33 ref=@"self"))) (call ty="Swift.Array<$0_0.[Swift.Sequence]Element>" loc=32:51 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<$0_0.[Swift.Sequence]Element, $0_0.[Swift.Collection]SubSequence>" allocating base=(type ty="Swift.Array<$0_0.[Swift.Sequence]Element>.Type" loc=32:51) func="($0_0.[Swift.Collection]SubSequence) -> Swift.Array<$0_0.[Swift.Sequence]Element>" (subscript ty="$0_0.[Swift.Collection]SubSequence" loc=32:61 ref=@"Swift.Collection.subscript(_:)"#"(Swift.Range<$0_0.[Swift.Collection]Index>) -> $0_0.[Swift.Collection]SubSequence" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(member ty="$0_0" loc=32:57 ref=@"M.Paged.base" subs="<$0_0>" base=(load ty="M.Paged<$0_0>" loc=32:57 (var ty="M.Paged<$0_0>" lvalue loc=32:57 ref=@"self"))) func="(Swift.Range<$0_0.[Swift.Collection]Index>) -> $0_0.[Swift.Collection]SubSequence" (call ty="Swift.Range<$0_0.[Swift.Collection]Index>" loc=32:70 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<$0_0.[Swift.Collection]Index>" base=(type ty="$0_0.[Swift.Collection]Index.Type" loc=32:70) func="($0_0.[Swift.Collection]Index, $0_0.[Swift.Collection]Index) -> Swift.Range<$0_0.[Swift.Collection]Index>" (load ty="$0_0.[Swift.Collection]Index" loc=32:62 (member ty="$0_0.[Swift.Collection]Index" lvalue loc=32:62 ref=@"M.Paged.position" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=32:62 ref=@"self"))) (var ty="$0_0.[Swift.Collection]Index" loc=32:73 ref=@"end"))))))
+  (expr (assign ty="()" loc=33:18 (member ty="$0_0.[Swift.Collection]Index" lvalue loc=33:9 ref=@"M.Paged.position" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=33:9 ref=@"self")) (var ty="$0_0.[Swift.Collection]Index" loc=33:20 ref=@"end")))
+  (expr (call ty="()" loc=34:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=34:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=34:9 (member ty="Swift.Int" lvalue loc=34:9 ref=@"M.Paged.number" subs="<$0_0>" base=(var ty="M.Paged<$0_0>" lvalue loc=34:9 ref=@"self"))) (int ty="Swift.Int" loc=34:19 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=35:9 (convert ty="Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>" how=wrap (var ty="M.Page<$0_0.[Swift.Sequence]Element>" loc=35:16 ref=@"page")))
+}
+body @"M.(Swift.Collection).paged(by:)"#"(Swift.Int) -> M.Paged<$0_0>" {
+  (return loc=41:9 (call ty="M.Paged<$0_0>" loc=41:16 ref=@"M.Paged.init(_:size:)"#"($0_0, Swift.Int) -> M.Paged<$0_0>" subs="<$0_0>" allocating base=(type ty="M.Paged<$0_0>.Type" loc=41:16) func="($0_0, Swift.Int) -> M.Paged<$0_0>" (var ty="$0_0" loc=41:22 ref=@"self") (var ty="Swift.Int" loc=41:34 ref=@"size")))
+}

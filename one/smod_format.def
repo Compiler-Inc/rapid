@@ -1,0 +1,198 @@
+/*
+ * smod_format.def: the records of the blocks DECLS_AND_TYPES (11) and INDEX (13) of a .swiftmodule file, format 1003.
+ * One row for each kind: SMOD(code, name, fields). Reader, writer and tools/smod_dump use this table and no other.
+ *
+ * Measured from files of the stock compiler 6.4.4. Names and widths are those that every file gives itself; what a
+ * field means was found by files made for it (tests/one/smod).
+ *
+ * Fields: name:kind, in the order of the record. Kinds:
+ *   n  number or flag        D  declaration       T  type              I  identifier      M  module, as an identifier
+ *   X  context: declaration, or a local context as a negative number   G  generic signature   E  generic environment
+ *   S  substitution map      C  conformance: number << 2 | 1, abstract << 2, pack << 2 | 2   K  C type   L  layout
+ *   N  conformance by its bare number                                  B  the blob
+ * A last field with `*` takes all that is left. One with `+` has a shape of its own:
+ *   nominal   `confs` times C, `inherits` times type << 8 | options, then T of what it depends on
+ *   names     `names` times I, less one if that is not zero (0: a simple name, no list), then T
+ *   labels    `names` times I, then T
+ *   var       `accessors` times D, `backing` times D, then T
+ *   subscript `names` times I, `accessors` times D, then T
+ *   alias     T
+ *   reqs      a number, that many requirements, then T of the parameters
+ *   reqsig    a number, that many requirements, then aliases I T
+ *   conf      `reqconfs` times C, `types` times D T D, `values` times D D S n; no witness: D 0
+ *   subs      `types` times T, then C
+ * A requirement: 0 T T (same shape), 1 T T (conforms), 2 T T (same type), 3 T T (superclass), 4 n T n n (layout).
+ */
+
+/* Types */
+SMOD(1, BUILTIN_ALIAS_TYPE, "alias:D canonical:T")
+SMOD(2, GENERIC_TYPE_PARAM_TYPE, "kind:n has_decl:n depth:n weight:n index:n decl:? value:T")
+SMOD(3, DEPENDENT_MEMBER_TYPE, "base:T assoc:D")
+SMOD(4, NOMINAL_TYPE, "decl:D parent:T")
+SMOD(5, TUPLE_TYPE, "")
+SMOD(6, TUPLE_TYPE_ELT, "label:I type:T")
+SMOD(7, FUNCTION_TYPE, "result:T rep:n clang:K noescape:n sendable:n async:n throws:n thrown:T diff:n isolation:n sending:n")
+SMOD(8, FUNCTION_PARAM, "label:I name:I type:T variadic:n autoclosure:n nonephemeral:n own:n isolated:n noderivative:n literal:n sending:n addressable:n const:n")
+SMOD(9, METATYPE_TYPE, "instance:T rep:n")
+SMOD(10, PRIMARY_ARCHETYPE_TYPE, "env:E type:T")
+SMOD(11, EXISTENTIAL_ARCHETYPE_TYPE, "env:E type:n")
+SMOD(12, OPAQUE_ARCHETYPE_TYPE, "decl:D type:T subs:S")
+SMOD(13, PACK_ARCHETYPE_TYPE, "env:E type:T")
+SMOD(14, ELEMENT_ARCHETYPE_TYPE, "env:E type:n")
+SMOD(15, PROTOCOL_COMPOSITION_TYPE, "any_object:n not_copyable:n not_escapable:n members:*T")
+SMOD(16, PARAMETERIZED_PROTOCOL_TYPE, "base:T args:*T")
+SMOD(17, EXISTENTIAL_TYPE, "constraint:T")
+SMOD(18, BOUND_GENERIC_TYPE, "decl:D parent:T args:*T")
+SMOD(19, GENERIC_FUNCTION_TYPE, "result:T rep:n sendable:n async:n throws:n thrown:T diff:n isolation:n sending:n sig:G")
+SMOD(20, ARRAY_SLICE_TYPE, "element:T")
+SMOD(21, INLINE_ARRAY_TYPE, "count:T element:T")
+SMOD(22, DICTIONARY_TYPE, "key:T value:T")
+SMOD(23, REFERENCE_STORAGE_TYPE, "ownership:n type:T")
+SMOD(24, UNBOUND_GENERIC_TYPE, "decl:D parent:T")
+SMOD(25, OPTIONAL_TYPE, "wrapped:T")
+SMOD(26, VARIADIC_SEQUENCE_TYPE, "element:T")
+SMOD(27, SIL_FUNCTION_TYPE, "rest:*n")
+SMOD(28, DYNAMIC_SELF_TYPE, "class:T")
+SMOD(29, EXISTENTIAL_METATYPE_TYPE, "instance:T rep:n")
+SMOD(30, SIL_BLOCK_STORAGE_TYPE, "capture:T")
+SMOD(31, SIL_MOVE_ONLY_TYPE, "type:T")
+SMOD(32, SIL_BOX_TYPE, "layout:L subs:S")
+SMOD(33, NAME_ALIAS_TYPE, "alias:D parent:T underlying:T substituted:T args:*T")
+SMOD(34, PACK_EXPANSION_TYPE, "pattern:T count:T")
+SMOD(35, PACK_ELEMENT_TYPE, "pack:T level:n")
+SMOD(36, PACK_TYPE, "elements:*T")
+SMOD(37, SIL_PACK_TYPE, "address:n elements:*T")
+SMOD(38, ERROR_TYPE, "original:T")
+SMOD(39, INTEGER_TYPE, "negative:n digits:B")
+SMOD(40, BUILTIN_FIXED_ARRAY_TYPE, "count:T element:T")
+SMOD(41, BUILTIN_BORROW_TYPE, "referent:T")
+
+/* Declarations */
+SMOD(50, TYPE_ALIAS_DECL, "name:I ctx:X underlying:T interface:T implicit:n env:G access:n deps:*T")
+SMOD(51, GENERIC_TYPE_PARAM_DECL, "name:I implicit:n opaque:n type:T")
+SMOD(52, ASSOCIATED_TYPE_DECL, "name:I ctx:X default:T implicit:n overrides:*D")
+SMOD(53, STRUCT_DECL, "name:I ctx:X implicit:n objc:n env:G access:n confs:n inherits:n rest:+nominal")
+SMOD(54, CONSTRUCTOR_DECL, "ctx:X failable:n iuo:n implicit:n objc:n stub:n throws:n async:n thrown:T kind:n env:G overrides:D override_abi:n access:n vtable:n first_required:n names:n rest:+labels")
+SMOD(55, VAR_DECL, "name:I ctx:X implicit:n objc:n static:n introducer:n get_mutating:n set_mutating:n global:n lazy_storage:D read_ownership:n read:n write:n modify:n accessors:n type:T iuo:n overrides:D access:n set_access:n opaque:D backing:n table:n rest:+var")
+SMOD(56, PARAM_DECL, "label:I name:I ctx:X specifier:n type:T iuo:n variadic:n autoclosure:n isolated:n literal:n sending:n caller_isolated:n const:n default:n default_type:T default_isolation:n default_actor:T text:B")
+SMOD(57, FUNC_DECL, "ctx:X implicit:n static:n spelling:n objc:n self:n forced_static:n async:n throws:n thrown:T env:G result:T iuo:n operator:D overrides:D override_abi:n names:n access:n vtable:n opaque:D user_accessible:n distributed:n sending:n rest:+names")
+SMOD(58, OPAQUE_TYPE_DECL, "ctx:X naming:D sig:G type:T env:G access:n export:n has_underlying:n")
+SMOD(59, PATTERN_BINDING_DECL, "ctx:X implicit:n static:n spelling:n count:n inits:*X")
+SMOD(60, PROTOCOL_DECL, "name:I ctx:X implicit:n class_bound:n objc:n self_or_assoc:n superclass:D access:n deps:*T")
+SMOD(61, DEFAULT_WITNESS_TABLE, "rest:*D")
+SMOD(62, ASSOCIATED_TYPE, "decl:D")
+SMOD(63, PRIMARY_ASSOCIATED_TYPE, "decl:D")
+SMOD(64, PREFIX_OPERATOR_DECL, "name:I ctx:X")
+SMOD(65, POSTFIX_OPERATOR_DECL, "name:I ctx:X")
+SMOD(66, INFIX_OPERATOR_DECL, "name:I ctx:X group:D")
+SMOD(67, CLASS_DECL, "name:I ctx:X implicit:n objc:n actor:n inherits_inits:n missing_inits:n env:G superclass:T access:n confs:n inherits:n rest:+nominal")
+SMOD(68, ENUM_DECL, "name:I ctx:X implicit:n objc:n env:G raw:T access:n confs:n inherits:n rest:+nominal")
+SMOD(69, ENUM_ELEMENT_DECL, "ctx:X implicit:n payload:n raw_kind:n raw_implicit:n raw_negative:n raw:I names:n rest:+labels")
+SMOD(70, SUBSCRIPT_DECL, "ctx:X implicit:n objc:n get_mutating:n set_mutating:n read_ownership:n read:n write:n modify:n accessors:n env:G type:T iuo:n overrides:D access:n set_access:n spelling:n names:n opaque:D table:n rest:+subscript")
+SMOD(71, EXTENSION_DECL, "extended:T nominal:D ctx:X implicit:n env:G confs:n inherits:n rest:+nominal")
+SMOD(72, DESTRUCTOR_DECL, "ctx:X implicit:n objc:n env:G")
+SMOD(73, PRECEDENCE_GROUP_DECL, "name:I ctx:X associativity:n assignment:n higher:n relations:*D")
+SMOD(74, ACCESSOR_DECL, "ctx:X implicit:n static:n spelling:n objc:n self:n forced_static:n async:n throws:n thrown:T env:G result:T iuo:n overrides:D override_abi:n storage:D kind:n access:n vtable:n transparent:n distributed:n rest:*T")
+SMOD(75, MACRO_DECL, "ctx:X implicit:n env:G has_params:n result:T access:n names:n builtin:n expanded:n module:I type:I rest:+names")
+
+/* What stands in front of a declaration or behind it */
+SMOD(80, PAREN_PATTERN, "")
+SMOD(81, TUPLE_PATTERN, "type:T count:n")
+SMOD(82, TUPLE_PATTERN_ELT, "label:I")
+SMOD(83, NAMED_PATTERN, "var:D type:T")
+SMOD(84, ANY_PATTERN, "type:T async_let:n")
+SMOD(85, TYPED_PATTERN, "type:T")
+SMOD(86, VAR_PATTERN, "introducer:n")
+SMOD(100, PARAMETERLIST, "params:*D")
+SMOD(101, FOREIGN_ERROR_CONVENTION, "kind:n owned:n replaced:n index:n error_type:T result_type:T")
+SMOD(102, FOREIGN_ASYNC_CONVENTION, "type:T index:n error_index:n flag_index:n flag_polarity:n")
+SMOD(120, GENERIC_PARAM_LIST, "params:*D")
+SMOD(121, GENERIC_SIGNATURE, "rest:+reqs")
+SMOD(122, REQUIREMENT_SIGNATURE, "rest:+reqsig")
+SMOD(123, GENERIC_ENVIRONMENT, "kind:n existential:T parent:G subs:S")
+SMOD(126, SUBSTITUTION_MAP, "sig:G types:n rest:+subs")
+SMOD(127, LOCAL_DISCRIMINATOR, "number:n")
+SMOD(128, PRIVATE_DISCRIMINATOR, "text:I")
+SMOD(129, FILENAME_FOR_PRIVATE, "text:I")
+SMOD(130, DESERIALIZATION_SAFETY, "text:I")
+SMOD(131, EXPANDED_MACRO_DEFINITION, "has_replacements:n text:B")
+SMOD(132, EXPANDED_MACRO_REPLACEMENTS, "rest:*n")
+SMOD(148, MEMBERS, "members:*D")
+SMOD(150, INLINABLE_BODY_TEXT, "text:B")
+SMOD(155, ERROR_FLAG, "")
+SMOD(156, ABI_ONLY_COUNTERPART, "decl:D")
+SMOD(157, DECL_NAME_REF, "compound:n special:n names:*I")
+SMOD(158, UNDERLYING_SUBSTITUTION, "subs:S")
+SMOD(159, CONDITIONAL_SUBSTITUTION, "subs:S")
+SMOD(160, CONDITIONAL_SUBSTITUTION_COND, "unavailable:n major:n minor:n patch:n has_minor:n has_patch:n")
+SMOD(161, LIFETIME_DEPENDENCE, "target:n params:n immortal:n self:n scope:n addressable:n f1:n f2:n f3:n rest:*n")
+SMOD(162, INHERITED_PROTOCOLS, "protocols:*D")
+
+/* Contexts inside of functions */
+SMOD(109, ABSTRACT_CLOSURE_EXPR_CONTEXT, "type:T implicit:n discriminator:n parent:X")
+SMOD(110, PATTERN_BINDING_INITIALIZER_CONTEXT, "binding:D index:n text:B")
+SMOD(111, DEFAULT_ARGUMENT_INITIALIZER_CONTEXT, "parent:X index:n")
+SMOD(112, TOP_LEVEL_CODE_DECL_CONTEXT, "parent:X")
+
+/* Names of declarations of other modules */
+SMOD(149, XREF, "module:M length:n")
+SMOD(103, XREF_TYPE_PATH_PIECE, "name:I private:I in_protocol_extension:n from_c:n")
+SMOD(104, XREF_VALUE_PATH_PIECE, "type:T name:I in_protocol_extension:n from_c:n static:n")
+SMOD(105, XREF_EXTENSION_PATH_PIECE, "module:M sig:G")
+SMOD(106, XREF_OPERATOR_OR_ACCESSOR_PATH_PIECE, "name:I kind:n")
+SMOD(107, XREF_GENERIC_PARAM_PATH_PIECE, "depth:n index:n")
+SMOD(108, XREF_INITIALIZER_PATH_PIECE, "type:T in_protocol_extension:n from_c:n kind:n")
+SMOD(152, XREF_OPAQUE_RETURN_TYPE_PATH_PIECE, "symbol:I")
+
+/* Conformances */
+SMOD(124, BUILTIN_PROTOCOL_CONFORMANCE, "type:T protocol:D kind:n")
+SMOD(140, ABSTRACT_CONFORMANCE, "type:T protocol:D")
+SMOD(141, NORMAL_PROTOCOL_CONFORMANCE, "protocol:D ctx:X types:n values:n reqconfs:n options:n actor:T rest:+conf")
+SMOD(142, SPECIALIZED_PROTOCOL_CONFORMANCE, "root:C type:T subs:S")
+SMOD(143, INHERITED_PROTOCOL_CONFORMANCE, "base:C type:T")
+SMOD(144, PACK_CONFORMANCE, "type:T protocol:D patterns:*C")
+SMOD(147, PROTOCOL_CONFORMANCE_XREF, "protocol:D type:D module:M")
+SMOD(151, SELF_PROTOCOL_CONFORMANCE, "protocol:D")
+
+SMOD(145, SIL_LAYOUT, "sig:G captures:n fields:n types:*n")
+SMOD(125, SIL_GENERIC_SIGNATURE, "rest:*n")
+SMOD(153, CLANG_TYPE, "rest:*n")
+
+/* Attributes. All others have one flag, whether the compiler added them. */
+SMOD(180, SILGenName_DECL_ATTR, "implicit:n name:B")
+SMOD(181, Available_DECL_ATTR, "implicit:n unavailable:n deprecated:n noasync:n spi:n domain_kind:n platform:n domain:I introduced:n i2:n i3:n i4:n i5:n deprecated_in:n d2:n d3:n d4:n d5:n obsoleted:n o2:n o3:n o4:n o5:n message_size:n rename_size:n text:B")
+SMOD(183, ObjC_DECL_ATTR, "implicit:n implicit_name:n names:n name:*I")
+SMOD(200, Inline_DECL_ATTR, "kind:n")
+SMOD(201, Semantics_DECL_ATTR, "implicit:n text:B")
+SMOD(213, Specialize_DECL_ATTR, "exported:n partial:n f3:n sig:G target:D v1:n v2:n rest:*n")
+SMOD(230, Effects_DECL_ATTR, "kind:n custom:I")
+SMOD(236, Alignment_DECL_ATTR, "implicit:n value:n")
+SMOD(239, SwiftNativeObjCRuntimeBase_DECL_ATTR, "implicit:n name:I")
+SMOD(243, CDecl_DECL_ATTR, "implicit:n underscored:n name:B")
+SMOD(247, Implements_DECL_ATTR, "implicit:n ctx:X protocol:D names:n name:*I")
+SMOD(252, ObjCImplementation_DECL_ATTR, "implicit:n invalid:n early:n category:I")
+SMOD(253, Optimize_DECL_ATTR, "kind:n")
+SMOD(260, DynamicReplacement_DECL_ATTR, "implicit:n target:D")
+SMOD(265, Custom_DECL_ATTR, "implicit:n type:T unsafe:n")
+SMOD(269, ProjectedValueProperty_DECL_ATTR, "implicit:n name:I")
+SMOD(271, Differentiable_DECL_ATTR, "implicit:n kind:n sig:G params:*n")
+SMOD(274, TypeEraser_DECL_ATTR, "implicit:n type:T")
+SMOD(276, OriginallyDefinedIn_DECL_ATTR, "implicit:n major:n minor:n patch:n has_minor:n has_patch:n platform:n modules:B")
+SMOD(277, Derivative_DECL_ATTR, "implicit:n has_accessor:n accessor:n original:D kind:n params:*n")
+SMOD(278, SPIAccessControl_DECL_ATTR, "groups:*I")
+SMOD(279, Transpose_DECL_ATTR, "implicit:n original:D params:*n")
+SMOD(292, Nonisolated_DECL_ATTR, "modifier:n implicit:n")
+SMOD(296, InheritActorContext_DECL_ATTR, "modifier:n implicit:n")
+SMOD(307, UnavailableFromAsync_DECL_ATTR, "implicit:n message:B")
+SMOD(309, BackDeployed_DECL_ATTR, "implicit:n major:n minor:n patch:n has_minor:n has_patch:n platform:n")
+SMOD(313, Expose_DECL_ATTR, "kind:n implicit:n name:B")
+SMOD(316, Documentation_DECL_ATTR, "implicit:n category:I has_visibility:n visibility:n")
+SMOD(322, MacroRole_DECL_ATTR, "implicit:n syntax:n role:n names:n conformances:n rest:*n")
+SMOD(324, Section_DECL_ATTR, "implicit:n name:B")
+SMOD(325, StorageRestrictions_DECL_ATTR, "initializes:n names:*I")
+SMOD(326, RawLayout_DECL_ATTR, "implicit:n like:T count:T size:n align:n moves_as_like:n")
+SMOD(327, Extern_DECL_ATTR, "implicit:n kind:n module_size:n name_size:n text:B")
+SMOD(338, PreInverseGenerics_DECL_ATTR, "implicit:n except:T")
+SMOD(341, Lifetime_DECL_ATTR, "f1:n f2:n f3:n f4:n rest:*n")
+SMOD(345, ABI_DECL_ATTR, "implicit:n counterpart:D")
+SMOD(349, Nonexhaustive_DECL_ATTR, "mode:n")

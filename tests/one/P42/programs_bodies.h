@@ -1,0 +1,68 @@
+/* Functions with a result builder, whose bodies one_expand_body rewrites. */
+{.name = "builder of a library", .library = true, .files = {
+"import Lib\n"
+"@Lines func f(_ n: Int) -> String {\n"
+"  \"a\"\n"
+"  let s = \"b\\(n)\"\n"
+"  s\n"
+"  if n > 1 { \"many\" }\n"
+"  if n > 2 { \"x\" } else { \"y\"; \"z\" }\n"
+"}\n"
+"print(f(0)); print(f(2)); print(f(3))\n"}},
+{.name = "builder of the module", .files = {
+"enum Space {\n"
+"  @resultBuilder struct Sum {\n"
+"    static func buildPartialBlock(first: Int) -> Int { first }\n"
+"    static func buildPartialBlock(accumulated: Int, next: Int) -> Int { accumulated * 10 + next }\n"
+"    static func buildFinalResult(_ n: Int) -> String { \"sum \\(n)\" }\n"
+"  }\n"
+"}\n"
+"@Space.Sum func f() -> String { 1; 2; 3 }\n"
+"print(f())\n"}},
+{.name = "everything a builder can have", .files = {
+"@resultBuilder enum B {\n"
+"  static func buildExpression(_ s: String) -> String { print(\"e\", s); return s }\n"
+"  static func buildExpression(_ n: Int) -> String { \"\\(n)\" }\n"
+"  static func buildBlock(_ p: String...) -> String { p.joined(separator: \" \") }\n"
+"  static func buildOptional(_ p: String?) -> String { p ?? \"-\" }\n"
+"  static func buildEither(first p: String) -> String { \"L\" + p }\n"
+"  static func buildEither(second p: String) -> String { \"R\" + p }\n"
+"  static func buildArray(_ p: [String]) -> String { \"(\" + p.joined(separator: \" \") + \")\" }\n"
+"  static func buildLimitedAvailability(_ p: String) -> String { \"A\" + p }\n"
+"  static func buildFinalResult(_ p: String) -> String { \"<\" + p + \">\" }\n"
+"}\n"
+
+"enum K { case a(Int), b, c }\n"
+"func say(_ s: String) -> Bool { print(s); return true }\n"
+"@B func f(_ k: K, _ n: Int?) -> String {\n"
+"  let start = \"s\"\n"
+"  start\n"
+"  switch k {\n"
+"  case .a(let i) where i > 3: \"big\"; i\n"
+"  case .a(let i): i\n"
+"  case .b: if let n { n } else if say(\"c\") { \"none\" }\n"
+"  default: \"d\"\n"
+"  }\n"
+"  for i in 0..<(n ?? 2) where i != 1 { let j = i * 2; \"i\\(j)\"; if j > 3 { \"j\" } }\n"
+"  if #available(macOS 12, *) { \"new\" }\n"
+"  let last: Int = { let q = 4; return q }()\n"
+"  last\n"
+"}\n"
+"for k in [K.a(5), .a(1), .b, .c] { print(f(k, nil)); print(f(k, 4)) }\n"}},
+{.name = "empty bodies", .files = {
+"@resultBuilder struct B {\n"
+"  static func buildBlock() -> String { \"0\" }\n"
+"  static func buildBlock(_ a: String) -> String { a + \"!\" }\n"
+"  static func buildOptional(_ a: String?) -> String { a ?? \"9\" }\n"
+"}\n"
+"@B func f() -> String {}\n"
+"@B func g(_ b: Bool) -> String { if b {} }\n"
+"print(f(), g(true), g(false))\n"}},
+{.name = "generic builder", .files = {
+"@resultBuilder struct Build<T> {\n"
+"  static func buildExpression(_ t: T) -> String { \"\\(t)\" }\n"
+"  static func buildBlock(_ p: String...) -> String { \"\\(T.self): \" + p.joined(separator: \",\") }\n"
+"}\n"
+"@Build<Int> func f() -> String { 1; 2 }\n"
+"@Build<[String?]> func g() -> String { [\"a\"]; [nil] }\n"
+"print(f(), g())\n"}},

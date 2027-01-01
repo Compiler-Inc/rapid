@@ -1,0 +1,37 @@
+decls {
+struct Track {
+    var position: (x: Double, y: Double)
+    var marks: [(name: String, score: Int32)]
+    var span: (start: Int8, end: (hour: Int, late: Bool))
+
+    mutating func mark(_ name: String, _ score: Int32) { }
+
+    mutating func move(_ step: (Double, Double)) { }
+}
+
+func makeTrack() -> Track { }
+}
+
+decls {
+func best(_ track: Track) -> (name: String, score: Int32)? { }
+
+func total(_ track: Track) -> Int32 { }
+
+func delay(_ track: inout Track, hours: Int) { }
+}
+
+decls {
+var track: M.Track = makeTrack()
+let copy: M.Track = track
+}
+
+body @"M.Track.mark(_:_:)"#"(Swift.String, Swift.Int32) -> ()" {
+  (expr (call ty="()" loc=7:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<(name: Swift.String, score: Swift.Int32)>" base=(member ty="Swift.Array<(name: Swift.String, score: Swift.Int32)>" lvalue loc=7:9 ref=@"M.Track.marks" base=(var ty="M.Track" lvalue loc=7:9 ref=@"self")) func="(consuming (name: Swift.String, score: Swift.Int32)) -> ()" (tuple ty="(name: Swift.String, score: Swift.Int32)" loc=7:22 (var ty="Swift.String" loc=7:29 ref=@"name") (var ty="Swift.Int32" loc=7:42 ref=@"score"))))
+}
+body @"M.Track.move(_:)"#"((Swift.Double, Swift.Double)) -> ()" {
+  (expr (call ty="()" loc=11:20 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=11:20) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=11:9 (elem ty="Swift.Double" lvalue loc=11:18 index=0 (member ty="(x: Swift.Double, y: Swift.Double)" lvalue loc=11:9 ref=@"M.Track.position" base=(var ty="M.Track" lvalue loc=11:9 ref=@"self")))) (elem ty="Swift.Double" loc=11:28 index=0 (var ty="(Swift.Double, Swift.Double)" loc=11:23 ref=@"step"))))
+  (expr (call ty="()" loc=12:20 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=12:20) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=12:9 (elem ty="Swift.Double" lvalue loc=12:18 index=1 (member ty="(x: Swift.Double, y: Swift.Double)" lvalue loc=12:9 ref=@"M.Track.position" base=(var ty="M.Track" lvalue loc=12:9 ref=@"self")))) (elem ty="Swift.Double" loc=12:28 index=1 (var ty="(Swift.Double, Swift.Double)" loc=12:23 ref=@"step"))))
+}
+body @"M.makeTrack()"#"() -> M.Track" {
+  (return loc=17:5 (call ty="M.Track" loc=17:12 ref=@"M.Track.init(position:marks:span:)"#"((x: Swift.Double, y: Swift.Double), Swift.Array<(name: Swift.String, score: Swift.Int32)>, (start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))) -> M.Track" allocating base=(type ty="M.Track.Type" loc=17:12) func="((x: Swift.Double, y: Swift.Double), Swift.Array<(name: Swift.String, score: Swift.Int32)>, (start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))) -> M.Track" (tuple ty="(x: Swift.Double, y: Swift.Double)" loc=17:28 (float ty="Swift.Double" loc=17:29 text="1.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Double" loc=17:34 text="2" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (array ty="Swift.Array<(name: Swift.String, score: Swift.Int32)>" loc=17:46) (tuple ty="(start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))" loc=17:56 (int ty="Swift.Int8" loc=17:64 text="9" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (tuple ty="(hour: Swift.Int, late: Swift.Bool)" loc=17:73 (int ty="Swift.Int" loc=17:80 text="1700" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=17:92 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))))
+}

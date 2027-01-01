@@ -1,0 +1,67 @@
+decls {
+enum JobError: Error {
+    case failed(name: String, code: Int)
+}
+
+protocol Job: Sendable {
+    var name: String { get }
+    func run() async throws -> Double
+}
+
+struct Resize: Job {
+    let name: String
+    var width: Double
+    var factor: Double
+
+    func run() async throws -> Double { }
+}
+
+struct Upload: Job {
+    var parts: Int
+    var broken: Int?
+
+    var name: String { get { } }
+
+    func run() async throws -> Double { }
+}
+}
+
+decls {
+actor JobQueue {
+    private var waiting: [any Job] = []
+    private var results: [String: Result<Double, any Error>] = [:]
+
+    func add(_ job: any Job) { }
+
+    func runAll() async -> Int { }
+
+    func report() -> [String] { }
+}
+}
+
+decls {
+let queue: M.JobQueue = JobQueue()
+}
+
+body @"M.Resize.run()"#"() async throws -> Swift.Double" {
+  (expr (await ty="()" loc=16:9 (call ty="()" loc=16:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=16:15) func="() async -> ()" async)))
+  (return loc=17:9 (call ty="Swift.Double" loc=17:22 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:22) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=17:16 ref=@"M.Resize.width" base=(var ty="M.Resize" loc=17:16 ref=@"self")) (member ty="Swift.Double" loc=17:24 ref=@"M.Resize.factor" base=(var ty="M.Resize" loc=17:24 ref=@"self"))))
+}
+body @"M.Upload.name.get" {
+  (return (call ty="Swift.String" loc=25:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=25:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:24 text="upload " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=25:33 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:33 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=25:34 ref=@"M.Upload.parts" base=(var ty="M.Upload" loc=25:34 ref=@"self"))))
+    (expr (call ty="()" loc=25:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:40 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:40 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Upload.run()"#"() async throws -> Swift.Double" {
+  (for_in loc=28:9 pat=(var ty="Swift.Int" let @"part") iterator=(call ty="Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>" loc=28:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.ClosedRange<Swift.Int>>" base=(call ty="Swift.ClosedRange<Swift.Int>" loc=28:22 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=28:22) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=28:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (member ty="Swift.Int" loc=28:25 ref=@"M.Upload.parts" base=(var ty="M.Upload" loc=28:25 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=28:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.ClosedRange<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>" lvalue loc=28:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (await ty="()" loc=29:13 (call ty="()" loc=29:24 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=29:19) func="() async -> ()" async)))
+    (if loc=30:13 cond=(call ty="Swift.Bool" loc=30:21 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<Swift.Int>>" dispatch=witness conf="Swift.Optional<Swift.Int>: Swift.Equatable" base=(type ty="Swift.Optional<Swift.Int>.Type" loc=30:21) func="(borrowing Swift.Optional<Swift.Int>, borrowing Swift.Optional<Swift.Int>) -> Swift.Bool" (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=30:16 ref=@"part")) (member ty="Swift.Optional<Swift.Int>" loc=30:24 ref=@"M.Upload.broken" base=(var ty="M.Upload" loc=30:24 ref=@"self"))) then= {
+      (throw loc=30:33 (convert ty="any Swift.Error" loc=30:48 how=erase confs={ "M.JobError: Swift.Error" } (case ty="M.JobError" loc=30:48 ref=@"M.JobError.failed(name:code:)" func="(Swift.String, Swift.Int) -> M.JobError" (member ty="Swift.String" loc=30:61 ref=@"M.Upload.name" base=(var ty="M.Upload" loc=30:61 ref=@"self")) (call ty="Swift.Int" loc=30:78 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=30:78) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=30:73 ref=@"part") (int ty="Swift.Int" loc=30:80 text="11" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+    })
+  })
+  (return loc=32:9 (call ty="Swift.Double" loc=32:30 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=32:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=32:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=32:16) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=32:23 ref=@"M.Upload.parts" base=(var ty="M.Upload" loc=32:23 ref=@"self"))) (float ty="Swift.Double" loc=32:32 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+}

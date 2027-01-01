@@ -1,0 +1,47 @@
+decls {
+func travel(_ route: [String]) -> Visits { }
+
+func firstRepeat(_ values: [Int]) -> Int? { }
+
+func vowels(in text: String) -> Int { }
+}
+
+decls {
+struct Visits {
+    private(set) var cities: Set<String> = []
+    private(set) var repeats: Swift.Int = 0
+
+    mutating func visit(_ city: String) -> Bool { }
+
+    mutating func forget(_ city: String) -> String? { }
+}
+
+func unique(_ values: [Int]) -> [Int] { }
+}
+
+decls {
+var visits: M.Visits = travel(["Oslo", "Lima", "Oslo", "Pune", "Oslo"])
+}
+
+body @"M.travel(_:)"#"(Swift.Array<Swift.String>) -> M.Visits" {
+  (let_var loc=2:5 pat=(var ty="M.Visits" var @"visits") init=(call ty="M.Visits" loc=2:18 ref=@"M.Visits.init()"#"() -> M.Visits" allocating base=(type ty="M.Visits.Type" loc=2:18) func="() -> M.Visits"))
+  (for_in loc=3:5 pat=(var ty="Swift.String" let @"city") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=3:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=3:17 ref=@"route") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (discard ty="()" loc=4:11 (call ty="Swift.Bool" loc=4:20 ref=@"M.Visits.visit(_:)"#"(Swift.String) -> Swift.Bool" base=(var ty="M.Visits" lvalue loc=4:13 ref=@"visits") func="(Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=4:26 ref=@"city"))))
+  })
+  (return loc=6:5 (load ty="M.Visits" loc=6:12 (var ty="M.Visits" lvalue loc=6:12 ref=@"visits")))
+}
+body @"M.firstRepeat(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Optional<Swift.Int>" {
+  (let_var loc=10:5 pat=(var ty="Swift.Set<Swift.Int>" var @"seen") init=(call ty="Swift.Set<Swift.Int>" loc=10:23 ref=@"Swift.Set.init()"#"() -> Swift.Set<$0_0>" subs="<Swift.Int>" allocating base=(type ty="Swift.Set<Swift.Int>.Type" loc=10:16) func="() -> Swift.Set<Swift.Int>"))
+  (for_in loc=11:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=11:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=11:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=11:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=11:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (if loc=12:9 cond=(call ty="Swift.Bool" loc=12:12 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=12:12) func="@Sendable (Swift.Bool) -> Swift.Bool" (elem ty="Swift.Bool" loc=12:32 index=0 (call ty="(inserted: Swift.Bool, memberAfterInsert: Swift.Int)" loc=12:18 ref=@"Swift.Set.insert(_:)"#"(consuming $0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" lvalue loc=12:13 ref=@"seen") func="(consuming Swift.Int) -> (inserted: Swift.Bool, memberAfterInsert: Swift.Int)" (var ty="Swift.Int" loc=12:25 ref=@"value")))) then= {
+      (return loc=12:43 (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=12:50 ref=@"value")))
+    })
+  })
+  (return loc=14:5 (nil ty="Swift.Optional<Swift.Int>" loc=14:12))
+}
+body @"M.vowels(in:)"#"(Swift.String) -> Swift.Int" {
+  (let_var loc=18:5 pat=(var ty="Swift.Set<Swift.Character>" let @"vowels") init=(array ty="Swift.Set<Swift.Character>" loc=18:34 conf="Swift.Set<Swift.Character>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<Swift.Character>" (string ty="Swift.Character" loc=18:35 text="a" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (string ty="Swift.Character" loc=18:40 text="e" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (string ty="Swift.Character" loc=18:45 text="i" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (string ty="Swift.Character" loc=18:50 text="o" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (string ty="Swift.Character" loc=18:55 text="u" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer")))
+  (return loc=19:5 (member ty="Swift.Int" loc=19:48 ref=@"Swift.String.count" base=(call ty="Swift.String" loc=19:17 ref=@"Swift.RangeReplaceableCollection.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> $0_0" subs="<Swift.String, Swift.Never>" base=(var ty="Swift.String" loc=19:12 ref=@"text") func="(@noescape (Swift.Character) -> Swift.Bool) -> Swift.String" (closure ty="@noescape (Swift.Character) -> Swift.Bool" loc=19:24 number=0 iso=none params={ (param @"$0" ty="Swift.Character") } captures={ (value var=@"vowels" ty="Swift.Set<Swift.Character>") } {
+    (return (call ty="Swift.Bool" loc=19:33 ref=@"Swift.Set.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Character>" base=(var ty="Swift.Set<Swift.Character>" loc=19:26 ref=@"vowels") func="(Swift.Character) -> Swift.Bool" (var ty="Swift.Character" loc=19:42 ref=@"$0")))
+  }))))
+}

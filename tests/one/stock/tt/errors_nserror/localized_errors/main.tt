@@ -1,0 +1,45 @@
+decls {
+import Foundation
+
+struct Vault {
+    var lockedMinutes: Swift.Int = 0
+
+    func open(code: String) throws -> Int { }
+}
+
+func attempt(_ vault: Vault, _ code: String) -> String { }
+}
+
+decls {
+import Foundation
+
+enum VaultError: Error {
+    case locked(minutes: Int)
+    case wrongCode(String)
+    case empty
+}
+
+extension VaultError: LocalizedError {
+    var errorDescription: String? { get { } }
+
+    var recoverySuggestion: String? { get { } }
+}
+
+struct SensorFault: CustomNSError {
+    static let errorDomain: Swift.String = "sensor.fault"
+    let errorCode: Int
+    let place: String
+
+    var errorUserInfo: [String: Any] { get { } }
+}
+}
+
+decls {
+import Foundation
+
+let vault: M.Vault = Vault()
+let plain: any Error = VaultError.wrongCode("77")
+let legacy: any Error = NSError(domain: "vault.legacy", code: 5)
+}
+
+main refused="a declaration without a name" { }

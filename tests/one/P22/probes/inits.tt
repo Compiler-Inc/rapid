@@ -1,0 +1,132 @@
+// inits.swift
+decls {
+class Tracer { init() { } }
+
+class Root {
+    var r: Int
+    init() { }
+}
+
+class Early: Root {
+    var a: Tracer = Tracer()
+    init(n: Int) { }
+    init(last: Int) { }
+    init<U>(other: U) { }
+    var r2: Int = 0
+}
+
+class Trying {
+    init() throws { }
+}
+class Tried: Trying {
+    let e: Tracer = Tracer()
+    init(x: Int) throws { }
+}
+
+class Failing {
+    init?() { }
+}
+class Failed: Failing {
+    init?(x: Int) { }
+}
+
+struct Box<T> {
+    let v: T
+    var t: Tracer = Tracer()
+    init(v: T) { }
+    init<U>(v: T, u: U) { }
+}
+extension Box where T == Int {
+    init(number: Int) { }
+}
+
+final class Cell<T> {
+    let v: T
+    var t: Tracer = Tracer()
+    init<U>(v: T, u: U) where U: Sequence { }
+}
+}
+
+types { @"M.Box" @"M.Cell" @"M.Root" @"M.Early" @"M.Tried" @"M.Failed" @"M.Tracer" @"M.Trying" @"M.Failing"  }
+body @"M.Tracer.init()"#"() -> M.Tracer" {
+  (return)
+}
+body @"M.Tracer.deinit" { }
+body @"M.Root.init()"#"() -> M.Root" {
+  (expr (assign ty="()" loc=5:16 (member ty="Swift.Int" lvalue loc=5:14 ref=@"M.Root.r" direct base=(var ty="M.Root" loc=5:14 ref=@"self")) (int ty="Swift.Int" loc=5:18 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Root.deinit" { }
+body @"M.Early.init(n:)"#"(Swift.Int) -> M.Early" {
+  (if loc=10:20 cond=(call ty="Swift.Bool" loc=10:25 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=10:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=10:23 ref=@"n") (int ty="Swift.Int" loc=10:27 text="2" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then= {
+    (return loc=10:31)
+  })
+  (return)
+}
+body @"M.Early.init(last:)"#"(Swift.Int) -> M.Early" {
+  (expr (assign ty="()" loc=11:26 (member ty="Swift.Int" lvalue loc=11:23 ref=@"M.Early.r2" direct base=(var ty="M.Early" loc=11:23 ref=@"self")) (var ty="Swift.Int" loc=11:28 ref=@"last")))
+  (return loc=11:34)
+}
+body @"M.Early.init(other:)"#"($0_0) -> M.Early" {
+  (let_var loc=12:25 pat=(var ty="$0_0" let @"kept") init=(var ty="$0_0" loc=12:36 ref=@"other"))
+  (expr (discard ty="()" loc=12:45 (var ty="$0_0" loc=12:47 ref=@"kept")))
+  (return)
+}
+body @"M.Early.init()"#"() -> M.Early" {
+  (expr (call ty="Swift.Never" loc=8:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=8:7 text="M.Early" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=8:7 text="init()" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=8:7 text="M/rinits.swift" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=8:7 text="8" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=8:7 text="7" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Early.deinit" { }
+body @"M.Trying.init()"#"() throws -> M.Trying" {
+  (return)
+}
+body @"M.Trying.deinit" { }
+body @"M.Tried.init(x:)"#"(Swift.Int) throws -> M.Tried" {
+  (if loc=21:27 cond=(call ty="Swift.Bool" loc=21:32 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=21:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=21:30 ref=@"x") (int ty="Swift.Int" loc=21:34 text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then= {
+    (return loc=21:38)
+  })
+  (return)
+}
+body @"M.Tried.init()"#"() throws -> M.Tried" {
+  (expr (call ty="Swift.Never" loc=19:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=19:7 text="M.Tried" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=19:7 text="init()" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=19:7 text="M/rinits.swift" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=19:7 text="19" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=19:7 text="7" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Tried.deinit" { }
+body @"M.Failing.init()"#"() -> Swift.Optional<M.Failing>" {
+  (return)
+}
+body @"M.Failing.deinit" { }
+body @"M.Failed.init(x:)"#"(Swift.Int) -> Swift.Optional<M.Failed>" {
+  (if loc=28:21 cond=(call ty="Swift.Bool" loc=28:26 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=28:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=28:24 ref=@"x") (int ty="Swift.Int" loc=28:28 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then= {
+    (return loc=28:32 (nil ty="Swift.Optional<M.Failed>"))
+  })
+  (return)
+}
+body @"M.Failed.init()"#"() -> Swift.Optional<M.Failed>" {
+  (expr (call ty="Swift.Never" loc=27:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=27:7 text="M.Failed" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=27:7 text="init()" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=27:7 text="M/rinits.swift" conf="Swift.StaticString: Swift.ExpressibleByStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" allocating raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=27:7 text="27" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=27:7 text="7" conf="Swift.UInt: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" allocating raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Failed.deinit" { }
+body @"M.Box.init(v:)"#"($0_0) -> M.Box<$0_0>" {
+  (expr (assign ty="()" loc=34:25 (member ty="$0_0" lvalue loc=34:23 ref=@"M.Box.v" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" lvalue loc=34:18 ref=@"self")) (var ty="$0_0" loc=34:27 ref=@"v")))
+  (return)
+}
+body @"M.Box.init(v:u:)"#"($0_0, $1_0) -> M.Box<$0_0>" {
+  (expr (assign ty="()" loc=35:34 (member ty="$0_0" lvalue loc=35:32 ref=@"M.Box.v" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" lvalue loc=35:27 ref=@"self")) (var ty="$0_0" loc=35:36 ref=@"v")))
+  (expr (discard ty="()" loc=35:41 (var ty="$1_0" loc=35:43 ref=@"u")))
+  (return)
+}
+body @"M.Box.init(number:)"#"(Swift.Int) -> M.Box<Swift.Int>" {
+  (expr (assign ty="()" loc=38:27 (member ty="Swift.Int" lvalue loc=38:25 ref=@"M.Box.v" subs="<Swift.Int>" direct base=(var ty="M.Box<Swift.Int>" lvalue loc=38:25 ref=@"self")) (var ty="Swift.Int" loc=38:29 ref=@"number")))
+  (return)
+}
+body @"M.Cell.init(v:u:)"#"($0_0, $1_0) -> M.Cell<$0_0>" {
+  (expr (assign ty="()" loc=44:52 (member ty="$0_0" lvalue loc=44:50 ref=@"M.Cell.v" subs="<$0_0>" direct base=(var ty="M.Cell<$0_0>" loc=44:45 ref=@"self")) (var ty="$0_0" loc=44:54 ref=@"v")))
+  (return)
+}
+body @"M.Cell.deinit" { }
+global pat=(var ty="M.Tracer" var @"M.Early.a") { (return (call ty="M.Tracer" ref=@"M.Tracer.init()"#"() -> M.Tracer" allocating base=(type ty="M.Tracer.Type") func="() -> M.Tracer")) }
+global pat=(var ty="M.Tracer" let @"M.Tried.e") { (return (call ty="M.Tracer" ref=@"M.Tracer.init()"#"() -> M.Tracer" allocating base=(type ty="M.Tracer.Type") func="() -> M.Tracer")) }
+global pat=(var ty="M.Tracer" var @"M.Box.t") { (return (call ty="M.Tracer" ref=@"M.Tracer.init()"#"() -> M.Tracer" allocating base=(type ty="M.Tracer.Type") func="() -> M.Tracer")) }
+global pat=(var ty="M.Tracer" var @"M.Cell.t") { (return (call ty="M.Tracer" ref=@"M.Tracer.init()"#"() -> M.Tracer" allocating base=(type ty="M.Tracer.Type") func="() -> M.Tracer")) }
+global pat=(var ty="Swift.Int" var @"M.Early.r2") { (return (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }

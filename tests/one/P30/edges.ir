@@ -1,0 +1,246 @@
+sil_stage canonical
+
+decls {
+public protocol Shape {}
+public protocol Holder { associatedtype Item: Shape }
+}
+
+sil @host_value : $@convention(thin) (@guaranteed AnyObject) -> Builtin.Int64
+sil @host_add : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+sil @host_vector : $@convention(thin) (Builtin.Int8, @in_guaranteed Builtin.Int128, Builtin.Int8, @guaranteed AnyObject) -> Builtin.Int64
+sil @host_three : $@convention(thin) (@noescape @callee_guaranteed (Builtin.Int64) -> Builtin.Int64) -> Builtin.Int64
+sil @host_five : $@convention(thin) (Builtin.Int64, @guaranteed AnyObject) -> (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, @owned AnyObject)
+sil @host_typed : $@convention(thin) (Builtin.Int64, @guaranteed AnyObject) -> (@owned AnyObject, @error Swift.Int)
+sil @host_item : $@convention(thin) <$0_0 where $0_0: P30.Holder> (@in_guaranteed $0_0, Builtin.Int64) -> Builtin.Int64
+sil @host_rethrow : $@convention(thin) <$0_0, $0_1 where $0_1: Swift.Error> (@in_guaranteed $0_0, @in_guaranteed $0_1, Builtin.Int64) -> (@out $0_0, @error_indirect $0_1)
+
+// A capture of 16 bytes alignment between small ones: the object has to be aligned, and so has the frame's copy.
+sil private @vector_body : $@convention(thin) (Builtin.Int8, @in_guaranteed Builtin.Int128, Builtin.Int8, @guaranteed AnyObject) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int8, %1 : $*Builtin.Int128, %2 : $Builtin.Int8, %3 : @guaranteed $AnyObject):
+  %4 = function_ref @host_vector
+  %5 = apply %4(%0, %1, %2, %3)
+  return %5
+}
+sil @make_vector : $@convention(thin) (@in Builtin.Int128, Builtin.Int8, @guaranteed AnyObject) -> @owned @callee_guaranteed (Builtin.Int8) -> Builtin.Int64 {
+bb0(%0 : $*Builtin.Int128, %1 : $Builtin.Int8, %2 : @guaranteed $AnyObject):
+  %3 = function_ref @vector_body
+  %4 = copy_value %2
+  %5 = partial_apply %3(%0, %1, %4)
+  return %5
+}
+
+// Five results come back in memory, one of them owned.
+sil private @five_body : $@convention(thin) (Builtin.Int64, @guaranteed AnyObject) -> (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, @owned AnyObject) {
+bb0(%0 : $Builtin.Int64, %1 : @guaranteed $AnyObject):
+  %2 = function_ref @host_five
+  (%3, %4, %5, %6, %7) = apply %2(%0, %1)
+  return %3, %4, %5, %6, %7
+}
+sil @make_five : $@convention(thin) (@guaranteed AnyObject) -> @owned @callee_guaranteed (Builtin.Int64) -> (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, @owned AnyObject) {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = function_ref @five_body
+  %2 = copy_value %0
+  %3 = partial_apply %1(%2)
+  return %3
+}
+
+// A typed error in a register
+sil private @typed_body : $@convention(thin) (Builtin.Int64, @guaranteed AnyObject) -> (@owned AnyObject, @error Swift.Int) {
+bb0(%0 : $Builtin.Int64, %1 : @guaranteed $AnyObject):
+  %2 = function_ref @host_typed
+  try_apply %2(%0, %1), normal bb1, error bb2
+bb1(%3 : @owned $AnyObject):
+  return %3
+bb2(%4 : $Swift.Int):
+  throw %4
+}
+sil @make_typed : $@convention(thin) (@guaranteed AnyObject) -> @owned @callee_guaranteed (Builtin.Int64) -> (@owned AnyObject, @error Swift.Int) {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = function_ref @typed_body
+  %2 = copy_value %0
+  %3 = partial_apply %1(%2)
+  return %3
+}
+
+// The error of unknown type goes to memory of the caller; so does the result.
+sil private @rethrow_body : $@convention(thin) <$0_0, $0_1 where $0_1: Swift.Error> (Builtin.Int64, @in_guaranteed $0_0, @in_guaranteed $0_1) -> (@out $0_0, @error_indirect $0_1) {
+bb0(%0 : $*$0_0, %1 : $*$0_1, %2 : $Builtin.Int64, %3 : $*$0_0, %4 : $*$0_1):
+  %5 = function_ref @host_rethrow
+  try_apply %5<$0_0, $0_1>(%0, %1, %3, %4, %2), normal bb1, error bb2
+bb1:
+  return
+bb2:
+  throw
+}
+sil @make_rethrow : $@convention(thin) <$0_0, $0_1 where $0_1: Swift.Error> (@in_guaranteed $0_0, @in_guaranteed $0_1) -> @owned @callee_guaranteed (Builtin.Int64) -> (@out $0_0, @error_indirect $0_1) {
+bb0(%0 : $*$0_0, %1 : $*$0_1):
+  %2 = alloc_stack $$0_0
+  copy_addr %0 to [init] %2
+  %3 = alloc_stack $$0_1
+  copy_addr %1 to [init] %3
+  %4 = function_ref @rethrow_body
+  %5 = partial_apply %4<$0_0, $0_1>(%2, %3)
+  dealloc_stack %3
+  dealloc_stack %2
+  return %5
+}
+
+// The object is known to be one, although its type is not: it is captured, passed and returned by value.
+sil private @same_body : $@convention(thin) <$0_0 where $0_0: AnyObject> (@guaranteed $0_0, @owned $0_0) -> @owned $0_0 {
+bb0(%0 : @guaranteed $$0_0, %1 : @owned $$0_0):
+  destroy_value %1
+  %2 = copy_value %0
+  return %2
+}
+sil @make_same : $@convention(thin) <$0_0 where $0_0: AnyObject> (@guaranteed $0_0) -> @owned @callee_guaranteed (@guaranteed $0_0) -> @owned $0_0 {
+bb0(%0 : @guaranteed $$0_0):
+  %1 = function_ref @same_body
+  %2 = copy_value %0
+  %3 = partial_apply %1<$0_0>(%2)
+  return %3
+}
+
+// The callee is generic, the captures are not: the context has the arguments and a value of known size.
+sil private @give_body : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $*$0_0):
+  copy_addr %1 to [init] %0
+  return
+}
+sil @run_give_object : $@convention(thin) (@guaranteed AnyObject) -> @owned AnyObject {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = alloc_stack $AnyObject
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = function_ref @give_body
+  %4 = partial_apply %3<AnyObject>(%1)
+  dealloc_stack %1
+  %5 = alloc_stack $AnyObject
+  apply %4(%5)
+  destroy_addr %5
+  apply %4(%5)
+  %6 = load [take] %5
+  dealloc_stack %5
+  destroy_value %4
+  return %6
+}
+
+// The witness table of an associated type is a word of the context.
+sil private @item_body : $@convention(thin) <$0_0 where $0_0: P30.Holder> (Builtin.Int64, @in_guaranteed $0_0) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $*$0_0):
+  %2 = function_ref @host_item
+  %3 = apply %2<$0_0>(%1, %0)
+  return %3
+}
+sil @make_item : $@convention(thin) <$0_0 where $0_0: P30.Holder> (@in_guaranteed $0_0) -> @owned @callee_guaranteed (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $$0_0
+  copy_addr %0 to [init] %1
+  %2 = function_ref @item_body
+  %3 = partial_apply %2<$0_0>(%1)
+  dealloc_stack %1
+  return %3
+}
+
+// A method bound to its object: self is the last parameter and in a register of its own.
+sil private @method_body : $@convention(method) (Builtin.Int64, @guaranteed AnyObject) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : @guaranteed $AnyObject):
+  %2 = function_ref @host_value
+  %3 = apply %2(%1)
+  %4 = function_ref @host_add
+  %5 = apply %4(%3, %0)
+  return %5
+}
+sil @make_method : $@convention(thin) (@guaranteed AnyObject) -> @owned @callee_guaranteed (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = function_ref @method_body
+  %2 = copy_value %0
+  %3 = partial_apply %1(%2)
+  return %3
+}
+
+// On the stack: a closure of a lent closure, and a second one in a loop, so that nothing may pile up.
+sil @run_lent : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Builtin.Int64, Builtin.Int64) -> Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed (Builtin.Int64, Builtin.Int64) -> Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = partial_apply [on_stack] %0(%1)
+  %3 = function_ref @host_three
+  %4 = apply %3(%2)
+  dealloc_stack %2
+  return %4
+}
+
+// Boxes: a weak reference, nothing at all, and a value with a stricter alignment than the heap gives.
+sil private @weak_body : $@convention(thin) (@guaranteed Builtin.NativeObject) -> @owned Swift.Optional<AnyObject> {
+bb0(%0 : @guaranteed $Builtin.NativeObject):
+  %1 = project_box %0, $@sil_weak Swift.Optional<AnyObject>
+  %2 = load_ref %1
+  return %2
+}
+sil @make_weak : $@convention(thin) (@guaranteed Swift.Optional<AnyObject>) -> @owned @callee_guaranteed () -> @owned Swift.Optional<AnyObject> {
+bb0(%0 : @guaranteed $Swift.Optional<AnyObject>):
+  %1 = alloc_box $@sil_weak Swift.Optional<AnyObject>
+  %2 = project_box %1, $@sil_weak Swift.Optional<AnyObject>
+  store_ref %0 to [init] %2
+  %3 = function_ref @weak_body
+  %4 = partial_apply %3(%1)
+  return %4
+}
+sil @host_lane : $@convention(thin) (@in_guaranteed Builtin.Int128) -> Builtin.Int64
+sil private @lane_body : $@convention(thin) (@guaranteed Builtin.NativeObject) -> Builtin.Int64 {
+bb0(%0 : @guaranteed $Builtin.NativeObject):
+  %1 = project_box %0, $Builtin.Int128
+  %2 = function_ref @host_lane
+  %3 = apply %2(%1)
+  return %3
+}
+sil @make_lane : $@convention(thin) (@in_guaranteed Builtin.Int128) -> @owned @callee_guaranteed () -> Builtin.Int64 {
+bb0(%0 : $*Builtin.Int128):
+  %1 = alloc_box $Builtin.Int128
+  %2 = project_box %1, $Builtin.Int128
+  copy_addr %0 to [init] %2
+  %3 = function_ref @lane_body
+  %4 = partial_apply %3(%1)
+  return %4
+}
+sil @box_address : $@convention(thin) () -> Builtin.RawPointer {
+bb0:
+  %0 = alloc_box $Builtin.Int128
+  %1 = project_box %0, $Builtin.Int128
+  %2 = address_to_pointer %1
+  dealloc_box %0, $Builtin.Int128
+  return %2
+}
+
+// Only an empty value is captured: there is nothing to keep.
+sil private @empty_body : $@convention(thin) (Builtin.Int64, ()) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $()):
+  return %0
+}
+sil @make_empty : $@convention(thin) () -> @owned @callee_guaranteed (Builtin.Int64) -> Builtin.Int64 {
+bb0:
+  %0 = tuple ()
+  %1 = function_ref @empty_body
+  %2 = partial_apply %1(%0)
+  return %2
+}
+
+// An argument that the callee takes, and one that it changes
+sil private @take_body : $@convention(thin) (@owned AnyObject, @inout Builtin.Int64, @guaranteed AnyObject) -> () {
+bb0(%0 : @owned $AnyObject, %1 : $*Builtin.Int64, %2 : @guaranteed $AnyObject):
+  %3 = function_ref @host_value
+  %4 = apply %3(%0)
+  %5 = apply %3(%2)
+  destroy_value %0
+  %6 = load [trivial] %1
+  %7 = function_ref @host_add
+  %8 = apply %7(%4, %6)
+  %9 = apply %7(%5, %8)
+  store %9 to [trivial] %1
+  return
+}
+sil @make_take : $@convention(thin) (@guaranteed AnyObject) -> @owned @callee_guaranteed (@owned AnyObject, @inout Builtin.Int64) -> () {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = function_ref @take_body
+  %2 = copy_value %0
+  %3 = partial_apply %1(%2)
+  return %3
+}

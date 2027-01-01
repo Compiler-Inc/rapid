@@ -1,0 +1,5 @@
+has("a", "b", 2)
+has(nil, "c", 2.5)
+sides(.left, .right)
+sides(.top, nil)
+sums(0.25, 2)

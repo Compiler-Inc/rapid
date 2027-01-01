@@ -1,0 +1,53 @@
+//=== Main
+//--- a.swift
+final class Node {
+    let name: String
+    weak var parent: Node?
+    var kids: [Node] = []
+    init(_ name: String) { self.name = name }
+    deinit { print("drop", name) }
+}
+enum Place { case root(Node), inner(Node, parent: Node), detached }
+//--- b.swift
+func place(_ n: Node?) -> Place {
+    switch (n, n?.parent) {
+    case (nil, _): return .detached
+    case (let n?, nil): return .root(n)
+    case (let n?, let p?): return .inner(n, parent: p)
+    }
+}
+func path(_ n: Node?) -> String {
+    switch place(n) {
+    case .detached: return "-"
+    case .root(let r): return "/" + r.name
+    case .inner(let n, parent: let p): return path(p) + "/" + n.name
+    }
+}
+func build() -> Node {
+    let a = Node("a"), b = Node("b"), c = Node("c")
+    b.parent = a
+    c.parent = b
+    b.kids.append(c)
+    a.kids.append(b)
+    print(path(c), path(a), path(nil))
+    return b
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        func run() {
+            let b = build()
+            print("now", path(b), path(b.kids.first))
+        }
+        run()
+        print("end")
+    }
+}
+//=== expect
+/a/b/c /a -
+drop a
+now /b /b/c
+drop b
+drop c
+end

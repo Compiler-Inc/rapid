@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+enum K { case a, b, c, d(Int), e }
+//--- b.swift
+func run(_ k: K) {
+    switch k {
+    case .a:
+        print("a")
+        fallthrough
+    case .b, .c, .d(3):
+        print("b c d3")
+        fallthrough
+    case .e:
+        print("e")
+    case .d:
+        print("d")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let ks: [K] = [.a, .b, .c, .d(3), .d(4), .e]
+        for k in ks { print("-"); run(k) }
+    }
+}
+//=== expect
+-
+a
+b c d3
+e
+-
+b c d3
+e
+-
+b c d3
+e
+-
+b c d3
+e
+-
+d
+-
+e

@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+enum Light {
+    case red, amber, green
+    var next: Light {
+        switch self {
+        case .red: return .green
+        case .amber: return .red
+        case .green: return .amber
+        }
+    }
+}
+//--- b.swift
+extension Light {
+    var seconds: Int {
+        switch self {
+        case .red: return 30
+        case .amber: return 3
+        case .green: return 25
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var l = Light.red
+        var total = 0
+        for _ in 0..<6 {
+            print(l.seconds)
+            total += l.seconds
+            l = l.next
+        }
+        print(total)
+    }
+}
+//=== expect
+30
+25
+3
+30
+25
+3
+116

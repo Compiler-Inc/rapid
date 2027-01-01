@@ -1,0 +1,188 @@
+=== static_stored
+struct G<X> { static var a = 1 }
+class C<X> { static let a = 1 }
+enum E<X> { static var a: Int = 1 }
+extension Array { struct T1 { static var b = false } }
+extension Array { static var c = 1 }
+struct Out<X> { struct In { static let d = 1 } }
+actor A<X> { static let e = 1 }
+---6 a.swift:1 shared_mutable_state_decl
+--- a.swift:2 unimplemented_static_var
+---6 a.swift:3 shared_mutable_state_decl
+---6 a.swift:4 shared_mutable_state_decl
+---6 a.swift:5 shared_mutable_state_decl
+--- a.swift:6 unimplemented_static_var
+--- a.swift:7 unimplemented_static_var
+---5 a.swift:1 unimplemented_static_var
+---5 a.swift:3 unimplemented_static_var
+---5 a.swift:4 unimplemented_static_var
+---5 a.swift:5 unimplemented_static_var
+=== static_in_protocol_extension
+protocol P {}
+extension P { static var a = 1 }
+extension P { static let b = 1 }
+extension Collection { static let c = "x" }
+---6 a.swift:2 shared_mutable_state_decl
+--- a.swift:3 unimplemented_static_var
+--- a.swift:4 unimplemented_static_var
+---5 a.swift:2 unimplemented_static_var
+=== class_stored
+class C {
+    class var a = 1
+    class let b = 1
+    class var c: Int = 3 { didSet {} }
+}
+---6 a.swift:2 shared_mutable_state_decl
+--- a.swift:3 unimplemented_static_var
+---6 a.swift:4 shared_mutable_state_decl
+---5 a.swift:2 unimplemented_static_var
+---5 a.swift:4 unimplemented_static_var
+=== static_lazy
+struct S { static lazy var a = 1 }
+lazy var g = 1
+func f() { lazy var l = 1; print(l) }
+--- a.swift:1 lazy_on_already_lazy_global
+---6 a.swift:2 shared_mutable_state_decl
+---5 a.swift:2 lazy_on_already_lazy_global
+=== right_static
+struct S { static var a = 1 }
+struct G<X> { static var a: Int { 1 } }
+extension Array { static var c: Int { 2 } }
+class C { class var a: Int { 1 }; static let b = 1 }
+class D: C { static var z = 1; override class var a: Int { 3 } }
+protocol P {}
+extension P { static var a: Int { 1 } }
+enum E { static let b = 2; case x }
+func f<T>(_ t: T) { struct L { let x = 1 }; print(L().x) }
+extension Int { static let q = 3 }
+---6 a.swift:1 shared_mutable_state_decl
+---6 a.swift:5 shared_mutable_state_decl
+--- a.swift:9 unsupported_type_nested_in_generic_function
+=== static_in_generic_function
+func f<T>(_ t: T) { struct L { static let x = 1 }; print(L.x) }
+--- a.swift:1 unsupported_type_nested_in_generic_function
+=== enum_stored
+enum E { case a; var x: Int = 1; let y = 2; lazy var z = 3 }
+--- a.swift:1 enum_stored_property
+=== getter_and_value
+struct S {
+    var x: Int = 1 { get { 2 } }
+    var y: Int = 1 { get { 2 } set {} }
+    static var z: Int = 1 { 2 }
+}
+var g: Int = 1 { get { 2 } set {} }
+func f() { var l: Int = 1 { 3 }; print(l) }
+--- a.swift:2 getset_init
+--- a.swift:3 getset_init
+--- a.swift:4 getset_init
+--- a.swift:6 getset_init
+--- a.swift:7 getset_init
+=== observers_and_getter
+struct S {
+    var x: Int { get { 1 } willSet {} }
+    var y: Int { get { 1 } set {} didSet {} }
+}
+--- a.swift:2 observing_accessor_conflicts_with_accessor
+--- a.swift:3 observing_accessor_conflicts_with_accessor
+=== observers_without_value
+var g: Int { didSet {} }
+func f() { var l: Int { didSet {} }; l = 1; print(l) }
+---6 a.swift:1 shared_mutable_state_decl
+--- a.swift:2 observingprop_requires_initializer
+---5 a.swift:1 observingprop_requires_initializer
+=== right_observers
+struct S {
+    var x: Int { didSet {} }
+    var y = 1 { willSet {} didSet {} }
+}
+var g: Int = 1 { didSet {} }
+---6 a.swift:5 shared_mutable_state_decl
+=== setter_alone
+struct S { var x: Int { set {} } }
+var g: Int { set {} }
+struct T { subscript(i: Int) -> Int { set {} } }
+--- a.swift:1 missing_getter
+--- a.swift:2 missing_getter
+--- a.swift:3 missing_getter
+=== let_with_getter
+struct S { let x: Int { 1 } }
+let g: Int { 1 }
+class C { let y: Int { get { 1 } } }
+--- a.swift:1 let_cannot_be_computed_property
+--- a.swift:2 let_cannot_be_computed_property
+--- a.swift:3 let_cannot_be_computed_property
+=== accessor_twice
+struct S {
+    var x: Int { get { 1 } get { 2 } }
+    var y: Int = 1 { didSet {} didSet {} }
+}
+--- a.swift:2 duplicate_accessor
+--- a.swift:3 duplicate_accessor
+=== types_missing
+struct S {
+    var a, b: Int = 3
+    var (c, d), e: (Int, Int)
+    let f
+}
+--- a.swift:2 cannot_infer_type_for_pattern
+--- a.swift:3 cannot_infer_type_for_pattern
+--- a.swift:4 cannot_infer_type_for_pattern
+=== right_types
+struct S {
+    var a, b: Int
+    var c = 1, d = 2
+    var (e, f): (Int, Int)
+    let g: Int, h: String
+}
+=== unwrapped_inside
+let a: [Int!] = []
+let b: [String: Int!] = [:]
+func c(_ f: (Int!) -> Void) {}
+let d: (Int!, Int) = (1, 2)
+typealias T = Int!
+func e() { let l: Set<Int!> = []; print(l) }
+enum E { case a([Int!]) }
+--- a.swift:1 iuo_invalid_here
+--- a.swift:2 iuo_invalid_here
+--- a.swift:3 iuo_invalid_here
+--- a.swift:4 iuo_invalid_here
+--- a.swift:5 iuo_invalid_here
+--- a.swift:7 iuo_invalid_here
+--- a.swift:6 iuo_invalid_here
+=== right_unwrapped
+var a: Int!
+func c(_ f: Int!) -> Int! { f }
+struct S { var x: String!; subscript(i: Int!) -> Int! { i } }
+---6 a.swift:1 shared_mutable_state_decl
+=== weak_types
+class C {}
+struct S {
+    weak var a: C
+    weak var b: Int?
+    unowned var c: Int
+    weak let d: C?
+    unowned let e: C?
+}
+--- a.swift:3 invalid_ownership_not_optional
+--- a.swift:4 invalid_ownership_type
+--- a.swift:5 invalid_ownership_type
+=== protocol_values
+protocol P { var a: Int = 1 { get }; var b: Int { get } = 3 }
+--- a.swift:1 disallowed_init
+=== static_missing_value
+struct S { static var a: Int; static let b: String }
+let g: Int
+class C { static var c: Int }
+---6 a.swift:1 shared_mutable_state_decl
+--- a.swift:2 global_requires_initializer
+---6 a.swift:3 shared_mutable_state_decl
+---5 a.swift:1 static_requires_initializer
+---5 a.swift:3 static_requires_initializer
+=== right_missing_value
+struct S { static var a: Int?; var b: Int }
+var g: Int?
+---6 a.swift:1 shared_mutable_state_decl
+---6 a.swift:2 shared_mutable_state_decl
+=== property_named
+struct S { var x: Int { x() }; func x() -> Int { 1 } }
+--- a.swift:1 invalid_redecl

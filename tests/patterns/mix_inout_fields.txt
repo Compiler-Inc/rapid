@@ -1,0 +1,46 @@
+//=== Main
+//--- a.swift
+struct Item { var name: String; var kind: Kind }
+enum Kind { case stack(Int, max: Int), tool(wear: Double), quest(done: Bool) }
+//--- b.swift
+enum Use { case used, broke(String), refused }
+func use(_ i: inout Item) -> Use {
+    switch i.kind {
+    case .stack(1, _): i.kind = .stack(0, max: 0); return .broke(i.name)
+    case .stack(0, _): return .refused
+    case .stack(let n, let m): i.kind = .stack(n - 1, max: m)
+    case .tool(var w):
+        w += 0.5
+        if w > 1 { i.name += " (broken)"; i.kind = .tool(wear: 1); return .broke(i.name) }
+        i.kind = .tool(wear: w)
+    case .quest(true): return .refused
+    case .quest(false): i.kind = .quest(done: true)
+    }
+    return .used
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var items = [Item(name: "potion", kind: .stack(2, max: 5)), Item(name: "axe", kind: .tool(wear: 0.25)), Item(name: "map", kind: .quest(done: false))]
+        for round in 1...3 {
+            for k in items.indices {
+                switch use(&items[k]) {
+                case .used: print(round, items[k].name, "used")
+                case .broke(let s): print(round, "broke:", s)
+                case .refused: print(round, items[k].name, "refused")
+                }
+            }
+        }
+    }
+}
+//=== expect
+1 potion used
+1 axe used
+1 map used
+2 broke: potion
+2 broke: axe (broken)
+2 map refused
+3 potion refused
+3 broke: axe (broken) (broken)
+3 map refused

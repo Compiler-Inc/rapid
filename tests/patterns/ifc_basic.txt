@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+enum Pet { case cat(lives: Int), dog, fish(String) }
+//--- b.swift
+func look(_ p: Pet) {
+    if case .cat(let lives) = p { print("cat", lives) }
+    if case .dog = p { print("dog") }
+    if case .fish("finn") = p {
+        print("found finn")
+    } else if case .fish(let n) = p {
+        print("fish", n)
+    } else {
+        print("no fish")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        look(.cat(lives: 9))
+        look(.dog)
+        look(.fish("finn"))
+        look(.fish("gill"))
+    }
+}
+//=== expect
+cat 9
+no fish
+dog
+no fish
+found finn
+fish gill

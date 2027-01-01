@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+enum Disk: Error { case full(Int), slow }
+struct Odd: Error {}
+func save(_ n: Int) throws {
+    if n > 10 { throw Disk.full(n) }
+    if n < 0 { throw Odd() }
+    if n == 0 { throw Disk.slow }
+}
+//--- b.swift
+func attempt(_ n: Int) -> String {
+    do {
+        try save(n)
+        return "saved"
+    } catch let d as Disk {
+        switch d {
+        case .full(let by): return "full \(by)"
+        case .slow: return "slow"
+        }
+    } catch {
+        return "odd"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [1, 11, -1, 0] { print(attempt(n)) }
+    }
+}
+//=== expect
+saved
+full 11
+odd
+slow

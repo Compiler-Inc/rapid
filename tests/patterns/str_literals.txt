@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+struct Cmd { var text: String }
+//--- b.swift
+func run(_ c: Cmd) -> Int {
+    switch c.text {
+    case "": return 0
+    case "go", "run": return 1
+    case "a much longer command that does not fit inline": return 2
+    case "caf\u{E9}": return 3
+    case let s where s.hasPrefix("-"): return 4
+    default: return 5
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let tests = ["", "go", "run", "a much longer command that does not fit inline", "cafe\u{301}", "-v", "Go", "gone"]
+        for t in tests { print(run(Cmd(text: t))) }
+    }
+}
+//=== expect
+0
+1
+1
+2
+3
+4
+5
+5

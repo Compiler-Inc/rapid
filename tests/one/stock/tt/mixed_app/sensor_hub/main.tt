@@ -1,0 +1,67 @@
+decls {
+import Combine
+import Foundation
+
+final class Hub: NSObject, ProbeDelegate {
+    let alarms: Combine.PassthroughSubject<Swift.String, Swift.Never> = PassthroughSubject<String, Never>()
+    let limit: Double
+    private(set) var snapshot: M.Snapshot = Snapshot(latest: [:], silent: 0)
+    private var probes: [Probe] = []
+
+    init(limit: Double) { }
+
+    func attach(_ probe: Probe) { }
+
+    func calibrate(by amount: Double) { }
+
+    func probe(_ probe: Probe, measured value: Double) { }
+
+    func probeWentQuiet(_ probe: Probe) { }
+
+    func export() throws -> String { }
+
+    deinit { }
+}
+}
+
+decls {
+import Foundation
+
+@objc protocol ProbeDelegate: AnyObject {
+    func probe(_ probe: Probe, measured value: Double)
+    @objc optional func probeWentQuiet(_ probe: Probe)
+}
+
+final class Probe: NSObject {
+    @objc let name: String
+    @objc var offset: Double
+    weak var delegate: (any ProbeDelegate)?
+
+    init(name: String, offset: Double) { }
+
+    override var description: String { get { } }
+
+    func feed(_ raw: [Double?]) { }
+}
+
+struct Snapshot: Codable, Equatable {
+    var latest: [String: Double]
+    var silent: Int
+    var note: String?
+}
+}
+
+decls {
+import Combine
+import Foundation
+
+var hub: Hub? = Hub(limit: 50)
+let attic: M.Probe = Probe(name: "attic", offset: 0.5)
+let cellar: M.Probe = Probe(name: "cellar", offset: -2)
+var alarms: [String] = []
+let subscription: Combine.AnyCancellable = hub!.alarms.sink { alarms.append($0) }
+let text: Swift.String = try hub!.export()
+let copy: M.Snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(text.utf8))
+}
+
+main refused="a member of a library class: the dump does not say if it is final" { }

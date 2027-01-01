@@ -1,0 +1,7 @@
+let m = Model()
+m.update()
+let f = FinalModel()
+f.update()
+let o = OpenModel()
+o.update()
+print(m.ready, m.label ?? "-", m.plain ?? "-", f.ready, o.ready, o.locked)

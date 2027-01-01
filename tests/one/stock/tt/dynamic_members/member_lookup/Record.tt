@@ -1,0 +1,74 @@
+decls {
+struct Shape {
+    var width: Double
+    var sides: Int8
+    var title: String
+}
+
+@dynamicMemberLookup
+final class Proxy {
+    private var shape: Shape
+    private(set) var writes: Swift.Int = 0
+
+    init(_ shape: Shape) { }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Shape, Value>) -> Value {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+@dynamicMemberLookup
+struct Record {
+    private var fields: [String: Int] = [:]
+    var name: String
+
+    init(name: String) { }
+
+    subscript(dynamicMember key: String) -> Int {
+        get { }
+        set { }
+    }
+
+    subscript(dynamicMember key: String) -> String { get { } }
+
+    var size: Int { get { } }
+}
+}
+
+decls {
+func fill(_ record: inout Record) -> String { }
+
+func grow(_ proxy: Proxy) -> Double { }
+}
+
+decls {
+var record: M.Record = Record(name: "kim")
+let height: Int = record.height
+let proxy: M.Proxy = Proxy(Shape(width: 2.5, sides: 4, title: "box"))
+}
+
+body @"M.Record.init(name:)"#"(Swift.String) -> M.Record" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Record.name" direct base=(var ty="M.Record" lvalue loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (return)
+}
+body @"M.Record.subscript(dynamicMember:).get"#"(Swift.String) -> Swift.Int" {
+  (return (call ty="Swift.Int" loc=11:27 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (subscript ty="Swift.Optional<Swift.Int>" loc=11:21 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=11:15 ref=@"M.Record.fields" base=(var ty="M.Record" loc=11:15 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=11:22 ref=@"key")) (closure ty="@noescape () throws -> Swift.Int" loc=11:30 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=11:30 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+}
+body @"M.Record.subscript(dynamicMember:).set"#"(Swift.String) -> Swift.Int" {
+  (expr (assign ty="()" loc=12:27 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=12:21 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=12:15 ref=@"M.Record.fields" base=(var ty="M.Record" lvalue loc=12:15 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=12:22 ref=@"key")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=12:29 ref=@"newValue"))))
+}
+body @"M.Record.subscript(dynamicMember:).get"#"(Swift.String) -> Swift.String" {
+  (return loc=16:9 (call ty="Swift.String" loc=16:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=16:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:16 text="<" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=16:19 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:19 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=16:20 ref=@"key")))
+    (expr (call ty="()" loc=16:24 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:24 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:24 text=">" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Record.size.get" {
+  (return (member ty="Swift.Int" loc=19:28 ref=@"Swift.Dictionary.count" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=19:21 ref=@"M.Record.fields" base=(var ty="M.Record" loc=19:21 ref=@"self"))))
+}

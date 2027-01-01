@@ -1,0 +1,5 @@
+print(build(2).log)
+print(nested())
+let n = N(); n.next = N()
+print(c(n) as Any, d(n).v, thr { n })
+print(P()[keyPath: k()])

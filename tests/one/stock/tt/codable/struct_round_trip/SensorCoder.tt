@@ -1,0 +1,30 @@
+decls {
+struct Sensor: Codable, Equatable {
+    let id: Int
+    var offset: Int8
+    var name: String
+    var active: Bool
+    var level: Double
+    var ticks: UInt32
+
+    var scaled: Double { get { } }
+}
+}
+
+decls {
+import Foundation
+
+func encodedText(_ sensor: Sensor) throws -> String { }
+
+func decodedSensor(_ text: String) throws -> Sensor { }
+}
+
+decls {
+let sensor: M.Sensor = Sensor(id: 4021, offset: -7, name: "north gate", active: true, level: 12.25, ticks: 4_000_000_000)
+let text: Swift.String = try encodedText(sensor)
+let back: M.Sensor = try decodedSensor(text)
+let other: M.Sensor = try decodedSensor(#"{"ticks":9,"level":-0.5,"active":false,"name":"","offset":127,"id":-3}"#)
+}
+
+body @"M.encodedText(_:)"#"(M.Sensor) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.decodedSensor(_:)"#"(Swift.String) throws -> M.Sensor" refused="a member of a library class: the dump does not say if it is final" { }

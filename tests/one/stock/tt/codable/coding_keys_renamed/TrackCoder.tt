@@ -1,0 +1,45 @@
+decls {
+struct Track: Codable {
+    let id: Int
+    var title: String
+    var seconds: Double
+    var plays: Int32
+    var isLoaded: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id = "track_id"
+        case title
+        case seconds = "duration_seconds"
+        case plays = "play-count"
+    }
+}
+}
+
+decls {
+import Foundation
+
+func trackText(_ track: Track) throws -> String { }
+
+func loadTrack(_ text: String) throws -> Track { }
+
+func keyNames() -> [String] { }
+
+func isKnownKey(_ name: String) -> Bool { }
+}
+
+decls {
+let track: M.Track = Track(id: 311, title: "Low Tide", seconds: 184.5, plays: -20)
+let loaded: M.Track = try loadTrack(#"{"track_id":9,"title":"Ember","duration_seconds":61.25,"play-count":70000,"isLoaded":false}"#)
+}
+
+body @"M.trackText(_:)"#"(M.Track) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.loadTrack(_:)"#"(Swift.String) throws -> M.Track" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.keyNames()"#"() -> Swift.Array<Swift.String>" {
+  (let_var loc=16:5 pat=(var ty="Swift.Array<M.Track.CodingKeys>" let @"keys") init=(array ty="Swift.Array<M.Track.CodingKeys>" loc=16:36 (case ty="M.Track.CodingKeys" loc=16:38 ref=@"M.Track.CodingKeys.id" func="() -> M.Track.CodingKeys") (case ty="M.Track.CodingKeys" loc=16:43 ref=@"M.Track.CodingKeys.title" func="() -> M.Track.CodingKeys") (case ty="M.Track.CodingKeys" loc=16:51 ref=@"M.Track.CodingKeys.seconds" func="() -> M.Track.CodingKeys") (case ty="M.Track.CodingKeys" loc=16:61 ref=@"M.Track.CodingKeys.plays" func="() -> M.Track.CodingKeys")))
+  (return loc=17:5 (call ty="Swift.Array<Swift.String>" loc=17:17 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Track.CodingKeys>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<M.Track.CodingKeys>" loc=17:12 ref=@"keys") func="(@noescape (M.Track.CodingKeys) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Track.CodingKeys) -> Swift.String" loc=17:21 number=0 iso=none params={ (param @"$0" ty="M.Track.CodingKeys") } {
+    (return (member ty="Swift.String" loc=17:26 ref=@"M.Track.CodingKeys.stringValue" base=(var ty="M.Track.CodingKeys" loc=17:23 ref=@"$0")))
+  })))
+}
+body @"M.isKnownKey(_:)"#"(Swift.String) -> Swift.Bool" {
+  (return loc=21:5 (call ty="Swift.Bool" loc=21:48 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<M.Track.CodingKeys>>" base=(type ty="Swift.Optional<M.Track.CodingKeys>.Type" loc=21:48) func="(borrowing Swift.Optional<M.Track.CodingKeys>, borrowing Swift.Optional<M.Track.CodingKeys>) -> Swift.Bool" (call ty="Swift.Optional<M.Track.CodingKeys>" loc=21:18 ref=@"M.Track.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Track.CodingKeys>" allocating base=(type ty="M.Track.CodingKeys.Type" loc=21:12) func="(Swift.String) -> Swift.Optional<M.Track.CodingKeys>" (var ty="Swift.String" loc=21:42 ref=@"name")) (nil ty="Swift.Optional<M.Track.CodingKeys>" loc=21:51)))
+}

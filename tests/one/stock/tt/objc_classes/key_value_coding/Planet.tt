@@ -1,0 +1,78 @@
+decls {
+import Foundation
+
+struct Editor {
+    let object: NSObject
+
+    func text(_ key: String) -> String { }
+
+    func apply(_ changes: [(key: String, value: Any?)]) { }
+
+    func has(_ key: String) -> Bool { }
+}
+
+func moonTitle(of planet: Planet) -> String? { }
+}
+
+decls {
+import Foundation
+
+final class Moon: NSObject {
+    @objc var title: String
+    var secret: Swift.Int = 5
+
+    @objc init(title: String) { }
+}
+
+@objcMembers
+final class Planet: NSObject {
+    var name: String
+    var moonCount: Int
+    var mass: Double
+    var ringed: Bool
+    var moon: Moon?
+    private(set) var writes: Swift.Int = 0
+
+    var radius: Double = 10 {
+        didSet { }
+    }
+
+    init(name: String, moonCount: Int, mass: Double, ringed: Bool) { }
+}
+}
+
+decls {
+import Foundation
+
+let planet: M.Planet = Planet(name: "ochre", moonCount: 14, mass: 2.75, ringed: true)
+let editor: M.Editor = Editor(object: planet)
+}
+
+body @"M.Moon.init(title:)"#"(Swift.String) -> M.Moon" {
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.Moon.title" direct base=(var ty="M.Moon" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:22 ref=@"title")))
+  (return)
+}
+body @"M.Moon.init()"#"() -> M.Moon" {
+  (expr (call ty="Swift.Never" loc=3:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=3:13 text="M.Moon" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=3:13 text="init()" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=3:13 text="M/Planet.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=3:13 text="3" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=3:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Moon.deinit" { }
+body @"M.Planet.radius.didSet" {
+  (expr (call ty="()" loc=22:25 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=22:25) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=22:18 (member ty="Swift.Int" lvalue loc=22:18 ref=@"M.Planet.writes" base=(var ty="M.Planet" loc=22:18 ref=@"self"))) (int ty="Swift.Int" loc=22:28 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Planet.radius.set" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Planet.radius" direct base=(var ty="M.Planet" ref=@"self")) (var ty="Swift.Double" ref=@"newValue")))
+  (expr (call ty="()" ref=@"M.Planet.radius.didSet" base=(var ty="M.Planet" ref=@"self") func="() -> ()"))
+}
+body @"M.Planet.init(name:moonCount:mass:ringed:)"#"(Swift.String, Swift.Int, Swift.Double, Swift.Bool) -> M.Planet" {
+  (expr (assign ty="()" loc=26:19 (member ty="Swift.String" lvalue loc=26:14 ref=@"M.Planet.name" direct base=(var ty="M.Planet" loc=26:9 ref=@"self")) (var ty="Swift.String" loc=26:21 ref=@"name")))
+  (expr (assign ty="()" loc=27:24 (member ty="Swift.Int" lvalue loc=27:14 ref=@"M.Planet.moonCount" direct base=(var ty="M.Planet" loc=27:9 ref=@"self")) (var ty="Swift.Int" loc=27:26 ref=@"moonCount")))
+  (expr (assign ty="()" loc=28:19 (member ty="Swift.Double" lvalue loc=28:14 ref=@"M.Planet.mass" direct base=(var ty="M.Planet" loc=28:9 ref=@"self")) (var ty="Swift.Double" loc=28:21 ref=@"mass")))
+  (expr (assign ty="()" loc=29:21 (member ty="Swift.Bool" lvalue loc=29:14 ref=@"M.Planet.ringed" direct base=(var ty="M.Planet" loc=29:9 ref=@"self")) (var ty="Swift.Bool" loc=29:23 ref=@"ringed")))
+  (return)
+}
+body @"M.Planet.init()"#"() -> M.Planet" {
+  (expr (call ty="Swift.Never" loc=13:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=13:13 text="M.Planet" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=13:13 text="init()" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=13:13 text="M/Planet.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=13:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=13:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Planet.deinit" { }

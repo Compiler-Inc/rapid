@@ -1,0 +1,47 @@
+decls {
+struct Address: Codable, Equatable {
+    var street: String
+    var number: Int16
+    var geo: Point
+
+    struct Point: Codable, Equatable {
+        var x: Double
+        var y: Double
+    }
+}
+
+struct Order: Codable, Equatable {
+    let id: Int
+    var urgent: Bool
+    var ship: Address
+    var bill: Address?
+}
+}
+
+decls {
+import Foundation
+
+func orderText(_ order: Order) throws -> String { }
+
+func order(from text: String) throws -> Order { }
+
+func moved(_ order: Order, dx: Double) -> Order { }
+}
+
+decls {
+let home: M.Address = Address(street: "Elm", number: 12, geo: Address.Point(x: 1.5, y: -2.25))
+let office: M.Address = Address(street: "Quay Road", number: -300, geo: Address.Point(x: 40, y: 8.75))
+let first: M.Order = Order(id: 77, urgent: true, ship: home, bill: office)
+let text: Swift.String = try orderText(first)
+let decoded: M.Order = try order(from: text)
+let shifted: M.Order = moved(decoded, dx: 10)
+}
+
+body @"M.orderText(_:)"#"(M.Order) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.order(from:)"#"(Swift.String) throws -> M.Order" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.moved(_:dx:)"#"(M.Order, Swift.Double) -> M.Order" {
+  (let_var loc=14:5 pat=(var ty="M.Order" var @"copy") init=(var ty="M.Order" loc=14:16 ref=@"order"))
+  (expr (call ty="()" loc=15:21 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=15:21) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=15:5 (member ty="Swift.Double" lvalue loc=15:19 ref=@"M.Address.Point.x" base=(member ty="M.Address.Point" lvalue loc=15:15 ref=@"M.Address.geo" base=(member ty="M.Address" lvalue loc=15:10 ref=@"M.Order.ship" base=(var ty="M.Order" lvalue loc=15:5 ref=@"copy"))))) (var ty="Swift.Double" loc=15:24 ref=@"dx")))
+  (expr (opt_scope ty="Swift.Optional<()>" loc=16:23 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=16:23 ref=@"Swift.Int16.*=(_:_:)"#"(inout Swift.Int16, Swift.Int16) -> ()" base=(type ty="Swift.Int16.Type" loc=16:23) func="@Sendable (inout Swift.Int16, Swift.Int16) -> ()" (inout ty="Swift.Int16" loc=16:5 (member ty="Swift.Int16" lvalue loc=16:16 ref=@"M.Address.number" base=(opt_bind ty="M.Address" lvalue loc=16:14 (member ty="Swift.Optional<M.Address>" lvalue loc=16:10 ref=@"M.Order.bill" base=(var ty="M.Order" lvalue loc=16:5 ref=@"copy"))))) (int ty="Swift.Int16" loc=16:26 text="2" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))))
+  (return loc=17:5 (load ty="M.Order" loc=17:12 (var ty="M.Order" lvalue loc=17:12 ref=@"copy")))
+}

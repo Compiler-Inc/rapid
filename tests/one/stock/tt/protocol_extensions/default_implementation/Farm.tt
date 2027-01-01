@@ -1,0 +1,86 @@
+decls {
+protocol Animal {
+    var name: String { get }
+    var legs: Int { get }
+    func sound() -> String
+    func describe(_ times: Int) -> String
+}
+
+extension Animal {
+    var legs: Int { get { } }
+
+    func sound() -> String { }
+
+    func describe(_ times: Int) -> String { }
+}
+
+struct Fish: Animal {
+    let depth: Double
+    let name: String
+    let legs: Swift.Int = 0
+}
+
+struct Dog: Animal {
+    let age: Int8
+    let name: String
+
+    func sound() -> String { }
+}
+}
+
+decls {
+final class Hen: Animal {
+    var eggs: Int
+    let name: String
+
+    init(name: String, eggs: Int) { }
+
+    var legs: Int { get { } }
+
+    func describe(_ times: Int) -> String { }
+}
+
+func rollCall(_ animals: [any Animal]) -> [String] { }
+
+func legCount(_ animals: [any Animal]) -> Int { }
+}
+
+decls {
+let animals: [any Animal] = [
+    Fish(depth: 12.5, name: "carp"),
+    Dog(age: 3, name: "pip"),
+    Dog(age: 14, name: "old bess"),
+    Hen(name: "greta", eggs: 21),
+]
+}
+
+body @"M.Hen.init(name:eggs:)"#"(Swift.String, Swift.Int) -> M.Hen" {
+  (expr (assign ty="()" loc=6:19 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Hen.name" direct base=(var ty="M.Hen" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:21 ref=@"name")))
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Hen.eggs" direct base=(var ty="M.Hen" loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:21 ref=@"eggs")))
+  (return)
+}
+body @"M.Hen.legs.get" {
+  (return loc=10:21 (int ty="Swift.Int" loc=10:28 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Hen.describe(_:)"#"(Swift.Int) -> Swift.String" {
+  (return loc=13:9 (call ty="Swift.String" loc=13:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=13:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:18 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=13:19 ref=@"M.Hen.name" base=(var ty="M.Hen" loc=13:19 ref=@"self"))))
+    (expr (call ty="()" loc=13:24 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:24 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:24 text=" laid " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:31 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=13:37 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=13:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=13:32 (member ty="Swift.Int" lvalue loc=13:32 ref=@"M.Hen.eggs" base=(var ty="M.Hen" loc=13:32 ref=@"self"))) (var ty="Swift.Int" loc=13:39 ref=@"times"))))
+    (expr (call ty="()" loc=13:45 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:45 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:45 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Hen.deinit" { }
+body @"M.rollCall(_:)"#"(Swift.Array<any M.Animal>) -> Swift.Array<Swift.String>" {
+  (return loc=18:5 (call ty="Swift.Array<Swift.String>" loc=18:20 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<any M.Animal>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<any M.Animal>" loc=18:12 ref=@"animals") func="(@noescape (any M.Animal) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (any M.Animal) -> Swift.String" loc=18:24 number=0 iso=none params={ (param @"$0" ty="any M.Animal") } {
+    (return (open ty="Swift.String" loc=18:29 hole=1 opened=1 value=(var ty="any M.Animal" loc=18:26 ref=@"$0") body=(call ty="Swift.String" loc=18:29 ref=@"M.Animal.describe(_:)"#"(Swift.Int) -> Swift.String" subs="<@opened(1, any M.Animal)>" dispatch=witness conf="@opened(1, any M.Animal): M.Animal" base=(placeholder ty="@opened(1, any M.Animal)" loc=18:26 hole=1) func="(Swift.Int) -> Swift.String" (int ty="Swift.Int" loc=18:38 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })))
+}
+body @"M.legCount(_:)"#"(Swift.Array<any M.Animal>) -> Swift.Int" {
+  (return loc=22:5 (call ty="Swift.Int" loc=22:20 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<any M.Animal>, Swift.Int>" base=(var ty="Swift.Array<any M.Animal>" loc=22:12 ref=@"animals") func="(Swift.Int, @noescape (Swift.Int, any M.Animal) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=22:27 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, any M.Animal) throws -> Swift.Int" loc=22:30 how=func (closure ty="@noescape (Swift.Int, any M.Animal) -> Swift.Int" loc=22:30 number=0 iso=none params={ (param @"$0" ty="Swift.Int") (param @"$1" ty="any M.Animal") } {
+    (return (call ty="Swift.Int" loc=22:35 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:35) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=22:32 ref=@"$0") (open ty="Swift.Int" loc=22:40 hole=1 opened=1 value=(var ty="any M.Animal" loc=22:37 ref=@"$1") body=(member ty="Swift.Int" loc=22:40 ref=@"M.Animal.legs" subs="<@opened(1, any M.Animal)>" dispatch=witness conf="@opened(1, any M.Animal): M.Animal" base=(placeholder ty="@opened(1, any M.Animal)" loc=22:37 hole=1)))))
+  }))))
+}

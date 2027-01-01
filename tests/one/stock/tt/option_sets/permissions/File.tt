@@ -1,0 +1,47 @@
+decls {
+struct File {
+    var name: String
+    var permissions: Permissions = .editor
+
+    mutating func lock() -> Bool { }
+}
+
+func common(_ a: File, _ b: File) -> Permissions { }
+
+func missing(_ file: File) -> Permissions { }
+}
+
+decls {
+struct Permissions: OptionSet {
+    let rawValue: UInt8
+
+    static let read: M.Permissions = Permissions(rawValue: 1 << 0)
+    static let write: M.Permissions = Permissions(rawValue: 1 << 1)
+    static let share: M.Permissions = Permissions(rawValue: 1 << 3)
+    static let erase: M.Permissions = Permissions(rawValue: 1 << 7)
+
+    static let editor: Permissions = [.read, .write]
+    static let all: Permissions = [.editor, .share, .erase]
+}
+
+extension Permissions {
+    var names: [String] { get { } }
+}
+}
+
+decls {
+var file: M.File = File(name: "plan")
+let other: M.File = File(name: "key", permissions: [.erase, .read])
+}
+
+body @"M.File.lock()"#"() -> Swift.Bool" {
+  (let_var loc=6:9 pat=(var ty="Swift.Optional<M.Permissions>" let @"removed") init=(call ty="Swift.Optional<M.Permissions>" loc=6:35 ref=@"Swift.OptionSet.remove(_:)"#"($0_0) -> Swift.Optional<$0_0>" subs="<M.Permissions>" base=(member ty="M.Permissions" lvalue loc=6:23 ref=@"M.File.permissions" base=(var ty="M.File" lvalue loc=6:23 ref=@"self")) func="(M.Permissions) -> Swift.Optional<M.Permissions>" (var ty="M.Permissions" loc=6:43 ref=@"M.Permissions.write" base=(type ty="M.Permissions.Type" loc=6:42))))
+  (expr (call ty="(inserted: Swift.Bool, memberAfterInsert: M.Permissions)" loc=7:21 ref=@"Swift.OptionSet.insert(_:)"#"($0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<M.Permissions>" base=(member ty="M.Permissions" lvalue loc=7:9 ref=@"M.File.permissions" base=(var ty="M.File" lvalue loc=7:9 ref=@"self")) func="(M.Permissions) -> (inserted: Swift.Bool, memberAfterInsert: M.Permissions)" (var ty="M.Permissions" loc=7:29 ref=@"M.Permissions.share" base=(type ty="M.Permissions.Type" loc=7:28))))
+  (return loc=8:9 (call ty="Swift.Bool" loc=8:24 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<M.Permissions>>" base=(type ty="Swift.Optional<M.Permissions>.Type" loc=8:24) func="(borrowing Swift.Optional<M.Permissions>, borrowing Swift.Optional<M.Permissions>) -> Swift.Bool" (var ty="Swift.Optional<M.Permissions>" loc=8:16 ref=@"removed") (nil ty="Swift.Optional<M.Permissions>" loc=8:27)))
+}
+body @"M.common(_:_:)"#"(M.File, M.File) -> M.Permissions" {
+  (return loc=13:5 (call ty="M.Permissions" loc=13:26 ref=@"Swift.OptionSet.intersection(_:)"#"($0_0) -> $0_0" subs="<M.Permissions>" base=(member ty="M.Permissions" loc=13:14 ref=@"M.File.permissions" base=(var ty="M.File" loc=13:12 ref=@"a")) func="(M.Permissions) -> M.Permissions" (member ty="M.Permissions" loc=13:41 ref=@"M.File.permissions" base=(var ty="M.File" loc=13:39 ref=@"b"))))
+}
+body @"M.missing(_:)"#"(M.File) -> M.Permissions" {
+  (return loc=17:5 (call ty="M.Permissions" loc=17:28 ref=@"Swift.SetAlgebra.subtracting(_:)"#"($0_0) -> $0_0" subs="<M.Permissions>" base=(var ty="M.Permissions" loc=17:24 ref=@"M.Permissions.all" base=(type ty="M.Permissions.Type" loc=17:12)) func="(M.Permissions) -> M.Permissions" (member ty="M.Permissions" loc=17:45 ref=@"M.File.permissions" base=(var ty="M.File" loc=17:40 ref=@"file"))))
+}

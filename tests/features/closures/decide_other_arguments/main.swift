@@ -1,0 +1,5 @@
+uses(text: "a", kind: .one, maybe: .one, size: Size(n: 2), table: ["a": 1], x: 1, n: 3)
+uses(text: nil, kind: .two, maybe: nil, size: .zero, table: [:], x: 1.5, n: nil)
+literals(n: 1, text: "a", x: 1, flag: true, letter: "a", list: [1])
+literals(n: nil, text: nil, x: nil, flag: nil, letter: nil, list: nil)
+print(levels(Level(n: 3)))

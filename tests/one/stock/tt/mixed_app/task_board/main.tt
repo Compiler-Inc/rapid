@@ -1,0 +1,94 @@
+decls {
+import SwiftUI
+
+struct TaskRow: View {
+    let task: TaskItem
+    let onToggle: (Int) -> Void
+
+    var body: some View { get { } }
+}
+
+struct BoardView: View {
+    @ObservedObject var store: TaskStore
+
+    var header: String { get { } }
+
+    var rows: [TaskRow] { get { } }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import Foundation
+
+enum Effort: String, Codable, CaseIterable {
+    case small
+    case medium
+    case large = "very_large"
+
+    var points: Int { get { } }
+}
+
+struct TaskItem: Codable, Identifiable, Equatable {
+    let id: Int
+    var title: String
+    var effort: Effort
+    var due: Date?
+    var isDone: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case effort
+        case due = "due_at"
+        case isDone = "done"
+    }
+}
+}
+
+decls {
+import Combine
+import Foundation
+
+@MainActor
+final class TaskStore: ObservableObject {
+    @Published private(set) var tasks: [TaskItem] = []
+    @Published var showsDone: Swift.Bool = true
+
+    var visible: [TaskItem] { get { } }
+
+    var remainingPoints: Int { get { } }
+
+    func load(_ text: String) throws { }
+
+    func save() throws -> String { }
+
+    func toggle(_ id: TaskItem.ID) { }
+
+    func add(_ title: String, effort: Effort, due: Date? = nil) { }
+}
+}
+
+decls {
+import Combine
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let store: M.TaskStore = TaskStore()
+var changes: Swift.Int = 0
+let subscription: Combine.AnyCancellable = store.objectWillChange.sink { changes += 1 }
+let board: M.BoardView = BoardView(store: store)
+}
+
+opaque @"M.TaskRow.body" { "@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" }
+opaque @"M.BoardView.body" { "SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" }
+main refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.fitted(_:)"#"($0_0) -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }

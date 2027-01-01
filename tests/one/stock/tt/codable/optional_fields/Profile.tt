@@ -1,0 +1,183 @@
+decls {
+struct Profile: Codable {
+    var name: String
+    var age: Int?
+    var nickname: String?
+    var score: Double?
+    var verified: Bool?
+    var level: Int8 = 5
+}
+
+extension Profile {
+    var filledCount: Int { get { } }
+}
+}
+
+decls {
+import Foundation
+
+struct ProfileCoder {
+    func text(for profile: Profile) throws -> String { }
+
+    func profile(from text: String) throws -> Profile { }
+
+    func describe(_ profile: Profile) -> String { }
+}
+}
+
+decls {
+let coder: M.ProfileCoder = ProfileCoder()
+let sparse: M.Profile = Profile(name: "mira")
+let full: M.Profile = Profile(name: "tom", age: 41, nickname: "tt", score: 7.5, verified: false, level: -4)
+let missing: M.Profile = try coder.profile(from: #"{"name":"ann","level":3,"score":1.25}"#)
+let nulls: M.Profile = try coder.profile(from: #"{"name":"bo","level":9,"age":null,"nickname":"b","verified":true}"#)
+}
+
+body @"M.Profile.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Profile.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="age" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="nickname" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=3))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=4 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="score" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=4))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=5 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="verified" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=5))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=6 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="level" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=6))) do= {
+      (expr (assign ty="()" (var ty="M.Profile.CodingKeys" lvalue ref=@"self") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level" func="() -> M.Profile.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Profile.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Profile.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Profile.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Profile.CodingKeys>"))
+}
+body @"M.Profile.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Profile.CodingKeys, M.Profile.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Profile.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Profile.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Profile.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Profile.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Profile.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Profile.CodingKeys>" func="(borrowing M.Profile.CodingKeys) -> Swift.Int" (var ty="M.Profile.CodingKeys" ref=@"self")))
+}
+body @"M.Profile.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Profile.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Profile.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name") do= {
+      (return (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age") do= {
+      (return (string ty="Swift.String" text="age" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname") do= {
+      (return (string ty="Swift.String" text="nickname" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score") do= {
+      (return (string ty="Swift.String" text="score" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified") do= {
+      (return (string ty="Swift.String" text="verified" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level") do= {
+      (return (string ty="Swift.String" text="level" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Profile.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Profile.init(from:)"#"(any Swift.Decoder) throws -> M.Profile" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Profile.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Profile.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" throws (type ty="M.Profile.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Profile.name" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Profile.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.name" func="() -> M.Profile.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Profile.age" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.Optional<Swift.Int>" (call ty="Swift.Optional<Swift.Int>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Optional<Swift.Int>" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.Profile.CodingKeys) throws -> Swift.Optional<Swift.Int>" throws (type ty="Swift.Int.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.age" func="() -> M.Profile.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.String>" lvalue ref=@"M.Profile.nickname" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.Optional<Swift.String>" (call ty="Swift.Optional<Swift.String>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.Optional<Swift.String>" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Profile.CodingKeys) throws -> Swift.Optional<Swift.String>" throws (type ty="Swift.String.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.nickname" func="() -> M.Profile.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Double>" lvalue ref=@"M.Profile.score" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.Optional<Swift.Double>" (call ty="Swift.Optional<Swift.Double>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"(Swift.Double.Type, $0_0) throws -> Swift.Optional<Swift.Double>" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.Double.Type, M.Profile.CodingKeys) throws -> Swift.Optional<Swift.Double>" throws (type ty="Swift.Double.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.score" func="() -> M.Profile.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Bool>" lvalue ref=@"M.Profile.verified" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.Optional<Swift.Bool>" (call ty="Swift.Optional<Swift.Bool>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"(Swift.Bool.Type, $0_0) throws -> Swift.Optional<Swift.Bool>" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.Bool.Type, M.Profile.CodingKeys) throws -> Swift.Optional<Swift.Bool>" throws (type ty="Swift.Bool.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.verified" func="() -> M.Profile.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Int8" lvalue ref=@"M.Profile.level" direct base=(var ty="M.Profile" lvalue ref=@"self")) (try ty="Swift.Int8" (call ty="Swift.Int8" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int8.Type, $0_0) throws -> Swift.Int8" subs="<M.Profile.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Profile.CodingKeys>" ref=@"container") func="(Swift.Int8.Type, M.Profile.CodingKeys) throws -> Swift.Int8" throws (type ty="Swift.Int8.Type") (case ty="M.Profile.CodingKeys" ref=@"M.Profile.CodingKeys.level" func="() -> M.Profile.CodingKeys")))))
+  (return)
+}
+body @"M.Profile.filledCount.get" {
+  (let_var loc=12:9 pat=(var ty="Swift.Int" var @"count") init=(int ty="Swift.Int" loc=12:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (if loc=13:9 cond=(call ty="Swift.Bool" loc=13:16 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<Swift.Int>>" base=(type ty="Swift.Optional<Swift.Int>.Type" loc=13:16) func="(borrowing Swift.Optional<Swift.Int>, borrowing Swift.Optional<Swift.Int>) -> Swift.Bool" (member ty="Swift.Optional<Swift.Int>" loc=13:12 ref=@"M.Profile.age" base=(var ty="M.Profile" loc=13:12 ref=@"self")) (nil ty="Swift.Optional<Swift.Int>" loc=13:19)) then= {
+    (expr (call ty="()" loc=13:31 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=13:31) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=13:25 (var ty="Swift.Int" lvalue loc=13:25 ref=@"count")) (int ty="Swift.Int" loc=13:34 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (if loc=14:9 cond=(call ty="Swift.Bool" loc=14:21 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<Swift.String>>" base=(type ty="Swift.Optional<Swift.String>.Type" loc=14:21) func="(borrowing Swift.Optional<Swift.String>, borrowing Swift.Optional<Swift.String>) -> Swift.Bool" (member ty="Swift.Optional<Swift.String>" loc=14:12 ref=@"M.Profile.nickname" base=(var ty="M.Profile" loc=14:12 ref=@"self")) (nil ty="Swift.Optional<Swift.String>" loc=14:24)) then= {
+    (expr (call ty="()" loc=14:36 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:36) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:30 (var ty="Swift.Int" lvalue loc=14:30 ref=@"count")) (int ty="Swift.Int" loc=14:39 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (if loc=15:9 cond=(call ty="Swift.Bool" loc=15:18 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<Swift.Double>>" base=(type ty="Swift.Optional<Swift.Double>.Type" loc=15:18) func="(borrowing Swift.Optional<Swift.Double>, borrowing Swift.Optional<Swift.Double>) -> Swift.Bool" (member ty="Swift.Optional<Swift.Double>" loc=15:12 ref=@"M.Profile.score" base=(var ty="M.Profile" loc=15:12 ref=@"self")) (nil ty="Swift.Optional<Swift.Double>" loc=15:21)) then= {
+    (expr (call ty="()" loc=15:33 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:33) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:27 (var ty="Swift.Int" lvalue loc=15:27 ref=@"count")) (int ty="Swift.Int" loc=15:36 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (if loc=16:9 cond=(call ty="Swift.Bool" loc=16:21 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<Swift.Bool>>" base=(type ty="Swift.Optional<Swift.Bool>.Type" loc=16:21) func="(borrowing Swift.Optional<Swift.Bool>, borrowing Swift.Optional<Swift.Bool>) -> Swift.Bool" (member ty="Swift.Optional<Swift.Bool>" loc=16:12 ref=@"M.Profile.verified" base=(var ty="M.Profile" loc=16:12 ref=@"self")) (nil ty="Swift.Optional<Swift.Bool>" loc=16:24)) then= {
+    (expr (call ty="()" loc=16:36 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:36) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:30 (var ty="Swift.Int" lvalue loc=16:30 ref=@"count")) (int ty="Swift.Int" loc=16:39 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=17:9 (load ty="Swift.Int" loc=17:16 (var ty="Swift.Int" lvalue loc=17:16 ref=@"count")))
+}

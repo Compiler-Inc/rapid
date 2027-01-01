@@ -1,0 +1,28 @@
+// isolated.swift
+decls {
+  actor Tank {
+    var level: Int = 1
+    isolated deinit
+  }
+  @MainActor class Screen {
+    var n: Int = 2
+    isolated deinit
+  }
+  class Window: Screen {
+    var more: Int = 3
+  }
+  actor Bucket<Value> { isolated deinit }
+  @MainActor class Plain<Value> { deinit }
+}
+types { @"M.Tank" @"M.Screen" @"M.Window" @"M.Bucket" @"M.Plain" }
+global pat=(var ty="Swift.Int" var @"M.Tank.level") { (return (int ty="Swift.Int" text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.Int" var @"M.Screen.n") { (return (int ty="Swift.Int" text="2" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.Int" var @"M.Window.more") { (return (int ty="Swift.Int" text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+body @"M.Tank.deinit" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Tank.level" direct base=(var ty="M.Tank" ref=@"self")) (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.Screen.deinit" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Screen.n" direct base=(var ty="M.Screen" ref=@"self")) (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.Bucket.deinit" {}
+body @"M.Plain.deinit" {}

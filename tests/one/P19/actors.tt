@@ -1,0 +1,38 @@
+decls {
+// The source of actors.tt: reads of what belongs to the main actor from elsewhere, and an init accessor beside a nonmutating setter.
+func n() -> Int { }
+struct S { var a: Int; var b: Int }
+@MainActor var number: Int = n()
+@MainActor var maybe: S? = nil
+@MainActor final class K { static let shared: K = K(n()); var i: Int; var s: S?; init(_ x: Int) { } }
+func variable() async -> Int { }
+func constant() async -> Int { }
+func optional() async -> Int? { }
+func member(_ k: K) async -> Int? { }
+struct Init { var _x: Int; var y: Int
+  var x: Int { @storageRestrictions(initializes: _x) init { } get { } nonmutating set { } }
+  init(_ v: Int) { } }
+}
+body @"M.n()"#"() -> Swift.Int" loc=2:6 end=2:6 {
+  (return loc=2:19 (call ty="Swift.Int" loc=2:27 ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.variable()"#"() async -> Swift.Int" loc=7:6 end=7:6 {
+  (return loc=7:32 (await ty="Swift.Int" loc=7:39 (load ty="Swift.Int" loc=7:45 hop="_Concurrency.MainActor" (var ty="Swift.Int" lvalue loc=7:45 ref=@"M.number" direct))))
+}
+body @"M.constant()"#"() async -> Swift.Int" loc=8:6 end=8:6 {
+  (return loc=8:32 (await ty="Swift.Int" loc=8:39 (load ty="Swift.Int" loc=8:53 hop="_Concurrency.MainActor" (member ty="Swift.Int" lvalue loc=8:53 ref=@"M.K.i" direct base=(load ty="M.K" loc=8:46 hop="_Concurrency.MainActor" (var ty="M.K" loc=8:46 ref=@"M.K.shared" direct base=(type ty="M.K.Type" loc=8:46)))))))
+}
+body @"M.optional()"#"() async -> Swift.Optional<Swift.Int>" loc=9:6 end=9:6 {
+  (return loc=9:33 (await ty="Swift.Optional<Swift.Int>" loc=9:40 (opt_scope ty="Swift.Optional<Swift.Int>" loc=9:51 (convert ty="Swift.Optional<Swift.Int>" loc=9:51 how=wrap (member ty="Swift.Int" loc=9:51 ref=@"M.S.a" direct base=(opt_bind ty="M.S" loc=9:51 (load ty="Swift.Optional<M.S>" loc=9:46 hop="_Concurrency.MainActor" (var ty="Swift.Optional<M.S>" lvalue loc=9:46 ref=@"M.maybe" direct))))))))
+}
+body @"M.member(_:)"#"(M.K) async -> Swift.Optional<Swift.Int>" loc=10:6 end=10:6 {
+  (return loc=10:37 (await ty="Swift.Optional<Swift.Int>" loc=10:44 (opt_scope ty="Swift.Optional<Swift.Int>" loc=10:53 (convert ty="Swift.Optional<Swift.Int>" loc=10:53 how=wrap (member ty="Swift.Int" loc=10:53 ref=@"M.S.b" direct base=(opt_bind ty="M.S" loc=10:53 (load ty="Swift.Optional<M.S>" loc=10:51 hop="_Concurrency.MainActor" (member ty="Swift.Optional<M.S>" lvalue loc=10:51 ref=@"M.K.s" direct base=(var ty="M.K" loc=10:50 ref=@"k")))))))))
+}
+body @"M.Init.x.get" loc=12:7 end=12:7 {
+  (return loc=12:83 (member ty="Swift.Int" loc=12:90 ref=@"M.Init._x" direct base=(var ty="M.Init" loc=12:90 ref=@"self")))
+}
+body @"M.Init.x.set" loc=12:7 end=12:7 { }
+body @"M.Init.init(_:)"#"(Swift.Int) -> M.Init" loc=13:3 end=13:3 {
+  (expr loc=13:20 (assign ty="()" loc=13:22 (member ty="Swift.Int" lvalue loc=13:20 ref=@"M.Init.x" base=(load ty="M.Init" loc=13:20 (var ty="M.Init" lvalue loc=13:20 ref=@"self"))) (var ty="Swift.Int" loc=13:24 ref=@"v")))
+  (expr loc=13:27 (assign ty="()" loc=13:29 (member ty="Swift.Int" lvalue loc=13:27 ref=@"M.Init.y" direct base=(var ty="M.Init" lvalue loc=13:27 ref=@"self")) (var ty="Swift.Int" loc=13:31 ref=@"v")))
+}

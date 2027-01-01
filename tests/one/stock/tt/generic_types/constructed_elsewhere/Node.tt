@@ -1,0 +1,56 @@
+decls {
+struct Town {
+    var people: Int
+    var river: String?
+    var area: Double
+}
+
+func census() -> SortedTable<String, Town> { }
+
+func grouped<Key: Comparable, Value>(_ pairs: [(Key, Value)]) -> SortedTable<Key, [Value]> { }
+}
+
+decls {
+struct Entry<Key: Comparable, Value> {
+    let key: Key
+    var value: Value
+    var hits: Int8 = 0
+}
+
+struct SortedTable<Key: Comparable, Value> {
+    private(set) var entries: [Entry<Key, Value>] = []
+
+    init() { }
+
+    mutating func set(_ key: Key, _ value: Value) { }
+
+    subscript(key: Key) -> Value? { get { } }
+}
+}
+
+decls {
+let table: M.SortedTable<Swift.String, M.Town> = census()
+let ages: M.SortedTable<Swift.Int, Swift.Array<Swift.String>> = grouped([(41, "ann"), (-3, "nobody"), (41, "raj"), (7, "eve"), (41, "li")])
+}
+
+body @"M.SortedTable.init()"#"() -> M.SortedTable<$0_0, $0_1>" {
+  (return)
+}
+body @"M.SortedTable.set(_:_:)"#"($0_0, $0_1) -> ()" {
+  (let_var loc=13:9 pat=(var ty="Swift.Int" var @"index") init=(int ty="Swift.Int" loc=13:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (while loc=14:9 cond=(call ty="Swift.Bool" loc=14:37 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=14:37) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=14:21 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=14:15 (var ty="Swift.Int" lvalue loc=14:15 ref=@"index")) (member ty="Swift.Int" loc=14:31 ref=@"Swift.Array.count" subs="<M.Entry<$0_0, $0_1>>" base=(load ty="Swift.Array<M.Entry<$0_0, $0_1>>" loc=14:23 (member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=14:23 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=14:23 ref=@"self"))))) (closure ty="@noescape () throws -> Swift.Bool" loc=14:40 number=0 auto iso=none params={ } captures={ (address var=@"self" ty="M.SortedTable<$0_0, $0_1>") (address var=@"index" ty="Swift.Int") (value var=@"key" ty="$0_0") } { (return (call ty="Swift.Bool" loc=14:59 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Comparable" base=(type ty="$0_0.Type" loc=14:59) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (member ty="$0_0" loc=14:55 ref=@"M.Entry.key" subs="<$0_0, $0_1>" base=(load ty="M.Entry<$0_0, $0_1>" loc=14:47 (subscript ty="M.Entry<$0_0, $0_1>" lvalue loc=14:47 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Entry<$0_0, $0_1>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=14:40 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=14:40 ref=@"self")) func="(Swift.Int) -> M.Entry<$0_0, $0_1>" (load ty="Swift.Int" loc=14:48 (var ty="Swift.Int" lvalue loc=14:48 ref=@"index"))))) (var ty="$0_0" loc=14:61 ref=@"key"))) })) do= {
+    (expr (call ty="()" loc=15:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:13 (var ty="Swift.Int" lvalue loc=15:13 ref=@"index")) (int ty="Swift.Int" loc=15:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (if loc=17:9 cond=(call ty="Swift.Bool" loc=17:34 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=17:34) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=17:18 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=17:12 (var ty="Swift.Int" lvalue loc=17:12 ref=@"index")) (member ty="Swift.Int" loc=17:28 ref=@"Swift.Array.count" subs="<M.Entry<$0_0, $0_1>>" base=(load ty="Swift.Array<M.Entry<$0_0, $0_1>>" loc=17:20 (member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=17:20 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=17:20 ref=@"self"))))) (closure ty="@noescape () throws -> Swift.Bool" loc=17:37 number=1 auto iso=none params={ } captures={ (address var=@"self" ty="M.SortedTable<$0_0, $0_1>") (address var=@"index" ty="Swift.Int") (value var=@"key" ty="$0_0") } { (return (call ty="Swift.Bool" loc=17:56 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Equatable" base=(type ty="$0_0.Type" loc=17:56) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (member ty="$0_0" loc=17:52 ref=@"M.Entry.key" subs="<$0_0, $0_1>" base=(load ty="M.Entry<$0_0, $0_1>" loc=17:44 (subscript ty="M.Entry<$0_0, $0_1>" lvalue loc=17:44 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Entry<$0_0, $0_1>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=17:37 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=17:37 ref=@"self")) func="(Swift.Int) -> M.Entry<$0_0, $0_1>" (load ty="Swift.Int" loc=17:45 (var ty="Swift.Int" lvalue loc=17:45 ref=@"index"))))) (var ty="$0_0" loc=17:59 ref=@"key"))) })) then= {
+    (expr (assign ty="()" loc=18:34 (member ty="$0_1" lvalue loc=18:28 ref=@"M.Entry.value" subs="<$0_0, $0_1>" base=(subscript ty="M.Entry<$0_0, $0_1>" lvalue loc=18:20 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Entry<$0_0, $0_1>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=18:13 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=18:13 ref=@"self")) func="(Swift.Int) -> M.Entry<$0_0, $0_1>" (load ty="Swift.Int" loc=18:21 (var ty="Swift.Int" lvalue loc=18:21 ref=@"index")))) (var ty="$0_1" loc=18:36 ref=@"value")))
+    (expr (call ty="()" loc=19:33 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=19:33) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=19:13 (member ty="Swift.Int8" lvalue loc=19:28 ref=@"M.Entry.hits" subs="<$0_0, $0_1>" base=(subscript ty="M.Entry<$0_0, $0_1>" lvalue loc=19:20 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Entry<$0_0, $0_1>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=19:13 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=19:13 ref=@"self")) func="(Swift.Int) -> M.Entry<$0_0, $0_1>" (load ty="Swift.Int" loc=19:21 (var ty="Swift.Int" lvalue loc=19:21 ref=@"index"))))) (int ty="Swift.Int8" loc=19:36 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  } else= {
+    (expr (call ty="()" loc=21:21 ref=@"Swift.Array.insert(_:at:)"#"(consuming $0_0, Swift.Int) -> ()" subs="<M.Entry<$0_0, $0_1>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" lvalue loc=21:13 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" lvalue loc=21:13 ref=@"self")) func="(consuming M.Entry<$0_0, $0_1>, Swift.Int) -> ()" (call ty="M.Entry<$0_0, $0_1>" loc=21:28 ref=@"M.Entry.init(key:value:hits:)"#"($0_0, $0_1, Swift.Int8) -> M.Entry<$0_0, $0_1>" subs="<$0_0, $0_1>" allocating base=(type ty="M.Entry<$0_0, $0_1>.Type" loc=21:28) func="($0_0, $0_1, Swift.Int8) -> M.Entry<$0_0, $0_1>" (var ty="$0_0" loc=21:39 ref=@"key") (var ty="$0_1" loc=21:51 ref=@"value") (default_arg ty="Swift.Int8" loc=21:33 func=@"M.Entry.init(key:value:hits:)"#"($0_0, $0_1, Swift.Int8) -> M.Entry<$0_0, $0_1>" param=2 subs="<$0_0, $0_1>")) (load ty="Swift.Int" loc=21:63 (var ty="Swift.Int" lvalue loc=21:63 ref=@"index"))))
+  })
+}
+body @"M.SortedTable.subscript(_:).get"#"($0_0) -> Swift.Optional<$0_1>" {
+  (for_in loc=26:9 pat=(var ty="M.Entry<$0_0, $0_1>" let @"entry") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Entry<$0_0, $0_1>>>" loc=26:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Entry<$0_0, $0_1>>>" base=(member ty="Swift.Array<M.Entry<$0_0, $0_1>>" loc=26:22 ref=@"M.SortedTable.entries" subs="<$0_0, $0_1>" base=(var ty="M.SortedTable<$0_0, $0_1>" loc=26:22 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<M.Entry<$0_0, $0_1>>>") hole=1 next=(call ty="Swift.Optional<M.Entry<$0_0, $0_1>>" loc=26:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Entry<$0_0, $0_1>>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Entry<$0_0, $0_1>>>" lvalue loc=26:9 hole=1) func="() -> Swift.Optional<M.Entry<$0_0, $0_1>>") where=(call ty="Swift.Bool" loc=26:46 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Equatable" base=(type ty="$0_0.Type" loc=26:46) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (member ty="$0_0" loc=26:42 ref=@"M.Entry.key" subs="<$0_0, $0_1>" base=(var ty="M.Entry<$0_0, $0_1>" loc=26:36 ref=@"entry")) (var ty="$0_0" loc=26:49 ref=@"key")) do= {
+    (return loc=27:13 (convert ty="Swift.Optional<$0_1>" how=wrap (member ty="$0_1" loc=27:26 ref=@"M.Entry.value" subs="<$0_0, $0_1>" base=(var ty="M.Entry<$0_0, $0_1>" loc=27:20 ref=@"entry"))))
+  })
+  (return loc=29:9 (nil ty="Swift.Optional<$0_1>" loc=29:16))
+}

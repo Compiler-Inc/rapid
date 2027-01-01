@@ -1,0 +1,37 @@
+decls {
+postfix operator °
+prefix operator √
+
+struct Angle {
+    var degrees: Double
+
+    static prefix func - (angle: Angle) -> Angle { }
+
+    static prefix func ! (angle: Angle) -> Angle { }
+
+    static postfix func ° (angle: Angle) -> String { }
+}
+
+postfix func ° (value: Double) -> Angle { }
+
+prefix func √ (value: Double) -> Double { }
+}
+
+decls {
+func turnAround(_ angle: Angle) -> Angle { }
+
+func hypotenuse(_ a: Double, _ b: Double) -> Double { }
+
+func rightAngle() -> Angle { }
+}
+
+decls {
+let angle: M.Angle = rightAngle()
+let words: String = turnAround(Angle(degrees: 12.5))°
+}
+
+body @"M.turnAround(_:)"#"(M.Angle) -> M.Angle" {
+  (return loc=2:5 (call ty="M.Angle" loc=2:12 ref=@"M.Angle.-(_:)"#"(M.Angle) -> M.Angle" base=(type ty="M.Angle.Type" loc=2:12) func="@Sendable (M.Angle) -> M.Angle" (call ty="M.Angle" loc=2:14 ref=@"M.Angle.!(_:)"#"(M.Angle) -> M.Angle" base=(type ty="M.Angle.Type" loc=2:14) func="@Sendable (M.Angle) -> M.Angle" (var ty="M.Angle" loc=2:15 ref=@"angle"))))
+}
+body @"M.hypotenuse(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" refused="a declaration name that the tool cannot read: s:1M003BJgopyS2dF" { }
+body @"M.rightAngle()"#"() -> M.Angle" refused="a declaration name that the tool cannot read: s:1M003nbaoPyAA5AngleVSdF" { }

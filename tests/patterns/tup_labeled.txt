@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+func divide(_ a: Int, _ b: Int) -> (quot: Int, rem: Int)? {
+    b == 0 ? nil : (a / b, a % b)
+}
+//--- b.swift
+func text(_ a: Int, _ b: Int) -> String {
+    switch divide(a, b) {
+    case (quot: let q, rem: 0)?: return "exact \(q)"
+    case let (q, r)?: return "\(q) rest \(r)"
+    case nil: return "undefined"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(text(12, 4))
+        print(text(13, 4))
+        print(text(13, 0))
+    }
+}
+//=== expect
+exact 3
+3 rest 1
+undefined

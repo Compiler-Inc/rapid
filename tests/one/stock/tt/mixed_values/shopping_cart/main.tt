@@ -1,0 +1,75 @@
+decls {
+struct Price {
+    var cents: Int
+
+    static let zero: M.Price = Price(cents: 0)
+
+    static func + (left: Price, right: Price) -> Price { }
+
+    static func * (left: Price, count: Int) -> Price { }
+
+    static func += (left: inout Price, right: Price) { }
+}
+
+enum Discount {
+    case none
+    case percent(Int)
+    case fixed(Price, minimum: Price)
+}
+
+struct Item {
+    var name: String
+    var price: Price
+    var count: Int16
+    var note: String?
+
+    var total: Price { get { } }
+}
+
+struct Cart {
+    private(set) var items: [Item] = []
+    var discount: M.Discount = Discount.none
+
+    mutating func add(_ name: String, cents: Int, count: Int16 = 1, note: String? = nil) { }
+
+    func position(of name: String) -> Int? { }
+}
+}
+
+decls {
+extension Cart {
+    var subtotal: Price { get { } }
+
+    var total: Price { get { } }
+}
+
+func lines(_ cart: Cart) -> [String] { }
+}
+
+decls {
+var cart: M.Cart = Cart()
+let early: M.Cart = cart
+var other: M.Cart = early
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Cart" var @"M.cart") init=(call ty="M.Cart" loc=1:12 ref=@"M.Cart.init()"#"() -> M.Cart" allocating base=(type ty="M.Cart.Type" loc=1:12) func="() -> M.Cart"))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:18 how=erase (member ty="Swift.Int" loc=2:18 ref=@"M.Price.cents" base=(member ty="M.Price" loc=2:12 ref=@"M.Cart.total" base=(load ty="M.Cart" loc=2:7 (var ty="M.Cart" lvalue loc=2:7 ref=@"M.cart"))))) (convert ty="Any" loc=2:36 how=erase (member ty="Swift.Bool" loc=2:36 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<M.Item>>" base=(member ty="Swift.Array<M.Item>" loc=2:30 ref=@"M.Cart.items" base=(load ty="M.Cart" loc=2:25 (var ty="M.Cart" lvalue loc=2:25 ref=@"M.cart")))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:6 ref=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" base=(var ty="M.Cart" lvalue loc=3:1 ref=@"M.cart") func="(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" (string ty="Swift.String" loc=3:10 text="tea" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=3:24 text="450" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (default_arg ty="Swift.Int16" loc=3:9 func=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" param=2) (default_arg ty="Swift.Optional<Swift.String>" loc=3:9 func=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" param=3)))
+  (expr (call ty="()" loc=4:6 ref=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" base=(var ty="M.Cart" lvalue loc=4:1 ref=@"M.cart") func="(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" (string ty="Swift.String" loc=4:10 text="bread" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=4:26 text="325" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int16" loc=4:38 text="2" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=4:47 text="sliced" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (let_var loc=5:1 pat=(var ty="M.Cart" let @"M.early") init=(load ty="M.Cart" loc=5:13 (var ty="M.Cart" lvalue loc=5:13 ref=@"M.cart")))
+  (expr (call ty="()" loc=6:6 ref=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" base=(var ty="M.Cart" lvalue loc=6:1 ref=@"M.cart") func="(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" (string ty="Swift.String" loc=6:10 text="tea" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=6:24 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int16" loc=6:34 text="3" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=6:43 text="green" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=7:6 ref=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" base=(var ty="M.Cart" lvalue loc=7:1 ref=@"M.cart") func="(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" (string ty="Swift.String" loc=7:10 text="bread" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=7:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (default_arg ty="Swift.Int16" loc=7:9 func=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" param=2) (default_arg ty="Swift.Optional<Swift.String>" loc=7:9 func=@"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" param=3)))
+  (for_in loc=8:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=8:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=8:13 ref=@"M.lines(_:)"#"(M.Cart) -> Swift.Array<Swift.String>" func="(M.Cart) -> Swift.Array<Swift.String>" (load ty="M.Cart" loc=8:19 (var ty="M.Cart" lvalue loc=8:19 ref=@"M.cart"))) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=8:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=8:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=9:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:11 (convert ty="Any" loc=9:11 how=erase (var ty="Swift.String" loc=9:11 ref=@"line"))) (default_arg ty="Swift.String" loc=9:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:7 how=erase (call ty="Swift.Array<Swift.String>" loc=11:7 ref=@"M.lines(_:)"#"(M.Cart) -> Swift.Array<Swift.String>" func="(M.Cart) -> Swift.Array<Swift.String>" (var ty="M.Cart" loc=11:13 ref=@"M.early")))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:21 how=erase (member ty="Swift.Int" loc=12:21 ref=@"M.Price.cents" base=(member ty="M.Price" loc=12:12 ref=@"M.Cart.subtotal" base=(load ty="M.Cart" loc=12:7 (var ty="M.Cart" lvalue loc=12:7 ref=@"M.cart"))))) (convert ty="Any" loc=12:43 how=erase (member ty="Swift.Int" loc=12:43 ref=@"M.Price.cents" base=(member ty="M.Price" loc=12:34 ref=@"M.Cart.subtotal" base=(var ty="M.Cart" loc=12:28 ref=@"M.early"))))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=13:15 (member ty="M.Discount" lvalue loc=13:6 ref=@"M.Cart.discount" base=(var ty="M.Cart" lvalue loc=13:1 ref=@"M.cart")) (case ty="M.Discount" loc=13:18 ref=@"M.Discount.percent(_:)" func="(Swift.Int) -> M.Discount" (int ty="Swift.Int" loc=13:26 text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=14:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=14:7 (convert ty="Any" loc=14:18 how=erase (member ty="Swift.Int" loc=14:18 ref=@"M.Price.cents" base=(member ty="M.Price" loc=14:12 ref=@"M.Cart.total" base=(load ty="M.Cart" loc=14:7 (var ty="M.Cart" lvalue loc=14:7 ref=@"M.cart")))))) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=15:15 (member ty="M.Discount" lvalue loc=15:6 ref=@"M.Cart.discount" base=(var ty="M.Cart" lvalue loc=15:1 ref=@"M.cart")) (case ty="M.Discount" loc=15:18 ref=@"M.Discount.fixed(_:minimum:)" func="(M.Price, M.Price) -> M.Discount" (call ty="M.Price" loc=15:24 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=15:24) func="(Swift.Int) -> M.Price" (int ty="Swift.Int" loc=15:37 text="500" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="M.Price" loc=15:52 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=15:52) func="(Swift.Int) -> M.Price" (int ty="Swift.Int" loc=15:65 text="2000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+  (expr (call ty="()" loc=16:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=16:7 (convert ty="Any" loc=16:18 how=erase (member ty="Swift.Int" loc=16:18 ref=@"M.Price.cents" base=(member ty="M.Price" loc=16:12 ref=@"M.Cart.total" base=(load ty="M.Cart" loc=16:7 (var ty="M.Cart" lvalue loc=16:7 ref=@"M.cart")))))) (default_arg ty="Swift.String" loc=16:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=16:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=17:1 pat=(var ty="M.Cart" var @"M.other") init=(var ty="M.Cart" loc=17:13 ref=@"M.early"))
+  (expr (assign ty="()" loc=18:16 (member ty="M.Discount" lvalue loc=18:7 ref=@"M.Cart.discount" base=(var ty="M.Cart" lvalue loc=18:1 ref=@"M.other")) (load ty="M.Discount" loc=18:23 (member ty="M.Discount" lvalue loc=18:23 ref=@"M.Cart.discount" base=(var ty="M.Cart" lvalue loc=18:18 ref=@"M.cart")))))
+  (expr (call ty="()" loc=19:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=19:7 (convert ty="Any" loc=19:19 how=erase (member ty="Swift.Int" loc=19:19 ref=@"M.Price.cents" base=(member ty="M.Price" loc=19:13 ref=@"M.Cart.total" base=(load ty="M.Cart" loc=19:7 (var ty="M.Cart" lvalue loc=19:7 ref=@"M.other"))))) (convert ty="Any" loc=19:38 how=erase (member ty="Swift.Int" loc=19:38 ref=@"M.Price.cents" base=(member ty="M.Price" loc=19:32 ref=@"M.Cart.total" base=(var ty="M.Cart" loc=19:26 ref=@"M.early"))))) (default_arg ty="Swift.String" loc=19:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=19:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

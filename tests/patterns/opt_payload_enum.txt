@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+enum Load { case bytes(Int), text(String), none }
+func load(_ n: Int) -> Load? {
+    switch n {
+    case 0: return nil
+    case 1: return Load.none
+    case 2: return .text("t")
+    default: return .bytes(n)
+    }
+}
+//--- b.swift
+func show(_ l: Load?) -> String {
+    switch l {
+    case .some(.bytes(let n)): return "bytes \(n)"
+    case .text(let s)?: return "text \(s)"
+    case .some(.none): return "empty load"
+    case nil: return "nil"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 0..<4 { print(show(load(n))) }
+    }
+}
+//=== expect
+nil
+empty load
+text t
+bytes 3

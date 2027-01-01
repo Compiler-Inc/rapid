@@ -1,0 +1,30 @@
+// caller.swift as typed trees, without bodies for what is only called.
+decls {
+  @MainActor func ui() -> Int
+  @concurrent nonisolated func leaves() async -> Int
+  nonisolated(nonsending) func stays() async -> Int
+  nonisolated(nonsending) func staysFails() async throws -> Int
+  actor Counter { func get() -> Int; func own() async -> Int }
+  nonisolated(nonsending) func fromCaller(_ c: Counter) async throws -> Int
+  @concurrent nonisolated func fromNone() async throws -> Int
+  @MainActor func fromMain() async -> Int
+  func fromParam(_ c: isolated Counter) async -> Int
+  func fromOptional(_ a: isolated (any Actor)?) async -> Int
+  nonisolated(nonsending) func callerHere() async -> (any Actor)?
+}
+body @"M.Counter.own()" { (return (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async))) }
+body @"M.fromCaller(_:)" {
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.ui()" func="@_Concurrency.MainActor () -> Swift.Int" hop="_Concurrency.MainActor")))
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.leaves()" func="() async -> Swift.Int" async)))
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.Counter.get()" dispatch=class base=(var ty="M.Counter" ref=@"c") func="() -> Swift.Int" hop=self actor=(var ty="M.Counter" ref=@"c"))))
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async)))
+  (return (try ty="Swift.Int" (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.staysFails()" func="nonisolated(nonsending) () async throws -> Swift.Int" throws async))))
+}
+body @"M.fromNone()" {
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async)))
+  (return (try ty="Swift.Int" (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.staysFails()" func="nonisolated(nonsending) () async throws -> Swift.Int" throws async))))
+}
+body @"M.fromMain()" { (return (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async))) }
+body @"M.fromParam(_:)" { (return (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async))) }
+body @"M.fromOptional(_:)" { (return (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.stays()" func="nonisolated(nonsending) () async -> Swift.Int" async))) }
+body @"M.callerHere()" { (return (current_iso ty="Swift.Optional<any _Concurrency.Actor>")) }

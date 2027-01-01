@@ -1,0 +1,8 @@
+let rain = RainTank(capacity: 6, drops: [0.5, 1.25, 0.5])
+let names = NameTank(sealed: false, drops: ["skip", "maria", "otto"].dropFirst())
+let range = RangeTank(drops: 3..<7)
+print(occurrences(of: 0.5, in: rain), occurrences(of: "otto", in: names), occurrences(of: 9, in: range))
+print(room(rain), room(names), room(range), room(NameTank(sealed: true, drops: [])))
+print(sameContents(rain, RainTank(capacity: 1, drops: [0.5, 1.25, 0.5])))
+print(sameContents(range, RangeTank(drops: 4..<8)), sameContents(range, RangeTank(drops: 0..<2)))
+print(firstLetter(names), firstLetter(NameTank(sealed: true, drops: [])))

@@ -1,0 +1,109 @@
+// Deep mixes: Optionals of Optionals, `()` and empty things as values, results that nobody wants, and code after a trap.
+decls {
+  protocol P { func p() }
+  class C { func next() -> C? }
+  class D: C {}
+  enum G<T> { case none; case one(T); case two(T, C) }
+  enum V { case unit(()); case pair((Int, C)); case maybe(C?) }
+  indirect enum Deep<T> { case end; case some(T, Deep<T>) }
+  func stop() -> Never
+  func pairOf<T>(_ t: T) -> (T, C)
+  func thrice(_ c: C???) -> C?
+  func forceTwice(_ c: C??) -> C
+  func upTwice(_ c: D??) -> C??
+  func unitChain(_ u: ()?) -> ()?
+  func unitForce(_ u: ()?)
+  func units() -> ((), ())
+  func arrayOfUnits() -> Array<()>
+  func arrayOfPairs<T>(_ t: T, _ c: C) -> Array<(T, C)>
+  func arrayOfArrays(_ c: C) -> Array<Array<C?>>
+  func emptyDict() -> Dictionary<String, C>
+  func deep<T>(_ t: T) -> Deep<T>
+  func payloadPair(_ n: Int, _ c: C) -> V
+  func payloadMaybe(_ c: C) -> V
+  func unitCase() -> V
+  func ignoreAll<T>(_ t: T, _ c: C, _ x: Any, _ o: C?)
+  func afterNever() -> C?
+  func afterNeverGeneric<T>(_ t: T) -> (T, C)
+  func elemOfElem<T>(_ t: ((T, C), Int)) -> T
+  func elemOwned<T>(_ t: T) -> C
+  func castDeep(_ x: C???) -> D?
+  func castKeeps(_ x: C???) -> D??
+  func castForceKeeps(_ x: C??) -> D?
+  func isDeep(_ x: C??) -> Bool
+  func generic<T>(_ t: T??) -> T?
+}
+body @"M.thrice(_:)" { (return (force ty="Swift.Optional<M.C>" (force ty="Swift.Optional<Swift.Optional<M.C>>" (var ty="Swift.Optional<Swift.Optional<Swift.Optional<M.C>>>" ref=@"c")))) }
+body @"M.forceTwice(_:)" { (return (force ty="M.C" (force ty="Swift.Optional<M.C>" (var ty="Swift.Optional<Swift.Optional<M.C>>" ref=@"c")))) }
+body @"M.upTwice(_:)" {
+  (return (convert ty="Swift.Optional<Swift.Optional<M.C>>" how=map_optional hole=1
+    inner=(convert ty="Swift.Optional<M.C>" how=map_optional hole=2 inner=(convert ty="M.C" how=upcast (placeholder ty="M.D" hole=2))
+      (placeholder ty="Swift.Optional<M.D>" hole=1))
+    (var ty="Swift.Optional<Swift.Optional<M.D>>" ref=@"c")))
+}
+body @"M.unitChain(_:)" {
+  (return (opt_scope ty="Swift.Optional<()>" (convert ty="Swift.Optional<()>" how=wrap (opt_bind ty="()" (var ty="Swift.Optional<()>" ref=@"u")))))
+}
+body @"M.unitForce(_:)" { (return (force ty="()" (var ty="Swift.Optional<()>" ref=@"u"))) }
+body @"M.units()" { (return (tuple ty="((), ())" (tuple ty="()") (tuple ty="()"))) }
+body @"M.arrayOfUnits()" { (return (array ty="Swift.Array<()>" (tuple ty="()") (tuple ty="()"))) }
+body @"M.arrayOfPairs(_:_:)" {
+  (return (array ty="Swift.Array<($0_0, M.C)>" (tuple ty="($0_0, M.C)" (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c"))
+    (call ty="($0_0, M.C)" ref=@"M.pairOf(_:)" subs="<$0_0>" func="($0_0) -> ($0_0, M.C)" (var ty="$0_0" ref=@"t"))))
+}
+body @"M.arrayOfArrays(_:)" {
+  (return (array ty="Swift.Array<Swift.Array<Swift.Optional<M.C>>>" (array ty="Swift.Array<Swift.Optional<M.C>>")
+    (array ty="Swift.Array<Swift.Optional<M.C>>" (convert ty="Swift.Optional<M.C>" how=wrap (var ty="M.C" ref=@"c")) (nil ty="Swift.Optional<M.C>"))))
+}
+body @"M.emptyDict()" { (return (dict ty="Swift.Dictionary<Swift.String, M.C>")) }
+body @"M.deep(_:)" {
+  (return (case ty="M.Deep<$0_0>" ref=@"M.Deep.some(_:_:)" subs="<$0_0>" func="($0_0, M.Deep<$0_0>) -> M.Deep<$0_0>" (var ty="$0_0" ref=@"t")
+    (case ty="M.Deep<$0_0>" ref=@"M.Deep.some(_:_:)" subs="<$0_0>" func="($0_0, M.Deep<$0_0>) -> M.Deep<$0_0>" (var ty="$0_0" ref=@"t")
+      (case ty="M.Deep<$0_0>" ref=@"M.Deep.end" subs="<$0_0>" func="() -> M.Deep<$0_0>"))))
+}
+body @"M.payloadPair(_:_:)" {
+  (return (case ty="M.V" ref=@"M.V.pair(_:)" func="((Swift.Int, M.C)) -> M.V"
+    (tuple ty="(Swift.Int, M.C)" (var ty="Swift.Int" ref=@"n") (var ty="M.C" ref=@"c"))))
+}
+body @"M.payloadMaybe(_:)" {
+  (return (case ty="M.V" ref=@"M.V.maybe(_:)" func="(Swift.Optional<M.C>) -> M.V" (convert ty="Swift.Optional<M.C>" how=wrap (var ty="M.C" ref=@"c"))))
+}
+body @"M.unitCase()" { (return (case ty="M.V" ref=@"M.V.unit(_:)" func="(()) -> M.V" (tuple ty="()"))) }
+body @"M.ignoreAll(_:_:_:_:)" {
+  (expr (discard ty="()" (array ty="Swift.Array<$0_0>" (var ty="$0_0" ref=@"t"))))
+  (expr (discard ty="()" (tuple ty="($0_0, M.C)" (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c"))))
+  (expr (discard ty="()" (elem ty="$0_0" index=0 (call ty="($0_0, M.C)" ref=@"M.pairOf(_:)" subs="<$0_0>" func="($0_0) -> ($0_0, M.C)" (var ty="$0_0" ref=@"t")))))
+  (expr (discard ty="()" (case ty="M.G<$0_0>" ref=@"M.G.two(_:_:)" subs="<$0_0>" func="($0_0, M.C) -> M.G<$0_0>" (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c"))))
+  (expr (discard ty="()" (is ty="Swift.Bool" to="M.C" (var ty="Any" ref=@"x"))))
+  (expr (discard ty="()" (as_force ty="M.C" to="M.C" (var ty="Any" ref=@"x"))))
+  (expr (discard ty="()" (as_opt ty="Swift.Optional<$0_0>" to="$0_0" (var ty="Any" ref=@"x"))))
+  (expr (discard ty="()" (as_opt ty="Swift.Optional<M.D>" to="M.D" (var ty="M.C" ref=@"c"))))
+  (expr (discard ty="()" (force ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"o"))))
+  (expr (discard ty="()" (nil ty="Swift.Optional<M.C>")))
+  (expr (discard ty="()" (type_of ty="$0_0.Type" (var ty="$0_0" ref=@"t"))))
+  (expr (discard ty="()" (convert ty="Swift.Optional<Any>" how=map_optional hole=1 inner=(convert ty="Any" how=erase (placeholder ty="M.C" hole=1)) (var ty="Swift.Optional<M.C>" ref=@"o"))))
+}
+body @"M.afterNever()" {
+  (return (convert ty="Swift.Optional<M.C>" how=wrap (never ty="M.C" (call ty="Swift.Never" ref=@"M.stop()" func="() -> Swift.Never"))))
+}
+body @"M.afterNeverGeneric(_:)" {
+  (return (tuple ty="($0_0, M.C)" (never ty="$0_0" (call ty="Swift.Never" ref=@"M.stop()" func="() -> Swift.Never"))
+    (as_force ty="M.C" to="M.C" (convert ty="Any" how=erase (var ty="$0_0" ref=@"t")))))
+}
+body @"M.elemOfElem(_:)" {
+  (return (elem ty="$0_0" index=0 (elem ty="($0_0, M.C)" index=0 (var ty="(($0_0, M.C), Swift.Int)" ref=@"t"))))
+}
+body @"M.elemOwned(_:)" {
+  (return (elem ty="M.C" index=1 (call ty="($0_0, M.C)" ref=@"M.pairOf(_:)" subs="<$0_0>" func="($0_0) -> ($0_0, M.C)" (var ty="$0_0" ref=@"t"))))
+}
+body @"M.castDeep(_:)" { (return (as_opt ty="Swift.Optional<M.D>" to="M.D" (var ty="Swift.Optional<Swift.Optional<Swift.Optional<M.C>>>" ref=@"x"))) }
+body @"M.castKeeps(_:)" {
+  (return (as_opt ty="Swift.Optional<Swift.Optional<M.D>>" to="Swift.Optional<M.D>" (var ty="Swift.Optional<Swift.Optional<Swift.Optional<M.C>>>" ref=@"x")))
+}
+body @"M.castForceKeeps(_:)" {
+  (return (as_force ty="Swift.Optional<M.D>" to="Swift.Optional<M.D>" (var ty="Swift.Optional<Swift.Optional<M.C>>" ref=@"x")))
+}
+body @"M.isDeep(_:)" { (return (is ty="Swift.Bool" to="M.D" (var ty="Swift.Optional<Swift.Optional<M.C>>" ref=@"x"))) }
+body @"M.generic(_:)" {
+  (return (opt_scope ty="Swift.Optional<$0_0>" (opt_bind ty="Swift.Optional<$0_0>" (var ty="Swift.Optional<Swift.Optional<$0_0>>" ref=@"t"))))
+}

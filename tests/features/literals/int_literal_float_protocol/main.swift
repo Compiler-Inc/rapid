@@ -1,0 +1,2 @@
+let r = checkIntLiteralFloatProtocol()
+print(r.0, r.1, r.2, r.3, r.4)

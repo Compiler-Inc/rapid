@@ -1,0 +1,94 @@
+//=== Main
+//--- a.swift
+enum Tok: Equatable { case num(Int), op(Character), open, close }
+enum CalcError: Error { case unexpected(Tok), end, char(Character), zero }
+func lex(_ s: String) throws -> [Tok] {
+    var out: [Tok] = []
+    for c in s {
+        switch c {
+        case " ": continue
+        case "0"..."9":
+            let d = c.wholeNumberValue!
+            if case .num(let n)? = out.last { out[out.count - 1] = .num(n * 10 + d) } else { out.append(.num(d)) }
+        case "+", "-", "*", "/": out.append(.op(c))
+        case "(": out.append(.open)
+        case ")": out.append(.close)
+        case let bad: throw CalcError.char(bad)
+        }
+    }
+    return out
+}
+//--- b.swift
+struct Parser {
+    var toks: [Tok]
+    var i = 0
+    var peek: Tok? { i < toks.count ? toks[i] : nil }
+    mutating func atom() throws -> Int {
+        guard let t = peek else { throw CalcError.end }
+        i += 1
+        switch t {
+        case .num(let n): return n
+        case .op("-"): return try -atom()
+        case .open:
+            let v = try sum()
+            guard case .close? = peek else { throw peek.map { CalcError.unexpected($0) } ?? CalcError.end }
+            i += 1
+            return v
+        case .op, .close: throw CalcError.unexpected(t)
+        }
+    }
+    mutating func product() throws -> Int {
+        var v = try atom()
+        while case .op(let c)? = peek, c == "*" || c == "/" {
+            i += 1
+            let r = try atom()
+            switch (c, r) {
+            case ("/", 0): throw CalcError.zero
+            case ("/", _): v /= r
+            default: v *= r
+            }
+        }
+        return v
+    }
+    mutating func sum() throws -> Int {
+        var v = try product()
+        while true {
+            switch peek {
+            case .op("+")?: i += 1; v += try product()
+            case .op("-")?: i += 1; v -= try product()
+            default: return v
+            }
+        }
+    }
+}
+func calc(_ s: String) -> String {
+    do {
+        var p = Parser(toks: try lex(s))
+        let v = try p.sum()
+        if let rest = p.peek { throw CalcError.unexpected(rest) }
+        return String(v)
+    }
+    catch CalcError.unexpected(.close) { return "extra )" }
+    catch CalcError.unexpected(.num(let n)) { return "extra number \(n)" }
+    catch CalcError.unexpected { return "unexpected" }
+    catch CalcError.char(let c) { return "bad char \(c)" }
+    catch CalcError.zero { return "division by zero" }
+    catch { return "end" }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["1 + 2 * 3", "(1+2)*-3", "12 / (4 - 4)", "2 * (3", "4)", "7 (8", "9 % 2", "*3", "100/7/2"] { print(s, "=", calc(s)) }
+    }
+}
+//=== expect
+1 + 2 * 3 = 7
+(1+2)*-3 = -9
+12 / (4 - 4) = division by zero
+2 * (3 = end
+4) = extra )
+7 (8 = unexpected
+9 % 2 = bad char %
+*3 = unexpected
+100/7/2 = 7

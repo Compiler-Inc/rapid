@@ -1,0 +1,5 @@
+print(Table.kinds.sorted(), Table.looks.count, Table.names, Table.sizes["two"] ?? 0)
+print(type(of: Table.pair), type(of: Table.deep), type(of: Table.part))
+let t = Table()
+print(t.own.count, type(of: t.other), t.other.b)
+showLocals(3, [3, 4, 3])

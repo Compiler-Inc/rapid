@@ -1,0 +1,42 @@
+//=== Main
+//--- a.swift
+struct Mat { var a: Double, b: Double, c: Double, d: Double, tag: String }
+enum Xform { case id, scale(Double), full(Mat), seq([Xform]) }
+//--- b.swift
+func apply(_ x: Xform, _ p: (Double, Double)) -> (Double, Double) {
+    switch x {
+    case .id, .scale(1): return p
+    case .scale(let k): return (p.0 * k, p.1 * k)
+    case .full(let m) where m.b == 0 && m.c == 0: return (p.0 * m.a, p.1 * m.d)
+    case .full(let m): return (p.0 * m.a + p.1 * m.b, p.0 * m.c + p.1 * m.d)
+    case .seq(let xs): return xs.reduce(p) { apply($1, $0) }
+    }
+}
+func retag(_ x: Xform, _ t: String) -> Xform {
+    switch x {
+    case .full(var m): m.tag += t; return .full(m)
+    case .seq(let xs): return .seq(xs.map { retag($0, t) })
+    case .id, .scale: return x
+    }
+}
+func tags(_ x: Xform) -> [String] {
+    if case .full(let m) = x { return [m.tag] }
+    guard case .seq(let xs) = x else { return [] }
+    return xs.flatMap(tags)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let m = Xform.full(Mat(a: 0, b: 1, c: 1, d: 0, tag: "swap"))
+        let n = Xform.full(Mat(a: 2, b: 0, c: 0, d: 3, tag: "stretch with a long name"))
+        let s = Xform.seq([.id, m, .scale(0.5), n, .seq([.scale(1), m])])
+        print(apply(s, (4, 8)))
+        print(tags(retag(s, "!")))
+        print(tags(s))
+    }
+}
+//=== expect
+(6.0, 8.0)
+["swap!", "stretch with a long name!", "swap!"]
+["swap", "stretch with a long name", "swap"]

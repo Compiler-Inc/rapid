@@ -1,0 +1,80 @@
+decls {
+func numbers(from start: Int, by step: Int) async -> [Int] { }
+
+func read(_ lines: [String]) async -> String { }
+
+func byHand() async -> Int { }
+}
+
+decls {
+struct Countdown: AsyncSequence {
+    typealias Element = Int
+    let start: Int
+    let step: Int
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        var current: Int
+        let step: Int
+
+        mutating func next() async -> Int? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+
+struct FaultyLines: AsyncSequence {
+    typealias Element = String
+    let lines: [String]
+
+    struct Fault: Error {
+        let line: Int8
+    }
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        let lines: [String]
+        var index: Swift.Int = 0
+
+        mutating func next() async throws -> String? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+}
+
+decls {
+}
+
+body @"M.numbers(from:by:)"#"(Swift.Int, Swift.Int) async -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<Swift.Int>" var @"result") init=(array ty="Swift.Array<Swift.Int>" loc=2:25))
+  (for_in loc=3:5 async pat=(var ty="Swift.Int" let @"number") iterator=(call ty="M.Countdown.AsyncIterator" loc=3:25 ref=@"M.Countdown.makeAsyncIterator()"#"() -> M.Countdown.AsyncIterator" base=(call ty="M.Countdown" loc=3:25 ref=@"M.Countdown.init(start:step:)"#"(Swift.Int, Swift.Int) -> M.Countdown" allocating base=(type ty="M.Countdown.Type" loc=3:25) func="(Swift.Int, Swift.Int) -> M.Countdown" (var ty="Swift.Int" loc=3:42 ref=@"start") (var ty="Swift.Int" loc=3:55 ref=@"step")) func="() -> M.Countdown.AsyncIterator") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=3:5 ref=@"_Concurrency.AsyncIteratorProtocol.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws($0_0.[_Concurrency.AsyncIteratorProtocol]Failure) -> Swift.Optional<$0_0.[_Concurrency.AsyncIteratorProtocol]Element>" subs="<M.Countdown.AsyncIterator>" base=(placeholder ty="M.Countdown.AsyncIterator" lvalue loc=3:5 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<Swift.Int>" async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=3:5)) do= {
+    (expr (call ty="()" loc=4:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=4:9 ref=@"result") func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=4:23 ref=@"number")))
+  })
+  (return loc=6:5 (load ty="Swift.Array<Swift.Int>" loc=6:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=6:12 ref=@"result")))
+}
+body @"M.read(_:)"#"(Swift.Array<Swift.String>) async -> Swift.String" {
+  (let_var loc=10:5 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=10:16 text="|" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (do loc=11:5 thrown="any Swift.Error" exhaustive do= {
+    (for_in loc=12:9 async pat=(var ty="Swift.String" let @"line") iterator=(call ty="M.FaultyLines.AsyncIterator" loc=12:31 ref=@"M.FaultyLines.makeAsyncIterator()"#"() -> M.FaultyLines.AsyncIterator" base=(call ty="M.FaultyLines" loc=12:31 ref=@"M.FaultyLines.init(lines:)"#"(Swift.Array<Swift.String>) -> M.FaultyLines" allocating base=(type ty="M.FaultyLines.Type" loc=12:31) func="(Swift.Array<Swift.String>) -> M.FaultyLines" (var ty="Swift.Array<Swift.String>" loc=12:50 ref=@"lines")) func="() -> M.FaultyLines.AsyncIterator") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=12:9 ref=@"_Concurrency.AsyncIteratorProtocol.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws($0_0.[_Concurrency.AsyncIteratorProtocol]Failure) -> Swift.Optional<$0_0.[_Concurrency.AsyncIteratorProtocol]Element>" subs="<M.FaultyLines.AsyncIterator>" base=(placeholder ty="M.FaultyLines.AsyncIterator" lvalue loc=12:9 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.String>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=12:9)) do= {
+      (expr (call ty="()" loc=13:18 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=13:18) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=13:13 (var ty="Swift.String" lvalue loc=13:13 ref=@"text")) (call ty="Swift.String" loc=13:26 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=13:26) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=13:21 ref=@"line") (string ty="Swift.String" loc=13:28 text="|" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+    })
+  }
+    (clause loc=15:7 pat=(is ty="any Swift.Error" to="M.FaultyLines.Fault" (var ty="M.FaultyLines.Fault" let @"fault")) do= {
+      (return loc=16:9 (call ty="Swift.String" loc=16:21 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=16:21) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (load ty="Swift.String" loc=16:16 (var ty="Swift.String" lvalue loc=16:16 ref=@"text")) (call ty="Swift.String" loc=16:23 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=16:24 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:24 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:23 text=" fault at " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=16:35 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:35 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=16:42 ref=@"M.FaultyLines.Fault.line" base=(var ty="M.FaultyLines.Fault" loc=16:36 ref=@"fault"))))
+        (expr (call ty="()" loc=16:47 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:47 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:47 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      })))))
+    })
+    (clause loc=17:7 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=18:9 (string ty="Swift.String" loc=18:16 text="unexpected" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+  (return loc=20:5 (load ty="Swift.String" loc=20:12 (var ty="Swift.String" lvalue loc=20:12 ref=@"text")))
+}
+body @"M.byHand()"#"() async -> Swift.Int" {
+  (let_var loc=24:5 pat=(var ty="M.Countdown.AsyncIterator" var @"iterator") init=(call ty="M.Countdown.AsyncIterator" loc=24:51 ref=@"M.Countdown.makeAsyncIterator()"#"() -> M.Countdown.AsyncIterator" base=(call ty="M.Countdown" loc=24:20 ref=@"M.Countdown.init(start:step:)"#"(Swift.Int, Swift.Int) -> M.Countdown" allocating base=(type ty="M.Countdown.Type" loc=24:20) func="(Swift.Int, Swift.Int) -> M.Countdown" (int ty="Swift.Int" loc=24:37 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=24:47 text="20" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) func="() -> M.Countdown.AsyncIterator"))
+  (let_var loc=25:5 pat=(var ty="Swift.Int" let @"first") init=(await ty="Swift.Int" loc=25:17 (call ty="Swift.Int" loc=25:39 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=25:32 ref=@"M.Countdown.AsyncIterator.next()"#"() async -> Swift.Optional<Swift.Int>" base=(var ty="M.Countdown.AsyncIterator" lvalue loc=25:23 ref=@"iterator") func="() async -> Swift.Optional<Swift.Int>" async) (closure ty="@noescape () throws -> Swift.Int" loc=25:42 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=25:42 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))))
+  (let_var loc=26:5 pat=(var ty="Swift.Int" let @"second") init=(await ty="Swift.Int" loc=26:18 (call ty="Swift.Int" loc=26:40 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=26:33 ref=@"M.Countdown.AsyncIterator.next()"#"() async -> Swift.Optional<Swift.Int>" base=(var ty="M.Countdown.AsyncIterator" lvalue loc=26:24 ref=@"iterator") func="() async -> Swift.Optional<Swift.Int>" async) (closure ty="@noescape () throws -> Swift.Int" loc=26:43 number=1 auto iso=none params={ } { (return (int ty="Swift.Int" loc=26:43 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))))
+  (return loc=27:5 (call ty="Swift.Int" loc=27:25 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=27:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=27:18 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=27:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=27:12 ref=@"first") (int ty="Swift.Int" loc=27:20 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (var ty="Swift.Int" loc=27:27 ref=@"second")))
+}

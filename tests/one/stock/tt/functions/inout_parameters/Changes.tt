@@ -1,0 +1,60 @@
+decls {
+func reshape(_ box: inout Box) { }
+
+func bumpEvery(_ values: inout [Int]) { }
+
+func shrinkArea(of box: inout Box) { }
+
+func clear(_ text: inout String?) -> Bool { }
+}
+
+decls {
+struct Box {
+    var tag: Int8
+    var width: Double
+    var label: String
+    var counts: [Int]
+    var area: Double {
+        get { }
+        set { }
+    }
+
+    mutating func grow() { }
+}
+
+func bump(_ value: inout Int, by amount: Int) { }
+
+func widen(_ value: inout Double) { }
+
+func exchange(_ left: inout String, _ right: inout String) { }
+}
+
+decls {
+var box: M.Box = Box(tag: 9, width: 3, label: "crate", counts: [70, 80, 90])
+let before: M.Box = box
+var numbers: Swift.Array<Swift.Int> = [6, 7, 8]
+var left: Swift.String = "left"
+var text: String? = "note"
+}
+
+body @"M.Box.area.get" {
+  (return (call ty="Swift.Double" loc=7:21 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:21) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=7:15 ref=@"M.Box.width" base=(var ty="M.Box" loc=7:15 ref=@"self")) (member ty="Swift.Double" loc=7:23 ref=@"M.Box.width" base=(var ty="M.Box" loc=7:23 ref=@"self"))))
+}
+body @"M.Box.area.set" {
+  (expr (assign ty="()" loc=8:21 (member ty="Swift.Double" lvalue loc=8:15 ref=@"M.Box.width" base=(var ty="M.Box" lvalue loc=8:15 ref=@"self")) (call ty="Swift.Double" loc=8:32 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=8:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=8:23 ref=@"newValue") (int ty="Swift.Double" loc=8:34 text="10" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.Box.grow()"#"() -> ()" {
+  (expr (call ty="()" loc=12:9 ref=@"M.bump(_:by:)"#"(inout Swift.Int, Swift.Int) -> ()" func="(inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=12:14 (subscript ty="Swift.Int" lvalue loc=12:21 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=12:15 ref=@"M.Box.counts" base=(var ty="M.Box" lvalue loc=12:15 ref=@"self")) func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=12:22 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (int ty="Swift.Int" loc=12:30 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=13:9 ref=@"M.widen(_:)"#"(inout Swift.Double) -> ()" func="(inout Swift.Double) -> ()" (inout ty="Swift.Double" loc=13:15 (member ty="Swift.Double" lvalue loc=13:16 ref=@"M.Box.width" base=(var ty="M.Box" lvalue loc=13:16 ref=@"self")))))
+}
+body @"M.bump(_:by:)"#"(inout Swift.Int, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=18:11 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=18:11) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:5 (var ty="Swift.Int" lvalue loc=18:5 ref=@"value")) (var ty="Swift.Int" loc=18:14 ref=@"amount")))
+}
+body @"M.widen(_:)"#"(inout Swift.Double) -> ()" {
+  (expr (assign ty="()" loc=22:11 (var ty="Swift.Double" lvalue loc=22:5 ref=@"value") (call ty="Swift.Double" loc=22:23 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=22:23) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=22:19 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=22:19) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=22:13 (var ty="Swift.Double" lvalue loc=22:13 ref=@"value")) (int ty="Swift.Double" loc=22:21 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (float ty="Swift.Double" loc=22:25 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))
+}
+body @"M.exchange(_:_:)"#"(inout Swift.String, inout Swift.String) -> ()" {
+  (let_var loc=26:5 pat=(var ty="Swift.String" let @"kept") init=(load ty="Swift.String" loc=26:16 (var ty="Swift.String" lvalue loc=26:16 ref=@"left")))
+  (expr (assign ty="()" loc=27:10 (var ty="Swift.String" lvalue loc=27:5 ref=@"left") (load ty="Swift.String" loc=27:12 (var ty="Swift.String" lvalue loc=27:12 ref=@"right"))))
+  (expr (assign ty="()" loc=28:11 (var ty="Swift.String" lvalue loc=28:5 ref=@"right") (call ty="Swift.String" loc=28:18 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=28:18) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=28:13 ref=@"kept") (string ty="Swift.String" loc=28:20 text="'" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+}

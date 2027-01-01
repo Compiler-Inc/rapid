@@ -1,0 +1,99 @@
+sil_stage canonical
+
+sil @enc_add : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = builtin "add_Int64"(%0, %1) : $Builtin.Int64
+  return %2
+}
+
+sil @enc_switch_step : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  switch_value %1, case 4096: bb2(%0, %1), default bb2(%0, %2), case 2: bb2(%0, %0), case 0: bb2(%2, %2), case 18446744073709551615: bb1(%0), case 9223372036854775808: bb2(%0, %1), case 1: bb2(%0, %1)
+
+bb1(%3 : $Builtin.Int64):
+  %4 = integer_literal $Builtin.Int64, -1
+  br bb2(%3, %4)
+
+bb2(%5 : $Builtin.Int64, %6 : $Builtin.Int64):
+  %7 = function_ref @enc_add : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  %8 = apply %7(%5, %6) : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+  return %8
+}
+
+sil @enc_consts_movz_movn_movk : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, -1
+  %3 = integer_literal $Builtin.Int64, 4660
+  %4 = integer_literal $Builtin.Int64, 305397760
+  %5 = integer_literal $Builtin.Int64, 1311768467463790320
+  %6 = integer_literal $Builtin.Int64, -281470681808896
+  %7 = integer_literal $Builtin.Int64, -60876
+  %8 = builtin "xor_Int64"(%0, %1) : $Builtin.Int64
+  %9 = builtin "xor_Int64"(%8, %2) : $Builtin.Int64
+  %10 = builtin "add_Int64"(%9, %3) : $Builtin.Int64
+  %11 = builtin "xor_Int64"(%10, %4) : $Builtin.Int64
+  %12 = builtin "add_Int64"(%11, %5) : $Builtin.Int64
+  %13 = builtin "xor_Int64"(%12, %6) : $Builtin.Int64
+  %14 = builtin "add_Int64"(%13, %7) : $Builtin.Int64
+  return %14
+}
+
+sil @enc_swap2_cycle : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64) -> (Builtin.Int64, Builtin.Int64) {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64):
+  %3 = integer_literal $Builtin.Int64, 0
+  %4 = integer_literal $Builtin.Int64, 1
+  br bb1(%0, %1, %2)
+
+bb1(%5 : $Builtin.Int64, %6 : $Builtin.Int64, %7 : $Builtin.Int64):
+  %8 = builtin "cmp_eq_Int64"(%7, %3) : $Builtin.Int1
+  cond_br %8, bb3, bb2
+
+bb2:
+  %9 = builtin "sub_Int64"(%7, %4) : $Builtin.Int64
+  br bb1(%6, %5, %9)
+
+bb3:
+  return %5, %6
+}
+
+sil @enc_swap3_cycle : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64) -> (Builtin.Int64, Builtin.Int64) {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64, %3 : $Builtin.Int64):
+  %4 = integer_literal $Builtin.Int64, 0
+  %5 = integer_literal $Builtin.Int64, 1
+  br bb1(%0, %1, %2, %3)
+
+bb1(%6 : $Builtin.Int64, %7 : $Builtin.Int64, %8 : $Builtin.Int64, %9 : $Builtin.Int64):
+  %10 = builtin "cmp_eq_Int64"(%9, %4) : $Builtin.Int1
+  cond_br %10, bb3, bb2
+
+bb2:
+  %11 = builtin "sub_Int64"(%9, %5) : $Builtin.Int64
+  br bb1(%7, %8, %6, %11)
+
+bb3:
+  %12 = builtin "xor_Int64"(%6, %8) : $Builtin.Int64
+  return %12, %7
+}
+
+sil @enc_abi_packed_results : $@convention(thin) (Builtin.Int8, Builtin.Int16, Builtin.Int32, Builtin.Int1) -> (Builtin.Int8, Builtin.Int32, Builtin.Int1) {
+bb0(%0 : $Builtin.Int8, %1 : $Builtin.Int16, %2 : $Builtin.Int32, %3 : $Builtin.Int1):
+  %4 = builtin "zext_Int8_Int32"(%0) : $Builtin.Int32
+  %5 = builtin "zext_Int16_Int32"(%1) : $Builtin.Int32
+  %6 = builtin "add_Int32"(%4, %5) : $Builtin.Int32
+  %7 = builtin "xor_Int32"(%6, %2) : $Builtin.Int32
+  %8 = builtin "trunc_Int32_Int8"(%7) : $Builtin.Int8
+  %9 = builtin "trunc_Int32_Int1"(%7) : $Builtin.Int1
+  %10 = builtin "xor_Int1"(%9, %3) : $Builtin.Int1
+  return %8, %7, %10
+}
+
+sil @enc_wide_const_128 : $@convention(thin) (Builtin.Int128) -> Builtin.Int128 {
+bb0(%0 : $Builtin.Int128):
+  %1 = integer_literal $Builtin.Int128, -1
+  %2 = integer_literal $Builtin.Int128, 170141183460469231731687303715884105727
+  %3 = builtin "xor_Int128"(%0, %1) : $Builtin.Int128
+  %4 = builtin "add_Int128"(%3, %2) : $Builtin.Int128
+  return %4
+}

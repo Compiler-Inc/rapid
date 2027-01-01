@@ -1,0 +1,186 @@
+=== valid_generic_constraint
+struct Box<T> {}
+extension Box where T: Equatable { typealias Token = [T] }
+func f<T: Equatable>(_ x: Box<T>.Token) { print(Box<T>.Token.self) }
+=== inferred_generic_constraint
+struct Box<T> {}
+extension Box where T: Equatable { typealias Token = [T] }
+func f<T>(_ x: Box<T>.Token) { print(Box<T>.Token.self) }
+=== valid_unqualified
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Bool; func f(_ x: Token) {} }
+=== invalid_unqualified
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Bool }
+extension Box where T == String { func f(_ x: Token) {} }
+--- a.swift:3 types_not_equal
+=== invalid_reference
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Bool }
+func f() -> Bool { Box<String>.Token() }
+--- a.swift:3 types_not_equal
+=== bad_generic_alias
+struct Box<T> {}
+extension Box where T == Int { typealias Token<U> = [U] }
+func f(_ x: Box<String>.Token<Int>) { }
+--- a.swift:3 types_not_equal
+=== good_generic_alias
+struct Box<T> {}
+extension Box where T == Int { typealias Token<U> = [U] }
+func f(_ x: Box<Int>.Token<String>) { print(x.count) }
+=== bad_alias_inferred
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Bool }
+struct S { var f: Box<String>.Token }
+--- a.swift:3 types_not_equal
+=== competing_explicit
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Int }
+extension Box where T == String { typealias Token = String }
+func f() { print(Box<String>.Token.self, Box<Int>.Token.self) }
+=== competing_annotated
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Int }
+extension Box where T == String { typealias Token = String }
+func f(_ x: Box<Int>.Token) { }
+--- a.swift:4 ambiguous_member_type
+=== shared_condition
+protocol First {associatedtype Part}
+protocol Second {associatedtype Part}
+struct Box<T> {}
+extension Box: First where T: Equatable { typealias Part = T }
+extension Box: Second where T: Hashable {}
+func f(_ x: Box<Int>.Part) { print(Box<Int>.Part.self) }
+=== cond_invalid
+struct Item<T> {}
+extension Item where T == Int { typealias Part = Bool }
+func inspect(_: Item<String>.Part) {}
+--- a.swift:3 types_not_equal
+=== cond_meta
+struct Item<T> {}
+extension Item where T == Int { typealias Part = Bool }
+func inspect() { print(Item<String>.Part.self) }
+--- a.swift:3 types_not_equal
+=== disjoint_invalid
+protocol First { associatedtype A }
+protocol Next { associatedtype A where Self == A }
+struct Holder<T> {}
+extension Holder: First where T == Int { typealias A = Int }
+extension Holder: Next where T == String {}
+func inspect(_: Holder<String>.A) {}
+--- a.swift:6 ambiguous_member_type
+=== disjoint_meta
+protocol First { associatedtype A }
+protocol Next { associatedtype A where Self == A }
+struct Holder<T> {}
+extension Holder: First where T == Int { typealias A = Int }
+extension Holder: Next where T == String {}
+func inspect() { print(Holder<String>.A.self) }
+=== generic_match
+protocol Match { associatedtype A where A == Self }
+struct Holder<A>: Match { var value: A }
+func inspect(_: Holder<String>.A) { }
+func use() { inspect(Holder(value: "")) }
+=== generic_mismatch
+protocol Match { associatedtype A where A == Self }
+struct Holder<A>: Match { var value: A }
+func inspect(_: Holder<String>.A) { }
+func use() { inspect("") }
+--- a.swift:4 cannot_convert_argument_value
+=== generic_self
+protocol Match { associatedtype A where A == Self }
+struct Holder<A>: Match { var value: A }
+func take<T: Match>(_ x: T) {}
+func use() { take(Holder(value: "")) }
+=== generic_inherit
+protocol Match { associatedtype A where A == Self }
+class Base<T>: Match { }
+final class Child: Base<Int> { }
+func take(_ x: Child.A) {}
+func use() { take(Base<Int>()) }
+---6 a.swift:2 non_final_class_cannot_conform_to_self_same_type
+=== generic_bad
+protocol Match { associatedtype A where A == Self }
+class Base<T>: Match { }
+final class Child: Base<Int> { }
+func take(_ x: Child.A) {}
+func use() { take(Base<String>()) }
+--- a.swift:5 cannot_convert_argument_value
+---6 a.swift:2 non_final_class_cannot_conform_to_self_same_type
+=== earlier_body_conditional_alias/a.swift
+func inspect() { print(Holder<String>.A.self) }
+=== earlier_body_conditional_alias/b.swift
+protocol First { associatedtype A }
+protocol Next { associatedtype A where Self == A }
+struct Holder<T> {}
+extension Holder: First where T == Int { typealias A = Int }
+extension Holder: Next where T == String {}
+--- a.swift:1 types_not_equal
+=== known_conditional_alias
+protocol First { associatedtype A }
+protocol Next { associatedtype A where Self == A }
+struct Holder<T> {}
+extension Holder: First where T == Int { typealias A = Int }
+extension Holder: Next where T == String {}
+func inspect(_: Holder<Int>.A) { }
+--- a.swift:6 ambiguous_member_type
+=== missing_inferred_bound
+struct Box<T> {}
+extension Box where T: Equatable { typealias Token = [T] }
+func read<T>(_ value: T) { print(Box<T>.Token.self) }
+--- a.swift:3 type_does_not_conform
+=== equality_body
+struct Box<T> {}
+extension Box where T == Int { typealias Token = T }
+func read<T>(_ value: T) { print(Box<T>.Token.self) }
+--- a.swift:3 types_not_equal
+=== generic_body
+struct Box<T, U> {}
+extension Box where T == Int { typealias Token = U }
+func read<V>(_ value: V) { print(Box<String, V>.Token.self) }
+--- a.swift:3 types_not_equal
+=== valid_body
+struct Box<T, U> {}
+extension Box where T == Int { typealias Token = U }
+func read<V>(_ value: V) { print(Box<Int, V>.Token.self) }
+=== alias_outer
+struct Box<T> {}
+extension Box where T == Int { typealias Token = Bool }
+struct Uses { typealias Invalid = Box<String>.Token }
+--- a.swift:3 types_not_equal
+=== valid_body_requirement
+struct Box<T> {}
+extension Box where T: Equatable { typealias Token = [T] }
+func read<T: Equatable>(_ value: T) { print(Box<T>.Token.self) }
+=== nested_alias_bad
+struct Box<T> {}
+extension Box where T == Int { typealias Token<U> = [U] }
+func f() { print(Box<String>.Token<Bool>.self) }
+--- a.swift:3 types_not_equal
+=== nested_alias_ok
+struct Box<T> {}
+extension Box where T == Int { typealias Token<U> = [U] }
+func f() { print(Box<Int>.Token<Bool>.self) }
+=== ctrl_generic_reference
+struct Box<T> {}
+extension Box where T: Equatable { typealias Token = [T] }
+func read<T>(_ value: T, _: Box<T>.Token) { print(Box<T>.Token.self) }
+=== alias_constructor_requirement
+typealias Values<T: BinaryInteger> = Array<T>
+func run() { print(Values<Double>(repeating: 3, count: 1)) }
+--- a.swift:2 type_does_not_conform
+=== alias_metatype_requirement
+struct Catalog { typealias Values<T: BinaryInteger> = Array<T> }
+func run() { print(Catalog.Values<String>.self) }
+--- a.swift:2 type_does_not_conform
+=== alias_inherited_requirement
+class Parent { typealias Values<T: BinaryInteger> = Array<T> }
+class Child: Parent {}
+func run() { print(Child.Values<Double>()) }
+--- a.swift:3 type_does_not_conform
+=== alias_constructor_constrained
+typealias Values<T> = Array<T> where T: BinaryInteger
+func run<T: BinaryInteger>(_ value: T) { print(Values<T>(repeating: value, count: 1)) }
+=== alias_constructor_unbound
+typealias Values = Array
+func run() { print(Values<String>()) }

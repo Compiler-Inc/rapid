@@ -1,0 +1,8 @@
+print(parameter(nil, Int?.self), parameter(nil, Int.self), parameter(nil, Any.self), parameter(1, Int?.self), parameter(1, Any.self), parameter(1, String.self))
+print(tested(nil, Int.self), tested(.some(nil), Int?.self), tested(2, Int.self), tested(2, Any.self), tested(2, String.self))
+print(classes(nil), classes(Base()), classes(Derived()))
+print(isDerived(nil), isDerived(.some(nil)), isDerived(Base()), isDerived(Derived()))
+print(levels(nil), levels(3), levels("a"), levels(1.5), levels(Optional<Int>.none as Any), levels([4]))
+print(equatable(nil), equatable(5), object(nil), object(Base()))
+print(bridged(nil), bridged("abc"), bridged(6), bridged([7]))
+print(fromObject(nil), fromObject("d"), toObject(nil), toObject("ef"))

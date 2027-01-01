@@ -1,0 +1,122 @@
+sil_stage canonical
+
+decls {
+@objc(P30Named) public class Named: NSObject {}
+}
+
+sil @host_numbers : $@convention(thin) (@guaranteed AnyObject, Swift.Bool, Swift.Double, Swift.Float, Swift.UInt8, Swift.Int16, Swift.Int32, Swift.UInt) -> Swift.Bool
+sil @host_pointers : $@convention(thin) (@guaranteed AnyObject, @guaranteed AnyObject, @objc_metatype AnyObject.Type, ObjectiveC.Selector, Swift.UnsafeMutablePointer<ObjectiveC.ObjCBool>, Swift.UnsafePointer<Swift.Int8>, Swift.Optional<Swift.UnsafeRawPointer>, @guaranteed P30.Named) -> Swift.Double
+sil @host_block : $@convention(thin) (@guaranteed @noescape @convention(block) (Swift.Int) -> Swift.Int) -> Swift.Int
+sil @host_aligned : $@convention(thin) (@in_guaranteed Builtin.Int128, Swift.Int) -> Swift.Int
+
+// Numbers of every width as arguments, and a small result
+sil private @invoke_numbers : $@convention(c) (@inout_aliasable @block_storage AnyObject, Swift.Bool, Swift.Double, Swift.Float, @c_unsigned Swift.UInt8, @c_signed Swift.Int16, Swift.Int32, Swift.UInt) -> Swift.Bool {
+bb0(%0 : $*@block_storage AnyObject, %1 : $Swift.Bool, %2 : $Swift.Double, %3 : $Swift.Float, %4 : $Swift.UInt8, %5 : $Swift.Int16, %6 : $Swift.Int32, %7 : $Swift.UInt):
+  %8 = project_block_storage %0
+  %9 = load [copy] %8
+  %10 = function_ref @host_numbers
+  %11 = apply %10(%9, %1, %2, %3, %4, %5, %6, %7)
+  destroy_value %9
+  return %11
+}
+sil @make_numbers : $@convention(thin) (@guaranteed AnyObject) -> @owned @convention(block) (Swift.Bool, Swift.Double, Swift.Float, @c_unsigned Swift.UInt8, @c_signed Swift.Int16, Swift.Int32, Swift.UInt) -> Swift.Bool {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = alloc_stack $@block_storage AnyObject
+  %2 = project_block_storage %1
+  %3 = copy_value %0
+  store %3 to [init] %2
+  %4 = function_ref @invoke_numbers
+  %5 = init_block_storage_header %1, invoke %4, type $@convention(block) (Swift.Bool, Swift.Double, Swift.Float, @c_unsigned Swift.UInt8, @c_signed Swift.Int16, Swift.Int32, Swift.UInt) -> Swift.Bool
+  %6 = copy_block %5
+  destroy_addr %2
+  dealloc_stack %1
+  return %6
+}
+
+// An object, a class, a selector and pointers
+sil private @invoke_pointers : $@convention(c) (@inout_aliasable @block_storage AnyObject, @guaranteed AnyObject, @objc_metatype AnyObject.Type, ObjectiveC.Selector, Swift.UnsafeMutablePointer<ObjectiveC.ObjCBool>, Swift.UnsafePointer<Swift.Int8>, Swift.Optional<Swift.UnsafeRawPointer>, @guaranteed P30.Named) -> Swift.Double {
+bb0(%0 : $*@block_storage AnyObject, %1 : @guaranteed $AnyObject, %2 : $@objc_metatype AnyObject.Type, %3 : $ObjectiveC.Selector, %4 : $Swift.UnsafeMutablePointer<ObjectiveC.ObjCBool>, %5 : $Swift.UnsafePointer<Swift.Int8>, %6 : $Swift.Optional<Swift.UnsafeRawPointer>, %7 : @guaranteed $P30.Named):
+  %8 = project_block_storage %0
+  %9 = load [copy] %8
+  %10 = function_ref @host_pointers
+  %11 = apply %10(%9, %1, %2, %3, %4, %5, %6, %7)
+  destroy_value %9
+  return %11
+}
+sil @make_pointers : $@convention(thin) (@guaranteed AnyObject) -> @owned @convention(block) (@guaranteed AnyObject, @objc_metatype AnyObject.Type, ObjectiveC.Selector, Swift.UnsafeMutablePointer<ObjectiveC.ObjCBool>, Swift.UnsafePointer<Swift.Int8>, Swift.Optional<Swift.UnsafeRawPointer>, @guaranteed P30.Named) -> Swift.Double {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = alloc_stack $@block_storage AnyObject
+  %2 = project_block_storage %1
+  %3 = copy_value %0
+  store %3 to [init] %2
+  %4 = function_ref @invoke_pointers
+  %5 = init_block_storage_header %1, invoke %4, type $@convention(block) (@guaranteed AnyObject, @objc_metatype AnyObject.Type, ObjectiveC.Selector, Swift.UnsafeMutablePointer<ObjectiveC.ObjCBool>, Swift.UnsafePointer<Swift.Int8>, Swift.Optional<Swift.UnsafeRawPointer>, @guaranteed P30.Named) -> Swift.Double
+  %6 = copy_block %5
+  destroy_addr %2
+  dealloc_stack %1
+  return %6
+}
+
+// Several captured values, and a block that stays on the stack of whoever makes it
+sil private @invoke_three : $@convention(c) (@inout_aliasable @block_storage (@callee_guaranteed (Swift.Int) -> Swift.Int, AnyObject, Swift.Int8), Swift.Int) -> Swift.Int {
+bb0(%0 : $*@block_storage (@callee_guaranteed (Swift.Int) -> Swift.Int, AnyObject, Swift.Int8), %1 : $Swift.Int):
+  %2 = project_block_storage %0
+  %3 = tuple_element_addr %2, 0
+  %4 = load [copy] %3
+  %5 = apply %4(%1)
+  destroy_value %4
+  return %5
+}
+sil @make_three : $@convention(thin) (@guaranteed @callee_guaranteed (Swift.Int) -> Swift.Int, @guaranteed AnyObject, Swift.Int8) -> @owned @convention(block) (Swift.Int) -> Swift.Int {
+bb0(%0 : @guaranteed $@callee_guaranteed (Swift.Int) -> Swift.Int, %1 : @guaranteed $AnyObject, %2 : $Swift.Int8):
+  %3 = alloc_stack $@block_storage (@callee_guaranteed (Swift.Int) -> Swift.Int, AnyObject, Swift.Int8)
+  %4 = project_block_storage %3
+  %5 = copy_value %0
+  %6 = copy_value %1
+  %7 = tuple (%5, %6, %2)
+  store %7 to [init] %4
+  %8 = function_ref @invoke_three
+  %9 = init_block_storage_header %3, invoke %8, type $@convention(block) (Swift.Int) -> Swift.Int
+  %10 = copy_block %9
+  destroy_addr %4
+  dealloc_stack %3
+  return %10
+}
+sil @lend_block : $@convention(thin) (@guaranteed @callee_guaranteed (Swift.Int) -> Swift.Int, @guaranteed AnyObject) -> Swift.Int {
+bb0(%0 : @guaranteed $@callee_guaranteed (Swift.Int) -> Swift.Int, %1 : @guaranteed $AnyObject):
+  %2 = alloc_stack $@block_storage (@callee_guaranteed (Swift.Int) -> Swift.Int, AnyObject, Swift.Int8)
+  %3 = project_block_storage %2
+  %4 = copy_value %0
+  %5 = copy_value %1
+  %12 = integer_literal $Builtin.Int8, 3
+  %6 = struct $Swift.Int8 (%12)
+  %7 = tuple (%4, %5, %6)
+  store %7 to [init] %3
+  %8 = function_ref @invoke_three
+  %9 = init_block_storage_header %2, invoke %8, type $@noescape @convention(block) (Swift.Int) -> Swift.Int
+  %10 = function_ref @host_block
+  %11 = apply %10(%9)
+  destroy_addr %3
+  dealloc_stack %2
+  return %11
+}
+
+// A captured value of 16 bytes alignment, on the stack and in the heap
+sil private @invoke_aligned : $@convention(c) (@inout_aliasable @block_storage Builtin.Int128, Swift.Int) -> Swift.Int {
+bb0(%0 : $*@block_storage Builtin.Int128, %1 : $Swift.Int):
+  %2 = project_block_storage %0
+  %3 = function_ref @host_aligned
+  %4 = apply %3(%2, %1)
+  return %4
+}
+sil @make_aligned : $@convention(thin) (@in_guaranteed Builtin.Int128) -> @owned @convention(block) (Swift.Int) -> Swift.Int {
+bb0(%0 : $*Builtin.Int128):
+  %1 = alloc_stack $@block_storage Builtin.Int128
+  %2 = project_block_storage %1
+  copy_addr %0 to [init] %2
+  %3 = function_ref @invoke_aligned
+  %4 = init_block_storage_header %1, invoke %3, type $@convention(block) (Swift.Int) -> Swift.Int
+  %5 = copy_block %4
+  dealloc_stack %1
+  return %5
+}

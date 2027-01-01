@@ -1,0 +1,48 @@
+decls {
+enum CheckError: Error {
+    case tooLow
+    case tooHigh
+}
+
+func checked(_ n: Int) throws -> Int { }
+}
+
+decls {
+func outcome(_ n: Int) -> Int { }
+}
+
+decls {
+}
+
+body @"M.CheckError.__derived_enum_equals(_:_:)"#"(M.CheckError, M.CheckError) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.CheckError" ref=@"a")
+    (clause pat=(case ty="M.CheckError" ref=@"M.CheckError.tooLow") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.CheckError" ref=@"M.CheckError.tooHigh") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.CheckError" ref=@"b")
+    (clause pat=(case ty="M.CheckError" ref=@"M.CheckError.tooLow") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.CheckError" ref=@"M.CheckError.tooHigh") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.CheckError.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.CheckError.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.CheckError>" func="(borrowing M.CheckError) -> Swift.Int" (var ty="M.CheckError" ref=@"self")))
+}
+body @"M.checked(_:)"#"(Swift.Int) throws -> Swift.Int" {
+  (if loc=7:5 cond=(call ty="Swift.Bool" loc=7:10 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:10) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=7:8 ref=@"n") (int ty="Swift.Int" loc=7:12 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (throw loc=8:9 (convert ty="any Swift.Error" loc=8:26 how=erase confs={ "M.CheckError: Swift.Error" } (case ty="M.CheckError" loc=8:26 ref=@"M.CheckError.tooLow" func="() -> M.CheckError")))
+  })
+  (if loc=10:5 cond=(call ty="Swift.Bool" loc=10:10 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=10:10) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=10:8 ref=@"n") (int ty="Swift.Int" loc=10:12 text="20" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (throw loc=11:9 (convert ty="any Swift.Error" loc=11:26 how=erase confs={ "M.CheckError: Swift.Error" } (case ty="M.CheckError" loc=11:26 ref=@"M.CheckError.tooHigh" func="() -> M.CheckError")))
+  })
+  (return loc=13:5 (var ty="Swift.Int" loc=13:12 ref=@"n"))
+}

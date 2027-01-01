@@ -1,0 +1,129 @@
+in @"M.quiet(_:)"
+body @"M.quiet(_:)"
+in @"M.note(_:)"
+body @"M.note(_:)"
+in @"M.area(_:_:)"
+body @"M.area(_:_:)"
+expr 5 "s" type="M.Shape" keeps (ref @"s" direct)
+pattern 6 ".dot" type="M.Shape" case=@"M.Shape.dot"
+expr 6 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 7 ".line(let n)" type="M.Shape" case=@"M.Shape.line(_:)"
+pattern 7 "n" type="Swift.Int" var=@"n" let
+expr 7 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 7 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 7 "n == x" type="Swift.Bool" (call (ref @"Swift.Int.==(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Bool")
+pattern 8 ".line" type="M.Shape" case=@"M.Shape.line(_:)"
+expr 8 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 9 ".box(w, h)" type="M.Shape" case=@"M.Shape.box(w:h:)"
+pattern 9 "w" type="Swift.Int" var=@"w" let
+pattern 9 "h" type="Swift.Int" var=@"h" let
+expr 9 "w" type="Swift.Int" keeps (ref @"w" direct)
+expr 9 "h" type="Swift.Int" keeps (ref @"h" direct)
+expr 9 "w + h" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+// one variable for the two patterns
+in @"M.both(_:_:)"
+body @"M.both(_:_:)"
+expr 13 "s" type="M.Shape" keeps (ref @"s" direct)
+pattern 14 ".line(let v)" type="M.Shape" case=@"M.Shape.line(_:)"
+pattern 14 "v" type="Swift.Int" var=@"v" let
+pattern 14 ".box(let v, _)" type="M.Shape" case=@"M.Shape.box(w:h:)"
+pattern 14 "v" nth=2 type="Swift.Int" var=@"v~2" let
+expr 14 "v" type="Swift.Int" keeps (ref @"v" direct)
+pattern 15 "all" type="M.Shape" var=@"all" let
+expr 15 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.pairOf(_:)"
+body @"M.pairOf(_:)"
+expr 18 "p" type="(Swift.Int, Swift.Int)" keeps (ref @"p" direct)
+expr 18 "pairOf(p)" type="Swift.Int" (call (ref @"M.pairOf(_:)" direct) func="((Swift.Int, Swift.Int)) -> Swift.Int")
+// two values bound as one tuple
+in @"M.whole(_:_:)"
+body @"M.whole(_:_:)"
+expr 20 "s" type="M.Shape" keeps (ref @"s" direct)
+pattern 20 ".box(let all)" type="M.Shape" case=@"M.Shape.box(w:h:)"
+pattern 20 "all" type="(w: Swift.Int, h: Swift.Int)" var=@"all" let
+expr 20 "all" type="(w: Swift.Int, h: Swift.Int)" want="(Swift.Int, Swift.Int)" keeps (ref @"all" direct)
+expr 20 "pairOf(all)" type="Swift.Int" (call (ref @"M.pairOf(_:)" direct) func="((Swift.Int, Swift.Int)) -> Swift.Int")
+expr 21 "x" type="Swift.Int" keeps (ref @"x" direct)
+// cases and nil through an Optional
+in @"M.inside(_:_:)"
+body @"M.inside(_:_:)"
+expr 24 "s" type="Swift.Optional<M.Shape>" keeps (ref @"s" direct)
+pattern 25 ".dot" type="M.Shape" case=@"M.Shape.dot"
+expr 25 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 26 ".line(let n)" type="Swift.Optional<M.Shape>" case=@"M.Shape.line(_:)"
+pattern 26 "n" type="Swift.Int" var=@"n" let
+expr 26 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 27 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 28 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.bools(_:_:)"
+body @"M.bools(_:_:)"
+expr 32 "b" type="Swift.Optional<Swift.Bool>" keeps (ref @"b" direct)
+expr 33 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 34 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 35 ".none" type="Swift.Optional<Swift.Bool>" case=@"Swift.Optional.none"
+expr 35 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 36 ".some(let c)" type="Swift.Optional<Swift.Bool>" case=@"Swift.Optional.some(_:)"
+pattern 36 "c" type="Swift.Bool" var=@"c" let
+expr 36 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.casts(_:_:)"
+body @"M.casts(_:_:)"
+expr 40 "v" type="Any" keeps (ref @"v" direct)
+type 41 "Int" is="Swift.Int"
+expr 41 "x" type="Swift.Int" keeps (ref @"x" direct)
+type 42 "S" is="M.S"
+expr 42 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 43 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.pairs(_:_:)"
+body @"M.pairs(_:_:)"
+expr 47 "p" type="(Swift.Int, Swift.Int)" keeps (ref @"p" direct)
+pattern 48 "a" type="Swift.Int" var=@"a" let
+expr 48 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 48 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 48 "a == y" type="Swift.Bool" (call (ref @"Swift.Int.==(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Bool")
+expr 48 "a" nth=2 type="Swift.Int" keeps (ref @"a" direct)
+pattern 49 "a" type="Swift.Int" var=@"a~2" let
+pattern 49 "b" type="Swift.Int" var=@"b" let
+expr 49 "a" type="Swift.Int" (ref @"a~2" direct)
+expr 49 "b" type="Swift.Int" keeps (ref @"b" direct)
+expr 49 "a + b" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+in @"M.compares(_:_:)"
+body @"M.compares(_:_:)"
+expr 53 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 54 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 54 "y" type="Swift.Int" keeps (ref @"y" direct)
+pattern 54 "y" type="Swift.Int" (call (ref @"Swift.~=(_:_:)" subs="<Swift.Int>" direct) func="(Swift.Int, Swift.Int) -> Swift.Bool" args={0 given})
+expr 55 "y" type="Swift.Int" keeps (ref @"y" direct)
+// a case of an enum in `any Error`
+in @"M.errors(_:)"
+body @"M.errors(_:)"
+do 59 thrown="any Swift.Error"
+expr 60 "try note(x)" type="()"
+expr 60 "note(x)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) throws -> ()" throws)
+expr 60 "x" type="Swift.Int" keeps (ref @"x" direct)
+pattern 61 "E.bad(let n)" type="M.E" case=@"M.E.bad(_:)"
+type 61 "E" is="M.E"
+pattern 61 "n" type="Swift.Int" var=@"n" let
+expr 62 "n" type="Swift.Int" keeps (ref @"n" direct)
+type 63 "E" is="M.E"
+expr 64 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 66 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.optionals(_:_:)"
+body @"M.optionals(_:_:)"
+expr 70 "list" type="Swift.Array<Swift.Optional<Swift.Int>>" keeps (ref @"list" direct)
+for 70 (for_in sequence="Swift.Array<Swift.Optional<Swift.Int>>: Swift.Sequence" type="Swift.Array<Swift.Optional<Swift.Int>>" iterator="Swift.IndexingIterator<Swift.Array<Swift.Optional<Swift.Int>>>"
+  element="Swift.Optional<Swift.Int>" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 70 "n" type="Swift.Int" var=@"n" let
+expr 70 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 70 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 70 "n == x" type="Swift.Bool" (call (ref @"Swift.Int.==(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Bool")
+expr 70 "n" nth=2 type="Swift.Int" keeps (ref @"n" direct)
+expr 70 "quiet(n)" type="()" (call (ref @"M.quiet(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.taken(_:)"
+body @"M.taken(_:)"
+let 73 "(a, (b, _))" type="(Swift.Int, (Swift.Int, Swift.Int))"
+pattern 73 "a" type="Swift.Int" var=@"a" let
+pattern 73 "b" type="Swift.Int" var=@"b" let
+expr 73 "p" type="(Swift.Int, (Swift.Int, Swift.Int))" keeps (ref @"p" direct)
+expr 74 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 74 "b" type="Swift.Int" keeps (ref @"b" direct)
+expr 74 "a + b" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")

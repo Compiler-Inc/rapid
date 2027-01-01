@@ -1,0 +1,383 @@
+=== conf_missing_method
+protocol P { func a() }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== conf_missing_property
+protocol P { var a: Int { get } }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== conf_missing_init
+protocol P { init(x: Int) }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== conf_missing_static
+protocol P { static var a: Int { get } }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== conf_missing_assoc
+protocol P { associatedtype A }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== conf_missing_two
+protocol P { func a(); func b() }
+struct S: P { func a() {} }
+--- a.swift:2 type_does_not_conform
+=== conf_missing_inherited
+protocol Q { func a() }
+protocol P: Q {}
+struct S: P {}
+--- a.swift:3 type_does_not_conform
+=== conf_missing_extension
+protocol P { func a() }
+struct S {}
+extension S: P {}
+--- a.swift:3 type_does_not_conform
+=== conf_wrong_type
+protocol P { func a() -> Int }
+struct S: P { func a() -> String { "" } }
+--- a.swift:2 type_does_not_conform
+=== conf_wrong_label
+protocol P { func a(x: Int) }
+struct S: P { func a(y: Int) {} }
+--- a.swift:2 witness_argument_name_mismatch
+=== conf_wrong_property_type
+protocol P { var a: Int { get } }
+struct S: P { var a = "x" }
+--- a.swift:2 type_does_not_conform
+=== conf_settable
+protocol P { var a: Int { get set } }
+struct S: P { let a = 1 }
+--- a.swift:2 type_does_not_conform
+=== conf_mutating
+protocol P { func a() }
+struct S: P { mutating func a() {} }
+--- a.swift:2 type_does_not_conform
+=== conf_throws
+protocol P { func a() }
+struct S: P { func a() throws {} }
+--- a.swift:2 type_does_not_conform
+=== conf_async
+protocol P { func a() }
+struct S: P { func a() async {} }
+--- a.swift:2 type_does_not_conform
+=== conf_static_instance
+protocol P { static func a() }
+struct S: P { func a() {} }
+--- a.swift:2 type_does_not_conform
+=== conf_access
+public protocol P { func a() }
+public struct S: P { func a() {} }
+--- a.swift:2 witness_not_accessible_proto
+=== conf_required_init
+protocol P { init() }
+class C: P { init() {} }
+--- a.swift:2 witness_initializer_not_required
+=== conf_assoc_constraint
+protocol P { associatedtype A: Equatable }
+struct N {}
+struct S: P { typealias A = N }
+--- a.swift:3 type_does_not_conform
+=== conf_assoc_unresolved
+protocol P { associatedtype A; func a() -> A; func b(_ a: A) }
+struct S: P { func a() -> Int { 1 }; func b(_ a: String) {} }
+--- a.swift:2 type_does_not_conform
+=== conf_assoc_not_self
+protocol Source { associatedtype Output: Stable }
+protocol Stable: Source where Output == Self {}
+struct Item: Stable { typealias Output = Item }
+struct Other: Stable { typealias Output = Item }
+--- a.swift:4 type_does_not_conform
+=== right_assoc_is_self
+protocol Source { associatedtype Output: Stable }
+protocol Stable: Source where Output == Self {}
+struct Item: Stable { typealias Output = Item }
+struct Other: Source { typealias Output = Item }
+=== conf_assoc_reversed
+protocol Source { associatedtype Output: Stable }
+protocol Stable: Source where Self == Output {}
+struct Item: Stable { typealias Output = Item }
+struct Other: Stable { typealias Output = Item }
+--- a.swift:4 type_does_not_conform
+=== conf_assoc_nested_reversed
+protocol Maker { associatedtype Product }
+protocol Product { associatedtype Factory: Maker where Self == Factory.Product }
+struct A: Product { typealias Factory = FactoryA }
+struct B: Product { typealias Factory = FactoryA }
+struct FactoryA: Maker { typealias Product = A }
+--- a.swift:4 type_does_not_conform
+=== conf_missing_conditional_parent
+protocol Source { associatedtype Output }
+protocol Stable: Source where Output == Self {}
+struct Item<T> {}
+extension Item: Stable where T == Int {}
+--- a.swift:4 conditional_conformances_cannot_imply_conformances
+=== conf_missing_conditional_ancestor
+protocol First {}
+protocol Second: First {}
+protocol Last: Second {}
+struct Item<T> {}
+extension Item: Second, Last where T == Int {}
+--- a.swift:5 conditional_conformances_cannot_imply_conformances
+=== right_explicit_conditional_parent
+protocol Source { associatedtype Output }
+protocol Stable: Source where Output == Self {}
+struct Item<T> {}
+extension Item: Source, Stable where T == Int {}
+=== right_existing_conditional_parent
+protocol First {}
+protocol Second: First {}
+struct Item<T>: First {}
+extension Item: Second where T == Int {}
+=== right_redundant_condition
+protocol First {}
+protocol Second: First {}
+struct Item<T: Equatable> {}
+extension Item: Second where T: Equatable {}
+=== conf_missing_conditional_sendable
+protocol Transfer: Sendable {}
+struct Item<T> {}
+extension Item: Transfer where T == Int {}
+---6 a.swift:3 conditional_conformances_cannot_imply_conformances
+=== right_assoc_conditional
+protocol Source { associatedtype Output where Self == Output }
+struct C<T> {}
+extension C: Source where T == Int { typealias Output = C<Int> }
+=== conf_assoc_conditional
+protocol Source { associatedtype Output where Output == Self }
+struct C<T> {}
+extension C: Source where T == Int { typealias Output = C<UInt> }
+--- a.swift:3 type_does_not_conform
+=== conf_assoc_nonfinal
+protocol Source { associatedtype Output where Output == Self }
+class Item: Source {}
+---6 a.swift:2 non_final_class_cannot_conform_to_self_same_type
+=== conf_assoc_nonfinal_array
+protocol Source { associatedtype Output where Output == [Self] }
+class Item: Source {}
+---6 a.swift:2 non_final_class_cannot_conform_to_self_same_type
+=== right_assoc_nonfinal_projection
+protocol Source { associatedtype A; associatedtype B where B == [A] }
+class Item: Source { typealias A = Int }
+=== right_assoc_inferred
+protocol Source { associatedtype Output where Self == Output }
+struct Other: Source {}
+final class Reference: Source {}
+=== conf_late_self_witness
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item: First {}
+extension Item: Next {}
+--- a.swift:3 type_does_not_conform
+--- a.swift:4 type_does_not_conform
+=== right_earlier_self_witness
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item: Next {}
+extension Item: First {}
+=== right_simultaneous_self_witness
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item<T>: First, Next {}
+struct Other<T>: Next, First {}
+=== conf_extension_before_declaration
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+extension Item: First {}
+struct Item: Next {}
+--- a.swift:3 type_does_not_conform
+--- a.swift:4 type_does_not_conform
+=== conf_late_self_two_files/a.swift
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item: First {}
+=== conf_late_self_two_files/b.swift
+extension Item: Next {}
+--- a.swift:3 type_does_not_conform
+--- b.swift:1 type_does_not_conform
+=== right_early_self_two_files/a.swift
+extension Item: Next {}
+=== right_early_self_two_files/b.swift
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item: First {}
+=== conf_disjoint_parent
+protocol First { associatedtype Part }
+protocol Next: First where Part == Self {}
+struct Item<Part> {}
+extension Item: First where Part == Int {}
+extension Item: Next where Part == String {}
+--- a.swift:5 type_does_not_conform
+=== conf_parent_narrower
+protocol First {}
+protocol Next: First {}
+struct Item<T> {}
+extension Item: First where T: Hashable {}
+extension Item: Next where T: Equatable {}
+--- a.swift:5 type_does_not_conform
+=== right_parent_wider
+protocol First {}
+protocol Next: First {}
+struct Item<T> {}
+extension Item: First where T: Equatable {}
+extension Item: Next where T: Hashable {}
+=== conf_late_refinement
+protocol First { associatedtype Part }
+protocol Next: First where Part == Self {}
+struct Item<T> {}
+extension Item: First where T == Int {}
+extension Item: Next where T == Int {}
+--- a.swift:4 type_does_not_conform
+=== right_explicit_refined_witness
+protocol First { associatedtype Part }
+protocol Next: First where Part == Self {}
+struct Item<T> {}
+extension Item: First where T == Int { typealias Part = Self }
+extension Item: Next where T == Int {}
+=== conf_late_member_inference
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part; func part() -> Part }
+struct Item: First, Next { func part() -> Int { 0 } }
+--- a.swift:3 type_does_not_conform
+=== right_earlier_member_inference
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part; func part() -> Part }
+struct Item: Next, First { func part() -> Int { 0 } }
+=== conf_shadowed_generic_witness
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item<Part>: First {}
+extension Item: Next where Part == String {}
+--- a.swift:4 type_does_not_conform
+=== right_conditional_disjoint_witnesses
+protocol First { associatedtype Part }
+protocol Next { associatedtype Part where Self == Part }
+struct Item<T> {}
+extension Item: First where T == Int { typealias Part = Int }
+extension Item: Next where T == String {}
+=== conf_redundant
+protocol P {}
+struct S: P {}
+extension S: P {}
+--- a.swift:3 redundant_conformance
+=== conf_duplicate_inherit
+protocol P {}
+struct S: P, P {}
+--- a.swift:2 redundant_conformance
+=== conf_equatable_underivable
+struct N {}
+struct S: Equatable { var n: N }
+--- a.swift:2 type_does_not_conform
+=== conf_hashable_underivable
+struct N: Equatable {}
+struct S: Hashable { var n: N }
+--- a.swift:2 type_does_not_conform
+=== conf_codable_underivable
+struct N {}
+struct S: Codable { var n: N }
+--- a.swift:2 type_does_not_conform
+=== conf_equatable_class
+class S: Equatable { var n = 1 }
+--- a.swift:1 type_does_not_conform
+=== conf_comparable_struct
+struct S: Comparable { var n: Int }
+--- a.swift:1 type_does_not_conform
+=== conf_caseiterable_payload
+enum E: CaseIterable { case a(Int) }
+--- a.swift:1 type_does_not_conform
+=== conf_rawrepresentable
+struct S: RawRepresentable {}
+--- a.swift:1 type_does_not_conform
+=== conf_sequence
+struct S: Sequence {}
+--- a.swift:1 type_does_not_conform
+=== conf_collection
+struct S: Collection { var startIndex: Int { 0 } }
+--- a.swift:1 type_does_not_conform
+=== conf_identifiable
+struct S: Identifiable { var a = 1 }
+--- a.swift:1 type_does_not_conform
+=== conf_error_class_only
+protocol P: AnyObject {}
+struct S: P {}
+--- a.swift:2 non_class_cannot_conform_to_class_protocol
+=== conf_superclass_req
+class A {}
+protocol P: A {}
+class B: P {}
+--- a.swift:3 type_does_not_conform
+=== conf_nonprotocol_type
+struct A {}
+extension Int: A {}
+--- a.swift:2 inheritance_from_non_protocol
+=== conf_arg_not_conforming
+protocol P {}
+func g(_ p: any P) {}
+func f() { g(1) }
+--- a.swift:3 cannot_convert_argument_value_protocol
+=== conf_var_not_conforming
+protocol P {}
+let p: any P = 1
+---6 a.swift:2 shared_immutable_state_decl
+---5 a.swift:2 cannot_convert_initializer_value_protocol
+=== conf_return_not_conforming
+protocol P {}
+func g() -> any P { 1 }
+--- a.swift:2 cannot_convert_to_return_type_protocol
+=== conf_conditional
+protocol P {}
+extension Array: P where Element: P {}
+func g<T: P>(_ t: T) {}
+func f() { g([1]) }
+--- a.swift:4 type_does_not_conform_decl_owner
+=== conf_extension_where_overlap
+protocol P {}
+struct S<T> {}
+extension S: P where T == Int {}
+extension S: P where T == String {}
+--- a.swift:4 redundant_conformance_conditional
+=== conf_protocol_extension_conform
+protocol P {}; protocol Q {}
+extension P: Q {}
+--- a.swift:2 extension_protocol_inheritance
+=== conf_any_self
+protocol P {}
+func g<T: P>(_ t: T.Type) {}
+func f() { g((any P).self) }
+--- a.swift:3 type_cannot_conform
+=== conf_sendable_class
+class C { var a = 1 }
+func g<T: Sendable>(_ t: T) {}
+func f(_ c: C) { g(c) }
+---6 a.swift:3 non_sendable_type
+=== conf_objc_delegate
+import Foundation
+class D: NSCopying {}
+--- a.swift:2 type_does_not_conform
+=== conf_objc_property
+import Foundation
+class D: NSObject, NSSecureCoding {}
+--- a.swift:2 type_does_not_conform
+=== right_superclass_required
+class A {}
+class B: A {}
+class G<T>: B {}
+protocol P: A {}
+protocol Q: P where Self: B {}
+protocol R where Self: A {}
+class C: A, P {}
+class D: B, Q {}
+class E: G<Int>, Q, R {}
+final class F: C, R {}
+=== superclass_required
+class A {}
+class B: A {}
+protocol P: A {}
+protocol Q: P where Self: B {}
+protocol R where Self: A {}
+class C: A, Q {}
+class D: R {}
+class E {}
+extension E: P {}
+--- a.swift:6 type_does_not_conform
+--- a.swift:7 type_does_not_conform
+--- a.swift:9 type_does_not_conform

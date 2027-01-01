@@ -1,0 +1,59 @@
+decls {
+func entry(at index: Int, in settings: Settings) -> Int?? { }
+
+func explain(_ value: Int??) -> String { }
+
+func flatten(_ value: Int??) -> Int? { }
+}
+
+decls {
+struct Settings {
+    var volume: Int?
+    var theme: String?
+    var overrides: [Int?]
+}
+
+final class Log {
+    var lines: [String] = []
+
+    func fallback(_ value: Int) -> Int { }
+}
+
+func volume(_ user: Settings, _ system: Settings, _ log: Log) -> Int { }
+
+func theme(_ user: Settings) -> String { }
+}
+
+decls {
+let log: M.Log = Log()
+let empty: M.Settings = Settings(volume: nil, theme: nil, overrides: [])
+let user: M.Settings = Settings(volume: 80, theme: "dark", overrides: [4, nil, -6])
+}
+
+body @"M.entry(at:in:)"#"(Swift.Int, M.Settings) -> Swift.Optional<Swift.Optional<Swift.Int>>" {
+  (if loc=2:5 cond=(call ty="Swift.Bool" loc=2:14 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=2:14) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=2:8 ref=@"index") (member ty="Swift.Int" loc=2:35 ref=@"Swift.Array.count" subs="<Swift.Optional<Swift.Int>>" base=(member ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=2:25 ref=@"M.Settings.overrides" base=(var ty="M.Settings" loc=2:16 ref=@"settings")))) then= {
+    (return loc=3:9 (case ty="Swift.Optional<Swift.Optional<Swift.Int>>" loc=3:17 ref=@"Swift.Optional.some(_:)" subs="<Swift.Optional<Swift.Int>>" func="(Swift.Optional<Swift.Int>) -> Swift.Optional<Swift.Optional<Swift.Int>>" (subscript ty="Swift.Optional<Swift.Int>" loc=3:40 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Optional<Swift.Int>>" base=(member ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=3:31 ref=@"M.Settings.overrides" base=(var ty="M.Settings" loc=3:22 ref=@"settings")) func="(Swift.Int) -> Swift.Optional<Swift.Int>" (var ty="Swift.Int" loc=3:41 ref=@"index"))))
+  })
+  (return loc=5:5 (nil ty="Swift.Optional<Swift.Optional<Swift.Int>>" loc=5:12))
+}
+body @"M.explain(_:)"#"(Swift.Optional<Swift.Optional<Swift.Int>>) -> Swift.String" {
+  (switch loc=9:5 subject=(var ty="Swift.Optional<Swift.Optional<Swift.Int>>" loc=9:12 ref=@"value")
+    (clause loc=10:5 pat=(case ty="Swift.Optional<Swift.Optional<Swift.Int>>" ref=@"Swift.Optional.none") do= {
+      (return loc=11:9 (string ty="Swift.String" loc=11:16 text="no entry" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause loc=12:5 pat=(some ty="Swift.Optional<Swift.Optional<Swift.Int>>" (case ty="Swift.Optional<Swift.Int>" ref=@"Swift.Optional.none")) do= {
+      (return loc=13:9 (string ty="Swift.String" loc=13:16 text="empty entry" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause loc=14:5 pat=(some ty="Swift.Optional<Swift.Optional<Swift.Int>>" (some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"number"))) do= {
+      (return loc=15:9 (call ty="Swift.String" loc=15:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=15:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:16 text="entry " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=15:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:24 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=15:25 ref=@"number")))
+        (expr (call ty="()" loc=15:32 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:32 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:32 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))
+    }))
+}
+body @"M.flatten(_:)"#"(Swift.Optional<Swift.Optional<Swift.Int>>) -> Swift.Optional<Swift.Int>" {
+  (return loc=20:5 (call ty="Swift.Optional<Swift.Int>" loc=20:18 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Optional<Swift.Int>>" func="(consuming Swift.Optional<Swift.Optional<Swift.Int>>, @autoclosure @noescape () throws -> Swift.Optional<Swift.Int>) throws -> Swift.Optional<Swift.Int>" (var ty="Swift.Optional<Swift.Optional<Swift.Int>>" loc=20:12 ref=@"value") (closure ty="@noescape () throws -> Swift.Optional<Swift.Int>" loc=20:21 number=0 auto iso=none params={ } { (return (nil ty="Swift.Optional<Swift.Int>" loc=20:21)) })))
+}

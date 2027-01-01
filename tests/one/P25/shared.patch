@@ -1,0 +1,175 @@
+--- a/one/lw_place.c
++++ b/one/lw_place.c
+@@ -3,6 +3,7 @@
+  * or opened. Memory is touched only between the begin and the end of an access, and an access begins as late as it can:
+  * in `a.x = f()`, f may still use a.
+  */
++#include "keypath.h"
+ #include "lw_place.h"
+ 
+ static bool unknown(LwFn *f, const char *what) {
+@@ -145,7 +146,7 @@
+         if (p->kind == PLACE_OPENED) return open_inside(f, base, p->formal, access);
+         return p->kind == PLACE_STRUCT_PART ? irb_field(&f->b, base, p->field)
+              : p->kind == PLACE_TUPLE_PART ? irb_elem(&f->b, base, p->index) : unwrapped_address(f, p, base);
+-    case PLACE_VALUE: case PLACE_ACCESSOR: break;
++    case PLACE_VALUE: case PLACE_ACCESSOR: case PLACE_KEYPATH: break;
+     }
+     bug(f, "something without memory is used as memory");
+     return NULL;
+@@ -230,6 +231,7 @@
+ 
+ static bool read_any(LwFn *f, LwPlace *p, LwWant want, LwVal *out) {
+     if (p->kind == PLACE_ACCESSOR) return place_get(f, p, want, out);
++    if (p->kind == PLACE_KEYPATH) return keypath_get(f, p, want, out);
+     if (place_in_memory(p) && !is_bare_memory(p)) return read_memory(f, p, want, out);
+     if (is_bare_memory(p) || p->kind == PLACE_UNWRAPPED) {
+         IrValue *addr = place_address(f, p, IR_ACCESS_READ);
+@@ -307,7 +309,8 @@
+ bool lw_place_write(LwFn *f, LwPlace *p, LwVal value) {
+     uint32_t mark = one_mark(f->cx);
+     if (p->kind == PLACE_VALUE) return bug(f, "a value is written to");
+-    bool ok = p->kind == PLACE_ACCESSOR ? place_set(f, p, value) : write_memory(f, p, value);
++    bool ok = p->kind == PLACE_ACCESSOR ? place_set(f, p, value) : p->kind == PLACE_KEYPATH ? keypath_set(f, p, value) :
++              write_memory(f, p, value);
+     return ok && one_clean_since(f->cx, mark);
+ }
+ 
+@@ -327,7 +330,7 @@
+ /* The same place for a read and a write: what is around it is opened once and stays open. */
+ static LwPlace *pin(LwFn *f, LwPlace *p) {
+     LwPlace *pinned = ONE_NEW(f->cx->arena, LwPlace);
+-    if (p->kind != PLACE_ACCESSOR) {
++    if (p->kind != PLACE_ACCESSOR && p->kind != PLACE_KEYPATH) {
+         IrValue *addr = place_address(f, p, IR_ACCESS_MODIFY);
+         if (!addr) return NULL;
+         *pinned = *p;
+@@ -368,7 +371,7 @@
+ 
+ /* Whether the memory itself can be lent: it holds the type that everybody expects at such a place. */
+ static bool can_lend(LwFn *f, const LwPlace *p) {
+-    if (p->kind == PLACE_VALUE || p->kind == PLACE_ACCESSOR || ty_is(p->formal, TY_REF)) return false;
++    if (p->kind == PLACE_VALUE || p->kind == PLACE_ACCESSOR || p->kind == PLACE_KEYPATH || ty_is(p->formal, TY_REF)) return false;
+     return tl_lower(f->cx, p->formal, p->pattern) == lw_type(f, p->formal);
+ }
+ 
+@@ -379,6 +382,7 @@
+     else if (can_lend(f, p)) addr = place_address(f, p, access);
+     else if (p->kind == PLACE_VALUE) bug(f, "a value is changed in place");
+     else if (p->kind == PLACE_ACCESSOR) addr = place_modify(f, p);
++    else if (p->kind == PLACE_KEYPATH) addr = keypath_modify(f, p);
+     if (!addr && one_clean_since(f->cx, mark)) addr = open_temporary(f, p);
+     return one_clean_since(f->cx, mark) ? addr : NULL;
+ }
+@@ -585,7 +589,7 @@
+         return p;
+     case TT_E_FORCE: return find_part(f, e, e->as.unary, PLACE_UNWRAPPED, access);
+     case TT_E_APPLY_KEYPATH:
+-        return no_place(lw_refuse(f, ONE_WHY_TODO, ONE_CAP_KEYPATHS, e->loc, "a place behind a key path"));
++        return keypath_place(f, e, access);
+     case TT_E_CONVERT:
+         if (e->as.convert.how != TT_C_IUO) break;
+         p = find_part(f, e, e->as.convert.expr, PLACE_UNWRAPPED, access);
+--- a/one/lw_place.h
++++ b/one/lw_place.h
+@@ -17,7 +17,8 @@
+     PLACE_UNWRAPPED,        /* what the Optional `base` holds; traps if it holds nothing, at every use */
+     PLACE_OPENED,           /* the value inside the existential `base`; `formal` is the opened type */
+     PLACE_VALUE,            /* `self`, a value: it can only be read */
+-    PLACE_ACCESSOR          /* getter, setter or coroutine of `ref`, whose self is `base` or `self` */
++    PLACE_ACCESSOR,         /* getter, setter or coroutine of `ref`, whose self is `base` or `self` */
++    PLACE_KEYPATH           /* what the key path `args` leads to in `base` (lw_keypath.c) */
+ } PlaceKind;
+ 
+ /* Finding a place evaluates its bases and indexes and touches no memory of it. Each use then makes its own accesses. */
+--- a/one/em_generic.c
++++ b/one/em_generic.c
+@@ -42,7 +42,7 @@
+             const RtDecl *owner = sym_rt_decl(e->cx, s->owner);
+             if (!owner || !e->em->rt || owner->kind != RT_DECL_CLASS)
+                 return unavailable(e, "missing class metadata layout");
+-            const RtClassMembers *layout = rt_class_members(e->em->rt, owner);
++            const RtClassMembers *layout = rt_class_arguments(e->em->rt, owner);
+             if (!layout || layout->field_offsets < layout->generic_args ||
+                 s->index >= (layout->field_offsets - layout->generic_args) / 8)
+                 return unavailable(e, "unknown class generic argument");
+--- a/one/sym_mangle.c
++++ b/one/sym_mangle.c
+@@ -930,7 +930,7 @@
+ }
+ 
+ /* An extension is mentioned if it is not at home there, demands more, or extends a protocol. The own type
+- * of an entity is mentioned like an extension of itself if parameters need not be copyable, except where an extension
++ * of an entity, unless a protocol, is mentioned like an extension of itself if parameters need not be copyable, except where an extension
+  * further out has said so. */
+ static void put_type_context(SymM *m, const Dcl *p, bool innermost) {
+     const Dcl *type = p->kind == DCL_EXTENSION ? dcl_nominal(m->cx, p) : p;
+@@ -939,7 +939,8 @@
+         m->bad = true;
+         return;
+     }
+-    bool is_ext = p->kind == DCL_EXTENSION, says_inverses = is_ext || (innermost && !sym_extension_around(type));
++    bool is_ext = p->kind == DCL_EXTENSION, says_inverses = is_ext ||
++         (innermost && type->kind != DCL_PROTOCOL && !sym_extension_around(type));
+     put_nominal_in(m, type, is_ext);
+     SigParts s = {sig, type_sig, type_sig ? type_sig->depth_count : 0u,
+                   says_inverses && !m->no_inverse ? 0u : UINT32_MAX, false};
+--- a/one/dcl_known.c
++++ b/one/dcl_known.c
+@@ -187,6 +187,8 @@
+     DclReach reach = DCL_EXTERNAL;
+     if (d->kind == DCL_MACRO) return DCL_NOWHERE;
+     if (d->flags & DCL_F_DYNAMIC) return DCL_OBJC;
++    const Ty *up = NULL;                 /* a root class with @objc: only Objective-C has these, as in sym_bridge.c */
++    if (d->kind == DCL_CLASS && d->flags & DCL_F_OBJC && dcl_superclass(cx, d, &up) && !up) return DCL_OBJC;
+     for (; d && d->kind != DCL_MODULE; d = d->parent) {
+         if (d->flags & DCL_F_UNAVAILABLE) return DCL_NOWHERE;
+         if (dcl_has_attr(dcl_attrs(d), "@_alwaysEmitIntoClient")) reach = DCL_CLIENT;
+--- a/compiler/rt_class.c
++++ b/compiler/rt_class.c
+@@ -127,6 +127,15 @@
+     return s ? s->members : NULL;
+ }
+ 
++/* A class keeps its arguments at the start of its own part, so their place is known even if the rest may change. */
++const RtClassMembers *rt_class_arguments(RtEmit *e, const RtDecl *d) {
++    if (!may_change(d)) return rt_class_members(e, d);
++    RtClassMembers *m = ARENA_ALLOC(e->arena, RtClassMembers);
++    const uint32_t size = 8u * (uint32_t)rt_key_arguments(&d->sig);
++    *m = (RtClassMembers){ .base = rt_symbol(e, d, RT_SYM_CLASS_BASE_OFFSET), .field_offsets = size, .vtable = size, .end = size };
++    return m->base ? m : NULL;
++}
++
+ bool rt_vtable_entry(RtEmit *e, const RtDecl *d, size_t i, const RtDecl **owner, uint32_t *offset) {
+     if (i >= d->nmethods) return rt_refuse(e, "class '%s' has no method %zu", d->name, i);
+     const RtMethod *f = &d->methods[i];
+--- a/compiler/rt_type.h
++++ b/compiler/rt_type.h
+@@ -425,6 +425,9 @@
+ /* For a class that this build declares. NULL after a refusal: a class of another module that may change has no offsets,
+  * its methods are called through their dispatch thunks (Tj) or looked up with the method lookup function (Mu). */
+ const RtClassMembers *rt_class_members(RtEmit *e, const RtDecl *d);
++/* Only the place of the generic arguments counts here (field_offsets: their end). Also for a class of another module that
++ * may change. */
++const RtClassMembers *rt_class_arguments(RtEmit *e, const RtDecl *d);
+ /* The entry of d->methods[i]. An override shares the entry of the method that it overrides, so *owner is the class whose
+  * members `*offset` belongs to: rt_class_members(e, *owner) says whether it is fixed. False after a refusal, also for a
+  * method that has no entry. */
+--- a/tests/one/prelude.swift
++++ b/tests/one/prelude.swift
+@@ -1789,10 +1789,15 @@
+ @inlinable public func _setDownCast<BaseValue, DerivedValue>(_ source: Set<BaseValue>) -> Set<DerivedValue> where BaseValue: Hashable, DerivedValue: Hashable
+ @inlinable public func _setDownCastConditional<BaseValue, DerivedValue>(_ source: Set<BaseValue>) -> Set<DerivedValue>? where BaseValue: Hashable, DerivedValue: Hashable
+ @inlinable public func _convertToAnyHashable<H>(_ value: H) -> AnyHashable where H: Hashable
++@_silgen_name("swift_getAtKeyPath")
+ public func _getAtKeyPath<Root, Value>(root: Root, keyPath: KeyPath<Root, Value>) -> Value
++@_silgen_name("swift_setAtWritableKeyPath")
+ public func _setAtWritableKeyPath<Root, Value>(root: inout Root, keyPath: WritableKeyPath<Root, Value>, value: __owned Value)
++@_silgen_name("swift_setAtReferenceWritableKeyPath")
+ public func _setAtReferenceWritableKeyPath<Root, Value>(root: Root, keyPath: ReferenceWritableKeyPath<Root, Value>, value: __owned Value)
++@_silgen_name("_swift_modifyAtWritableKeyPath_impl")
+ public func _modifyAtWritableKeyPath_impl<Root, Value>(root: inout Root, keyPath: WritableKeyPath<Root, Value>) -> (UnsafeMutablePointer<Value>, AnyObject?)
++@_silgen_name("_swift_modifyAtReferenceWritableKeyPath_impl")
+ public func _modifyAtReferenceWritableKeyPath_impl<Root, Value>(root: Root, keyPath: ReferenceWritableKeyPath<Root, Value>) -> (UnsafeMutablePointer<Value>, AnyObject?)
+ @_transparent public func _diagnoseUnexpectedNilOptional(_filenameStart: Builtin.RawPointer, _filenameLength: Builtin.Word, _filenameIsASCII: Builtin.Int1, _line: Builtin.Word, _isImplicitUnwrap: Builtin.Int1)
+ public func _unexpectedError(_ error: __owned any Error, filenameStart: Builtin.RawPointer, filenameLength: Builtin.Word, filenameIsASCII: Builtin.Int1, line: Builtin.Word)

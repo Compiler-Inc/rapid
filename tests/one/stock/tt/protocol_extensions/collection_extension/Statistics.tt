@@ -1,0 +1,54 @@
+decls {
+func smoothed(_ values: [Int]) -> String { }
+
+func alternate(_ text: String) -> String { }
+}
+
+decls {
+extension Collection where Element == Int {
+    var average: Double { get { } }
+}
+
+extension Sequence {
+    func everyOther() -> [Element] { }
+}
+
+extension Array where Element: Equatable {
+    mutating func removeRepeats() -> Int { }
+}
+}
+
+decls {
+var names: Swift.Array<Swift.String> = ["io", "io", "ganymede", "io"]
+}
+
+body @"M.(Swift.Collection).average.get" {
+  (if loc=3:9 cond=(member ty="Swift.Bool" loc=3:12 ref=@"Swift.Collection.isEmpty" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(var ty="$0_0" loc=3:12 ref=@"self")) then= {
+    (return loc=4:13 (int ty="Swift.Double" loc=4:20 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))
+  })
+  (let_var loc=6:9 pat=(var ty="Swift.Int" var @"total") init=(int ty="Swift.Int" loc=6:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=7:9 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="$0_0.[Swift.Sequence]Iterator" loc=7:22 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Sequence" base=(var ty="$0_0" loc=7:22 ref=@"self") func="() -> $0_0.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=7:9 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[Swift.Sequence]Iterator" lvalue loc=7:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=8:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=8:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=8:13 (var ty="Swift.Int" lvalue loc=8:13 ref=@"total")) (var ty="Swift.Int" loc=8:22 ref=@"value")))
+  })
+  (return loc=10:9 (call ty="Swift.Double" loc=10:30 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=10:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=10:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=10:16) func="(Swift.Int) -> Swift.Double" (load ty="Swift.Int" loc=10:23 (var ty="Swift.Int" lvalue loc=10:23 ref=@"total"))) (call ty="Swift.Double" loc=10:32 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=10:32) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=10:39 ref=@"Swift.Collection.count" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Collection" base=(var ty="$0_0" loc=10:39 ref=@"self")))))
+}
+body @"M.(Swift.Sequence).everyOther()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" {
+  (let_var loc=16:9 pat=(var ty="Swift.Array<$0_0.[Swift.Sequence]Element>" var @"result") init=(array ty="Swift.Array<$0_0.[Swift.Sequence]Element>" loc=16:33))
+  (let_var loc=17:9 pat=(var ty="Swift.Bool" var @"keep") init=(bool ty="Swift.Bool" loc=17:20 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  (for_in loc=18:9 pat=(var ty="$0_0.[Swift.Sequence]Element" let @"value") iterator=(call ty="$0_0.[Swift.Sequence]Iterator" loc=18:22 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Sequence" base=(var ty="$0_0" loc=18:22 ref=@"self") func="() -> $0_0.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" loc=18:9 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[Swift.Sequence]Iterator" lvalue loc=18:9 hole=1) func="() -> Swift.Optional<$0_0.[Swift.Sequence]Element>") do= {
+    (if loc=19:13 cond=(load ty="Swift.Bool" loc=19:16 (var ty="Swift.Bool" lvalue loc=19:16 ref=@"keep")) then= {
+      (expr (call ty="()" loc=20:24 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0.[Swift.Sequence]Element>" base=(var ty="Swift.Array<$0_0.[Swift.Sequence]Element>" lvalue loc=20:17 ref=@"result") func="(consuming $0_0.[Swift.Sequence]Element) -> ()" (var ty="$0_0.[Swift.Sequence]Element" loc=20:31 ref=@"value")))
+    })
+    (expr (call ty="()" loc=22:18 ref=@"Swift.Bool.toggle()"#"() -> ()" base=(var ty="Swift.Bool" lvalue loc=22:13 ref=@"keep") func="() -> ()"))
+  })
+  (return loc=24:9 (load ty="Swift.Array<$0_0.[Swift.Sequence]Element>" loc=24:16 (var ty="Swift.Array<$0_0.[Swift.Sequence]Element>" lvalue loc=24:16 ref=@"result")))
+}
+body @"M.(Swift.Array).removeRepeats()"#"() -> Swift.Int" {
+  (let_var loc=30:9 pat=(var ty="Swift.Array<$0_0>" var @"kept") init=(array ty="Swift.Array<$0_0>" loc=30:31))
+  (for_in loc=31:9 pat=(var ty="$0_0" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0>>" loc=31:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0>>" base=(load ty="Swift.Array<$0_0>" loc=31:22 (var ty="Swift.Array<$0_0>" lvalue loc=31:22 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<$0_0>>") hole=1 next=(call ty="Swift.Optional<$0_0>" loc=31:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0>>" lvalue loc=31:9 hole=1) func="() -> Swift.Optional<$0_0>") where=(call ty="Swift.Bool" loc=31:43 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<$0_0>>" base=(type ty="Swift.Optional<$0_0>.Type" loc=31:43) func="(borrowing Swift.Optional<$0_0>, borrowing Swift.Optional<$0_0>) -> Swift.Bool" (member ty="Swift.Optional<$0_0>" loc=31:38 ref=@"Swift.BidirectionalCollection.last" subs="<Swift.Array<$0_0>>" base=(load ty="Swift.Array<$0_0>" loc=31:33 (var ty="Swift.Array<$0_0>" lvalue loc=31:33 ref=@"kept"))) (convert ty="Swift.Optional<$0_0>" how=wrap (var ty="$0_0" loc=31:46 ref=@"value"))) do= {
+    (expr (call ty="()" loc=32:18 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" lvalue loc=32:13 ref=@"kept") func="(consuming $0_0) -> ()" (var ty="$0_0" loc=32:25 ref=@"value")))
+  })
+  (let_var loc=34:9 pat=(var ty="Swift.Int" let @"removed") init=(call ty="Swift.Int" loc=34:29 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=34:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=34:23 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=34:23 (var ty="Swift.Array<$0_0>" lvalue loc=34:23 ref=@"self"))) (member ty="Swift.Int" loc=34:36 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=34:31 (var ty="Swift.Array<$0_0>" lvalue loc=34:31 ref=@"kept")))))
+  (expr (assign ty="()" loc=35:14 (var ty="Swift.Array<$0_0>" lvalue loc=35:9 ref=@"self") (load ty="Swift.Array<$0_0>" loc=35:16 (var ty="Swift.Array<$0_0>" lvalue loc=35:16 ref=@"kept"))))
+  (return loc=36:9 (var ty="Swift.Int" loc=36:16 ref=@"removed"))
+}

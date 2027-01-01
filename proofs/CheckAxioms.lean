@@ -1,0 +1,91 @@
+import RapidProofs
+
+-- TypeLayout
+#print axioms RapidProofs.TypeLayout.alignUp_mod_eq_zero
+#print axioms RapidProofs.TypeLayout.alignUp_ge
+#print axioms RapidProofs.TypeLayout.alignUp_lt
+#print axioms RapidProofs.TypeLayout.alignUp_minimal
+#print axioms RapidProofs.TypeLayout.alignUp_idempotent
+#print axioms RapidProofs.TypeLayout.struct_fields_aligned
+#print axioms RapidProofs.TypeLayout.struct_fields_non_overlapping
+#print axioms RapidProofs.TypeLayout.struct_fields_indexed_non_overlapping
+#print axioms RapidProofs.TypeLayout.struct_fields_within_size
+#print axioms RapidProofs.TypeLayout.struct_stride_aligned
+#print axioms RapidProofs.TypeLayout.struct_fields_within_stride
+#print axioms RapidProofs.TypeLayout.singlePayload_xi_roundtrip
+#print axioms RapidProofs.TypeLayout.singlePayload_xi_injective
+#print axioms RapidProofs.TypeLayout.singlePayload_xi_unused_none
+#print axioms RapidProofs.TypeLayout.singlePayload_tagged_roundtrip
+#print axioms RapidProofs.TypeLayout.singlePayload_tagged_injective
+#print axioms RapidProofs.TypeLayout.storage_never_overflows
+#print axioms RapidProofs.TypeLayout.inline_fits_in_buffer
+#print axioms RapidProofs.TypeLayout.outOfLine_exceeds_cutoff
+
+-- Arm64ABI
+#print axioms RapidProofs.Arm64ABI.reservedABI_exact
+#print axioms RapidProofs.Arm64ABI.caller_callee_disjoint
+#print axioms RapidProofs.Arm64ABI.caller_reserved_disjoint
+#print axioms RapidProofs.Arm64ABI.callee_reserved_disjoint
+#print axioms RapidProofs.Arm64ABI.arch_callee_includes_all_saved_classes
+#print axioms RapidProofs.Arm64ABI.general_regs_partitioned
+#print axioms RapidProofs.Arm64ABI.alignStackFrame_mod_16
+#print axioms RapidProofs.Arm64ABI.allocFrame_preserves_align
+#print axioms RapidProofs.Arm64ABI.alloc_free_restores_sp
+#print axioms RapidProofs.Arm64ABI.pushPair_preserves_align
+#print axioms RapidProofs.Arm64ABI.push_pop_pair_restores_sp
+#print axioms RapidProofs.Arm64ABI.nested_frames_preserve_align
+#print axioms RapidProofs.Arm64ABI.nested_frames_restore_sp
+#print axioms RapidProofs.Arm64ABI.callee_saved_preserved
+#print axioms RapidProofs.Arm64ABI.regalloc_write_preserves_interfering
+#print axioms RapidProofs.Arm64ABI.regalloc_simultaneous_writes_preserve_live
+
+-- MachOLink
+#print axioms RapidProofs.MachOLink.segments_page_aligned
+#print axioms RapidProofs.MachOLink.segments_vm_non_overlapping
+#print axioms RapidProofs.MachOLink.segments_file_non_overlapping
+#print axioms RapidProofs.MachOLink.partitionForWorkers_flatten
+#print axioms RapidProofs.MachOLink.parallel_symtab_deterministic
+#print axioms RapidProofs.MachOLink.parallel_symtab_invariant_across_workers
+#print axioms RapidProofs.MachOLink.parallel_sym_index_eq
+#print axioms RapidProofs.MachOLink.branch26_in_range_iff
+#print axioms RapidProofs.MachOLink.branch26_roundtrip
+#print axioms RapidProofs.MachOLink.branch26_roundtrip_c_guard
+#print axioms RapidProofs.MachOLink.cd_byte_covered
+#print axioms RapidProofs.MachOLink.cd_page_unique
+#print axioms RapidProofs.MachOLink.cd_pages_disjoint
+#print axioms RapidProofs.MachOLink.cd_last_page_size_bounds
+#print axioms RapidProofs.MachOLink.cd_zero_pages_iff
+
+-- EarlyCutoff
+#print axioms RapidProofs.EarlyCutoff.abiHash_body_independent
+#print axioms RapidProofs.EarlyCutoff.abiHash_eq_implies_iface_eq
+#print axioms RapidProofs.EarlyCutoff.early_cutoff_direct_sound
+#print axioms RapidProofs.EarlyCutoff.early_cutoff_body_change_sound
+#print axioms RapidProofs.EarlyCutoff.two_tier_early_cutoff_sound
+#print axioms RapidProofs.EarlyCutoff.transitive_chain_cutoff_sound
+#print axioms RapidProofs.EarlyCutoff.dependsOn_irrefl
+
+-- StackFrameSoundness
+#print axioms RapidProofs.StackFrameSoundness.emSlotSync_sp_formula
+#print axioms RapidProofs.StackFrameSoundness.emSlotSync_sp_offset_nonneg
+#print axioms RapidProofs.StackFrameSoundness.sync_sp_slot_addr_eq_fp
+#print axioms RapidProofs.StackFrameSoundness.canon_slot_roundtrip
+#print axioms RapidProofs.StackFrameSoundness.adjustSp_preserves_inv
+#print axioms RapidProofs.StackFrameSoundness.adjustSp_alloc_free_restores
+#print axioms RapidProofs.StackFrameSoundness.adjustSp_preserves_slot_addr
+#print axioms RapidProofs.StackFrameSoundness.trackedPush16_preserves_inv
+#print axioms RapidProofs.StackFrameSoundness.trackedPop16_preserves_inv
+#print axioms RapidProofs.StackFrameSoundness.trackedPush16_preserves_slot_addr
+#print axioms RapidProofs.StackFrameSoundness.in_struct_push_pop_sound
+#print axioms RapidProofs.StackFrameSoundness.runTrackedBalanced_preserves_frame
+#print axioms RapidProofs.StackFrameSoundness.runTrackedBalanced_preserves_inv
+#print axioms RapidProofs.StackFrameSoundness.will_throw_load_before_push_sound
+#print axioms RapidProofs.StackFrameSoundness.will_throw_push_before_load_bug
+#print axioms RapidProofs.StackFrameSoundness.tracked_push_before_load_fixes_bug
+#print axioms RapidProofs.StackFrameSoundness.fast_tail_preserves_sp_fp_lr
+#print axioms RapidProofs.StackFrameSoundness.fast_tail_equiv_normal_entry
+#print axioms RapidProofs.StackFrameSoundness.applyMoves_preserves_disjoint
+#print axioms RapidProofs.StackFrameSoundness.applyLoads_preserves_disjoint
+#print axioms RapidProofs.StackFrameSoundness.fast_tail_preserves_untouched_reg
+#print axioms RapidProofs.StackFrameSoundness.fast_tail_phase_disjoint_sound
+#print axioms RapidProofs.StackFrameSoundness.applyMoves_copies_src_when_disjoint

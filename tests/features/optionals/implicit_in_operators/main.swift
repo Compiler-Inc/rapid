@@ -1,0 +1,5 @@
+let full = Shelf("a", 3), empty = Shelf(nil, nil)
+print(isNamed(full, "a"), isNamed(empty, "a"), isOther(full, "a"), isOther(empty, "a"), isMaybe(full, nil), isMaybe(empty, nil))
+print(isLiteral(full), isLiteral(empty), agree(full, empty), agree(empty, empty), isEmpty(full), isEmpty(empty))
+print(isSmall(full), next(full), double(full), longer(full), shut(full), both(full), named(full), named(empty))
+print(ordered([Shelf("x", 5), full, Shelf("y", 4)]), grown(full), same(full, "a"), same(empty, "a"), found(["k": 7], "k") ?? -1)

@@ -1,0 +1,40 @@
+// withoutActuallyEscaping: the check runs on every way out.
+decls {
+  class K {}
+  func value(_ f: (Int) -> Int, _ n: Int) -> Int
+  func throwing(_ f: (Int) throws -> Int, _ n: Int) throws -> Int
+  func nothing(_ f: () -> ())
+  func object(_ f: () -> K) -> K
+  func generic<T>(_ f: () -> T) -> T
+  func pair(_ f: () throws -> (K, Int)) throws -> (K, Int)
+  func nested(_ f: () throws -> K, _ h: () throws -> K) throws -> K
+}
+body @"M.value(_:_:)" {
+  (return (make_escapable ty="Swift.Int" hole=1 value=(var ty="@noescape (Swift.Int) -> Swift.Int" ref=@"f")
+    body=(call ty="Swift.Int" value=(placeholder ty="(Swift.Int) -> Swift.Int" hole=1) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n"))))
+}
+body @"M.throwing(_:_:)" {
+  (return (try ty="Swift.Int" (make_escapable ty="Swift.Int" hole=1 value=(var ty="@noescape (Swift.Int) throws -> Swift.Int" ref=@"f")
+    body=(call ty="Swift.Int" throws value=(placeholder ty="(Swift.Int) throws -> Swift.Int" hole=1) func="(Swift.Int) throws -> Swift.Int" (var ty="Swift.Int" ref=@"n")))))
+}
+body @"M.nothing(_:)" {
+  (expr (make_escapable ty="()" hole=1 value=(var ty="@noescape () -> ()" ref=@"f")
+    body=(call ty="()" value=(placeholder ty="() -> ()" hole=1) func="() -> ()")))
+}
+body @"M.object(_:)" {
+  (return (make_escapable ty="M.K" hole=1 value=(var ty="@noescape () -> M.K" ref=@"f")
+    body=(call ty="M.K" value=(placeholder ty="() -> M.K" hole=1) func="() -> M.K")))
+}
+body @"M.generic(_:)" {
+  (return (make_escapable ty="$0_0" hole=1 value=(var ty="@noescape () -> $0_0" ref=@"f")
+    body=(call ty="$0_0" value=(placeholder ty="() -> $0_0" hole=1) func="() -> $0_0")))
+}
+body @"M.pair(_:)" {
+  (return (try ty="(M.K, Swift.Int)" (make_escapable ty="(M.K, Swift.Int)" hole=1 value=(var ty="@noescape () throws -> (M.K, Swift.Int)" ref=@"f")
+    body=(call ty="(M.K, Swift.Int)" throws value=(placeholder ty="() throws -> (M.K, Swift.Int)" hole=1) func="() throws -> (M.K, Swift.Int)"))))
+}
+body @"M.nested(_:_:)" {
+  (return (try ty="M.K" (make_escapable ty="M.K" hole=1 value=(var ty="@noescape () throws -> M.K" ref=@"f")
+    body=(make_escapable ty="M.K" hole=2 value=(var ty="@noescape () throws -> M.K" ref=@"h")
+      body=(call ty="M.K" throws value=(placeholder ty="() throws -> M.K" hole=2) func="() throws -> M.K")))))
+}

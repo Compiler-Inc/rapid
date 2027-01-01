@@ -1,0 +1,20 @@
+// An associated type of an associated type: its values, its metatype and a requirement that it satisfies.
+decls {
+  protocol Inner { associatedtype Leaf: Equatable; var leaf: Leaf { get } }
+  protocol Outer { associatedtype Part: Inner; var part: Part { get } }
+  func same<O: Outer>(_ a: O, _ b: O) -> Bool
+}
+body @"M.same(_:_:)"#"($0_0, $0_0) -> Swift.Bool" {
+  (return (call ty="Swift.Bool" ref=@"Swift.Equatable.==(_:_:)"#"($0_0, $0_0) -> Swift.Bool"
+                subs="<$0_0.[M.Outer]Part.[M.Inner]Leaf>" dispatch=witness conf="$0_0.[M.Outer]Part.[M.Inner]Leaf: Swift.Equatable"
+                base=(type ty="$0_0.[M.Outer]Part.[M.Inner]Leaf.Type")
+                func="($0_0.[M.Outer]Part.[M.Inner]Leaf, $0_0.[M.Outer]Part.[M.Inner]Leaf) -> Swift.Bool"
+    (member ty="$0_0.[M.Outer]Part.[M.Inner]Leaf" ref=@"M.Inner.leaf" subs="<$0_0.[M.Outer]Part>" dispatch=witness
+            conf="$0_0.[M.Outer]Part: M.Inner"
+            base=(member ty="$0_0.[M.Outer]Part" ref=@"M.Outer.part" subs="<$0_0>" dispatch=witness conf="$0_0: M.Outer"
+                         base=(var ty="$0_0" ref=@"a")))
+    (member ty="$0_0.[M.Outer]Part.[M.Inner]Leaf" ref=@"M.Inner.leaf" subs="<$0_0.[M.Outer]Part>" dispatch=witness
+            conf="$0_0.[M.Outer]Part: M.Inner"
+            base=(member ty="$0_0.[M.Outer]Part" ref=@"M.Outer.part" subs="<$0_0>" dispatch=witness conf="$0_0: M.Outer"
+                         base=(var ty="$0_0" ref=@"b")))))
+}

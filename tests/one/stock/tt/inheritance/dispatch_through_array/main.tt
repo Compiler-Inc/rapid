@@ -1,0 +1,62 @@
+decls {
+class Shape {
+    var tag: String
+
+    init(tag: String) { }
+
+    var area: Double { get { } }
+    func corners() -> Int { }
+    func scale(by factor: Double) { }
+}
+
+func totalArea(_ shapes: [Shape]) -> Double { }
+}
+
+decls {
+func listing(_ shapes: [Shape]) -> String { }
+
+func scaleAll(_ shapes: [Shape], by factor: Double) { }
+
+func largest(_ shapes: [Shape]) -> Shape? { }
+}
+
+decls {
+class Rectangle: Shape {
+    var width: Double
+    var height: Double
+
+    init(_ width: Double, _ height: Double, tag: String = "rect") { }
+
+    override var area: Double { get { } }
+    override func corners() -> Int { }
+    override func scale(by factor: Double) { }
+}
+
+final class Square: Rectangle {
+    init(side: Double) { }
+
+    override func scale(by factor: Double) { }
+}
+
+final class Triangle: Shape {
+    var base: Float = 6
+    var height: Float = 5
+
+    override var area: Double { get { } }
+    override func corners() -> Int { }
+}
+}
+
+decls {
+let shapes: [Shape] = [Shape(tag: "none"), Rectangle(2, 3.5), Triangle(tag: "tri"), Square(side: 3)]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Array<M.Shape>" let @"M.shapes") init=(array ty="Swift.Array<M.Shape>" loc=1:23 (call ty="M.Shape" loc=1:24 ref=@"M.Shape.init(tag:)"#"(Swift.String) -> M.Shape" allocating base=(type ty="M.Shape.Type" loc=1:24) func="(Swift.String) -> M.Shape" (string ty="Swift.String" loc=1:35 text="none" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="M.Shape" loc=1:44 how=upcast (call ty="M.Rectangle" loc=1:44 ref=@"M.Rectangle.init(_:_:tag:)"#"(Swift.Double, Swift.Double, Swift.String) -> M.Rectangle" allocating base=(type ty="M.Rectangle.Type" loc=1:44) func="(Swift.Double, Swift.Double, Swift.String) -> M.Rectangle" (int ty="Swift.Double" loc=1:54 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=1:57 text="3.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (default_arg ty="Swift.String" loc=1:53 func=@"M.Rectangle.init(_:_:tag:)"#"(Swift.Double, Swift.Double, Swift.String) -> M.Rectangle" param=2))) (convert ty="M.Shape" loc=1:63 how=upcast (call ty="M.Triangle" loc=1:63 ref=@"M.Triangle.init(tag:)"#"(Swift.String) -> M.Triangle" allocating base=(type ty="M.Triangle.Type" loc=1:63) func="(Swift.String) -> M.Triangle" (string ty="Swift.String" loc=1:77 text="tri" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="M.Shape" loc=1:85 how=upcast (call ty="M.Square" loc=1:85 ref=@"M.Square.init(side:)"#"(Swift.Double) -> M.Square" allocating base=(type ty="M.Square.Type" loc=1:85) func="(Swift.Double) -> M.Square" (int ty="Swift.Double" loc=1:98 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (call ty="Swift.String" loc=2:7 ref=@"M.listing(_:)"#"(Swift.Array<M.Shape>) -> Swift.String" func="(Swift.Array<M.Shape>) -> Swift.String" (var ty="Swift.Array<M.Shape>" loc=2:15 ref=@"M.shapes")))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (call ty="Swift.Double" loc=3:7 ref=@"M.totalArea(_:)"#"(Swift.Array<M.Shape>) -> Swift.Double" func="(Swift.Array<M.Shape>) -> Swift.Double" (var ty="Swift.Array<M.Shape>" loc=3:17 ref=@"M.shapes"))) (convert ty="Any" loc=3:47 how=erase (call ty="Swift.String" loc=3:47 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (opt_scope ty="Swift.Optional<Swift.String>" loc=3:43 (convert ty="Swift.Optional<Swift.String>" how=wrap (load ty="Swift.String" loc=3:43 (member ty="Swift.String" lvalue loc=3:43 ref=@"M.Shape.tag" dispatch=class base=(opt_bind ty="M.Shape" loc=3:41 (call ty="Swift.Optional<M.Shape>" loc=3:26 ref=@"M.largest(_:)"#"(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" func="(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" (var ty="Swift.Array<M.Shape>" loc=3:34 ref=@"M.shapes"))))))) (closure ty="@noescape () throws -> Swift.String" loc=3:50 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (string ty="Swift.String" loc=3:50 text="empty" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"M.scaleAll(_:by:)"#"(Swift.Array<M.Shape>, Swift.Double) -> ()" func="(Swift.Array<M.Shape>, Swift.Double) -> ()" (var ty="Swift.Array<M.Shape>" loc=4:10 ref=@"M.shapes") (int ty="Swift.Double" loc=4:22 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.String" loc=5:7 ref=@"M.listing(_:)"#"(Swift.Array<M.Shape>) -> Swift.String" func="(Swift.Array<M.Shape>) -> Swift.String" (var ty="Swift.Array<M.Shape>" loc=5:15 ref=@"M.shapes")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.Double" loc=6:7 ref=@"M.totalArea(_:)"#"(Swift.Array<M.Shape>) -> Swift.Double" func="(Swift.Array<M.Shape>) -> Swift.Double" (var ty="Swift.Array<M.Shape>" loc=6:17 ref=@"M.shapes"))) (convert ty="Any" loc=6:47 how=erase (call ty="Swift.String" loc=6:47 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (opt_scope ty="Swift.Optional<Swift.String>" loc=6:43 (convert ty="Swift.Optional<Swift.String>" how=wrap (load ty="Swift.String" loc=6:43 (member ty="Swift.String" lvalue loc=6:43 ref=@"M.Shape.tag" dispatch=class base=(opt_bind ty="M.Shape" loc=6:41 (call ty="Swift.Optional<M.Shape>" loc=6:26 ref=@"M.largest(_:)"#"(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" func="(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" (var ty="Swift.Array<M.Shape>" loc=6:34 ref=@"M.shapes"))))))) (closure ty="@noescape () throws -> Swift.String" loc=6:50 number=1 auto iso="_Concurrency.MainActor" params={ } { (return (string ty="Swift.String" loc=6:50 text="empty" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:24 how=erase (call ty="Swift.String" loc=7:24 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (opt_scope ty="Swift.Optional<Swift.String>" loc=7:20 (convert ty="Swift.Optional<Swift.String>" how=wrap (load ty="Swift.String" loc=7:20 (member ty="Swift.String" lvalue loc=7:20 ref=@"M.Shape.tag" dispatch=class base=(opt_bind ty="M.Shape" loc=7:18 (call ty="Swift.Optional<M.Shape>" loc=7:7 ref=@"M.largest(_:)"#"(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" func="(Swift.Array<M.Shape>) -> Swift.Optional<M.Shape>" (array ty="Swift.Array<M.Shape>" loc=7:15))))))) (closure ty="@noescape () throws -> Swift.String" loc=7:27 number=2 auto iso="_Concurrency.MainActor" params={ } { (return (string ty="Swift.String" loc=7:27 text="empty" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) }))) (convert ty="Any" loc=7:36 how=erase (call ty="Swift.Double" loc=7:36 ref=@"M.totalArea(_:)"#"(Swift.Array<M.Shape>) -> Swift.Double" func="(Swift.Array<M.Shape>) -> Swift.Double" (array ty="Swift.Array<M.Shape>" loc=7:46)))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

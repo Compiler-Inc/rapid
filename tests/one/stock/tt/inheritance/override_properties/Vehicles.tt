@@ -1,0 +1,79 @@
+decls {
+class Vehicle {
+    var speed: Int = 30
+    var wheels: Int { get { } }
+    var title: String { get { } }
+    var load: Double {
+        get { }
+        set { }
+    }
+    private var stored: Double = 1.5
+
+    var summary: String { get { } }
+}
+}
+
+decls {
+class Truck: Vehicle {
+    override var wheels: Int { get { } }
+    override var title: String { get { } }
+    override var load: Double {
+        get { }
+        set { }
+    }
+}
+
+final class Scooter: Vehicle {
+    var limit: Swift.Int = 45
+
+    override var wheels: Int { get { } }
+    override var speed: Int {
+        get { }
+        set { }
+    }
+}
+
+func drive(_ vehicle: Vehicle, faster: Int, cargo: Double) -> String { }
+}
+
+decls {
+let truck: M.Truck = Truck()
+let scooter: M.Scooter = Scooter()
+}
+
+body @"M.Truck.wheels.get" {
+  (return (int ty="Swift.Int" loc=2:32 text="18" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Truck.title.get" {
+  (return (string ty="Swift.String" loc=3:34 text="truck" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.Truck.load.get" {
+  (return (call ty="Swift.Double" loc=5:26 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=5:26) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=5:21 (member ty="Swift.Double" lvalue loc=5:21 ref=@"M.Vehicle.load" dispatch=super base=(convert ty="M.Vehicle" loc=5:15 how=upcast (var ty="M.Truck" loc=5:15 ref=@"self")))) (int ty="Swift.Double" loc=5:28 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Truck.load.set" {
+  (expr (assign ty="()" loc=6:26 (member ty="Swift.Double" lvalue loc=6:21 ref=@"M.Vehicle.load" dispatch=super base=(convert ty="M.Vehicle" loc=6:15 how=upcast (var ty="M.Truck" loc=6:15 ref=@"self"))) (call ty="Swift.Double" loc=6:37 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=6:37) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=6:28 ref=@"newValue") (int ty="Swift.Double" loc=6:39 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.Truck.init()"#"() -> M.Truck" {
+  (expr (call ty="()" ref=@"M.Vehicle.init()"#"() -> M.Vehicle" base=(convert ty="M.Vehicle" how=upcast (var ty="M.Truck" ref=@"self")) func="() -> M.Vehicle"))
+  (return)
+}
+body @"M.Truck.deinit" { }
+body @"M.Scooter.wheels.get" {
+  (return (int ty="Swift.Int" loc=13:32 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Scooter.speed.get" {
+  (return (load ty="Swift.Int" loc=15:21 (member ty="Swift.Int" lvalue loc=15:21 ref=@"M.Vehicle.speed" dispatch=super base=(convert ty="M.Vehicle" loc=15:15 how=upcast (var ty="M.Scooter" loc=15:15 ref=@"self")))))
+}
+body @"M.Scooter.speed.set" {
+  (expr (assign ty="()" loc=16:27 (member ty="Swift.Int" lvalue loc=16:21 ref=@"M.Vehicle.speed" dispatch=super base=(convert ty="M.Vehicle" loc=16:15 how=upcast (var ty="M.Scooter" loc=16:15 ref=@"self"))) (ternary ty="Swift.Int" loc=16:46 (call ty="Swift.Bool" loc=16:38 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=16:38) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=16:29 ref=@"newValue") (load ty="Swift.Int" loc=16:40 (member ty="Swift.Int" lvalue loc=16:40 ref=@"M.Scooter.limit" base=(var ty="M.Scooter" loc=16:40 ref=@"self")))) (load ty="Swift.Int" loc=16:48 (member ty="Swift.Int" lvalue loc=16:48 ref=@"M.Scooter.limit" base=(var ty="M.Scooter" loc=16:48 ref=@"self"))) (var ty="Swift.Int" loc=16:56 ref=@"newValue"))))
+}
+body @"M.Scooter.init()"#"() -> M.Scooter" {
+  (expr (call ty="()" ref=@"M.Vehicle.init()"#"() -> M.Vehicle" base=(convert ty="M.Vehicle" how=upcast (var ty="M.Scooter" ref=@"self")) func="() -> M.Vehicle"))
+  (return)
+}
+body @"M.Scooter.deinit" { }
+body @"M.drive(_:faster:cargo:)"#"(M.Vehicle, Swift.Int, Swift.Double) -> Swift.String" {
+  (expr (call ty="()" loc=21:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=21:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=21:5 (member ty="Swift.Int" lvalue loc=21:13 ref=@"M.Vehicle.speed" dispatch=class base=(var ty="M.Vehicle" loc=21:5 ref=@"vehicle"))) (var ty="Swift.Int" loc=21:22 ref=@"faster")))
+  (expr (assign ty="()" loc=22:18 (member ty="Swift.Double" lvalue loc=22:13 ref=@"M.Vehicle.load" dispatch=class base=(var ty="M.Vehicle" loc=22:5 ref=@"vehicle")) (var ty="Swift.Double" loc=22:20 ref=@"cargo")))
+  (return loc=23:5 (member ty="Swift.String" loc=23:20 ref=@"M.Vehicle.summary" dispatch=class base=(var ty="M.Vehicle" loc=23:12 ref=@"vehicle")))
+}

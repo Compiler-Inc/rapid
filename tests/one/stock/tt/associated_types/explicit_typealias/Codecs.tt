@@ -1,0 +1,73 @@
+decls {
+protocol Codec {
+    associatedtype Value
+    associatedtype Packed = [Int]
+    static var label: String { get }
+    func pack(_ value: Value) -> Packed
+    func unpack(_ packed: Packed) -> Value
+}
+
+struct Point {
+    var x: Int
+    var y: Int
+    var visible: Bool
+}
+
+struct PointCodec: Codec {
+    typealias Value = Point
+    static let label: Swift.String = "point"
+
+    func pack(_ value: Point) -> [Int] { }
+
+    func unpack(_ packed: [Int]) -> Point { }
+}
+
+struct FlagCodec: Codec {
+    typealias Value = Bool
+    typealias Packed = String
+    static let label: Swift.String = "flag"
+
+    func pack(_ value: Value) -> Packed { }
+
+    func unpack(_ packed: Packed) -> Value { }
+}
+}
+
+decls {
+func roundTrip<C: Codec>(_ value: C.Value, with codec: C) -> C.Value { }
+
+func packedText<C: Codec>(_ values: [C.Value], with codec: C) -> String { }
+
+func mirrored(_ point: Point) -> PointCodec.Value { }
+}
+
+decls {
+let point: M.Point = Point(x: -14, y: 233, visible: true)
+let back: M.Point = roundTrip(point, with: PointCodec())
+let turned: M.Point = mirrored(point)
+}
+
+global pat=(var ty="Swift.String" let @"M.PointCodec.label") {
+  (return (string ty="Swift.String" loc=17:24 text="point" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+global pat=(var ty="Swift.String" let @"M.FlagCodec.label") {
+  (return (string ty="Swift.String" loc=31:24 text="flag" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.PointCodec.pack(_:)"#"(M.Point) -> Swift.Array<Swift.Int>" {
+  (return loc=20:9 (array ty="Swift.Array<Swift.Int>" loc=20:16 (member ty="Swift.Int" loc=20:23 ref=@"M.Point.x" base=(var ty="M.Point" loc=20:17 ref=@"value")) (member ty="Swift.Int" loc=20:32 ref=@"M.Point.y" base=(var ty="M.Point" loc=20:26 ref=@"value")) (ternary ty="Swift.Int" loc=20:49 (member ty="Swift.Bool" loc=20:41 ref=@"M.Point.visible" base=(var ty="M.Point" loc=20:35 ref=@"value")) (int ty="Swift.Int" loc=20:51 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=20:55 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.PointCodec.unpack(_:)"#"(Swift.Array<Swift.Int>) -> M.Point" {
+  (return loc=24:9 (call ty="M.Point" loc=24:16 ref=@"M.Point.init(x:y:visible:)"#"(Swift.Int, Swift.Int, Swift.Bool) -> M.Point" allocating base=(type ty="M.Point.Type" loc=24:16) func="(Swift.Int, Swift.Int, Swift.Bool) -> M.Point" (subscript ty="Swift.Int" loc=24:31 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=24:25 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=24:32 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (subscript ty="Swift.Int" loc=24:45 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=24:39 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=24:46 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Bool" loc=24:69 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=24:69) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (subscript ty="Swift.Int" loc=24:65 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=24:59 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=24:66 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=24:72 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.PointCodec.init()"#"() -> M.PointCodec" {
+  (return)
+}
+body @"M.FlagCodec.pack(_:)"#"(Swift.Bool) -> Swift.String" {
+  (return loc=34:9 (ternary ty="Swift.String" loc=34:22 (var ty="Swift.Bool" loc=34:16 ref=@"value") (string ty="Swift.String" loc=34:24 text="yes" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=34:32 text="no" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.FlagCodec.unpack(_:)"#"(Swift.String) -> Swift.Bool" {
+  (return loc=38:9 (call ty="Swift.Bool" loc=38:23 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=38:23) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=38:16 ref=@"packed") (string ty="Swift.String" loc=38:26 text="yes" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.FlagCodec.init()"#"() -> M.FlagCodec" {
+  (return)
+}

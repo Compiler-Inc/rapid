@@ -1,0 +1,7 @@
+print(equal(4, try? revised(3, raise)))
+print(equal(4, try? revised(-1, raise)))
+print(equal(try? revised(7, raise), 8))
+print(equal(3, try? copy(3)))
+print(equal("blue", try? copy("blue")))
+print(equal(1.25, try? copy(1.25)))
+print(equal(8, try? copy(Int?.some(8))))

@@ -1,0 +1,5 @@
+print(labelled([3]), pairs([(4, "four")]))
+print(parsed(["5", "x"]), levels(["high", "none", "low"]))
+print(shapes([3, 5]), squares([true, false]))
+print(make(Seeded.self, [1, 2]).map(\.seed), make(SeededClass.self, [1, 2]).map(\.seed))
+print(Factory().make(9, "nine"), Factory().level("low") as Any)

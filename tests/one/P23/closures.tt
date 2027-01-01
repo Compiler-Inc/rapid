@@ -1,0 +1,107 @@
+// library: shared
+// closures.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+// Closures that wait, and their isolation.
+@MainActor func ui() -> Int { }
+@concurrent nonisolated func work() async -> Int { }
+@concurrent nonisolated func run(_ f: () async -> Int) async -> Int { }
+nonisolated func keep(_ f: @escaping @Sendable () async -> Int) { }
+nonisolated func holds(_ f: @escaping @MainActor @Sendable () async -> Int) { }
+nonisolated func here(_ f: () -> (any Actor)?) { }
+actor Counter {
+    var n: Swift.Int = 1
+    func get() -> Int { }
+    func a() async -> Int { }
+    func b() { }
+    func c() { }
+    func d() { }
+}
+@MainActor func m1() { }
+@MainActor func m2() { }
+@MainActor func m3() { }
+@MainActor func m5() async -> Int { }
+nonisolated func p3(_ c: Counter) { }
+nonisolated func n1() { }
+@concurrent nonisolated func local() async -> Int { }
+}
+
+body @"M.ui()" {
+  (return (int ty="Swift.Int" loc=2:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=3:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.run(_:)" {
+  (return (await ty="Swift.Int" loc=4:71 (call ty="Swift.Int" loc=4:77 value=(var ty="@noescape () async -> Swift.Int" loc=4:77 ref=@"f") func="@noescape () async -> Swift.Int" async)))
+}
+body @"M.keep(_:)" { }
+body @"M.holds(_:)" { }
+body @"M.here(_:)" { }
+body @"M.Counter.get()" {
+  (return (int ty="Swift.Int" loc=10:25 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Counter.a()" {
+  (return (await ty="Swift.Int" loc=11:29 (call ty="Swift.Int" loc=11:35 ref=@"M.run(_:)"#"(@noescape () async -> Swift.Int) async -> Swift.Int" func="(@noescape () async -> Swift.Int) async -> Swift.Int" async (closure ty="@noescape () async -> Swift.Int" loc=11:39 number=0 iso=self params={ } captures={ (value var=@"self" ty="M.Counter") } {
+    (expr (discard ty="()" loc=11:43 (await ty="Swift.Int" loc=11:45 (call ty="Swift.Int" loc=11:51 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+    (return loc=11:59 (call ty="Swift.Int" loc=11:71 ref=@"M.Counter.get()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=11:66 ref=@"self") func="() -> Swift.Int"))
+  }))))
+}
+body @"M.Counter.b()" {
+  (expr (call ty="()" loc=12:16 ref=@"M.keep(_:)"#"(@Sendable () async -> Swift.Int) -> ()" func="(@Sendable () async -> Swift.Int) -> ()" (closure ty="@Sendable () async -> Swift.Int" loc=12:21 number=0 iso=none params={ } captures={ (value var=@"self" ty="M.Counter") } {
+    (return (await ty="Swift.Int" loc=12:23 (call ty="Swift.Int" loc=12:34 ref=@"M.Counter.get()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=12:29 ref=@"self") func="() -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=12:29 ref=@"self"))))
+  })))
+}
+body @"M.Counter.c()" {
+  (expr (call ty="()" loc=13:16 ref=@"M.here(_:)"#"(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" func="(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" (closure ty="@noescape () -> Swift.Optional<any _Concurrency.Actor>" loc=13:21 number=0 iso=none params={ } {
+    (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+  })))
+}
+body @"M.Counter.d()" {
+  (expr (call ty="()" loc=14:16 ref=@"M.here(_:)"#"(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" func="(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" (closure ty="@noescape () -> Swift.Optional<any _Concurrency.Actor>" loc=14:21 number=0 iso=self params={ } captures={ (value var=@"self" ty="M.Counter") } {
+    (expr (discard ty="()" loc=14:25 (load ty="Swift.Int" loc=14:32 (member ty="Swift.Int" lvalue loc=14:32 ref=@"M.Counter.n" dispatch=class base=(var ty="M.Counter" loc=14:27 ref=@"self")))))
+    (return loc=14:35  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+  })))
+}
+body @"M.Counter.deinit" { }
+body @"M.Counter.init()"#"() -> M.Counter" {
+  (return)
+}
+body @"M.m1()" {
+  (expr (call ty="()" loc=16:24 ref=@"M.keep(_:)"#"(@Sendable () async -> Swift.Int) -> ()" func="(@Sendable () async -> Swift.Int) -> ()" (closure ty="@Sendable () async -> Swift.Int" loc=16:29 number=0 iso=none params={ } {
+    (return (await ty="Swift.Int" loc=16:31 (call ty="Swift.Int" loc=16:37 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor")))
+  })))
+}
+body @"M.m2()" {
+  (expr (call ty="()" loc=17:24 ref=@"M.holds(_:)"#"(@_Concurrency.MainActor @Sendable () async -> Swift.Int) -> ()" func="(@_Concurrency.MainActor @Sendable () async -> Swift.Int) -> ()" (closure ty="@_Concurrency.MainActor @Sendable () async -> Swift.Int" loc=17:30 number=0 iso="_Concurrency.MainActor" params={ } {
+    (expr (discard ty="()" loc=17:34 (await ty="Swift.Int" loc=17:36 (call ty="Swift.Int" loc=17:42 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+    (return loc=17:50 (call ty="Swift.Int" loc=17:57 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  })))
+}
+body @"M.m3()" {
+  (expr (call ty="()" loc=18:24 ref=@"M.here(_:)"#"(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" func="(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" (closure ty="@noescape () -> Swift.Optional<any _Concurrency.Actor>" loc=18:29 number=0 iso="_Concurrency.MainActor" params={ } {
+    (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+  })))
+}
+body @"M.m5()" {
+  (return (await ty="Swift.Int" loc=19:37 (call ty="Swift.Int" loc=19:43 ref=@"M.run(_:)"#"(@noescape () async -> Swift.Int) async -> Swift.Int" func="(@noescape () async -> Swift.Int) async -> Swift.Int" async (closure ty="@noescape () async -> Swift.Int" loc=19:47 number=0 iso="_Concurrency.MainActor" params={ } {
+    (expr (discard ty="()" loc=19:51 (await ty="Swift.Int" loc=19:53 (call ty="Swift.Int" loc=19:59 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+    (return loc=19:67 (call ty="Swift.Int" loc=19:74 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  }))))
+}
+body @"M.p3(_:)" {
+  (expr (call ty="()" loc=20:37 ref=@"M.keep(_:)"#"(@Sendable () async -> Swift.Int) -> ()" func="(@Sendable () async -> Swift.Int) -> ()" (closure ty="@Sendable () async -> Swift.Int" loc=20:42 number=0 iso=none params={ } captures={ (value var=@"c" ty="M.Counter") } {
+    (return (await ty="Swift.Int" loc=20:44 (call ty="Swift.Int" loc=20:52 ref=@"M.Counter.get()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=20:50 ref=@"c") func="() -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=20:50 ref=@"c"))))
+  })))
+}
+body @"M.n1()" {
+  (expr (call ty="()" loc=21:25 ref=@"M.here(_:)"#"(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" func="(@noescape () -> Swift.Optional<any _Concurrency.Actor>) -> ()" (closure ty="@noescape () -> Swift.Optional<any _Concurrency.Actor>" loc=21:30 number=0 iso=none params={ } {
+    (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+  })))
+}
+body @"M.local()" {
+  (func @"inner" ty="() async -> Swift.Int" async iso="_Concurrency.MainActor" params={ } {
+    (expr (discard ty="()" loc=23:46 (await ty="Swift.Int" loc=23:48 (call ty="Swift.Int" loc=23:54 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+    (return loc=23:62 (call ty="Swift.Int" loc=23:69 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  })
+  (return loc=24:5 (await ty="Swift.Int" loc=24:12 (call ty="Swift.Int" loc=24:18 ref=@"inner" func="() async -> Swift.Int" async hop="_Concurrency.MainActor")))
+}

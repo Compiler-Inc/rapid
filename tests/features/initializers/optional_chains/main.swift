@@ -1,0 +1,15 @@
+let word = Measure("read")
+let empty = Measure(nil)
+print(word.count, word.repeated, empty.count, empty.repeated)
+
+let changed = Container(Part(value: "old"), "new")
+let absent = Container<Int>(nil, 7)
+print(changed.original ?? "-", changed.current ?? "-", changed.part?.value ?? "-")
+print(absent.original ?? -1, absent.current ?? -2, Forced(42).n)
+
+let note = Note("hello")
+let row = Row(true, note)
+let skipped = Row(false, note)
+let missing = Row(true, Note(nil))
+print(row.first, row.size, note.observed, skipped.size, missing.note?.observed ?? 0)
+print(row.note?.text ?? "-", Row(true, nil).size)

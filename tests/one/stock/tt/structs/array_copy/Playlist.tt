@@ -1,0 +1,42 @@
+decls {
+struct Playlist {
+    var title: String
+    var tracks: [String]
+    var lengths: [Int32]
+
+    mutating func add(_ track: String, length: Int32) { }
+
+    mutating func removeFirst() -> String { }
+
+    var total: Int { get { } }
+}
+}
+
+decls {
+func remix(_ list: Playlist) -> Playlist { }
+
+func trim(_ list: inout Playlist) -> String { }
+}
+
+decls {
+var original: M.Playlist = Playlist(title: "morning", tracks: [], lengths: [])
+var shared: M.Playlist = original
+let mixed: M.Playlist = remix(original)
+let lists: Swift.Array<M.Playlist> = [original, shared, mixed]
+}
+
+body @"M.Playlist.add(_:length:)"#"(Swift.String, Swift.Int32) -> ()" {
+  (expr (call ty="()" loc=7:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=7:9 ref=@"M.Playlist.tracks" base=(var ty="M.Playlist" lvalue loc=7:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=7:23 ref=@"track")))
+  (expr (call ty="()" loc=8:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int32>" base=(member ty="Swift.Array<Swift.Int32>" lvalue loc=8:9 ref=@"M.Playlist.lengths" base=(var ty="M.Playlist" lvalue loc=8:9 ref=@"self")) func="(consuming Swift.Int32) -> ()" (var ty="Swift.Int32" loc=8:24 ref=@"length")))
+}
+body @"M.Playlist.removeFirst()"#"() -> Swift.String" {
+  (expr (call ty="Swift.Int32" loc=12:17 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<Swift.Int32>>" base=(member ty="Swift.Array<Swift.Int32>" lvalue loc=12:9 ref=@"M.Playlist.lengths" base=(var ty="M.Playlist" lvalue loc=12:9 ref=@"self")) func="() -> Swift.Int32"))
+  (return loc=13:9 (call ty="Swift.String" loc=13:23 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=13:16 ref=@"M.Playlist.tracks" base=(var ty="M.Playlist" lvalue loc=13:16 ref=@"self")) func="() -> Swift.String"))
+}
+body @"M.Playlist.total.get" {
+  (let_var loc=17:9 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=17:19 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=18:9 pat=(var ty="Swift.Int32" let @"length") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int32>>" loc=18:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int32>>" base=(member ty="Swift.Array<Swift.Int32>" loc=18:23 ref=@"M.Playlist.lengths" base=(var ty="M.Playlist" loc=18:23 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int32>>") hole=1 next=(call ty="Swift.Optional<Swift.Int32>" loc=18:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int32>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int32>>" lvalue loc=18:9 hole=1) func="() -> Swift.Optional<Swift.Int32>") do= {
+    (expr (call ty="()" loc=19:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:13 (var ty="Swift.Int" lvalue loc=19:13 ref=@"sum")) (call ty="Swift.Int" loc=19:20 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int32>" allocating base=(type ty="Swift.Int.Type" loc=19:20) func="(Swift.Int32) -> Swift.Int" (var ty="Swift.Int32" loc=19:24 ref=@"length"))))
+  })
+  (return loc=21:9 (load ty="Swift.Int" loc=21:16 (var ty="Swift.Int" lvalue loc=21:16 ref=@"sum")))
+}

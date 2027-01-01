@@ -1,0 +1,59 @@
+decls {
+final class Gradebook {
+    var course: String
+    var order: [String] = []
+    var scores: [String: [Int]] = [:]
+    var bonus: [Double] = [0.5, 1.25]
+    private(set) var changes: Swift.Int = 0
+
+    init(course: String) { }
+
+    func add(_ score: Int, for student: String) { }
+
+    func total(for student: String) -> Int? { }
+
+    func remove(_ student: String) -> [Int]? { }
+}
+}
+
+decls {
+func lines(of book: Gradebook) -> [String] { }
+
+func curve(_ book: Gradebook, by points: Int) { }
+}
+
+decls {
+let book: M.Gradebook = Gradebook(course: "biology")
+let before: Swift.Array<Swift.Int> = book.scores["mira"] ?? []
+}
+
+body @"M.Gradebook.init(course:)"#"(Swift.String) -> M.Gradebook" {
+  (expr (assign ty="()" loc=9:21 (member ty="Swift.String" lvalue loc=9:14 ref=@"M.Gradebook.course" direct base=(var ty="M.Gradebook" loc=9:9 ref=@"self")) (var ty="Swift.String" loc=9:23 ref=@"course")))
+  (return)
+}
+body @"M.Gradebook.add(_:for:)"#"(Swift.Int, Swift.String) -> ()" {
+  (if loc=13:9 cond=(call ty="Swift.Bool" loc=13:28 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<Swift.Array<Swift.Int>>" base=(type ty="Swift.Optional<Swift.Array<Swift.Int>>.Type" loc=13:28) func="(Swift.Optional<Swift.Array<Swift.Int>>, Swift.Optional<Swift.Array<Swift.Int>>) -> Swift.Bool" (load ty="Swift.Optional<Swift.Array<Swift.Int>>" loc=13:18 (subscript ty="Swift.Optional<Swift.Array<Swift.Int>>" lvalue loc=13:18 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<Swift.Int>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>>" lvalue loc=13:12 ref=@"M.Gradebook.scores" base=(var ty="M.Gradebook" loc=13:12 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.String" loc=13:19 ref=@"student"))) (nil ty="Swift.Optional<Swift.Array<Swift.Int>>" loc=13:31)) then= {
+    (expr (call ty="()" loc=14:19 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=14:13 ref=@"M.Gradebook.order" base=(var ty="M.Gradebook" loc=14:13 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=14:26 ref=@"student")))
+    (expr (assign ty="()" loc=15:29 (subscript ty="Swift.Optional<Swift.Array<Swift.Int>>" lvalue loc=15:19 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<Swift.Int>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>>" lvalue loc=15:13 ref=@"M.Gradebook.scores" base=(var ty="M.Gradebook" loc=15:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.String" loc=15:20 ref=@"student")) (convert ty="Swift.Optional<Swift.Array<Swift.Int>>" how=wrap (array ty="Swift.Array<Swift.Int>" loc=15:31))))
+  })
+  (expr (opt_scope ty="Swift.Optional<()>" loc=17:26 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=17:26 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(opt_bind ty="Swift.Array<Swift.Int>" lvalue loc=17:24 (subscript ty="Swift.Optional<Swift.Array<Swift.Int>>" lvalue loc=17:15 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<Swift.Int>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>>" lvalue loc=17:9 ref=@"M.Gradebook.scores" base=(var ty="M.Gradebook" loc=17:9 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.String" loc=17:16 ref=@"student"))) func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=17:33 ref=@"score")))))
+  (expr (call ty="()" loc=18:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=18:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:9 (member ty="Swift.Int" lvalue loc=18:9 ref=@"M.Gradebook.changes" base=(var ty="M.Gradebook" loc=18:9 ref=@"self"))) (int ty="Swift.Int" loc=18:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Gradebook.total(for:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" {
+  (guard loc=22:9 cond=(match pat=(some ty="Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.Array<Swift.Int>" let @"list")) (load ty="Swift.Optional<Swift.Array<Swift.Int>>" loc=22:32 (subscript ty="Swift.Optional<Swift.Array<Swift.Int>>" lvalue loc=22:32 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<Swift.Int>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>>" lvalue loc=22:26 ref=@"M.Gradebook.scores" base=(var ty="M.Gradebook" loc=22:26 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.String" loc=22:33 ref=@"student")))) else= {
+    (return loc=22:49 (nil ty="Swift.Optional<Swift.Int>" loc=22:56))
+  })
+  (let_var loc=23:9 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=23:19 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=24:9 pat=(var ty="Swift.Int" let @"score") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=24:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=24:22 ref=@"list") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=24:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=24:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=25:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:13 (var ty="Swift.Int" lvalue loc=25:13 ref=@"sum")) (var ty="Swift.Int" loc=25:20 ref=@"score")))
+  })
+  (return loc=27:9 (convert ty="Swift.Optional<Swift.Int>" how=wrap (load ty="Swift.Int" loc=27:16 (var ty="Swift.Int" lvalue loc=27:16 ref=@"sum"))))
+}
+body @"M.Gradebook.remove(_:)"#"(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" {
+  (expr (call ty="()" loc=31:15 ref=@"Swift.RangeReplaceableCollection.removeAll(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> ()" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=31:9 ref=@"M.Gradebook.order" base=(var ty="M.Gradebook" loc=31:9 ref=@"self")) func="(@noescape (Swift.String) throws -> Swift.Bool) throws -> ()" (convert ty="@noescape (Swift.String) throws -> Swift.Bool" loc=31:25 how=func (closure ty="@noescape (Swift.String) -> Swift.Bool" loc=31:25 number=0 iso=none params={ (param @"$0" ty="Swift.String") } captures={ (value var=@"student" ty="Swift.String") } {
+    (return (call ty="Swift.Bool" loc=31:30 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=31:30) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=31:27 ref=@"$0") (var ty="Swift.String" loc=31:33 ref=@"student")))
+  }))))
+  (expr (call ty="()" loc=32:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=32:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=32:9 (member ty="Swift.Int" lvalue loc=32:9 ref=@"M.Gradebook.changes" base=(var ty="M.Gradebook" loc=32:9 ref=@"self"))) (int ty="Swift.Int" loc=32:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=33:9 (call ty="Swift.Optional<Swift.Array<Swift.Int>>" loc=33:23 ref=@"Swift.Dictionary.removeValue(forKey:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<Swift.Int>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>>" lvalue loc=33:16 ref=@"M.Gradebook.scores" base=(var ty="M.Gradebook" loc=33:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<Swift.Int>>" (var ty="Swift.String" loc=33:43 ref=@"student")))
+}
+body @"M.Gradebook.deinit" { }

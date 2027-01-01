@@ -1,0 +1,427 @@
+=== type_let_mismatch
+func f() { let x: Int = "a"; _ = x }
+--- a.swift:1 cannot_convert_initializer_value
+=== type_global_mismatch
+let x: Int = "a"
+--- a.swift:1 cannot_convert_initializer_value
+=== type_stored_mismatch
+struct S { var x: Int = "a" }
+--- a.swift:1 cannot_convert_initializer_value
+=== type_static_mismatch
+struct S { static let x: Bool = 1 }
+--- a.swift:1 integer_used_as_boolean_literal
+=== type_default_arg_mismatch
+func f(_ x: Int = "a") {}
+--- a.swift:1 cannot_convert_default_arg_value
+=== type_return_mismatch
+func f() -> Int { return "a" }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_return_implicit
+func f() -> Int { "a" }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_return_void
+func f() { return 1 }
+--- a.swift:1 cannot_return_value_from_void_func
+=== type_return_missing_value
+func f() -> Int { return }
+--- a.swift:1 return_expr_missing
+=== type_missing_return
+func f(_ b: Bool) -> Int { if b { return 1 } }
+--- a.swift:1 missing_return_decl
+=== type_missing_return_getter
+struct S { var x: Int { print("a") } }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_missing_return_closure
+let f: () -> Int = { print("a"); print("b") }
+---6 a.swift:1 shared_immutable_state_decl
+---5 a.swift:1 missing_return_closure
+=== type_arith_mixed
+func f(_ a: Int, _ b: Double) -> Double { a + b }
+--- a.swift:1 cannot_convert_argument_value
+=== type_arith_string
+func f(_ a: Int) -> String { "n" + a }
+--- a.swift:1 cannot_convert_argument_value
+=== type_compare_mixed
+func f(_ a: Int, _ b: String) -> Bool { a == b }
+--- a.swift:1 cannot_apply_binop_to_args
+=== type_compare_not_equatable
+struct S {}
+func f(_ a: S, _ b: S) -> Bool { a == b }
+--- a.swift:2 cannot_apply_binop_to_same_args
+=== type_condition_int
+func f(_ a: Int) { if a { } }
+--- a.swift:1 integer_used_as_boolean
+=== type_condition_assign
+func f(_ a: Int) { var b = 1; if b = a { }; _ = b }
+--- a.swift:1 use_of_equal_instead_of_equality
+=== type_ternary
+func f(_ a: Bool) -> Int { a ? 1 : "x" }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_optional_to_plain
+func f(_ a: Int?) -> Int { a }
+--- a.swift:1 optional_not_unwrapped
+=== type_optional_arg
+func g(_ a: String) {}
+func f(_ a: String?) { g(a) }
+--- a.swift:2 optional_not_unwrapped
+=== type_optional_arith
+func f(_ a: Int?) -> Int { a + 1 }
+--- a.swift:1 optional_not_unwrapped
+=== type_force_nonoptional
+func f(_ a: Int) -> Int { a! }
+--- a.swift:1 invalid_force_unwrap
+=== type_chain_nonoptional
+struct S { var a = 1 }
+func f(_ s: S) -> Int? { s?.a }
+--- a.swift:2 invalid_optional_chain
+=== type_iflet_nonoptional
+func f(_ a: Int) { if let b = a { print(b) } }
+--- a.swift:1 condition_optional_element_pattern_not_valid_type
+=== type_nil_to_int
+func f() { let a: Int = nil; _ = a }
+--- a.swift:1 cannot_convert_initializer_value_nil
+=== type_nil_no_context
+func f() { let a = nil; _ = a }
+--- a.swift:1 unresolved_nil_literal
+=== type_empty_array
+func f() { let a = []; _ = a }
+--- a.swift:1 collection_literal_empty
+=== type_empty_dict
+func f() { let a = [:]; _ = a }
+--- a.swift:1 collection_literal_empty
+=== type_array_mixed
+func f() { let a: [Int] = [1, "b"]; _ = a }
+--- a.swift:1 cannot_convert_array_element
+=== type_array_heterogeneous
+func f() { let a = [1, "b"]; _ = a }
+--- a.swift:1 collection_literal_heterogeneous
+=== type_dict_key
+struct K {}
+func f() { let a: [K: Int] = [:]; _ = a }
+--- a.swift:2 type_does_not_conform
+=== type_dict_value
+func f() { let a: [String: Int] = ["a": "b"]; _ = a }
+--- a.swift:1 cannot_convert_dict_value
+=== type_subscript_index
+func f(_ a: [Int]) -> Int { a["x"] }
+--- a.swift:1 cannot_convert_argument_value
+=== type_subscript_none
+struct S {}
+func f(_ a: S) { _ = a[0] }
+--- a.swift:2 could_not_find_value_subscript
+=== type_tuple_count
+func f() { let (a, b) = (1, 2, 3); _ = a; _ = b }
+--- a.swift:1 tuple_types_not_convertible_nelts
+=== type_tuple_index
+func f(_ t: (Int, Int)) -> Int { t.2 }
+--- a.swift:1 could_not_find_tuple_member
+=== type_tuple_label
+func f(_ t: (a: Int, b: Int)) -> Int { t.c }
+--- a.swift:1 could_not_find_tuple_member
+=== type_tuple_assign
+func f() { let t: (Int, String) = (1, 2); _ = t }
+--- a.swift:1 cannot_convert_initializer_value
+=== type_cast_never
+struct S {}
+func f(_ a: Int) -> S { a as S }
+--- a.swift:2 cannot_convert_coerce
+=== type_cast_down
+class A {}; class B: A {}
+func f(_ a: A) -> B { a as B }
+--- a.swift:2 cannot_coerce_to_type
+=== type_cast_superclass_assign
+class A {}; class B: A {}
+func f(_ a: A) -> B { let b: B = a; return b }
+--- a.swift:2 cannot_convert_initializer_value
+=== type_unrelated_class
+class A {}; class C {}
+func f(_ a: A) -> C { a }
+--- a.swift:2 cannot_convert_to_return_type
+=== type_float_to_int
+func f() -> Int { let x: Int = 1.5; return x }
+--- a.swift:1 cannot_convert_initializer_value
+=== type_int_width
+func f(_ a: Int32) -> Int { a }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_literal_overflow
+let a: UInt8 = 300
+--- a.swift:1 integer_literal_overflow
+=== type_literal_negative
+let a: UInt = -1
+--- a.swift:1 negative_integer_literal_overflow_unsigned
+=== type_char_long
+let a: Character = "ab"
+--- a.swift:1 cannot_convert_initializer_value
+=== type_func_value
+func g(_ x: Int) {}
+func f() { let h: (String) -> Void = g; _ = h }
+--- a.swift:2 cannot_convert_initializer_value
+=== type_func_value_ret
+func g() -> Int { 1 }
+func f() { let h: () -> String = g; _ = h }
+--- a.swift:2 cannot_convert_initializer_value
+=== type_throwing_to_nonthrowing
+func g() throws {}
+func f() { let h: () -> Void = g; _ = h }
+--- a.swift:2 throws_functiontype_mismatch
+=== type_metatype
+func f() { let t: Int.Type = String.self; _ = t }
+--- a.swift:1 cannot_convert_initializer_value
+=== type_type_as_value
+func f() { let t = Int; _ = t }
+--- a.swift:1 value_of_metatype_type
+=== type_any_to_int
+func f(_ a: Any) -> Int { a }
+--- a.swift:1 cannot_convert_to_return_type
+=== type_any_member
+func f(_ a: Any) { a.foo() }
+--- a.swift:1 could_not_find_value_member
+=== type_anyobject_struct
+struct S {}
+func f(_ s: S) { let a: AnyObject.Type = S.self; _ = a }
+--- a.swift:2 cannot_convert_initializer_value
+=== type_assign_let
+func f() { let a = 1; a = 2 }
+--- a.swift:1 assignment_lhs_is_immutable_variable
+=== type_assign_param
+func f(_ a: Int) { a = 2 }
+--- a.swift:1 assignment_lhs_is_immutable_variable
+=== type_assign_getonly
+struct S { var a: Int { 1 } }
+func f() { var s = S(); s.a = 2 }
+--- a.swift:2 assignment_lhs_is_immutable_property
+=== type_assign_let_member
+struct S { let a: Int }
+func f() { var s = S(a: 1); s.a = 2 }
+--- a.swift:2 assignment_lhs_is_immutable_property
+=== type_assign_self_member
+struct S { var a = 1; func f() { a = 2 } }
+--- a.swift:1 assignment_lhs_is_immutable_property
+=== type_mutating_on_let
+struct S { mutating func m() {} }
+func f() { let s = S(); s.m() }
+--- a.swift:2 cannot_pass_rvalue_mutating_subelement
+=== type_assign_mismatch
+func f() { var a = 1; a = "x" }
+--- a.swift:1 cannot_convert_assign
+=== type_compound_mismatch
+func f() { var a = 1; a += 1.5 }
+--- a.swift:1 cannot_convert_argument_value
+=== type_inout_missing
+func g(_ x: inout Int) {}
+func f() { var a = 1; g(a) }
+--- a.swift:2 missing_address_of
+=== type_inout_let
+func g(_ x: inout Int) {}
+func f() { let a = 1; g(&a) }
+--- a.swift:2 cannot_pass_rvalue_inout_subelement
+=== type_inout_extra
+func g(_ x: Int) {}
+func f() { var a = 1; g(&a) }
+--- a.swift:2 extra_address_of
+=== type_for_in_nonsequence
+func f() { for i in 5 { print(i) } }
+--- a.swift:1 foreach_sequence_does_not_conform_to_expected_protocol
+=== type_for_in_optional
+func f(_ a: [Int]?) { for i in a { print(i) } }
+--- a.swift:1 foreach_sequence_does_not_conform_to_expected_protocol
+=== type_switch_pattern
+func f(_ a: Int) { switch a { case "x": break; default: break } }
+--- a.swift:1 cannot_match_expr_pattern_with_value
+=== type_switch_enum_other
+enum E { case a }; enum F { case b }
+func f(_ e: E) { switch e { case F.b: break; default: break } }
+--- a.swift:2 cannot_match_value_with_pattern
+=== type_enum_payload_count
+enum E { case a(Int, Int) }
+func f(_ e: E) { if case .a(let x, let y, let z) = e { print(x, y, z) } }
+--- a.swift:2 tuple_pattern_length_mismatch
+=== type_enum_payload_missing
+enum E { case a(Int) }
+func f() -> E { .a }
+--- a.swift:2 expected_argument_in_contextual_member
+=== type_enum_payload_extra
+enum E { case a }
+func f() -> E { .a(1) }
+--- a.swift:2 unexpected_arguments_in_enum_case
+=== type_enum_payload_type
+enum E { case a(Int) }
+func f() -> E { .a("x") }
+--- a.swift:2 cannot_convert_argument_value
+=== type_is_exhaustive
+enum E { case a, b }
+func f(_ e: E) { switch e { case .a: break } }
+--- a.swift:2 non_exhaustive_switch
+=== type_switch_int_exhaustive
+func f(_ e: Int) { switch e { case 1: break } }
+--- a.swift:1 non_exhaustive_switch
+=== type_raw_dup
+enum E: Int { case a = 1, b = 1 }
+--- a.swift:1 enum_raw_value_not_unique
+=== type_raw_type
+enum E: Int { case a = "x" }
+--- a.swift:1 cannot_convert_raw_initializer_value
+=== type_raw_not_literal
+struct S {}
+enum E: S { case a }
+--- a.swift:2 raw_type_not_literal_convertible
+=== type_raw_with_payload
+enum E: Int { case a(Int) }
+--- a.swift:1 enum_with_raw_type_case_with_argument
+=== type_recursive_struct
+struct S { var s: S? ; var a = 1 }
+--- a.swift:1 unsupported_recursive_struct
+=== type_recursive_enum
+enum E { case a(E), b }
+--- a.swift:1 recursive_enum_not_indirect
+=== type_recursive_two
+struct A { var b: B? }
+struct B { var a: A? }
+--- a.swift:1 unsupported_recursive_struct
+--- a.swift:2 unsupported_recursive_struct
+=== type_circular_var
+let a = b
+let b = a
+--- a.swift:1 circular_reference
+=== type_circular_class
+class A: B {}
+class B: A {}
+--- a.swift:1 circular_class_inheritance
+=== type_circular_alias
+typealias A = B
+typealias B = A
+--- a.swift:1 recursive_decl_reference
+=== type_circular_protocol
+protocol P: Q {}
+protocol Q: P {}
+--- a.swift:2 circular_protocol_def
+---6 a.swift:1 circular_reference
+=== type_unused_generic_arg
+struct S<T> {}
+func f(_ s: S<Int, Int>) {}
+--- a.swift:2 too_many_generic_arguments
+=== type_missing_generic_arg
+struct S<T> { var t: T }
+var s: S
+--- a.swift:2 generic_type_requires_arguments
+=== type_nongeneric_args
+struct S {}
+func f(_ s: S<Int>) {}
+--- a.swift:2 not_a_generic_type
+=== type_class_noinit
+class C { var a: Int }
+--- a.swift:1 class_without_init
+=== type_struct_uninit_member
+struct S { var a: Int; init() {} }
+--- a.swift:1 return_from_init_without_initing_stored_properties
+=== type_throw_nonerror
+struct S {}
+func f() throws { throw S() }
+--- a.swift:2 cannot_convert_thrown_type
+=== type_throw_nohandler
+struct E: Error {}
+func f() { throw E() }
+--- a.swift:2 throw_in_nonthrowing_function
+=== type_try_missing
+func g() throws {}
+func f() throws { g() }
+--- a.swift:2 throwing_call_without_try
+=== type_try_unhandled
+func g() throws {}
+func f() { try g() }
+--- a.swift:2 try_unhandled
+=== type_await_missing
+func g() async {}
+func f() async { g() }
+--- a.swift:2 async_expr_without_await
+=== type_await_sync
+func g() async {}
+func f() { await g() }
+--- a.swift:2 async_in_nonasync_function
+=== type_typed_throws
+struct A: Error {}; struct B: Error {}
+func f() throws(A) { throw B() }
+--- a.swift:2 cannot_convert_thrown_type
+=== type_interp_optional_ok_bad_member
+func f(_ a: String?) -> String { "\(a.count)" }
+--- a.swift:1 optional_base_not_unwrapped
+=== type_keypath_member
+struct S { var a = 1 }
+let k = \S.b
+--- a.swift:2 could_not_find_value_member
+=== type_keypath_value
+struct S { var a = 1 }
+let k: KeyPath<S, String> = \S.a
+---6 a.swift:2 shared_immutable_state_decl
+---5 a.swift:2 cannot_convert_assign
+=== type_guard_fallthrough
+func f(_ a: Int?) { guard let b = a else { print("x") }; print(b) }
+--- a.swift:1 guard_body_must_not_fallthrough
+=== type_opaque_two
+protocol P {}; struct A: P {}; struct B: P {}
+func f(_ b: Bool) -> some P { if b { return A() }; return B() }
+--- a.swift:2 opaque_type_mismatched_underlying_type_candidates
+=== type_opaque_nonconform
+protocol P {}; struct A {}
+func f() -> some P { A() }
+--- a.swift:2 type_does_not_conform_in_opaque_return
+=== type_weak_struct
+struct S {}
+class C { weak var s: S? }
+--- a.swift:2 invalid_ownership_type
+=== type_weak_let_nonopt
+class D {}
+class C { weak var s: D = D() }
+--- a.swift:2 invalid_ownership_not_optional
+=== type_lazy_let
+class C { lazy let a = 1 }
+--- a.swift:1 lazy_not_on_let
+=== type_lazy_noinit
+class C { lazy var a: Int }
+--- a.swift:1 lazy_requires_initializer
+=== type_computed_let
+struct S { let a: Int { 1 } }
+--- a.swift:1 let_cannot_be_computed_property
+=== type_setter_only
+struct S { var a: Int { set {} } }
+--- a.swift:1 missing_getter
+=== type_noannotation
+struct S { var a }
+--- a.swift:1 cannot_infer_type_for_pattern
+=== type_extension_stored
+struct S {}
+extension S { var a = 1 }
+--- a.swift:2 extension_stored_property
+=== type_extension_unknown
+extension Wodget { func a() {} }
+--- a.swift:1 cannot_find_type_in_scope
+=== type_extension_protocolstored
+protocol P { var a: Int = 1 }
+--- a.swift:1 disallowed_init
+=== type_protocol_nogetset
+protocol P { var a: Int }
+--- a.swift:1 protocol_property_must_be_computed
+=== type_protocol_body
+protocol P { func a() { } }
+--- a.swift:1 protocol_method_with_body
+=== type_func_nobody
+func f()
+--- a.swift:1 func_decl_without_brace
+=== type_struct_inherit
+struct A {}
+struct B: A {}
+--- a.swift:2 inheritance_from_non_protocol
+=== type_class_two_supers
+class A {}; class B {}
+class C: A, B {}
+--- a.swift:2 multiple_inheritance
+=== type_inherit_final
+final class A {}
+class B: A {}
+--- a.swift:2 inheritance_from_final_class
+=== type_struct_deinit
+struct A { deinit {} }
+--- a.swift:1 copyable_illegal_deinit
+=== type_convenience_struct
+struct A { convenience init(a: Int) { self.init() } }
+--- a.swift:1 no_convenience_keyword_init

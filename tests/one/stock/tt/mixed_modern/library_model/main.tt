@@ -1,0 +1,71 @@
+decls {
+struct Traits: OptionSet, Sendable {
+    let rawValue: UInt16
+
+    static let rare: M.Traits = Traits(rawValue: 1 << 2)
+    static let damaged: M.Traits = Traits(rawValue: 1 << 9)
+}
+
+struct Volume: Sendable {
+    let id: Int
+    var title: String
+    var price: Double
+    var traits: Traits = []
+}
+
+enum CatalogError: Error {
+    case unknownShelf(String)
+}
+
+actor Catalog {
+    private let shelves: [String: [Volume]]
+    private(set) var requests: Swift.Int = 0
+
+    init(shelves: [String: [Volume]]) { }
+
+    func volumes(on shelf: String) async throws -> [Volume] { }
+}
+}
+
+decls {
+import Observation
+
+@MainActor
+@Observable
+final class LibraryModel {
+    enum State {
+        case empty
+        case loaded(Int)
+        case failed(String)
+    }
+
+    private(set) var state: State = .empty
+    private(set) var volumes: [Volume] = []
+    private let catalog: Catalog
+
+    init(catalog: Catalog) { }
+
+    var rareTitles: [String] { get { } }
+
+    func load(_ shelf: String) async { }
+
+    func total(_ path: KeyPath<Volume, Double>) -> Double { }
+}
+
+@MainActor
+func headline(_ model: LibraryModel) -> String { }
+}
+
+decls {
+let catalog: M.Catalog = Catalog(shelves: [
+    "maps": [
+        Volume(id: 11, title: "coast", price: 80.5, traits: [.rare, .damaged]),
+        Volume(id: 12, title: "alps", price: 7.25),
+        Volume(id: 13, title: "delta", price: 19, traits: .rare),
+    ],
+    "bare": [],
+])
+let model: M.LibraryModel = LibraryModel(catalog: catalog)
+}
+
+main refused="a hop to an actor that is no plain variable" { }

@@ -1,0 +1,42 @@
+decls {
+struct Address: Equatable, Hashable {
+    var number: Int8
+    var street: String
+    var latitude: Double
+    var gate: Int?
+    var listed: Bool
+}
+
+struct Household: Hashable {
+    var address: Address
+    var members: [String]
+}
+}
+
+decls {
+func sameAddress(_ a: Address, _ b: Address) -> Bool { }
+
+func firstIndex(of household: Household, in households: [Household]) -> Int { }
+
+func hashesAgree(_ a: Household, _ b: Household) -> Bool { }
+}
+
+decls {
+let base: M.Address = Address(number: 12, street: "mill lane", latitude: -4.5, gate: 3, listed: false)
+var others: Swift.Array<M.Address> = [base, base, base, base, base]
+let homes: Swift.Array<M.Household> = others.map { Household(address: $0, members: ["ana", "leo"]) }
+let copy: M.Household = Household(address: others[3], members: ["ana", "leo"])
+}
+
+body @"M.sameAddress(_:_:)"#"(M.Address, M.Address) -> Swift.Bool" {
+  (return loc=2:5 (call ty="Swift.Bool" loc=2:14 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Address>" dispatch=witness conf="M.Address: Swift.Equatable" base=(type ty="M.Address.Type" loc=2:14) func="(borrowing M.Address, borrowing M.Address) -> Swift.Bool" (var ty="M.Address" loc=2:12 ref=@"a") (var ty="M.Address" loc=2:17 ref=@"b")))
+}
+body @"M.firstIndex(of:in:)"#"(M.Household, Swift.Array<M.Household>) -> Swift.Int" {
+  (for_in loc=6:5 pat=(var ty="Swift.Int" let @"index") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=6:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(member ty="Swift.Range<Swift.Int>" loc=6:29 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<M.Household>>" base=(var ty="Swift.Array<M.Household>" loc=6:18 ref=@"households")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=6:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=6:5 hole=1) func="() -> Swift.Optional<Swift.Int>") where=(call ty="Swift.Bool" loc=6:61 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Household>" dispatch=witness conf="M.Household: Swift.Equatable" base=(type ty="M.Household.Type" loc=6:61) func="(borrowing M.Household, borrowing M.Household) -> Swift.Bool" (subscript ty="M.Household" loc=6:53 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Household>" base=(var ty="Swift.Array<M.Household>" loc=6:43 ref=@"households") func="(Swift.Int) -> M.Household" (var ty="Swift.Int" loc=6:54 ref=@"index")) (var ty="M.Household" loc=6:64 ref=@"household")) do= {
+    (return loc=7:9 (var ty="Swift.Int" loc=7:16 ref=@"index"))
+  })
+  (return loc=9:5 (int ty="Swift.Int" loc=9:12 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.hashesAgree(_:_:)"#"(M.Household, M.Household) -> Swift.Bool" {
+  (return loc=13:5 (call ty="Swift.Bool" loc=13:24 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=13:14 ref=@"M.Household.hashValue" base=(var ty="M.Household" loc=13:12 ref=@"a")) (member ty="Swift.Int" loc=13:29 ref=@"M.Household.hashValue" base=(var ty="M.Household" loc=13:27 ref=@"b"))))
+}

@@ -1,0 +1,47 @@
+decls {
+enum Shade: Int {
+    case dark = 3
+    case light = 90
+
+    static subscript(name: String) -> Shade? { get { } }
+}
+
+final class Palette {
+    private var names: [String: Int32] = [:]
+    var misses: Swift.Int = 0
+
+    subscript(name: String, default fallback: Int32 = -1) -> Int32 {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func store(_ palette: Palette) { }
+
+func shadeValue(_ name: String) -> Int { }
+
+func read(_ palette: Palette, _ names: [String]) -> [Int32] { }
+}
+
+decls {
+let palette: M.Palette = Palette()
+}
+
+body @"M.store(_:)"#"(M.Palette) -> ()" {
+  (expr (assign ty="()" loc=2:20 (subscript ty="Swift.Int32" lvalue loc=2:12 ref=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" base=(var ty="M.Palette" loc=2:5 ref=@"palette") func="(Swift.String, Swift.Int32) -> Swift.Int32" (string ty="Swift.String" loc=2:13 text="sky" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Int32" loc=2:12 func=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" param=1)) (int ty="Swift.Int32" loc=2:22 text="135" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=3:43 (subscript ty="Swift.Int32" lvalue loc=3:12 ref=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" base=(var ty="M.Palette" loc=3:5 ref=@"palette") func="(Swift.String, Swift.Int32) -> Swift.Int32" (string ty="Swift.String" loc=3:13 text="a very dark shade of green" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Int32" loc=3:12 func=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" param=1)) (int ty="Swift.Int32" loc=3:45 text="22" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=4:20 ref=@"Swift.Int32.+=(_:_:)"#"(inout Swift.Int32, Swift.Int32) -> ()" base=(type ty="Swift.Int32.Type" loc=4:20) func="@Sendable (inout Swift.Int32, Swift.Int32) -> ()" (inout ty="Swift.Int32" loc=4:5 (subscript ty="Swift.Int32" lvalue loc=4:12 ref=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" base=(var ty="M.Palette" loc=4:5 ref=@"palette") func="(Swift.String, Swift.Int32) -> Swift.Int32" (string ty="Swift.String" loc=4:13 text="sky" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="Swift.Int32" loc=4:12 func=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" param=1))) (int ty="Swift.Int32" loc=4:23 text="1000" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+}
+body @"M.shadeValue(_:)"#"(Swift.String) -> Swift.Int" {
+  (return loc=8:5 (call ty="Swift.Int" loc=8:34 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (opt_scope ty="Swift.Optional<Swift.Int>" loc=8:25 (convert ty="Swift.Optional<Swift.Int>" how=wrap (member ty="Swift.Int" loc=8:25 ref=@"M.Shade.rawValue" base=(opt_bind ty="M.Shade" loc=8:23 (subscript ty="Swift.Optional<M.Shade>" loc=8:17 ref=@"M.Shade.subscript(_:)"#"(Swift.String) -> Swift.Optional<M.Shade>" base=(type ty="M.Shade.Type" loc=8:12) func="(Swift.String) -> Swift.Optional<M.Shade>" (var ty="Swift.String" loc=8:18 ref=@"name")))))) (closure ty="@noescape () throws -> Swift.Int" loc=8:37 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=8:37 text="50" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+}
+body @"M.read(_:_:)"#"(M.Palette, Swift.Array<Swift.String>) -> Swift.Array<Swift.Int32>" {
+  (let_var loc=12:5 pat=(var ty="Swift.Array<Swift.Int32>" var @"result") init=(array ty="Swift.Array<Swift.Int32>" loc=12:27))
+  (for_in loc=13:5 pat=(var ty="Swift.String" let @"name") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=13:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=13:17 ref=@"names") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=13:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=13:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=14:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int32>" base=(var ty="Swift.Array<Swift.Int32>" lvalue loc=14:9 ref=@"result") func="(consuming Swift.Int32) -> ()" (load ty="Swift.Int32" loc=14:30 (subscript ty="Swift.Int32" lvalue loc=14:30 ref=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" base=(var ty="M.Palette" loc=14:23 ref=@"palette") func="(Swift.String, Swift.Int32) -> Swift.Int32" (var ty="Swift.String" loc=14:31 ref=@"name") (default_arg ty="Swift.Int32" loc=14:30 func=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" param=1)))))
+    (expr (call ty="()" loc=15:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int32>" base=(var ty="Swift.Array<Swift.Int32>" lvalue loc=15:9 ref=@"result") func="(consuming Swift.Int32) -> ()" (load ty="Swift.Int32" loc=15:30 (subscript ty="Swift.Int32" lvalue loc=15:30 ref=@"M.Palette.subscript(_:default:)"#"(Swift.String, Swift.Int32) -> Swift.Int32" base=(var ty="M.Palette" loc=15:23 ref=@"palette") func="(Swift.String, Swift.Int32) -> Swift.Int32" (var ty="Swift.String" loc=15:31 ref=@"name") (int ty="Swift.Int32" loc=15:46 text="77" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))))
+  })
+  (return loc=17:5 (load ty="Swift.Array<Swift.Int32>" loc=17:12 (var ty="Swift.Array<Swift.Int32>" lvalue loc=17:12 ref=@"result")))
+}

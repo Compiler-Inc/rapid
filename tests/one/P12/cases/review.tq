@@ -1,0 +1,76 @@
+expr 2 "1" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.A.init()"
+body @"M.A.init()"
+in @"M.A.make()"
+body @"M.A.make()"
+expr 2 "make()" type="M.A" keeps (call (ref @"M.A.make()" type of="M.A.Type") func="() -> M.A")
+in @"M.B.init()"
+body @"M.B.init()"
+expr 3 "super.init()" type="M.A" keeps (call (ref @"M.A.init()" super of="M.A") func="() -> M.A")
+expr 3 "super" type="M.A" keeps (ref @"self")
+in @"M.B.again()"
+body @"M.B.again()"
+expr 3 "make()" type="M.A" keeps (call (ref @"M.A.make()" type of="M.A.Type") func="() -> M.A")
+in @"M.B.sort()"
+body @"M.B.sort()"
+expr 3 "kind" type="Swift.Int" keeps (ref @"M.A.kind" type of="M.B")
+in @"M.E.first()"
+body @"M.E.first()"
+expr 4 "one" type="M.E" keeps (ref @"M.E.one" type of="M.E.Type")
+in @"M.soft(_:)"
+body @"M.soft(_:)"
+expr 6 "a as? B" type="Swift.Optional<M.B>" keeps
+expr 6 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 6 "B" nth=2 is="M.B"
+in @"M.softer(_:)"
+body @"M.softer(_:)"
+expr 7 "a as? B" type="Swift.Optional<M.B>" keeps
+expr 7 "a" type="Swift.Optional<Swift.Optional<M.A>>" keeps (ref @"a")
+type 7 "B" nth=2 is="M.B"
+in @"M.hard(_:)"
+body @"M.hard(_:)"
+expr 8 "a as! B" type="M.B" keeps
+expr 8 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 8 "B" nth=2 is="M.B"
+in @"M.asks(_:)"
+body @"M.asks(_:)"
+expr 9 "a is B" type="Swift.Bool" keeps
+expr 9 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 9 "B" is="M.B"
+in @"M.open(_:_:)"
+body @"M.open(_:_:)"
+expr 10 "a as? T" type="Swift.Optional<$0_0>" keeps
+expr 10 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 10 "T" nth=3 is="$0_0"
+in @"M.bound(_:_:)"
+body @"M.bound(_:_:)"
+expr 11 "a as? T" type="Swift.Optional<$0_0>" keeps
+expr 11 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 11 "T" nth=3 is="$0_0"
+in @"M.some(_:)"
+body @"M.some(_:)"
+expr 12 "a as? B?" type="Swift.Optional<Swift.Optional<M.B>>" keeps
+expr 12 "a" type="Swift.Optional<Swift.Optional<M.A>>" keeps (ref @"a")
+type 12 "B?" nth=2 is="Swift.Optional<M.B>"
+in @"M.level(_:)"
+body @"M.level(_:)"
+expr 13 "a as? B?" type="Swift.Optional<Swift.Optional<M.B>>" keeps
+expr 13 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 13 "B?" nth=2 is="Swift.Optional<M.B>"
+in @"M.more(_:)"
+body @"M.more(_:)"
+expr 14 "a as? B??" type="Swift.Optional<Swift.Optional<Swift.Optional<M.B>>>" keeps
+expr 14 "a" type="Swift.Optional<M.A>" keeps (ref @"a")
+type 14 "B??" nth=2 is="Swift.Optional<Swift.Optional<M.B>>"
+in @"M.hardSome(_:)"
+body @"M.hardSome(_:)"
+expr 15 "a as! B?" type="Swift.Optional<M.B>" keeps
+expr 15 "a" type="Swift.Optional<Swift.Optional<M.A>>" keeps (ref @"a")
+type 15 "B?" nth=2 is="Swift.Optional<M.B>"
+in @"M.whole(_:)"
+body @"M.whole(_:)"
+expr 16 "a as? Any" type="Swift.Optional<Any>" keeps
+expr 16 "a" type="Swift.Optional<Swift.Optional<M.A>>" keeps (ref @"a")
+type 16 "Any" nth=2 is="Any"

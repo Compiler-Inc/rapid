@@ -1,0 +1,60 @@
+decls {
+struct Measure {
+    let characters: Int
+    let scalars: Int
+    let utf16: Int
+    let utf8: Int
+
+    init(_ text: String) { }
+
+    var line: String { get { } }
+}
+
+let decomposed: Swift.String = "cafe\u{301}"
+let composed: Swift.String = "caf\u{E9}"
+let flag: Swift.String = "\u{1F1F3}\u{1F1F4}"
+let family: Swift.String = "\u{1F469}\u{200D}\u{1F52C}"
+}
+
+decls {
+func codes(_ text: String) -> [UInt32] { }
+
+func byteSum(_ text: String) -> Int { }
+
+func withoutAccents(_ text: String) -> String { }
+
+func measures(_ texts: [String]) -> [String] { }
+
+func rebuilt(_ bytes: [UInt8]) -> String { }
+}
+
+decls {
+}
+
+body @"M.codes(_:)"#"(Swift.String) -> Swift.Array<Swift.UInt32>" {
+  (return loc=2:5 (call ty="Swift.Array<Swift.UInt32>" loc=2:32 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.String.UnicodeScalarView, Swift.UInt32, Swift.Never>" base=(member ty="Swift.String.UnicodeScalarView" loc=2:17 ref=@"Swift.String.unicodeScalars" base=(var ty="Swift.String" loc=2:12 ref=@"text")) func="(@noescape (Swift.Unicode.Scalar) -> Swift.UInt32) -> Swift.Array<Swift.UInt32>" (closure ty="@noescape (Swift.Unicode.Scalar) -> Swift.UInt32" loc=2:36 number=0 iso=none params={ (param @"$0" ty="Swift.Unicode.Scalar") } {
+    (return (member ty="Swift.UInt32" loc=2:41 ref=@"Swift.Unicode.Scalar.value" base=(var ty="Swift.Unicode.Scalar" loc=2:38 ref=@"$0")))
+  })))
+}
+body @"M.byteSum(_:)"#"(Swift.String) -> Swift.Int" {
+  (let_var loc=6:5 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=6:15 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=7:5 pat=(var ty="Swift.UInt8" let @"byte") iterator=(call ty="Swift.IndexingIterator<Swift.String.UTF8View>" loc=7:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.String.UTF8View>" base=(member ty="Swift.String.UTF8View" loc=7:22 ref=@"Swift.String.utf8" base=(var ty="Swift.String" loc=7:17 ref=@"text")) func="() -> Swift.IndexingIterator<Swift.String.UTF8View>") hole=1 next=(call ty="Swift.Optional<Swift.UInt8>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.String.UTF8View>" base=(placeholder ty="Swift.IndexingIterator<Swift.String.UTF8View>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<Swift.UInt8>") do= {
+    (expr (call ty="()" loc=7:33 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:33) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:29 (var ty="Swift.Int" lvalue loc=7:29 ref=@"sum")) (call ty="Swift.Int" loc=7:36 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.UInt8>" allocating base=(type ty="Swift.Int.Type" loc=7:36) func="(Swift.UInt8) -> Swift.Int" (var ty="Swift.UInt8" loc=7:40 ref=@"byte"))))
+  })
+  (return loc=8:5 (load ty="Swift.Int" loc=8:12 (var ty="Swift.Int" lvalue loc=8:12 ref=@"sum")))
+}
+body @"M.withoutAccents(_:)"#"(Swift.String) -> Swift.String" {
+  (let_var loc=12:5 pat=(var ty="Swift.String.UnicodeScalarView" var @"scalars") init=(call ty="Swift.String.UnicodeScalarView" loc=12:26 ref=@"Swift.String.UnicodeScalarView.init()"#"() -> Swift.String.UnicodeScalarView" allocating base=(type ty="Swift.String.UnicodeScalarView.Type" loc=12:19) func="() -> Swift.String.UnicodeScalarView"))
+  (for_in loc=13:5 pat=(var ty="Swift.Unicode.Scalar" let @"scalar") iterator=(call ty="Swift.String.UnicodeScalarView.Iterator" loc=13:19 ref=@"Swift.String.UnicodeScalarView.makeIterator()"#"() -> Swift.String.UnicodeScalarView.Iterator" base=(member ty="Swift.String.UnicodeScalarView" loc=13:24 ref=@"Swift.String.unicodeScalars" base=(var ty="Swift.String" loc=13:19 ref=@"text")) func="() -> Swift.String.UnicodeScalarView.Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Unicode.Scalar>" loc=13:5 ref=@"Swift.String.UnicodeScalarView.Iterator.next()"#"() -> Swift.Optional<Swift.Unicode.Scalar>" base=(placeholder ty="Swift.String.UnicodeScalarView.Iterator" lvalue loc=13:5 hole=1) func="() -> Swift.Optional<Swift.Unicode.Scalar>") where=(call ty="Swift.Bool" loc=13:45 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=13:45) func="@Sendable (Swift.Bool) -> Swift.Bool" (call ty="Swift.Bool" loc=13:62 ref=@"Swift.ClosedRange.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.UInt32>" base=(call ty="Swift.ClosedRange<Swift.UInt32>" loc=13:52 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.UInt32>" base=(type ty="Swift.UInt32.Type" loc=13:52) func="(Swift.UInt32, Swift.UInt32) -> Swift.ClosedRange<Swift.UInt32>" (int ty="Swift.UInt32" loc=13:47 text="0x300" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral") (int ty="Swift.UInt32" loc=13:55 text="0x36F" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral")) func="(Swift.UInt32) -> Swift.Bool" (member ty="Swift.UInt32" loc=13:78 ref=@"Swift.Unicode.Scalar.value" base=(var ty="Swift.Unicode.Scalar" loc=13:71 ref=@"scalar")))) do= {
+    (expr (call ty="()" loc=14:17 ref=@"Swift.String.UnicodeScalarView.append(_:)"#"(Swift.Unicode.Scalar) -> ()" base=(var ty="Swift.String.UnicodeScalarView" lvalue loc=14:9 ref=@"scalars") func="(Swift.Unicode.Scalar) -> ()" (var ty="Swift.Unicode.Scalar" loc=14:24 ref=@"scalar")))
+  })
+  (return loc=16:5 (call ty="Swift.String" loc=16:12 ref=@"Swift.String.init(_:)"#"(Swift.String.UnicodeScalarView) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=16:12) func="(Swift.String.UnicodeScalarView) -> Swift.String" (load ty="Swift.String.UnicodeScalarView" loc=16:19 (var ty="Swift.String.UnicodeScalarView" lvalue loc=16:19 ref=@"scalars"))))
+}
+body @"M.measures(_:)"#"(Swift.Array<Swift.String>) -> Swift.Array<Swift.String>" {
+  (return loc=20:5 (call ty="Swift.Array<Swift.String>" loc=20:18 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<Swift.String>" loc=20:12 ref=@"texts") func="(@noescape (Swift.String) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.String) -> Swift.String" loc=20:22 number=0 iso=none params={ (param @"$0" ty="Swift.String") } {
+    (return (member ty="Swift.String" loc=20:36 ref=@"M.Measure.line" base=(call ty="M.Measure" loc=20:24 ref=@"M.Measure.init(_:)"#"(Swift.String) -> M.Measure" allocating base=(type ty="M.Measure.Type" loc=20:24) func="(Swift.String) -> M.Measure" (var ty="Swift.String" loc=20:32 ref=@"$0"))))
+  })))
+}
+body @"M.rebuilt(_:)"#"(Swift.Array<Swift.UInt8>) -> Swift.String" {
+  (return loc=24:5 (call ty="Swift.String" loc=24:12 ref=@"Swift.String.init(decoding:as:)"#"($0_0, $0_1.Type) -> Swift.String" subs="<Swift.Array<Swift.UInt8>, Swift.Unicode.UTF8>" allocating base=(type ty="Swift.String.Type" loc=24:12) func="(Swift.Array<Swift.UInt8>, Swift.Unicode.UTF8.Type) -> Swift.String" (var ty="Swift.Array<Swift.UInt8>" loc=24:29 ref=@"bytes") (type ty="Swift.Unicode.UTF8.Type" loc=24:40)))
+}

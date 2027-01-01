@@ -1,0 +1,55 @@
+decls {
+func triple(_ value: Int) -> Int { }
+
+struct Offset {
+    let amount: Int
+
+    func apply(_ value: Int) -> Int { }
+
+    static func negate(_ value: Int) -> Int { }
+}
+
+class Tally {
+    var total: Int
+
+    init(total: Int) { }
+
+    func add(_ value: Int) -> Int { }
+}
+
+final class DoubleTally: Tally {
+    override func add(_ value: Int) -> Int { }
+}
+}
+
+decls {
+func transform(_ values: [Int], _ change: (Int) -> Int) -> [Int] { }
+
+func changes(for tally: Tally) -> [(Int) -> Int] { }
+
+func addTwice(_ tally: Tally, _ value: Int) -> Int { }
+
+func buildAll(_ make: (Int) -> Offset, _ amounts: [Int]) -> Int { }
+}
+
+decls {
+let tally: M.Tally = Tally(total: 50)
+let twice: M.DoubleTally = DoubleTally(total: 1)
+}
+
+body @"M.transform(_:_:)"#"(Swift.Array<Swift.Int>, @noescape (Swift.Int) -> Swift.Int) -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<Swift.Int>" var @"result") init=(array ty="Swift.Array<Swift.Int>" loc=2:25))
+  (for_in loc=3:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=3:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=4:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=4:9 ref=@"result") func="(consuming Swift.Int) -> ()" (call ty="Swift.Int" loc=4:23 value=(var ty="@noescape (Swift.Int) -> Swift.Int" loc=4:23 ref=@"change") func="@noescape (Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=4:30 ref=@"value"))))
+  })
+  (return loc=6:5 (load ty="Swift.Array<Swift.Int>" loc=6:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=6:12 ref=@"result")))
+}
+body @"M.changes(for:)"#"(M.Tally) -> Swift.Array<(Swift.Int) -> Swift.Int>" refused="a method as a value that needs its own closure" { }
+body @"M.addTwice(_:_:)"#"(M.Tally, Swift.Int) -> Swift.Int" refused="an expression dot_syntax_base_ignored" { }
+body @"M.buildAll(_:_:)"#"(@noescape (Swift.Int) -> M.Offset, Swift.Array<Swift.Int>) -> Swift.Int" {
+  (let_var loc=20:5 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=20:15 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=21:5 pat=(var ty="Swift.Int" let @"amount") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=21:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=21:19 ref=@"amounts") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=21:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=21:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=22:13 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=22:13) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=22:9 (var ty="Swift.Int" lvalue loc=22:9 ref=@"sum")) (call ty="Swift.Int" loc=22:29 ref=@"M.Offset.apply(_:)"#"(Swift.Int) -> Swift.Int" base=(call ty="M.Offset" loc=22:16 value=(var ty="@noescape (Swift.Int) -> M.Offset" loc=22:16 ref=@"make") func="@noescape (Swift.Int) -> M.Offset" (var ty="Swift.Int" loc=22:21 ref=@"amount")) func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=22:35 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })
+  (return loc=24:5 (load ty="Swift.Int" loc=24:12 (var ty="Swift.Int" lvalue loc=24:12 ref=@"sum")))
+}

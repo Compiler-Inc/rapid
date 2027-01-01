@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Rule { case test(String, (Int) -> Bool), all([Rule]), any([Rule]), not(() -> Rule) }
+//--- b.swift
+func check(_ r: Rule, _ n: Int, _ trace: inout [String]) -> Bool {
+    switch r {
+    case .test(let name, let f):
+        let ok = f(n)
+        trace.append(name + (ok ? "+" : "-"))
+        return ok
+    case .all(let rs):
+        for x in rs where !check(x, n, &trace) { return false }
+        return true
+    case .any(let rs):
+        for x in rs { if check(x, n, &trace) { return true } }
+        return false
+    case .not(let make):
+        return !check(make(), n, &trace)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let even = Rule.test("even") { $0 % 2 == 0 }
+        let small = Rule.test("small") { $0 < 10 }
+        let rule = Rule.all([.any([even, small]), .not { .all([even, small]) }])
+        for n in [4, 5, 14, 15] {
+            var t: [String] = []
+            print(n, check(rule, n, &t), t.joined(separator: " "))
+        }
+    }
+}
+//=== expect
+4 false even+ even+ small+
+5 true even- small+ even-
+14 true even+ even+ small-
+15 false even- small-

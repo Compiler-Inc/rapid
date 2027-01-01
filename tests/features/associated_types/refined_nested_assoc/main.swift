@@ -1,0 +1,7 @@
+let cg = ColGrid(data: [[10, 20], [30]])
+let sg = SeqGrid(data: [[10, 20], [30]])
+print(pickDirect(cg, 99))
+print(pickFirst(cg))
+print(collectAll(sg))
+print(firstIter(sg))
+print(sg.formatItem(55))

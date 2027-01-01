@@ -1,0 +1,45 @@
+//=== Main
+//--- a.swift
+final class Res {
+    let n: Int
+    init(_ n: Int) { self.n = n; print("open", n) }
+    deinit { print("close", n) }
+}
+enum Job { case ready(Res), waiting(Res), idle }
+//--- b.swift
+func run(_ j: Job) -> Int {
+    guard case .ready(let r) = j else {
+        print("not ready")
+        return -1
+    }
+    print("running", r.n)
+    return r.n
+}
+func make(_ k: Int) -> Job {
+    switch k {
+    case 0: return .ready(Res(10))
+    case 1: return .waiting(Res(20))
+    default: return .idle
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for k in 0..<3 {
+            let r = run(make(k))
+            print("result", r)
+        }
+    }
+}
+//=== expect
+open 10
+running 10
+close 10
+result 10
+open 20
+not ready
+close 20
+result -1
+not ready
+result -1

@@ -1,0 +1,79 @@
+decls {
+struct LengthRule: Validator {
+    let allowed: ClosedRange<Int>
+    let name: Swift.String = "length"
+
+    func problems(in input: String) -> [String] { }
+}
+
+struct FloorRule<Number: Comparable>: Validator {
+    let floor: Number
+    var name: String { get { } }
+
+    func problems(in input: Number) -> [String] { }
+}
+
+struct Signup {
+    var nickname: String
+    var age: Int
+    var deposit: Double
+}
+
+func signupRules() -> [AnyValidator<Signup>] { }
+
+func runRules<Input>(_ rules: [AnyValidator<Input>], on input: Input) -> [String] { }
+}
+
+decls {
+protocol Validator<Input> {
+    associatedtype Input
+    var name: String { get }
+    func problems(in input: Input) -> [String]
+}
+
+struct AnyValidator<Input>: Validator {
+    let name: String
+    private let check: (Input) -> [String]
+
+    init<V: Validator>(_ base: V) where V.Input == Input { }
+
+    init(name: String, check: @escaping (Input) -> [String]) { }
+
+    func problems(in input: Input) -> [String] { }
+}
+
+extension Validator {
+    func erased() -> AnyValidator<Input> { }
+
+    func pulledBack<Outer>(_ get: @escaping (Outer) -> Input) -> AnyValidator<Outer> { }
+}
+}
+
+decls {
+let rules: Swift.Array<M.AnyValidator<M.Signup>> = signupRules()
+let words: Swift.Array<M.AnyValidator<Swift.String>> = [LengthRule(allowed: 1...3).erased(), FloorRule(floor: "m").erased()]
+}
+
+body @"M.AnyValidator.init(_:)"#"($1_0) -> M.AnyValidator<$0_0>" {
+  (expr (assign ty="()" loc=12:14 (member ty="Swift.String" lvalue loc=12:9 ref=@"M.AnyValidator.name" subs="<$0_0>" direct base=(var ty="M.AnyValidator<$0_0>" lvalue loc=12:9 ref=@"self")) (member ty="Swift.String" loc=12:21 ref=@"M.Validator.name" subs="<$1_0>" dispatch=witness conf="$1_0: M.Validator" base=(var ty="$1_0" loc=12:16 ref=@"base"))))
+  (expr (assign ty="()" loc=13:15 (member ty="($0_0) -> Swift.Array<Swift.String>" lvalue loc=13:9 ref=@"M.AnyValidator.check" subs="<$0_0>" direct base=(var ty="M.AnyValidator<$0_0>" lvalue loc=13:9 ref=@"self")) (closure ty="($0_0) -> Swift.Array<Swift.String>" loc=13:17 number=0 iso=none params={ (param @"$0" ty="$0_0") } captures={ (value var=@"base" ty="$1_0") } {
+    (return (call ty="Swift.Array<Swift.String>" loc=13:24 ref=@"M.Validator.problems(in:)"#"($0_0.[M.Validator]Input) -> Swift.Array<Swift.String>" subs="<$1_0>" dispatch=witness conf="$1_0: M.Validator" base=(var ty="$1_0" loc=13:19 ref=@"base") func="($0_0) -> Swift.Array<Swift.String>" (var ty="$0_0" loc=13:37 ref=@"$0")))
+  })))
+  (return)
+}
+body @"M.AnyValidator.init(name:check:)"#"(Swift.String, ($0_0) -> Swift.Array<Swift.String>) -> M.AnyValidator<$0_0>" {
+  (expr (assign ty="()" loc=17:19 (member ty="Swift.String" lvalue loc=17:14 ref=@"M.AnyValidator.name" subs="<$0_0>" direct base=(var ty="M.AnyValidator<$0_0>" lvalue loc=17:9 ref=@"self")) (var ty="Swift.String" loc=17:21 ref=@"name")))
+  (expr (assign ty="()" loc=18:20 (member ty="($0_0) -> Swift.Array<Swift.String>" lvalue loc=18:14 ref=@"M.AnyValidator.check" subs="<$0_0>" direct base=(var ty="M.AnyValidator<$0_0>" lvalue loc=18:9 ref=@"self")) (var ty="($0_0) -> Swift.Array<Swift.String>" loc=18:22 ref=@"check")))
+  (return)
+}
+body @"M.AnyValidator.problems(in:)"#"($0_0) -> Swift.Array<Swift.String>" {
+  (return loc=22:9 (call ty="Swift.Array<Swift.String>" loc=22:16 value=(member ty="($0_0) -> Swift.Array<Swift.String>" loc=22:16 ref=@"M.AnyValidator.check" subs="<$0_0>" base=(var ty="M.AnyValidator<$0_0>" loc=22:16 ref=@"self")) func="($0_0) -> Swift.Array<Swift.String>" (var ty="$0_0" loc=22:22 ref=@"input")))
+}
+body @"M.Validator.erased()"#"() -> M.AnyValidator<$0_0.[M.Validator]Input>" {
+  (return loc=28:9 (call ty="M.AnyValidator<$0_0.[M.Validator]Input>" loc=28:16 ref=@"M.AnyValidator.init(_:)"#"($1_0) -> M.AnyValidator<$0_0>" subs="<$0_0.[M.Validator]Input, $0_0>" allocating base=(type ty="M.AnyValidator<$0_0.[M.Validator]Input>.Type" loc=28:16) func="($0_0) -> M.AnyValidator<$0_0.[M.Validator]Input>" (var ty="$0_0" loc=28:29 ref=@"self")))
+}
+body @"M.Validator.pulledBack(_:)"#"(($1_0) -> $0_0.[M.Validator]Input) -> M.AnyValidator<$1_0>" {
+  (return loc=32:9 (call ty="M.AnyValidator<$1_0>" loc=32:34 ref=@"M.AnyValidator.init(name:check:)"#"(Swift.String, ($0_0) -> Swift.Array<Swift.String>) -> M.AnyValidator<$0_0>" subs="<$1_0>" allocating base=(type ty="M.AnyValidator<$1_0>.Type" loc=32:16) func="(Swift.String, ($1_0) -> Swift.Array<Swift.String>) -> M.AnyValidator<$1_0>" (call ty="Swift.String" loc=32:51 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=32:51) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=32:42 text="outer " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="Swift.String" loc=32:53 ref=@"M.Validator.name" subs="<$0_0>" dispatch=witness conf="$0_0: M.Validator" base=(var ty="$0_0" loc=32:53 ref=@"self"))) (closure ty="($1_0) -> Swift.Array<Swift.String>" loc=32:59 number=0 iso=none params={ (param @"outer" ty="$1_0") } captures={ (value var=@"self" ty="$0_0") (value var=@"get" ty="($1_0) -> $0_0.[M.Validator]Input") } {
+    (return (call ty="Swift.Array<Swift.String>" loc=33:18 ref=@"M.Validator.problems(in:)"#"($0_0.[M.Validator]Input) -> Swift.Array<Swift.String>" subs="<$0_0>" dispatch=witness conf="$0_0: M.Validator" base=(var ty="$0_0" loc=33:13 ref=@"self") func="($0_0.[M.Validator]Input) -> Swift.Array<Swift.String>" (call ty="$0_0.[M.Validator]Input" loc=33:31 value=(var ty="($1_0) -> $0_0.[M.Validator]Input" loc=33:31 ref=@"get") func="($1_0) -> $0_0.[M.Validator]Input" (var ty="$1_0" loc=33:35 ref=@"outer"))))
+  })))
+}

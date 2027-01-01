@@ -1,0 +1,53 @@
+in @"M.save(_:)"
+body @"M.save(_:)"
+in @"M.touch(_:)"
+body @"M.touch(_:)"
+in @"M.die()"
+body @"M.die()" implicit_return
+expr 3 "die()" type="Swift.Never" (call (ref @"M.die()" direct) func="() -> Swift.Never")
+in @"M.Node.hold()"
+body @"M.Node.hold()"
+expr 7 "save { [weak self = self] in\x0a    guard let self = self else {\x0a        return\x0a    }\x0a    touch(self)\x0a}" type="()" (call (ref @"M.save(_:)" direct) func="(() -> ()) -> ()")
+expr 7 "{ [weak self = self] in\x0a    guard let self = self else {\x0a        return\x0a    }\x0a    touch(self)\x0a}" type="() -> ()" iso=none (closure ty="() -> ()" captures={(capture @"self~2" ty="Swift.Optional<M.Node>" var ref=weak)})
+expr 7 "self" type="M.Node" (ref @"self" direct)
+expr 8 "self" type="Swift.Optional<M.Node>" lvalue (ref @"self~2" direct)
+pattern 8 "self" type="M.Node" var=@"self~3" let
+expr 9 "self" type="M.Node" (ref @"self~3" direct)
+expr 9 "touch(self)" type="()" (call (ref @"M.touch(_:)" direct) func="(M.Node) -> ()")
+in @"M.Node.plain()"
+body @"M.Node.plain()"
+expr 13 "save { touch(self) }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> ()) -> ()")
+expr 13 "{ touch(self) }" type="() -> ()" iso=none (closure ty="() -> ()")
+expr 13 "self" type="M.Node" (ref @"self" direct)
+expr 13 "touch(self)" type="()" (call (ref @"M.touch(_:)" direct) func="(M.Node) -> ()")
+in @"M.switched(_:_:_:)"
+body @"M.switched(_:_:_:)"
+expr 21 "switch b {\x0acase true:\x0a    x\x0acase false:\x0a    throw e\x0a}" type="Swift.Optional<Swift.Int>"
+expr 21 "b" type="Swift.Bool" keeps (ref @"b" direct)
+expr 22 "x" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"x" direct)
+expr 23 "e" type="M.E" want="any Swift.Error" keeps (ref @"e" direct)
+throw 23 thrown="any Swift.Error"
+// a body that never comes back stands for a value of the result type
+in @"M.stops(_:)"
+body @"M.stops(_:)" implicit_return
+expr 26 "die()" type="Swift.Never" (call (ref @"M.die()" direct) func="() -> Swift.Never")
+in @"M.leaves(_:)"
+body @"M.leaves(_:)"
+expr 29 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 31 "a" type="Swift.Bool" keeps (ref @"a" direct)
+// a tuple of Optionals starts as a tuple of nils
+in @"M.starts(_:)"
+body @"M.starts(_:)"
+let 34 "p" type="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>)"
+pattern 34 "p" type="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>)" var=@"p" var
+expr 35 "a" type="Swift.Optional<Swift.Int>" keeps (ref @"a" direct)
+// `if let a` without a value
+in @"M.reused(_:_:)"
+body @"M.reused(_:_:)"
+expr 38 "a" type="Swift.Optional<Swift.Int>" keeps (ref @"a" direct)
+pattern 38 "a" type="Swift.Int" var=@"a~2" let
+expr 38 "a" nth=2 type="Swift.Int" (ref @"a~2" direct)
+expr 39 "b" type="Swift.Optional<Swift.Int>" keeps (ref @"b" direct)
+pattern 39 "b" type="Swift.Int" var=@"b~2" let
+expr 39 "die()" type="Swift.Never" (call (ref @"M.die()" direct) func="() -> Swift.Never")
+expr 40 "b" type="Swift.Int" (ref @"b~2" direct)

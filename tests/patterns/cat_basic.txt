@@ -1,0 +1,39 @@
+//=== Main
+//--- a.swift
+enum IOError: Error { case missing(String), denied, code(Int) }
+func read(_ n: Int) throws -> Int {
+    switch n {
+    case 0: throw IOError.missing("file")
+    case 1: throw IOError.denied
+    case 2...9: throw IOError.code(n)
+    default: return n
+    }
+}
+//--- b.swift
+func attempt(_ n: Int) {
+    do {
+        let v = try read(n)
+        print("read", v)
+    } catch IOError.missing(let name) {
+        print("missing", name)
+    } catch IOError.denied {
+        print("denied")
+    } catch IOError.code(let c) where c > 5 {
+        print("high code", c)
+    } catch {
+        print("other error")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [0, 1, 2, 6, 10] { attempt(n) }
+    }
+}
+//=== expect
+missing file
+denied
+other error
+high code 6
+read 10

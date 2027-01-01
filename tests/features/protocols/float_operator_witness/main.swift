@@ -1,0 +1,5 @@
+print(divide(Float(15), Float(4)))
+print(divide(Float16(15), Float16(4)))
+print(divide(Double(15), Double(4)))
+print(dividePlain(Float(9), Float(2)), dividePlain(Float16(9), Float16(2)), dividePlain(Double(9), Double(2)))
+print(divide(CustomQuotient(value: 42), CustomQuotient(value: 6)).value)

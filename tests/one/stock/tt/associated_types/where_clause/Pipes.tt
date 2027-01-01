@@ -1,0 +1,47 @@
+decls {
+protocol Tank {
+    associatedtype Drop: Equatable
+    associatedtype Drops: Collection where Drops.Element == Drop
+    var drops: Drops { get }
+    var capacity: Int { get }
+}
+
+struct RainTank: Tank {
+    typealias Drop = Double
+    var capacity: Int
+    var drops: [Double]
+}
+
+struct NameTank: Tank {
+    typealias Drop = String
+    var sealed: Bool
+    var drops: ArraySlice<String>
+    var capacity: Int { get { } }
+}
+
+struct RangeTank: Tank {
+    typealias Drop = Int
+    var drops: Range<Int>
+    let capacity: Swift.Int = 9
+}
+}
+
+decls {
+func occurrences<T: Tank>(of drop: T.Drop, in tank: T) -> Int { }
+
+func room<T: Tank>(_ tank: T) -> Int { }
+
+func sameContents<A: Tank, B: Tank>(_ a: A, _ b: B) -> Bool where A.Drop == B.Drop { }
+
+func firstLetter<T: Tank>(_ tank: T) -> String where T.Drop == String { }
+}
+
+decls {
+let rain: M.RainTank = RainTank(capacity: 6, drops: [0.5, 1.25, 0.5])
+let names: M.NameTank = NameTank(sealed: false, drops: ["skip", "maria", "otto"].dropFirst())
+let range: M.RangeTank = RangeTank(drops: 3..<7)
+}
+
+body @"M.NameTank.capacity.get" {
+  (return loc=18:25 (ternary ty="Swift.Int" loc=18:39 (member ty="Swift.Bool" loc=18:32 ref=@"M.NameTank.sealed" base=(var ty="M.NameTank" loc=18:32 ref=@"self")) (member ty="Swift.Int" loc=18:47 ref=@"Swift.ArraySlice.count" subs="<Swift.String>" base=(member ty="Swift.ArraySlice<Swift.String>" loc=18:41 ref=@"M.NameTank.drops" base=(var ty="M.NameTank" loc=18:41 ref=@"self"))) (int ty="Swift.Int" loc=18:55 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

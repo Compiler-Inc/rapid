@@ -1,0 +1,22 @@
+decls {
+nonisolated final class Box: Sendable { init() }
+nonisolated func pair(_ a: Box, _ b: Box) -> Box
+@concurrent nonisolated func nothing(_ body: (Builtin.RawUnsafeContinuation) -> ()) async
+@concurrent nonisolated func box(_ body: (Builtin.RawUnsafeContinuation) -> ()) async -> Box
+@concurrent nonisolated func generic<T>(_ body: (Builtin.RawUnsafeContinuation) -> ()) async -> sending T
+@concurrent nonisolated func genericFails<T>(_ body: (Builtin.RawUnsafeContinuation) -> ()) async throws -> sending T
+@concurrent nonisolated func function(_ body: (Builtin.RawUnsafeContinuation) -> ()) async -> (Int) -> Int
+@MainActor func onMain(_ body: (Builtin.RawUnsafeContinuation) -> ()) async throws -> Box
+func param(_ a: isolated (any Actor)?, _ body: (Builtin.RawUnsafeContinuation) -> ()) async -> Box
+@concurrent nonisolated func handled(_ b: Box, _ body: (Builtin.RawUnsafeContinuation) -> ()) async -> Box
+@concurrent nonisolated func held(_ body: (Builtin.RawUnsafeContinuation) -> ()) async throws -> Box
+}
+body @"M.nothing(_:)" { (return (await ty="()" (builtin ty="()" name="withUnsafeContinuation" subs="<()>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))) }
+body @"M.box(_:)" { (return (await ty="M.Box" (builtin ty="M.Box" name="withUnsafeContinuation" subs="<M.Box>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))) }
+body @"M.generic(_:)" { (return (await ty="$0_0" (builtin ty="$0_0" name="withUnsafeContinuation" subs="<$0_0>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))) }
+body @"M.genericFails(_:)" { (return (try ty="$0_0" (await ty="$0_0" (builtin ty="$0_0" name="withUnsafeThrowingContinuation" subs="<$0_0>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body"))))) }
+body @"M.function(_:)" { (return (await ty="(Swift.Int) -> Swift.Int" (builtin ty="(Swift.Int) -> Swift.Int" name="withUnsafeContinuation" subs="<(Swift.Int) -> Swift.Int>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))) }
+body @"M.onMain(_:)" { (return (try ty="M.Box" (await ty="M.Box" (builtin ty="M.Box" name="withUnsafeThrowingContinuation" subs="<M.Box>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body"))))) }
+body @"M.param(_:_:)" { (return (await ty="M.Box" (builtin ty="M.Box" name="withUnsafeContinuation" subs="<M.Box>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))) }
+body @"M.handled(_:_:)" { (do thrown="any Swift.Error" exhaustive do={ (return (try ty="M.Box" (await ty="M.Box" (builtin ty="M.Box" name="withUnsafeThrowingContinuation" subs="<M.Box>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body"))))) } (clause pat=(var ty="any Swift.Error" let @"error") do={ (return (var ty="M.Box" ref=@"b")) })) }
+body @"M.held(_:)" { (return (call ty="M.Box" ref=@"M.pair(_:_:)" func="(M.Box, M.Box) -> M.Box" (call ty="M.Box" ref=@"M.Box.init()" allocating base=(type ty="M.Box.Type") func="() -> M.Box") (try ty="M.Box" (await ty="M.Box" (builtin ty="M.Box" name="withUnsafeThrowingContinuation" subs="<M.Box>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))))) }

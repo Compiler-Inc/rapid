@@ -1,0 +1,73 @@
+decls {
+struct Person {
+    var name: String
+    var nickname: String?
+    var age: Int
+}
+
+func tag(for person: Person) -> Tag { }
+}
+
+decls {
+@resultBuilder
+struct TagBuilder {
+    static func buildBlock(_ parts: String...) -> String { }
+
+    static func buildOptional(_ part: String?) -> String { }
+
+    static func buildFinalResult(_ joined: String) -> Tag { }
+}
+
+struct Tag {
+    var text: String
+    var size: Int
+}
+
+func makeTag(@TagBuilder _ body: () -> Tag) -> Tag { }
+}
+
+decls {
+let people: Swift.Array<M.Person> = [
+    Person(name: "margaret", nickname: "peg", age: 71),
+    Person(name: "tom", age: 9),
+    Person(name: "x", age: -1),
+]
+}
+
+body @"M.tag(for:)"#"(M.Person) -> M.Tag" {
+  (return loc=8:5 (call ty="M.Tag" loc=8:12 ref=@"M.makeTag(_:)"#"(@noescape () -> M.Tag) -> M.Tag" func="(@noescape () -> M.Tag) -> M.Tag" (closure ty="@noescape () -> M.Tag" loc=8:20 number=0 iso=none params={ } captures={ (value var=@"person" ty="M.Person") } {
+    (let_var pat=(var ty="Swift.String" var @"$__builder0") init=(member ty="Swift.String" loc=9:16 ref=@"M.Person.name" base=(var ty="M.Person" loc=9:9 ref=@"person")))
+    (let_var pat=(var ty="Swift.String" var @"$__builder1"))
+    (if loc=10:9 cond=(match pat=(some ty="Swift.Optional<Swift.String>" (var ty="Swift.String" let @"nickname")) (member ty="Swift.Optional<Swift.String>" loc=10:34 ref=@"M.Person.nickname" base=(var ty="M.Person" loc=10:27 ref=@"person"))) then= {
+      (let_var pat=(var ty="Swift.String" var @"$__builder2") init=(var ty="Swift.String" loc=11:13 ref=@"nickname"))
+      (let_var pat=(var ty="Swift.String" var @"$__builder3") init=(call ty="Swift.String" loc=12:13 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=12:14 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:14 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:13 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=12:15 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:15 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=12:25 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=12:16 ref=@"nickname"))))
+        (expr (call ty="()" loc=12:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:31 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))
+      (let_var pat=(var ty="Swift.String" var @"$__builder4") init=(call ty="Swift.String" loc=10:43 ref=@"M.TagBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=10:43) func="(Swift.String...) -> Swift.String" variadic=(array ty="Swift.Array<Swift.String>" loc=11:13 (load ty="Swift.String" loc=11:13 (var ty="Swift.String" lvalue loc=11:13 ref=@"$__builder2")) (load ty="Swift.String" loc=12:13 (var ty="Swift.String" lvalue loc=12:13 ref=@"$__builder3")))))
+      (expr (assign ty="()" loc=10:9 (var ty="Swift.String" lvalue loc=10:9 ref=@"$__builder1") (call ty="Swift.String" loc=10:43 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=10:43) func="(Swift.Optional<Swift.String>) -> Swift.String" (case ty="Swift.Optional<Swift.String>" loc=10:43 ref=@"Swift.Optional.some(_:)" subs="<Swift.String>" func="@Sendable (Swift.String) -> Swift.Optional<Swift.String>" (load ty="Swift.String" loc=10:43 (var ty="Swift.String" lvalue loc=10:43 ref=@"$__builder4"))))))
+    } else= {
+      (expr (assign ty="()" loc=10:9 (var ty="Swift.String" lvalue loc=10:9 ref=@"$__builder1") (call ty="Swift.String" loc=13:9 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=13:9) func="(Swift.Optional<Swift.String>) -> Swift.String" (nil ty="Swift.Optional<Swift.String>" loc=13:9))))
+    })
+    (let_var pat=(var ty="Swift.String" var @"$__builder5"))
+    (if loc=14:9 cond=(call ty="Swift.Bool" loc=14:23 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=14:19 ref=@"M.Person.age" base=(var ty="M.Person" loc=14:12 ref=@"person")) (int ty="Swift.Int" loc=14:26 text="18" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+      (let_var pat=(var ty="Swift.String" var @"$__builder6") init=(string ty="Swift.String" loc=15:13 text="adult" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      (let_var pat=(var ty="Swift.String" var @"$__builder7") init=(call ty="Swift.String" loc=14:29 ref=@"M.TagBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=14:29) func="(Swift.String...) -> Swift.String" variadic=(array ty="Swift.Array<Swift.String>" loc=15:13 (load ty="Swift.String" loc=15:13 (var ty="Swift.String" lvalue loc=15:13 ref=@"$__builder6")))))
+      (expr (assign ty="()" loc=14:9 (var ty="Swift.String" lvalue loc=14:9 ref=@"$__builder5") (call ty="Swift.String" loc=14:29 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=14:29) func="(Swift.Optional<Swift.String>) -> Swift.String" (case ty="Swift.Optional<Swift.String>" loc=14:29 ref=@"Swift.Optional.some(_:)" subs="<Swift.String>" func="@Sendable (Swift.String) -> Swift.Optional<Swift.String>" (load ty="Swift.String" loc=14:29 (var ty="Swift.String" lvalue loc=14:29 ref=@"$__builder7"))))))
+    } else= {
+      (expr (assign ty="()" loc=14:9 (var ty="Swift.String" lvalue loc=14:9 ref=@"$__builder5") (call ty="Swift.String" loc=16:9 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=16:9) func="(Swift.Optional<Swift.String>) -> Swift.String" (nil ty="Swift.Optional<Swift.String>" loc=16:9))))
+    })
+    (let_var pat=(var ty="Swift.String" var @"$__builder8"))
+    (if loc=17:9 cond=(call ty="Swift.Bool" loc=17:23 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=17:19 ref=@"M.Person.age" base=(var ty="M.Person" loc=17:12 ref=@"person")) (int ty="Swift.Int" loc=17:25 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) cond=(call ty="Swift.Bool" loc=17:44 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<Swift.String>" base=(type ty="Swift.Optional<Swift.String>.Type" loc=17:44) func="(Swift.Optional<Swift.String>, Swift.Optional<Swift.String>) -> Swift.Bool" (member ty="Swift.Optional<Swift.String>" loc=17:35 ref=@"M.Person.nickname" base=(var ty="M.Person" loc=17:28 ref=@"person")) (nil ty="Swift.Optional<Swift.String>" loc=17:47)) then= {
+      (let_var pat=(var ty="Swift.String" var @"$__builder9") init=(string ty="Swift.String" loc=18:13 text="unborn" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      (let_var pat=(var ty="Swift.String" var @"$__builder10") init=(call ty="Swift.String" loc=17:51 ref=@"M.TagBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=17:51) func="(Swift.String...) -> Swift.String" variadic=(array ty="Swift.Array<Swift.String>" loc=18:13 (load ty="Swift.String" loc=18:13 (var ty="Swift.String" lvalue loc=18:13 ref=@"$__builder9")))))
+      (expr (assign ty="()" loc=17:9 (var ty="Swift.String" lvalue loc=17:9 ref=@"$__builder8") (call ty="Swift.String" loc=17:51 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=17:51) func="(Swift.Optional<Swift.String>) -> Swift.String" (case ty="Swift.Optional<Swift.String>" loc=17:51 ref=@"Swift.Optional.some(_:)" subs="<Swift.String>" func="@Sendable (Swift.String) -> Swift.Optional<Swift.String>" (load ty="Swift.String" loc=17:51 (var ty="Swift.String" lvalue loc=17:51 ref=@"$__builder10"))))))
+    } else= {
+      (expr (assign ty="()" loc=17:9 (var ty="Swift.String" lvalue loc=17:9 ref=@"$__builder8") (call ty="Swift.String" loc=19:9 ref=@"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=19:9) func="(Swift.Optional<Swift.String>) -> Swift.String" (nil ty="Swift.Optional<Swift.String>" loc=19:9))))
+    })
+    (return (call ty="M.Tag" loc=8:20 ref=@"M.TagBuilder.buildFinalResult(_:)"#"(Swift.String) -> M.Tag" base=(type ty="M.TagBuilder.Type" loc=8:20) func="(Swift.String) -> M.Tag" (call ty="Swift.String" loc=8:20 ref=@"M.TagBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.String" base=(type ty="M.TagBuilder.Type" loc=8:20) func="(Swift.String...) -> Swift.String" variadic=(array ty="Swift.Array<Swift.String>" loc=9:9 (load ty="Swift.String" loc=9:9 (var ty="Swift.String" lvalue loc=9:9 ref=@"$__builder0")) (load ty="Swift.String" loc=10:9 (var ty="Swift.String" lvalue loc=10:9 ref=@"$__builder1")) (load ty="Swift.String" loc=14:9 (var ty="Swift.String" lvalue loc=14:9 ref=@"$__builder5")) (load ty="Swift.String" loc=17:9 (var ty="Swift.String" lvalue loc=17:9 ref=@"$__builder8"))))))
+  })))
+}

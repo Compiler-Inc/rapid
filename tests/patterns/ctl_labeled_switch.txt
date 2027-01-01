@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+enum Zone { case a(Int), b }
+//--- b.swift
+func run(_ z: Zone) {
+    outer: switch z {
+    case .a(let n):
+        for i in 0..<10 {
+            if i == n { break outer }
+            print("i", i)
+        }
+        print("full")
+    case .b:
+        if case .b = z { break outer }
+        print("not here")
+    }
+    print("out")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run(.a(2))
+        run(.a(20))
+        run(.b)
+    }
+}
+//=== expect
+i 0
+i 1
+out
+i 0
+i 1
+i 2
+i 3
+i 4
+i 5
+i 6
+i 7
+i 8
+i 9
+full
+out
+out

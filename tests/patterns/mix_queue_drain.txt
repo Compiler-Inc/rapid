@@ -1,0 +1,54 @@
+//=== Main
+//--- a.swift
+final class Token2 {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Msg { case work(Token2), poison, batch([Msg]) }
+struct Queue {
+    var items: [Msg]
+    mutating func pull() -> Msg? { items.isEmpty ? nil : items.removeFirst() }
+}
+//--- b.swift
+func handle(_ t: Token2) -> Bool {
+    print("handle", t.id)
+    return t.id % 2 == 0
+}
+func drain(_ q: inout Queue) -> Int {
+    var good = 0
+    pump: while case let m? = q.pull() {
+        switch m {
+        case .work(let t):
+            guard handle(t) else { break }
+            good += 1
+        case .batch(let ms): q.items.insert(contentsOf: ms, at: 0)
+        case .poison: break pump
+        }
+    }
+    return good
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        func run() {
+            var q = Queue(items: [.work(Token2(1)), .batch([.work(Token2(2)), .work(Token2(3))]), .poison, .work(Token2(4))])
+            print("good", drain(&q))
+            print("left", q.items.count)
+        }
+        run()
+        print("end")
+    }
+}
+//=== expect
+handle 1
+deinit 1
+handle 2
+deinit 2
+handle 3
+deinit 3
+good 1
+left 1
+deinit 4
+end

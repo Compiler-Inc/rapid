@@ -1,0 +1,7 @@
+let session = Session()
+let counter = Counter()
+print(await onMain(session))
+print(try await outside(session, counter))
+print(await counter.inside(), await counter.other(Counter()))
+print(await fails())
+print(await closures(session))

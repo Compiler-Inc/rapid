@@ -1,0 +1,20 @@
+// What is refused, with the reason: a closure whose type has an element of a pack (its symbol), and `each` of a mixed tuple.
+decls {
+  func later<T>(_ f: () -> T)
+  func use<T>(_ t: T) -> Bool
+  func change<each T>(_ t: repeat inout each T)
+  func take<each T>(_ t: repeat each T)
+  func inClosure<each T>(_ t: repeat each T)
+  func change2<each T>(_ t: repeat inout each T)
+  func notAll<each T>(_ t: (Int, repeat each T))
+}
+body @"M.inClosure(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.later(_:)"#"(@noescape () -> $0_0) -> ()" subs="<@element(0, each $0_0)>"
+     func="(@noescape () -> @element(0, each $0_0)) -> ()"
+     (closure ty="@noescape () -> @element(0, each $0_0)" number=0 captures={(value var=@"t" ty="repeat each $0_0")} {
+        (return (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) }))))
+}
+body @"M.notAll(_:)"#"((Swift.Int, repeat each $0_0)) -> ()" {
+  (expr (pack_expand ty="repeat Swift.Bool" (call ty="Swift.Bool" ref=@"M.use(_:)"#"($0_0) -> Swift.Bool" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> Swift.Bool"
+     (pack_each ty="@element(0, each $0_0)" (var ty="(Swift.Int, repeat each $0_0)" ref=@"t")))))
+}

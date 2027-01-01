@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+enum Token {
+    case number(Int)
+    case hex(Int)
+    case pair(Int, Int)
+    case word(String)
+}
+//--- b.swift
+func value(_ t: Token) -> Int {
+    switch t {
+    case .number(let v), .hex(let v), .pair(let v, 0): return v
+    case .pair(let a, let b): return a * 100 + b
+    case .word(let w): return w.count
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(value(.number(3)))
+        print(value(.hex(255)))
+        print(value(.pair(8, 0)))
+        print(value(.pair(8, 1)))
+        print(value(.word("hello")))
+    }
+}
+//=== expect
+3
+255
+8
+801
+5

@@ -1,0 +1,67 @@
+decls {
+func sign(_ tenant: Tenant, flat: Int, rent: Double) -> String { }
+
+func raise(_ lease: Lease, by amount: Double) -> String { }
+
+struct Reminder {
+    unowned var tenant: Tenant
+    var days: Int8
+
+    func text() -> String { }
+}
+}
+
+decls {
+final class Tenant {
+    let name: String
+    var lease: Lease?
+
+    init(name: String) { }
+
+    deinit { }
+}
+
+final class Lease {
+    let flat: Int
+    unowned let tenant: Tenant
+    var rent: Double
+
+    init(flat: Int, tenant: Tenant, rent: Double) { }
+
+    func text() -> String { }
+
+    deinit { }
+}
+}
+
+decls {
+var nora: Tenant? = Tenant(name: "nora")
+var igor: Tenant? = Tenant(name: "igor")
+}
+
+body @"M.sign(_:flat:rent:)"#"(M.Tenant, Swift.Int, Swift.Double) -> Swift.String" {
+  (let_var loc=2:5 pat=(var ty="M.Lease" let @"lease") init=(call ty="M.Lease" loc=2:17 ref=@"M.Lease.init(flat:tenant:rent:)"#"(Swift.Int, M.Tenant, Swift.Double) -> M.Lease" allocating base=(type ty="M.Lease.Type" loc=2:17) func="(Swift.Int, M.Tenant, Swift.Double) -> M.Lease" (var ty="Swift.Int" loc=2:29 ref=@"flat") (var ty="M.Tenant" loc=2:43 ref=@"tenant") (var ty="Swift.Double" loc=2:57 ref=@"rent")))
+  (expr (assign ty="()" loc=3:18 (member ty="Swift.Optional<M.Lease>" lvalue loc=3:12 ref=@"M.Tenant.lease" base=(var ty="M.Tenant" loc=3:5 ref=@"tenant")) (convert ty="Swift.Optional<M.Lease>" how=wrap (var ty="M.Lease" loc=3:20 ref=@"lease"))))
+  (return loc=4:5 (call ty="Swift.String" loc=4:18 ref=@"M.Lease.text()"#"() -> Swift.String" base=(var ty="M.Lease" loc=4:12 ref=@"lease") func="() -> Swift.String"))
+}
+body @"M.raise(_:by:)"#"(M.Lease, Swift.Double) -> Swift.String" {
+  (expr (call ty="()" loc=8:16 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=8:16) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=8:5 (member ty="Swift.Double" lvalue loc=8:11 ref=@"M.Lease.rent" base=(var ty="M.Lease" loc=8:5 ref=@"lease"))) (var ty="Swift.Double" loc=8:19 ref=@"amount")))
+  (return loc=9:5 (call ty="Swift.String" loc=9:30 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=9:30) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (member ty="Swift.String" loc=9:25 ref=@"M.Tenant.name" base=(convert ty="M.Tenant" loc=9:18 how=lvalue_ref (member ty="@sil_unowned M.Tenant" loc=9:18 ref=@"M.Lease.tenant" base=(var ty="M.Lease" loc=9:12 ref=@"lease")))) (call ty="Swift.String" loc=9:32 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=9:33 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:33 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:32 text=" pays " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=9:40 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:40 ref=@"$interpolation") func="(Swift.Double) -> ()" (load ty="Swift.Double" loc=9:47 (member ty="Swift.Double" lvalue loc=9:47 ref=@"M.Lease.rent" base=(var ty="M.Lease" loc=9:41 ref=@"lease")))))
+    (expr (call ty="()" loc=9:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+}
+body @"M.Reminder.text()"#"() -> Swift.String" {
+  (return (call ty="Swift.String" loc=16:29 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=16:30 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:30 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:29 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=16:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:31 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=16:39 ref=@"M.Tenant.name" base=(convert ty="M.Tenant" loc=16:32 how=lvalue_ref (member ty="@sil_unowned M.Tenant" loc=16:32 ref=@"M.Reminder.tenant" base=(var ty="M.Reminder" loc=16:32 ref=@"self"))))))
+    (expr (call ty="()" loc=16:44 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:44 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:44 text=" in " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=16:49 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:49 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=16:50 ref=@"M.Reminder.days" base=(var ty="M.Reminder" loc=16:50 ref=@"self"))))
+    (expr (call ty="()" loc=16:55 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:55 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:55 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

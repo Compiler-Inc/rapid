@@ -1,0 +1,164 @@
+decls {
+struct Sensor: Codable, Equatable {
+    let id: Int
+    var offset: Int8
+    var name: String
+    var active: Bool
+    var level: Double
+    var ticks: UInt32
+
+    var scaled: Double { get { } }
+}
+}
+
+decls {
+import Foundation
+
+func encodedText(_ sensor: Sensor) throws -> String { }
+
+func decodedSensor(_ text: String) throws -> Sensor { }
+}
+
+decls {
+let sensor: M.Sensor = Sensor(id: 4021, offset: -7, name: "north gate", active: true, level: 12.25, ticks: 4_000_000_000)
+let text: Swift.String = try encodedText(sensor)
+let back: M.Sensor = try decodedSensor(text)
+let other: M.Sensor = try decodedSensor(#"{"ticks":9,"level":-0.5,"active":false,"name":"","offset":127,"id":-3}"#)
+}
+
+body @"M.Sensor.scaled.get" {
+  (return (call ty="Swift.Double" loc=9:32 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=9:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=9:26 ref=@"M.Sensor.level" base=(var ty="M.Sensor" loc=9:26 ref=@"self")) (int ty="Swift.Double" loc=9:34 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Sensor.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Sensor.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="id" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="offset" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=3))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=4 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="active" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=4))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=5 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="level" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=5))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=6 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="ticks" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=6))) do= {
+      (expr (assign ty="()" (var ty="M.Sensor.CodingKeys" lvalue ref=@"self") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks" func="() -> M.Sensor.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Sensor.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Sensor.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Sensor.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Sensor.CodingKeys>"))
+}
+body @"M.Sensor.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Sensor.CodingKeys, M.Sensor.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Sensor.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Sensor.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Sensor.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Sensor.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Sensor.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Sensor.CodingKeys>" func="(borrowing M.Sensor.CodingKeys) -> Swift.Int" (var ty="M.Sensor.CodingKeys" ref=@"self")))
+}
+body @"M.Sensor.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Sensor.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Sensor.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id") do= {
+      (return (string ty="Swift.String" text="id" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset") do= {
+      (return (string ty="Swift.String" text="offset" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name") do= {
+      (return (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active") do= {
+      (return (string ty="Swift.String" text="active" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level") do= {
+      (return (string ty="Swift.String" text="level" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks") do= {
+      (return (string ty="Swift.String" text="ticks" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Sensor.__derived_struct_equals(_:_:)"#"(M.Sensor, M.Sensor) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Sensor.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Sensor.init(from:)"#"(any Swift.Decoder) throws -> M.Sensor" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Sensor.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Sensor.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" throws (type ty="M.Sensor.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Sensor.id" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.Int" (call ty="Swift.Int" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Int" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.Sensor.CodingKeys) throws -> Swift.Int" throws (type ty="Swift.Int.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.id" func="() -> M.Sensor.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Int8" lvalue ref=@"M.Sensor.offset" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.Int8" (call ty="Swift.Int8" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int8.Type, $0_0) throws -> Swift.Int8" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.Int8.Type, M.Sensor.CodingKeys) throws -> Swift.Int8" throws (type ty="Swift.Int8.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.offset" func="() -> M.Sensor.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Sensor.name" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Sensor.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.name" func="() -> M.Sensor.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Bool" lvalue ref=@"M.Sensor.active" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.Bool" (call ty="Swift.Bool" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Bool.Type, $0_0) throws -> Swift.Bool" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.Bool.Type, M.Sensor.CodingKeys) throws -> Swift.Bool" throws (type ty="Swift.Bool.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.active" func="() -> M.Sensor.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Sensor.level" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.Double" (call ty="Swift.Double" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Double.Type, $0_0) throws -> Swift.Double" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.Double.Type, M.Sensor.CodingKeys) throws -> Swift.Double" throws (type ty="Swift.Double.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.level" func="() -> M.Sensor.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.UInt32" lvalue ref=@"M.Sensor.ticks" direct base=(var ty="M.Sensor" lvalue ref=@"self")) (try ty="Swift.UInt32" (call ty="Swift.UInt32" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.UInt32.Type, $0_0) throws -> Swift.UInt32" subs="<M.Sensor.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Sensor.CodingKeys>" ref=@"container") func="(Swift.UInt32.Type, M.Sensor.CodingKeys) throws -> Swift.UInt32" throws (type ty="Swift.UInt32.Type") (case ty="M.Sensor.CodingKeys" ref=@"M.Sensor.CodingKeys.ticks" func="() -> M.Sensor.CodingKeys")))))
+  (return)
+}

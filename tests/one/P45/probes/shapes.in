@@ -1,0 +1,55 @@
+func say(_ s: String) { print(s, terminator: " ") }
+#if NC
+struct V: ~Copyable { let n: Int; init(_ n: Int) { self.n = n }; deinit { say("~\(n)") }; func look() { say("look\(n)") } }
+#elseif PAIR
+struct N: ~Copyable { let n: Int; init(_ n: Int) { self.n = n }; deinit { say("~\(n)") }; func look() { say("look\(n)") } }
+struct V: ~Copyable { var a: N; var b: N; init(_ n: Int) { a = N(n); b = N(n + 500) }; func look() { a.look() } }
+#else
+final class V { let n: Int; init(_ n: Int) { self.n = n }; deinit { say("~\(n)") }; func look() { say("look\(n)") } }
+#endif
+struct Err: Error {}
+func may(_ t: Bool) throws { if t { throw Err() } }
+func s1(_ c: Bool) { LET x = MAKE(1); if c { TAKE; say("yes") } else { say("no") }; say("joined") }
+func s2(_ c: Bool) { LET x = MAKE(2); if c { TAKE; say("yes") }; say("after"); say("end") }
+func s6(_ k: Int) { LET x = MAKE(6); var i = 0; while i < 2 { if i == k { TAKE; say("took"); break }; say("body"); i += 1 }; say("after") }
+func s9(_ k: Int) { LET x = MAKE(9); switch k { case 0: TAKE; say("zero"); case 1: say("one"); USE; say("one2"); default: say("other") }; say("joined") }
+func s10(_ a: Bool, _ b: Bool) { LET x = MAKE(10); if a { TAKE } else { if b { say("b1") } else { say("b2") }; say("b3") }; say("joined") }
+func s11(_ c: Bool) { LET x = MAKE(11); if c { TAKE; say("taken"); return }; say("mid"); if !c { say("in") }; say("end") }
+func s12(_ t: Bool) { do { LET x = MAKE(12); say("a"); try may(t); say("b"); TAKE; say("c") } catch { say("caught") }; say("end") }
+func s12b(_ t: Bool) { do { LET x = MAKE(13); say("a"); TAKE; say("b"); try may(t); say("c") } catch { say("caught") }; say("end") }
+func s13(_ c: Bool) { do { LET x = MAKE(14); if c { TAKE; say("t") }; say("inner") }; say("outer") }
+func s16(_ c: Bool) { LET x = MAKE(16); if c { TAKE } else { USE; say("no") }; say("joined") }
+func s19(_ k: Int) { LET x = MAKE(19); if k == 0 { TAKE; say("0") } else if k == 1 { TAKE; say("1") } else { say("2") }; say("joined") }
+func s22(_ c: Bool) { LET x = MAKE(22); guard c else { TAKE; say("g"); return }; say("rest"); USE; say("end") }
+func s23(_ c: Bool) { LET x = MAKE(23); LET y = MAKE(24); if c { TAKE; say("yes") } else { say("no") }; say("joined"); y.look(); say("end") }
+func s24(_ c: Bool, _ d: Bool) { LET x = MAKE(25); if c { say("c"); if d { TAKE; say("d") }; say("after d") }; say("joined") }
+func s25(_ c: Bool, _ t: Bool) { do { LET x = MAKE(26); if c { TAKE; say("t") }; say("m"); try may(t); say("n") } catch { say("caught") }; say("end") }
+#if VAR
+func s3(_ c: Bool) { LET x = MAKE(30); if c { TAKE; say("yes") } else { say("no") }; say("joined"); x = MAKE(31); say("set"); USE; say("end") }
+func s4() { LET x = MAKE(40); TAKE; say("gone"); x = MAKE(41); say("set"); USE; say("end") }
+func s4b() { LET x = MAKE(42); TAKE; say("gone"); x = MAKE(43); say("set"); say("end") }
+func s5(_ c: Bool) { LET x = MAKE(50); if c { TAKE; say("t"); x = MAKE(51); say("r") }; say("after"); USE; say("end") }
+func s7() { LET x = MAKE(70); var i = 0; while i < 3 { i += 1; if i == 2 { say("cont"); continue }; TAKE; say("t"); x = MAKE(70 + i); say("r") }; say("after"); USE; say("end") }
+func s15(_ c: Bool) { LET x = MAKE(80); if c { x = MAKE(81); say("set") }; say("after"); USE; say("end") }
+func s17(_ c: Bool, _ d: Bool) { LET x = MAKE(90); if c { TAKE; say("t") } else { say("no") }; say("j"); if d { x = MAKE(91); say("in"); USE; say("in2") } else { say("noinit") }; say("end") }
+func s18() { LET x = MAKE(100); for i in 1...2 { x = MAKE(100 + i); USE; say("a"); TAKE; say("b"); x = MAKE(110 + i) }; say("done") }
+func s20(_ c: Bool) { LET x = MAKE(120); if c { TAKE; say("t") }; say("j"); x = MAKE(121); say("set"); if c { say("in") }; say("end") }
+func s21(_ c: Bool) { LET x = MAKE(130); if c { TAKE; say("t") }; say("j"); x = MAKE(131); say("set"); if c { USE; say("in") }; say("end") }
+func s26(_ c: Bool) { LET x = MAKE(140); if c { TAKE; say("t") }; say("j"); x = MAKE(141); USE; say("m"); x = MAKE(142); say("end") }
+func s27(_ c: Bool) { LET x = MAKE(150); if c { TAKE; say("t") }; say("j"); x = MAKE(151); TAKE; say("m"); x = MAKE(152); USE; say("end") }
+func s28(_ c: Bool) { LET x = MAKE(160); if c { TAKE; say("t"); x = MAKE(161); say("r"); USE; say("u") } else { say("n") }; say("j"); say("end") }
+#endif
+func row(_ s: String, _ f: () -> Void) { say(s + ":"); f(); print() }
+row("s1t") { s1(true) }; row("s1f") { s1(false) }; row("s2t") { s2(true) }; row("s2f") { s2(false) }
+row("s6-0") { s6(0) }; row("s6-1") { s6(1) }; row("s6-5") { s6(5) }; row("s9-0") { s9(0) }; row("s9-1") { s9(1) }; row("s9-2") { s9(2) }
+row("s10tt") { s10(true, true) }; row("s10ft") { s10(false, true) }; row("s10ff") { s10(false, false) }; row("s11t") { s11(true) }; row("s11f") { s11(false) }
+row("s12t") { s12(true) }; row("s12f") { s12(false) }; row("s12bt") { s12b(true) }; row("s12bf") { s12b(false) }; row("s13t") { s13(true) }; row("s13f") { s13(false) }
+row("s16t") { s16(true) }; row("s16f") { s16(false) }; row("s19-0") { s19(0) }; row("s19-1") { s19(1) }; row("s19-2") { s19(2) }; row("s22t") { s22(true) }; row("s22f") { s22(false) }
+row("s23t") { s23(true) }; row("s23f") { s23(false) }; row("s24ff") { s24(false, false) }; row("s24tf") { s24(true, false) }; row("s24tt") { s24(true, true) }
+row("s25ff") { s25(false, false) }; row("s25tf") { s25(true, false) }; row("s25ft") { s25(false, true) }; row("s25tt") { s25(true, true) }
+#if VAR
+row("s3t") { s3(true) }; row("s3f") { s3(false) }; row("s4") { s4() }; row("s4b") { s4b() }; row("s5t") { s5(true) }; row("s5f") { s5(false) }; row("s7") { s7() }
+row("s15t") { s15(true) }; row("s15f") { s15(false) }; row("s17tt") { s17(true, true) }; row("s17tf") { s17(true, false) }; row("s17ft") { s17(false, true) }; row("s17ff") { s17(false, false) }
+row("s18") { s18() }; row("s20t") { s20(true) }; row("s20f") { s20(false) }; row("s21t") { s21(true) }; row("s21f") { s21(false) }; row("s26t") { s26(true) }; row("s26f") { s26(false) }
+row("s27t") { s27(true) }; row("s27f") { s27(false) }; row("s28t") { s28(true) }; row("s28f") { s28(false) }
+#endif

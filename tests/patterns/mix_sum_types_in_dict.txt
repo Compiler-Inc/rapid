@@ -1,0 +1,51 @@
+//=== Main
+//--- a.swift
+enum Value { case int(Int), text(String), list([Value]), ref(String) }
+struct Env { var vars: [String: Value] }
+//--- b.swift
+enum LookupError: Error { case missing(String), cycle([String]) }
+extension Env {
+    func resolve(_ name: String, seen: [String] = []) throws -> Value {
+        if seen.contains(name) { throw LookupError.cycle(seen + [name]) }
+        switch vars[name] {
+        case nil: throw LookupError.missing(name)
+        case .ref(let other)?: return try resolve(other, seen: seen + [name])
+        case .list(let vs)?:
+            return .list(try vs.map { v in
+                guard case .ref(let r) = v else { return v }
+                return try resolve(r, seen: seen + [name])
+            })
+        case let v?: return v
+        }
+    }
+}
+func text(_ v: Value) -> String {
+    switch v {
+    case .int(let n): "\(n)"
+    case .text(let s): "'\(s)'"
+    case .list(let vs): "[" + vs.map(text).joined(separator: " ") + "]"
+    case .ref(let r): "@" + r
+    }
+}
+func show(_ e: Env, _ n: String) {
+    do { print(n, text(try e.resolve(n))) }
+    catch LookupError.missing(n) { print(n, "is not there") }
+    catch LookupError.missing(let m) { print(n, "needs", m) }
+    catch LookupError.cycle(let p) { print(p.joined(separator: ">")) }
+    catch { print("?") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let e = Env(vars: ["a": .int(1), "b": .ref("a"), "c": .list([.ref("b"), .text("t"), .list([.ref("a")])]), "d": .ref("e"), "e": .ref("d"), "f": .ref("zz")])
+        for n in ["a", "b", "c", "d", "f", "g"] { show(e, n) }
+    }
+}
+//=== expect
+a 1
+b 1
+c [1 't' [@a]]
+d>e>d
+f needs zz
+g is not there

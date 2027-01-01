@@ -1,0 +1,6 @@
+let a = First()
+let b = Second()
+print(a.checkContainers(b))
+print(a.checkOptionalsAndTernaries(b, flag: true))
+print(a.checkOptionalsAndTernaries(b, flag: false))
+print(a.checkHelpers(b))

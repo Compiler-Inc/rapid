@@ -1,0 +1,56 @@
+decls {
+func heading(_ item: any Titled) -> String { }
+
+func line(_ item: any Priced, count: Int) -> String { }
+
+func taxedLine(_ item: any Taxed, count: Int) -> String { }
+}
+
+decls {
+protocol Titled {
+    var title: String { get }
+}
+
+protocol Priced: Titled {
+    var price: Double { get }
+    func total(for count: Int) -> Double
+}
+
+protocol Taxed: Priced {
+    var taxPercent: Int { get }
+}
+
+struct Pencil: Taxed {
+    let hardness: Int8
+    let title: String
+    let price: Double
+    let taxPercent: Int
+
+    func total(for count: Int) -> Double { }
+}
+
+struct Ticket: Priced {
+    let title: String
+    let seat: Int?
+    var price: Double { get { } }
+
+    func total(for count: Int) -> Double { }
+}
+}
+
+decls {
+let pencil: M.Pencil = Pencil(hardness: -2, title: "pencil", price: 1.5, taxPercent: 25)
+let standing: M.Ticket = Ticket(title: "standing", seat: nil)
+let seated: M.Ticket = Ticket(title: "row nine", seat: 9)
+let titled: [any Titled] = [pencil, standing, seated]
+}
+
+body @"M.Pencil.total(for:)"#"(Swift.Int) -> Swift.Double" {
+  (return loc=21:9 (call ty="Swift.Double" loc=21:22 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=21:22) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=21:16 ref=@"M.Pencil.price" base=(var ty="M.Pencil" loc=21:16 ref=@"self")) (call ty="Swift.Double" loc=21:24 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=21:24) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=21:31 ref=@"count"))))
+}
+body @"M.Ticket.price.get" {
+  (return loc=28:25 (ternary ty="Swift.Double" loc=28:44 (call ty="Swift.Bool" loc=28:37 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(type ty="Swift.Optional<Swift.Int>.Type" loc=28:37) func="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>) -> Swift.Bool" (member ty="Swift.Optional<Swift.Int>" loc=28:32 ref=@"M.Ticket.seat" base=(var ty="M.Ticket" loc=28:32 ref=@"self")) (nil ty="Swift.Optional<Swift.Int>" loc=28:40)) (int ty="Swift.Double" loc=28:46 text="8" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=28:50 text="12.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+}
+body @"M.Ticket.total(for:)"#"(Swift.Int) -> Swift.Double" {
+  (return loc=31:9 (call ty="Swift.Double" loc=31:38 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=31:38) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=31:22 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=31:22) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=31:16 ref=@"M.Ticket.price" base=(var ty="M.Ticket" loc=31:16 ref=@"self")) (call ty="Swift.Double" loc=31:24 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=31:24) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=31:31 ref=@"count"))) (int ty="Swift.Double" loc=31:40 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}

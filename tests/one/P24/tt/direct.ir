@@ -1,0 +1,286 @@
+sil hidden [decl=#"M.getLabel(_:)"] [ossa] @$s1M8getLabelySSSo4PObjCF : $@convention(thin) (@guaranteed Probe.PObj) -> @owned Swift.String {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = objc_method %0, #Probe.PObj.label!getter.foreign : (Probe.PObj) -> () -> Swift.String, $@convention(objc_method) (@guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSString>, selector "label", loc 5:8
+  %2 = apply %1(%0) : $@convention(objc_method) (@guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSString>, loc 5:8
+  %3 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 5:8
+  %4 = metatype $@thin Swift.String.Type, loc 5:8
+  %5 = apply %3(%2, %4) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 5:8
+  destroy_value %2, loc 5:8
+  return %5, loc 5:8
+}
+sil hidden [decl=#"M.setLabel(_:_:)"] [ossa] @$s1M8setLabelyySS_So4PObjCtF : $@convention(thin) (@guaranteed Swift.String, @guaranteed Probe.PObj) -> () {
+bb0(%0 : @guaranteed $Swift.String, %1 : @guaranteed $Probe.PObj):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 6:8
+  %3 = apply %2(%0) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 6:8
+  %4 = objc_method %1, #Probe.PObj.label!setter.foreign : (Probe.PObj) -> (Swift.String) -> (), $@convention(objc_method) (@guaranteed Probe.NSString, @guaranteed Probe.PObj) -> (), selector "setLabel:", loc 6:8
+  apply %4(%3, %1) : $@convention(objc_method) (@guaranteed Probe.NSString, @guaranteed Probe.PObj) -> (), loc 6:8
+  destroy_value %3, loc 6:8
+  return, loc 6:8
+}
+sil hidden [decl=#"M.readConstant()"] [ossa] @$s1M12readConstantSSyF : $@convention(thin) () -> @owned Swift.String {
+bb0:
+  %0 = global_addr @PName : $*Probe.NSString, loc 7:8
+  %1 = load [copy] %0, loc 7:8
+  %2 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %1, loc 7:8
+  %3 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 7:8
+  %4 = metatype $@thin Swift.String.Type, loc 7:8
+  %5 = apply %3(%2, %4) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 7:8
+  destroy_value %2, loc 7:8
+  return %5, loc 7:8
+}
+sil hidden [decl=#"M.readGlobal()"] [ossa] @$s1M10readGlobalSiyF : $@convention(thin) () -> Swift.Int {
+bb0:
+  %0 = global_addr @PGlobal : $*Swift.Int, loc 8:8
+  %1 = begin_access [read] [dynamic] %0, loc 8:8
+  %2 = load [trivial] %1, loc 8:8
+  end_access %1, loc 8:8
+  return %2, loc 8:8
+}
+sil hidden [decl=#"M.writeGlobal(_:)"] [ossa] @$s1M11writeGlobalyySiF : $@convention(thin) (Swift.Int) -> () {
+bb0(%0 : $Swift.Int):
+  %1 = global_addr @PGlobal : $*Swift.Int, loc 9:8
+  %2 = begin_access [modify] [dynamic] %1, loc 9:8
+  store %0 to [trivial] %2, loc 9:8
+  end_access %2, loc 9:8
+  return, loc 9:8
+}
+sil hidden [decl=#"M.optionalMethod(_:)"] [ossa] @$s1M14optionalMethodySiSScSgSo4PDel_pF : $@convention(thin) (@guaranteed any Probe.PDel) -> @owned Swift.Optional<@callee_guaranteed (@guaranteed Swift.String) -> Swift.Int> {
+bb0(%0 : @guaranteed $any Probe.PDel):
+  %1 = open_existential_ref %0 to $@opened(0, any Probe.PDel), loc 10:8
+  %2 = alloc_stack $Swift.Optional<@callee_guaranteed (@guaranteed Swift.String) -> Swift.Int>, loc 10:8
+  dynamic_method_br %1, #Probe.PDel.maybe!foreign : ($0_0) -> (Swift.String) -> Swift.Int, $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed Probe.NSString, @guaranteed $0_0) -> Swift.Int, selector "maybe:", bb2, bb3, loc 10:8
+
+bb1:
+  %3 = load [take] %2, loc 10:8
+  dealloc_stack %2, loc 10:8
+  return %3, loc 10:8
+
+bb2(%4 : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed Probe.NSString, @guaranteed $0_0) -> Swift.Int):
+  %5 = copy_value %1, loc 10:8
+  %6 = init_existential_ref %5, $any Probe.PDel, loc 10:8
+  %7 = function_ref @$s1M14optionalMethodySiSScSgSo4PDel_pF.method.1 : $@convention(thin) (@guaranteed Swift.String, @guaranteed any Probe.PDel) -> Swift.Int, loc 10:8
+  %8 = partial_apply %7(%6) : $@convention(thin) (@guaranteed Swift.String, @guaranteed any Probe.PDel) -> Swift.Int, loc 10:8
+  %9 = enum $Swift.Optional<@callee_guaranteed (@guaranteed Swift.String) -> Swift.Int>, #Swift.Optional.some!enumelt, %8, loc 10:8
+  store %9 to [init] %2, loc 10:8
+  br bb1, loc 10:8
+
+bb3:
+  %10 = enum $Swift.Optional<@callee_guaranteed (@guaranteed Swift.String) -> Swift.Int>, #Swift.Optional.none!enumelt, loc 10:8
+  store %10 to [init] %2, loc 10:8
+  br bb1, loc 10:8
+}
+sil private [thunk] [ossa] @$s1M14optionalMethodySiSScSgSo4PDel_pF.method.1 : $@convention(thin) (@guaranteed Swift.String, @guaranteed any Probe.PDel) -> Swift.Int {
+bb0(%0 : @guaranteed $Swift.String, %1 : @guaranteed $any Probe.PDel):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 10:8
+  %3 = apply %2(%0) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 10:8
+  %4 = objc_method %1, #Probe.PDel.maybe!foreign : ($0_0) -> (Swift.String) -> Swift.Int, $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed Probe.NSString, @guaranteed $0_0) -> Swift.Int, selector "maybe:", loc 10:8
+  %5 = apply %4<any Probe.PDel>(%3, %1) : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed Probe.NSString, @guaranteed $0_0) -> Swift.Int, loc 10:8
+  destroy_value %3, loc 10:8
+  return %5, loc 10:8
+}
+sil hidden [decl=#"M.optionalVoid(_:)"] [ossa] @$s1M12optionalVoidyyycSgSo4PDel_pF : $@convention(thin) (@guaranteed any Probe.PDel) -> @owned Swift.Optional<@callee_guaranteed () -> ()> {
+bb0(%0 : @guaranteed $any Probe.PDel):
+  %1 = open_existential_ref %0 to $@opened(0, any Probe.PDel), loc 11:8
+  %2 = alloc_stack $Swift.Optional<@callee_guaranteed () -> ()>, loc 11:8
+  dynamic_method_br %1, #Probe.PDel.quiet!foreign : ($0_0) -> () -> (), $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> (), selector "quiet", bb2, bb3, loc 11:8
+
+bb1:
+  %3 = load [take] %2, loc 11:8
+  dealloc_stack %2, loc 11:8
+  return %3, loc 11:8
+
+bb2(%4 : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> ()):
+  %5 = copy_value %1, loc 11:8
+  %6 = init_existential_ref %5, $any Probe.PDel, loc 11:8
+  %7 = function_ref @$s1M12optionalVoidyyycSgSo4PDel_pF.method.1 : $@convention(thin) (@guaranteed any Probe.PDel) -> (), loc 11:8
+  %8 = partial_apply %7(%6) : $@convention(thin) (@guaranteed any Probe.PDel) -> (), loc 11:8
+  %9 = enum $Swift.Optional<@callee_guaranteed () -> ()>, #Swift.Optional.some!enumelt, %8, loc 11:8
+  store %9 to [init] %2, loc 11:8
+  br bb1, loc 11:8
+
+bb3:
+  %10 = enum $Swift.Optional<@callee_guaranteed () -> ()>, #Swift.Optional.none!enumelt, loc 11:8
+  store %10 to [init] %2, loc 11:8
+  br bb1, loc 11:8
+}
+sil private [thunk] [ossa] @$s1M12optionalVoidyyycSgSo4PDel_pF.method.1 : $@convention(thin) (@guaranteed any Probe.PDel) -> () {
+bb0(%0 : @guaranteed $any Probe.PDel):
+  %1 = objc_method %0, #Probe.PDel.quiet!foreign : ($0_0) -> () -> (), $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> (), selector "quiet", loc 11:8
+  apply %1<any Probe.PDel>(%0) : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> (), loc 11:8
+  return, loc 11:8
+}
+sil hidden [decl=#"M.optionalProperty(_:)"] [ossa] @$s1M16optionalPropertyySSSgSo4PDel_pF : $@convention(thin) (@guaranteed any Probe.PDel) -> @owned Swift.Optional<Swift.String> {
+bb0(%0 : @guaranteed $any Probe.PDel):
+  %1 = open_existential_ref %0 to $@opened(0, any Probe.PDel), loc 12:8
+  %2 = alloc_stack $Swift.Optional<Swift.String>, loc 12:8
+  dynamic_method_br %1, #Probe.PDel.name!getter.foreign : ($0_0) -> () -> Swift.String, $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> @autoreleased Swift.Optional<Probe.NSString>, selector "name", bb2, bb3, loc 12:8
+
+bb1:
+  %3 = load [take] %2, loc 12:8
+  dealloc_stack %2, loc 12:8
+  return %3, loc 12:8
+
+bb2(%4 : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> @autoreleased Swift.Optional<Probe.NSString>):
+  %5 = objc_method %1, #Probe.PDel.name!getter.foreign : ($0_0) -> () -> Swift.String, $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> @autoreleased Swift.Optional<Probe.NSString>, selector "name", loc 12:8
+  %6 = apply %5<@opened(0, any Probe.PDel)>(%1) : $@convention(objc_method) <$0_0 where $0_0: Probe.PDel> (@guaranteed $0_0) -> @autoreleased Swift.Optional<Probe.NSString>, loc 12:8
+  %7 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 12:8
+  %8 = metatype $@thin Swift.String.Type, loc 12:8
+  %9 = apply %7(%6, %8) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 12:8
+  %10 = enum $Swift.Optional<Swift.String>, #Swift.Optional.some!enumelt, %9, loc 12:8
+  store %10 to [init] %2, loc 12:8
+  destroy_value %6, loc 12:8
+  br bb1, loc 12:8
+
+bb3:
+  %11 = enum $Swift.Optional<Swift.String>, #Swift.Optional.none!enumelt, loc 12:8
+  store %11 to [init] %2, loc 12:8
+  br bb1, loc 12:8
+}
+sil hidden [decl=#"M.methodValue(_:)"] [ossa] @$s1M11methodValueyySSSgcSo4PObjCF : $@convention(thin) (@guaranteed Probe.PObj) -> @owned @callee_guaranteed (@guaranteed Swift.Optional<Swift.String>) -> () {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = copy_value %0, loc 13:8
+  %2 = function_ref @$s1M11methodValueyySSSgcSo4PObjCF.method.0 : $@convention(thin) (@guaranteed Swift.Optional<Swift.String>, @guaranteed Probe.PObj) -> (), loc 13:8
+  %3 = partial_apply %2(%1) : $@convention(thin) (@guaranteed Swift.Optional<Swift.String>, @guaranteed Probe.PObj) -> (), loc 13:8
+  return %3, loc 13:8
+}
+sil private [thunk] [ossa] @$s1M11methodValueyySSSgcSo4PObjCF.method.0 : $@convention(thin) (@guaranteed Swift.Optional<Swift.String>, @guaranteed Probe.PObj) -> () {
+bb0(%0 : @guaranteed $Swift.Optional<Swift.String>, %1 : @guaranteed $Probe.PObj):
+  %2 = copy_value %0, loc 13:8
+  switch_enum %2, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2, loc 13:8
+
+bb1(%3 : @owned $Swift.String):
+  %4 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 13:8
+  %5 = apply %4(%3) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 13:8
+  %6 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %5, loc 13:8
+  destroy_value %3, loc 13:8
+  br bb3(%6), loc 13:8
+
+bb2:
+  %7 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.none!enumelt, loc 13:8
+  br bb3(%7), loc 13:8
+
+bb3(%8 : @owned $Swift.Optional<Probe.NSString>):
+  %9 = objc_method %1, #Probe.PObj.setTitle!foreign : (Probe.PObj) -> (Swift.Optional<Swift.String>) -> (), $@convention(objc_method) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Probe.PObj) -> (), selector "setTitle:", loc 13:8
+  apply %9(%8, %1) : $@convention(objc_method) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Probe.PObj) -> (), loc 13:8
+  destroy_value %8, loc 13:8
+  return, loc 13:8
+}
+sil hidden [decl=#"M.throwingValue(_:)"] [ossa] @$s1M13throwingValueyySSKcSo4PObjCF : $@convention(thin) (@guaranteed Probe.PObj) -> @owned @callee_guaranteed (@guaranteed Swift.String) -> @error any Swift.Error {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = copy_value %0, loc 14:8
+  %2 = function_ref @$s1M13throwingValueyySSKcSo4PObjCF.method.0 : $@convention(thin) (@guaranteed Swift.String, @guaranteed Probe.PObj) -> @error any Swift.Error, loc 14:8
+  %3 = partial_apply %2(%1) : $@convention(thin) (@guaranteed Swift.String, @guaranteed Probe.PObj) -> @error any Swift.Error, loc 14:8
+  return %3, loc 14:8
+}
+sil private [thunk] [ossa] @$s1M13throwingValueyySSKcSo4PObjCF.method.0 : $@convention(thin) (@guaranteed Swift.String, @guaranteed Probe.PObj) -> @error any Swift.Error {
+bb0(%0 : @guaranteed $Swift.String, %1 : @guaranteed $Probe.PObj):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 14:8
+  %3 = apply %2(%0) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 14:8
+  %4 = alloc_stack $Swift.Optional<Foundation.NSError>, loc 14:8
+  %5 = enum $Swift.Optional<Foundation.NSError>, #Swift.Optional.none!enumelt, loc 14:8
+  store %5 to [init] %4, loc 14:8
+  %6 = objc_method %1, #Probe.PObj.save!foreign : (Probe.PObj) -> (Swift.String) throws -> (), $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> ObjectiveC.ObjCBool, selector "saveTo:error:", loc 14:8
+  %7 = alloc_stack $@sil_unmanaged Swift.Optional<Foundation.NSError>, loc 14:8
+  %8 = load_borrow %4, loc 14:8
+  %9 = ref_to_unmanaged %8 to $@sil_unmanaged Swift.Optional<Foundation.NSError>, loc 14:8
+  store %9 to [trivial] %7, loc 14:8
+  end_borrow %8, loc 14:8
+  %10 = address_to_pointer %7 to $Builtin.RawPointer, loc 14:8
+  %11 = struct $Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>> (%10), loc 14:8
+  %12 = enum $Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, #Swift.Optional.some!enumelt, %11, loc 14:8
+  %13 = apply %6(%3, %12, %1) : $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> ObjectiveC.ObjCBool, loc 14:8
+  %14 = load [trivial] %7, loc 14:8
+  %15 = unmanaged_to_ref %14 to $Swift.Optional<Foundation.NSError>, loc 14:8
+  %16 = copy_value %15, loc 14:8
+  store %16 to [assign] %4, loc 14:8
+  dealloc_stack %7, loc 14:8
+  %17 = struct_extract %13, #ObjectiveC.ObjCBool._value, loc 14:8
+  %18 = struct_extract %17, #Swift.Bool._value, loc 14:8
+  cond_br %18, bb1, bb2, loc 14:8
+
+bb1:
+  destroy_addr %4, loc 14:8
+  dealloc_stack %4, loc 14:8
+  destroy_value %3, loc 14:8
+  return, loc 14:8
+
+bb2:
+  %19 = load [copy] %4, loc 14:8
+  %20 = function_ref @$s10Foundation22_convertNSErrorToErrorys0E0_pSo0C0CSgF : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error, loc 14:8
+  %21 = apply %20(%19) : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error, loc 14:8
+  builtin "willThrow"(%21) : $(), loc 14:8
+  destroy_value %19, loc 14:8
+  destroy_value %3, loc 14:8
+  destroy_addr %4, loc 14:8
+  dealloc_stack %4, loc 14:8
+  br bb3(%21), loc 14:8
+
+bb3(%22 : @owned $any Swift.Error):
+  throw %22, loc 14:8
+}
+sil hidden [decl=#"M.asyncValue(_:)"] [ossa] @$s1M10asyncValueySSyYacSo4PObjCF : $@convention(thin) (@guaranteed Probe.PObj) -> @owned @async @callee_guaranteed () -> @owned Swift.String {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = copy_value %0, loc 15:8
+  %2 = function_ref @$s1M10asyncValueySSyYacSo4PObjCF.method.0 : $@convention(thin) @async (@guaranteed Probe.PObj) -> @owned Swift.String, loc 15:8
+  %3 = partial_apply %2(%1) : $@convention(thin) @async (@guaranteed Probe.PObj) -> @owned Swift.String, loc 15:8
+  return %3, loc 15:8
+}
+sil private [thunk] [ossa] @$s1M10asyncValueySSyYacSo4PObjCF.method.0 : $@convention(thin) @async (@guaranteed Probe.PObj) -> @owned Swift.String {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = objc_method %0, #Probe.PObj.ask!foreign : (Probe.PObj) -> () async -> Swift.String, $@convention(objc_method) (@guaranteed @convention(block) @Sendable (@guaranteed Probe.NSString) -> (), @guaranteed Probe.PObj) -> (), selector "askWithCompletion:", loc 15:8
+  %2 = alloc_stack $Swift.String, loc 15:8
+  %3 = get_async_continuation_addr $Swift.String, %2, loc 15:8
+  %4 = struct $_Concurrency.UnsafeContinuation<Swift.String, Swift.Never> (%3), loc 15:8
+  %5 = alloc_stack $@block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, loc 15:8
+  %6 = project_block_storage %5, loc 15:8
+  store %4 to [trivial] %6, loc 15:8
+  %7 = function_ref @$s1M10asyncValueySSyYacSo4PObjCF.method.0.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, @guaranteed Probe.NSString) -> (), loc 15:8
+  %8 = init_block_storage_header %5, invoke %7, type $@convention(block) @Sendable (@guaranteed Probe.NSString) -> (), loc 15:8
+  apply %1(%8, %0) : $@convention(objc_method) (@guaranteed @convention(block) @Sendable (@guaranteed Probe.NSString) -> (), @guaranteed Probe.PObj) -> (), loc 15:8
+  dealloc_stack %5, loc 15:8
+  await_async_continuation %3, resume bb1, loc 15:8
+
+bb1:
+  %9 = load [take] %2, loc 15:8
+  dealloc_stack %2, loc 15:8
+  return %9, loc 15:8
+}
+sil private [thunk] [ossa] @$s1M10asyncValueySSyYacSo4PObjCF.method.0.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, @guaranteed Probe.NSString) -> () {
+bb0(%0 : $*@block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, %1 : @guaranteed $Probe.NSString):
+  %2 = project_block_storage %0, loc 15:8
+  %3 = load [trivial] %2, loc 15:8
+  %4 = copy_value %1, loc 15:8
+  %5 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %4, loc 15:8
+  %6 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 15:8
+  %7 = metatype $@thin Swift.String.Type, loc 15:8
+  %8 = apply %6(%5, %7) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 15:8
+  %9 = function_ref @$ss25_resumeUnsafeContinuationyySccyxs5NeverOG_xntlF : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> (), loc 15:8
+  %10 = alloc_stack $Swift.String, loc 15:8
+  store %8 to [init] %10, loc 15:8
+  apply %9<Swift.String>(%3, %10) : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> (), loc 15:8
+  dealloc_stack %10, loc 15:8
+  destroy_value %5, loc 15:8
+  br bb1, loc 15:8
+
+bb1:
+  return, loc 15:8
+}
+sil hidden [decl=#"M.functionValue()"] [ossa] @$s1M13functionValueS2ScyF : $@convention(thin) () -> @owned @callee_guaranteed (@guaranteed Swift.String) -> @owned Swift.String {
+bb0:
+  %0 = function_ref @PMake : $@convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>, loc 16:8
+  %1 = function_ref @$sSo8NSStringCABSgIetCga_S2SIeggo_TR : $@convention(thin) (@guaranteed Swift.String, @convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>) -> @owned Swift.String, loc 16:8
+  %2 = partial_apply %1(%0) : $@convention(thin) (@guaranteed Swift.String, @convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>) -> @owned Swift.String, loc 16:8
+  return %2, loc 16:8
+}
+sil shared [transparent] [thunk] [ossa] @$sSo8NSStringCABSgIetCga_S2SIeggo_TR : $@convention(thin) (@guaranteed Swift.String, @convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>) -> @owned Swift.String {
+bb0(%0 : @guaranteed $Swift.String, %1 : $@convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 16:8
+  %3 = apply %2(%0) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 16:8
+  %4 = apply %1(%3) : $@convention(c) (@guaranteed Probe.NSString) -> @autoreleased Swift.Optional<Probe.NSString>, loc 16:8
+  %5 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 16:8
+  %6 = metatype $@thin Swift.String.Type, loc 16:8
+  %7 = apply %5(%4, %6) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 16:8
+  destroy_value %4, loc 16:8
+  destroy_value %3, loc 16:8
+  return %7, loc 16:8
+}

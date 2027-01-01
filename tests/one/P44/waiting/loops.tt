@@ -1,0 +1,28 @@
+// `for x in repeat each t`, with a value that is made in each round, `where` and `return`. `break` and `continue`: hard.tt.
+decls {
+  func use<T>(_ t: T) -> Bool
+  func make<T>(_ t: T) -> T
+  func plain<each T>(_ t: repeat each T)
+  func made<each T>(_ t: repeat each T)
+  func leaves<each T>(_ t: repeat each T, n: Int) -> Int
+}
+body @"M.plain(_:)"#"(repeat each $0_0) -> ()" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))
+          pat=(var ty="@element(0, each $0_0)" let @"x") do={
+    (expr (call ty="Swift.Bool" ref=@"M.use(_:)"#"($0_0) -> Swift.Bool" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> Swift.Bool"
+                (var ty="@element(0, each $0_0)" ref=@"x")))})
+}
+body @"M.made(_:)"#"(repeat each $0_0) -> ()" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0"
+              (call ty="@element(0, each $0_0)" ref=@"M.make(_:)"#"($0_0) -> $0_0" subs="<@element(0, each $0_0)>"
+                    func="(@element(0, each $0_0)) -> @element(0, each $0_0)" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))
+          pat=(any ty="@element(0, each $0_0)") do={})
+}
+body @"M.leaves(_:n:)"#"(repeat each $0_0, Swift.Int) -> Swift.Int" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))
+          pat=(var ty="@element(0, each $0_0)" let @"x")
+          where=(call ty="Swift.Bool" ref=@"M.use(_:)"#"($0_0) -> Swift.Bool" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> Swift.Bool"
+                      (var ty="@element(0, each $0_0)" ref=@"x")) do={
+    (return (var ty="Swift.Int" ref=@"n"))})
+  (return (var ty="Swift.Int" ref=@"n"))
+}

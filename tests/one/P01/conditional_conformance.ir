@@ -1,0 +1,58 @@
+// What conditional_conformance.tt lowers to, in the shape the stock compiler gives it. The two witness thunks are made by a
+// request (rq_witness_thunk); that of Box takes the conformance of T from the conditional conformance.
+sil_stage canonical
+decls {
+  protocol Sized { func size() -> Int }
+  struct Item: Sized { func size() -> Int }
+  struct Box<T> { var value: T }
+  extension Box: Sized where T: Sized { func size() -> Int }
+  func measure<S: Sized>(_ s: S) -> Int
+  func test(_ b: Box<Item>) -> Int
+}
+sil hidden [ossa] @$s1M4ItemV4sizeSiyF : $@convention(method) (M.Item) -> Swift.Int {
+bb0(%0 : $M.Item):
+  %1 = integer_literal $Builtin.IntLiteral, 3
+  %2 = metatype $@thin Swift.Int.Type
+  %3 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Swift.Int.Type) -> Swift.Int
+  %4 = apply %3(%1, %2) : $@convention(method) (Builtin.IntLiteral, @thin Swift.Int.Type) -> Swift.Int
+  return %4
+}
+sil private [transparent] [thunk] [ossa] @$s1M4ItemVAA5SizedA2aDP4sizeSiyFTW : $@convention(witness_method: M.Sized) (@in_guaranteed M.Item) -> Swift.Int {
+bb0(%0 : $*M.Item):
+  %1 = load [trivial] %0
+  %2 = function_ref @$s1M4ItemV4sizeSiyF : $@convention(method) (M.Item) -> Swift.Int
+  %3 = apply %2(%1) : $@convention(method) (M.Item) -> Swift.Int
+  return %3
+}
+sil hidden [ossa] @$s1M3BoxVA2A5SizedRzlE4sizeSiyF : $@convention(method) <$0_0 where $0_0: M.Sized> (@in_guaranteed M.Box<$0_0>) -> Swift.Int {
+bb0(%0 : $*M.Box<$0_0>):
+  %1 = struct_element_addr %0, #M.Box.value
+  %2 = alloc_stack $$0_0
+  copy_addr %1 to [init] %2
+  %3 = witness_method $$0_0, #M.Sized.size : ($0_0) -> () -> Swift.Int : $@convention(witness_method: M.Sized) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  %4 = apply %3<$0_0>(%2) : $@convention(witness_method: M.Sized) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  destroy_addr %2
+  dealloc_stack %2
+  return %4
+}
+sil private [transparent] [thunk] [ossa] @$s1M3BoxVyxGAA5SizedA2aERzlAaEP4sizeSiyFTW : $@convention(witness_method: M.Sized) <$0_0 where $0_0: M.Sized> (@in_guaranteed M.Box<$0_0>) -> Swift.Int {
+bb0(%0 : $*M.Box<$0_0>):
+  %1 = function_ref @$s1M3BoxVA2A5SizedRzlE4sizeSiyF : $@convention(method) <$0_0 where $0_0: M.Sized> (@in_guaranteed M.Box<$0_0>) -> Swift.Int
+  %2 = apply %1<$0_0>(%0) : $@convention(method) <$0_0 where $0_0: M.Sized> (@in_guaranteed M.Box<$0_0>) -> Swift.Int
+  return %2
+}
+sil hidden [ossa] @$s1M7measureySixAA5SizedRzlF : $@convention(thin) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int {
+bb0(%0 : $*$0_0):
+  %1 = witness_method $$0_0, #M.Sized.size : ($0_0) -> () -> Swift.Int : $@convention(witness_method: M.Sized) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  %2 = apply %1<$0_0>(%0) : $@convention(witness_method: M.Sized) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  return %2
+}
+sil hidden [ossa] @$s1M4testySiAA3BoxVyAA4ItemVGF : $@convention(thin) (M.Box<M.Item>) -> Swift.Int {
+bb0(%0 : $M.Box<M.Item>):
+  %1 = alloc_stack $M.Box<M.Item>
+  store %0 to [trivial] %1
+  %2 = function_ref @$s1M7measureySixAA5SizedRzlF : $@convention(thin) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  %3 = apply %2<M.Box<M.Item>>(%1) : $@convention(thin) <$0_0 where $0_0: M.Sized> (@in_guaranteed $0_0) -> Swift.Int
+  dealloc_stack %1
+  return %3
+}

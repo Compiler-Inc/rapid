@@ -1,0 +1,46 @@
+decls {
+func warmths() -> [Int] { }
+
+func following(_ season: Season) -> Season { }
+
+func caseCount<E: CaseIterable>(_ type: E.Type) -> Int { }
+}
+
+decls {
+enum Season: CaseIterable {
+    case spring, summer, autumn, winter
+
+    var warmth: Int { get { } }
+}
+
+enum Suit: String, CaseIterable {
+    case leaves
+    case bells = "round bells"
+    case acorns
+}
+
+enum Gate: Int8, CaseIterable {
+    case left = -4
+    case middle = 20
+    case right
+}
+}
+
+decls {
+}
+
+body @"M.warmths()"#"() -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<Swift.Int>" var @"result") init=(array ty="Swift.Array<Swift.Int>" loc=2:25))
+  (for_in loc=3:5 pat=(var ty="M.Season" let @"season") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Season>>" loc=3:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Season>>" base=(var ty="Swift.Array<M.Season>" loc=3:26 ref=@"M.Season.allCases" base=(type ty="M.Season.Type" loc=3:19)) func="() -> Swift.IndexingIterator<Swift.Array<M.Season>>") hole=1 next=(call ty="Swift.Optional<M.Season>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Season>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Season>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Season>") do= {
+    (expr (call ty="()" loc=4:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=4:9 ref=@"result") func="(consuming Swift.Int) -> ()" (member ty="Swift.Int" loc=4:30 ref=@"M.Season.warmth" base=(var ty="M.Season" loc=4:23 ref=@"season"))))
+  })
+  (return loc=6:5 (load ty="Swift.Array<Swift.Int>" loc=6:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=6:12 ref=@"result")))
+}
+body @"M.following(_:)"#"(M.Season) -> M.Season" {
+  (let_var loc=10:5 pat=(var ty="Swift.Array<M.Season>" let @"all") init=(var ty="Swift.Array<M.Season>" loc=10:22 ref=@"M.Season.allCases" base=(type ty="M.Season.Type" loc=10:15)))
+  (let_var loc=11:5 pat=(var ty="Swift.Int" let @"index") init=(call ty="Swift.Int" loc=11:44 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=11:21 ref=@"Swift.Collection.firstIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<M.Season>>" base=(var ty="Swift.Array<M.Season>" loc=11:17 ref=@"all") func="(M.Season) -> Swift.Optional<Swift.Int>" (var ty="M.Season" loc=11:36 ref=@"season")) (closure ty="@noescape () throws -> Swift.Int" loc=11:47 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=11:47 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+  (return loc=12:5 (subscript ty="M.Season" loc=12:15 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Season>" base=(var ty="Swift.Array<M.Season>" loc=12:12 ref=@"all") func="(Swift.Int) -> M.Season" (call ty="Swift.Int" loc=12:28 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:28) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=12:23 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=12:17 ref=@"index") (int ty="Swift.Int" loc=12:25 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (member ty="Swift.Int" loc=12:34 ref=@"Swift.Array.count" subs="<M.Season>" base=(var ty="Swift.Array<M.Season>" loc=12:30 ref=@"all")))))
+}
+body @"M.caseCount(_:)"#"($0_0.Type) -> Swift.Int" {
+  (return loc=16:5 (member ty="Swift.Int" loc=16:26 ref=@"Swift.Collection.count" subs="<$0_0.[Swift.CaseIterable]AllCases>" dispatch=witness conf="$0_0.[Swift.CaseIterable]AllCases: Swift.Collection" base=(var ty="$0_0.[Swift.CaseIterable]AllCases" loc=16:17 ref=@"Swift.CaseIterable.allCases" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.CaseIterable" base=(var ty="$0_0.Type" loc=16:12 ref=@"type"))))
+}

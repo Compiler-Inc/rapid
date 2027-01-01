@@ -1,0 +1,5 @@
+print(kindsOfAny(7))
+print(kindsOfAnimal(Dog()))
+print(kindsOfAnimal(Bird()))
+print(kindsOfError(Broken(code: 3)))
+print(kindsOfObject(Bird()))

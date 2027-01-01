@@ -1,0 +1,75 @@
+decls {
+struct Order: Equatable {
+    var item: String
+    var quantity: Int
+}
+
+struct SplitWords: Stage {
+    func process(_ input: String) -> Result<[String], StageError> { }
+}
+
+struct ParseOrder: Stage {
+    let limit: Int
+
+    func process(_ input: [String]) -> Result<Order, StageError> { }
+}
+
+func pricing(limit: Int, unit: Double) -> some Stage<String, Double> { }
+
+func outcome<Value>(_ input: String, through stage: some Stage<String, Value>) -> String { }
+}
+
+decls {
+protocol Stage<Input, Output> {
+    associatedtype Input
+    associatedtype Output
+    func process(_ input: Input) -> Result<Output, StageError>
+}
+
+enum StageError: Error, Equatable {
+    case rejected(String, code: Int)
+    case empty
+}
+
+struct Chain<First: Stage, Second: Stage>: Stage where First.Output == Second.Input {
+    let first: First
+    let second: Second
+
+    func process(_ input: First.Input) -> Result<Second.Output, StageError> { }
+}
+
+struct Transform<Input, Output>: Stage {
+    let body: (Input) -> Output
+
+    func process(_ input: Input) -> Result<Output, StageError> { }
+}
+
+extension Stage {
+    func then<Next: Stage>(_ next: Next) -> Chain<Self, Next> where Next.Input == Output { }
+
+    func map<Final>(_ body: @escaping (Output) -> Final) -> some Stage<Input, Final> { }
+}
+}
+
+decls {
+let stage = pricing(limit: 40, unit: 2.25)
+let parse: M.Chain<M.SplitWords, M.ParseOrder> = SplitWords().then(ParseOrder(limit: 5))
+}
+
+opaque @"M.pricing(limit:unit:)"#"(Swift.Int, Swift.Double) -> @opaque(M.pricing(limit:unit:), 0)" { "@opaque(M.Stage.map(_:), 0, <M.Chain<M.SplitWords, M.ParseOrder>, Swift.Double>)" }
+opaque @"M.Stage.map(_:)"#"(($0_0.[M.Stage]Output) -> $1_0) -> @opaque(M.Stage.map(_:), 0, <$0_0, $1_0>)" { "M.Chain<$0_0, M.Transform<$0_0.[M.Stage]Output, $1_0>>" }
+body @"M.StageError.__derived_enum_equals(_:_:)"#"(M.StageError, M.StageError) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Chain.process(_:)"#"($0_0.[M.Stage]Input) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" {
+  (return loc=17:9 (call ty="Swift.Result<$0_1.[M.Stage]Output, M.StageError>" loc=17:37 ref=@"Swift.Result.flatMap(_:)"#"(@noescape ($0_0) -> Swift.Result<$1_0, $0_1>) -> Swift.Result<$1_0, $0_1>" subs="<$0_0.[M.Stage]Output, M.StageError, $0_1.[M.Stage]Output>" base=(call ty="Swift.Result<$0_0.[M.Stage]Output, M.StageError>" loc=17:22 ref=@"M.Stage.process(_:)"#"($0_0.[M.Stage]Input) -> Swift.Result<$0_0.[M.Stage]Output, M.StageError>" subs="<$0_0>" dispatch=witness conf="$0_0: M.Stage" base=(member ty="$0_0" loc=17:16 ref=@"M.Chain.first" subs="<$0_0, $0_1>" base=(var ty="M.Chain<$0_0, $0_1>" loc=17:16 ref=@"self")) func="($0_0.[M.Stage]Input) -> Swift.Result<$0_0.[M.Stage]Output, M.StageError>" (var ty="$0_0.[M.Stage]Input" loc=17:30 ref=@"input")) func="(@noescape ($0_0.[M.Stage]Output) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" (closure ty="@noescape ($0_0.[M.Stage]Output) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" loc=17:45 number=0 iso=none params={ (param @"$0" ty="$0_0.[M.Stage]Output") } captures={ (value var=@"self" ty="M.Chain<$0_0, $0_1>") } {
+    (return (call ty="Swift.Result<$0_1.[M.Stage]Output, M.StageError>" loc=17:54 ref=@"M.Stage.process(_:)"#"($0_0.[M.Stage]Input) -> Swift.Result<$0_0.[M.Stage]Output, M.StageError>" subs="<$0_1>" dispatch=witness conf="$0_1: M.Stage" base=(member ty="$0_1" loc=17:47 ref=@"M.Chain.second" subs="<$0_0, $0_1>" base=(var ty="M.Chain<$0_0, $0_1>" loc=17:47 ref=@"self")) func="($0_0.[M.Stage]Output) -> Swift.Result<$0_1.[M.Stage]Output, M.StageError>" (var ty="$0_0.[M.Stage]Output" loc=17:62 ref=@"$0")))
+  })))
+}
+body @"M.Transform.process(_:)"#"($0_0) -> Swift.Result<$0_1, M.StageError>" {
+  (return loc=25:9 (case ty="Swift.Result<$0_1, M.StageError>" loc=25:17 ref=@"Swift.Result.success(_:)" subs="<$0_1, M.StageError>" func="($0_1) -> Swift.Result<$0_1, M.StageError>" (call ty="$0_1" loc=25:25 value=(member ty="($0_0) -> $0_1" loc=25:25 ref=@"M.Transform.body" subs="<$0_0, $0_1>" base=(var ty="M.Transform<$0_0, $0_1>" loc=25:25 ref=@"self")) func="($0_0) -> $0_1" (var ty="$0_0" loc=25:30 ref=@"input"))))
+}
+body @"M.Stage.then(_:)"#"($1_0) -> M.Chain<$0_0, $1_0>" {
+  (return loc=31:9 (call ty="M.Chain<$0_0, $1_0>" loc=31:16 ref=@"M.Chain.init(first:second:)"#"($0_0, $0_1) -> M.Chain<$0_0, $0_1>" subs="<$0_0, $1_0>" allocating base=(type ty="M.Chain<$0_0, $1_0>.Type" loc=31:16) func="($0_0, $1_0) -> M.Chain<$0_0, $1_0>" (var ty="$0_0" loc=31:29 ref=@"self") (var ty="$1_0" loc=31:43 ref=@"next")))
+}
+body @"M.Stage.map(_:)"#"(($0_0.[M.Stage]Output) -> $1_0) -> @opaque(M.Stage.map(_:), 0, <$0_0, $1_0>)" {
+  (return loc=35:9 (convert ty="@opaque(M.Stage.map(_:), 0, <$0_0, $1_0>)" loc=35:16 how=to_opaque (call ty="M.Chain<$0_0, M.Transform<$0_0.[M.Stage]Output, $1_0>>" loc=35:16 ref=@"M.Stage.then(_:)"#"($1_0) -> M.Chain<$0_0, $1_0>" subs="<$0_0, M.Transform<$0_0.[M.Stage]Output, $1_0>>" base=(var ty="$0_0" loc=35:16 ref=@"self") func="(M.Transform<$0_0.[M.Stage]Output, $1_0>) -> M.Chain<$0_0, M.Transform<$0_0.[M.Stage]Output, $1_0>>" (call ty="M.Transform<$0_0.[M.Stage]Output, $1_0>" loc=35:21 ref=@"M.Transform.init(body:)"#"(($0_0) -> $0_1) -> M.Transform<$0_0, $0_1>" subs="<$0_0.[M.Stage]Output, $1_0>" allocating base=(type ty="M.Transform<$0_0.[M.Stage]Output, $1_0>.Type" loc=35:21) func="(($0_0.[M.Stage]Output) -> $1_0) -> M.Transform<$0_0.[M.Stage]Output, $1_0>" (var ty="($0_0.[M.Stage]Output) -> $1_0" loc=35:37 ref=@"body")))))
+}

@@ -1,0 +1,86 @@
+decls {
+enum NetworkFailure: Error {
+    case status(Int)
+    case timeout(seconds: Double, host: String)
+    case offline
+}
+
+struct FormatFailure: Error {
+    let line: Int
+    let reason: String
+}
+
+func load(_ page: Int) throws -> String { }
+}
+
+decls {
+func handle(_ page: Int) -> String { }
+
+func onlyOffline(_ page: Int) throws -> String { }
+}
+
+decls {
+}
+
+body @"M.handle(_:)"#"(Swift.Int) -> Swift.String" {
+  (do loc=2:5 thrown="any Swift.Error" exhaustive do= {
+    (return loc=3:9 (try ty="Swift.String" loc=3:20 (call ty="Swift.String" loc=3:20 ref=@"M.load(_:)"#"(Swift.Int) throws -> Swift.String" func="(Swift.Int) throws -> Swift.String" throws (var ty="Swift.Int" loc=3:25 ref=@"page"))))
+  }
+    (clause loc=4:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.status(_:)" (expr ty="Swift.Int" hole=1 (call ty="Swift.Bool" loc=4:35 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Bool" (int ty="Swift.Int" loc=4:35 text="404" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (placeholder ty="Swift.Int" loc=4:35 hole=1))))) do= {
+      (return loc=5:9 (string ty="Swift.String" loc=5:16 text="not found" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause loc=6:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.status(_:)" (var ty="Swift.Int" let @"code"))) where=(call ty="Swift.Bool" loc=6:56 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=6:56) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=6:51 ref=@"code") (int ty="Swift.Int" loc=6:59 text="500" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) do= {
+      (return loc=7:9 (call ty="Swift.String" loc=7:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=7:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:16 text="server " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=7:25 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:25 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=7:26 ref=@"code")))
+        (expr (call ty="()" loc=7:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:31 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))
+    })
+    (clause loc=8:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.status(_:)" (var ty="Swift.Int" let @"code~2"))) do= {
+      (return loc=9:9 (call ty="Swift.String" loc=9:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=9:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:17 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:16 text="status " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=9:25 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:25 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=9:26 ref=@"code~2")))
+        (expr (call ty="()" loc=9:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:31 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:31 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+      }))))
+    })
+    (clause loc=10:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.timeout(seconds:host:)" (var ty="Swift.Double" let @"seconds") (var ty="Swift.String" let @"host"))) do= {
+      (return loc=11:9 (call ty="Swift.String" loc=11:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~3") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=11:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:17 ref=@"$interpolation~3") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:16 text="timeout " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=11:26 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:26 ref=@"$interpolation~3") func="(Swift.Double) -> ()" (var ty="Swift.Double" loc=11:27 ref=@"seconds")))
+        (expr (call ty="()" loc=11:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:35 ref=@"$interpolation~3") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:35 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=11:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:37 ref=@"$interpolation~3") func="(Swift.String) -> ()" (var ty="Swift.String" loc=11:38 ref=@"host")))
+        (expr (call ty="()" loc=11:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:43 ref=@"$interpolation~3") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:43 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~3")))
+      }))))
+    })
+    (clause loc=12:7 pat=(is ty="any Swift.Error" to="M.FormatFailure" (var ty="M.FormatFailure" let @"failure")) do= {
+      (return loc=13:9 (call ty="Swift.String" loc=13:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~4") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=13:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:17 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:16 text="line " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=13:23 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:23 ref=@"$interpolation~4") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=13:32 ref=@"M.FormatFailure.line" base=(var ty="M.FormatFailure" loc=13:24 ref=@"failure"))))
+        (expr (call ty="()" loc=13:37 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:37 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:37 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=13:40 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:40 ref=@"$interpolation~4") func="(Swift.String) -> ()" (member ty="Swift.String" loc=13:49 ref=@"M.FormatFailure.reason" base=(var ty="M.FormatFailure" loc=13:41 ref=@"failure"))))
+        (expr (call ty="()" loc=13:56 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:56 ref=@"$interpolation~4") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:56 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~4")))
+      }))))
+    })
+    (clause loc=14:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure") do= {
+      (return loc=15:9 (string ty="Swift.String" loc=15:16 text="network" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause loc=16:7 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=17:9 (string ty="Swift.String" loc=17:16 text="unexpected" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.onlyOffline(_:)"#"(Swift.Int) throws -> Swift.String" {
+  (do loc=22:5 thrown="any Swift.Error" do= {
+    (return loc=23:9 (try ty="Swift.String" loc=23:20 (call ty="Swift.String" loc=23:20 ref=@"M.load(_:)"#"(Swift.Int) throws -> Swift.String" func="(Swift.Int) throws -> Swift.String" throws (var ty="Swift.Int" loc=23:25 ref=@"page"))))
+  }
+    (clause loc=24:7 pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.offline")) pat=(is ty="any Swift.Error" to="M.NetworkFailure" (case ty="M.NetworkFailure" ref=@"M.NetworkFailure.status(_:)" (expr ty="Swift.Int" hole=1 (call ty="Swift.Bool" loc=24:59 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Bool" (int ty="Swift.Int" loc=24:59 text="503" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (placeholder ty="Swift.Int" loc=24:59 hole=1))))) do= {
+      (return loc=25:9 (string ty="Swift.String" loc=25:16 text="try later" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}

@@ -1,0 +1,25 @@
+// The body of a view builder with two children, whose result has a parameter pack of its own.
+decls {
+  protocol Piece { associatedtype Body: Piece; var body: Body { get } }
+  extension Never: Piece { var body: Never { get } }
+  struct Text: Piece { var text: String; var body: Never { get } }
+  struct Row<each T>: Piece { var count: Int; init(_ value: repeat each T); var body: Never { get } }
+  @resultBuilder enum Pieces { static func buildBlock<each C: Piece>(_ c: repeat each C) -> Row<repeat each C> }
+  struct Page: Piece { var title: String; @Pieces var body: some Piece { get } }
+}
+opaque @"M.Page.body" { "M.Row<Pack{M.Text, M.Text}>" }
+body @"M.Page.body.get" {
+  (let_var pat=(var ty="M.Text" var @"$__builder0")
+           init=(call ty="M.Text" ref=@"M.Text.init(text:)"#"(Swift.String) -> M.Text" allocating base=(type ty="M.Text.Type")
+                      func="(Swift.String) -> M.Text"
+                      (member ty="Swift.String" ref=@"M.Page.title" direct base=(var ty="M.Page" ref=@"self"))))
+  (let_var pat=(var ty="M.Text" var @"$__builder1")
+           init=(call ty="M.Text" ref=@"M.Text.init(text:)"#"(Swift.String) -> M.Text" allocating base=(type ty="M.Text.Type")
+                      func="(Swift.String) -> M.Text"
+                      (member ty="Swift.String" ref=@"M.Page.title" direct base=(var ty="M.Page" ref=@"self"))))
+  (return (convert ty="@opaque(M.Page.body, 0)" how=to_opaque
+     (call ty="M.Row<Pack{M.Text, M.Text}>" ref=@"M.Pieces.buildBlock(_:)"#"(repeat each $0_0) -> M.Row<Pack{repeat each $0_0}>"
+           subs="<Pack{M.Text, M.Text}>" base=(type ty="M.Pieces.Type") func="(M.Text, M.Text) -> M.Row<Pack{M.Text, M.Text}>"
+           pack={(load ty="M.Text" (var ty="M.Text" lvalue ref=@"$__builder0"))
+                 (load ty="M.Text" (var ty="M.Text" lvalue ref=@"$__builder1"))})))
+}

@@ -1,0 +1,5 @@
+async let a = work(1)
+async let b = work(2)
+async let c = work(3)
+let res = await (a, b, c)
+print(res.0, res.1, res.2)

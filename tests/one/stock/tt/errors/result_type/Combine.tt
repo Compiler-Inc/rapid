@@ -1,0 +1,38 @@
+decls {
+func show(_ result: Result<Int, LookupError>) -> String { }
+
+func area(_ a: String, _ b: String) throws -> Int { }
+
+func half(_ key: String) -> Result<Double, LookupError> { }
+
+func captured(_ a: String, _ b: String) -> Result<Int, any Error> { }
+}
+
+decls {
+enum LookupError: Error, Equatable {
+    case missing(key: String)
+    case tooShort(Int)
+}
+
+func lookup(_ key: String) -> Result<Int, LookupError> { }
+}
+
+decls {
+}
+
+body @"M.show(_:)"#"(Swift.Result<Swift.Int, M.LookupError>) -> Swift.String" refused="a pattern for a library enum case with values: the dump does not name its labels" { }
+body @"M.area(_:_:)"#"(Swift.String, Swift.String) throws -> Swift.Int" {
+  (let_var loc=13:5 pat=(var ty="Swift.Int" let @"width") init=(try ty="Swift.Int" loc=13:31 (call ty="Swift.Int" loc=13:31 ref=@"Swift.Result.get()"#"() throws($0_1) -> $0_0" subs="<Swift.Int, M.LookupError>" base=(call ty="Swift.Result<Swift.Int, M.LookupError>" loc=13:21 ref=@"M.lookup(_:)"#"(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" func="(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" (var ty="Swift.String" loc=13:28 ref=@"a")) func="() throws(M.LookupError) -> Swift.Int" throws)))
+  (let_var loc=14:5 pat=(var ty="Swift.Int" let @"height") init=(try ty="Swift.Int" loc=14:32 (call ty="Swift.Int" loc=14:32 ref=@"Swift.Result.get()"#"() throws($0_1) -> $0_0" subs="<Swift.Int, M.LookupError>" base=(call ty="Swift.Result<Swift.Int, M.LookupError>" loc=14:22 ref=@"M.lookup(_:)"#"(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" func="(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" (var ty="Swift.String" loc=14:29 ref=@"b")) func="() throws(M.LookupError) -> Swift.Int" throws)))
+  (return loc=15:5 (call ty="Swift.Int" loc=15:18 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=15:12 ref=@"width") (var ty="Swift.Int" loc=15:20 ref=@"height")))
+}
+body @"M.half(_:)"#"(Swift.String) -> Swift.Result<Swift.Double, M.LookupError>" {
+  (return loc=19:5 (call ty="Swift.Result<Swift.Double, M.LookupError>" loc=19:24 ref=@"Swift.Result.map(_:)"#"(@noescape ($0_0) -> $1_0) -> Swift.Result<$1_0, $0_1>" subs="<Swift.Int, M.LookupError, Swift.Double>" base=(call ty="Swift.Result<Swift.Int, M.LookupError>" loc=19:12 ref=@"M.lookup(_:)"#"(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" func="(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" (var ty="Swift.String" loc=19:19 ref=@"key")) func="(@noescape (Swift.Int) -> Swift.Double) -> Swift.Result<Swift.Double, M.LookupError>" (closure ty="@noescape (Swift.Int) -> Swift.Double" loc=19:28 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (call ty="Swift.Double" loc=19:41 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=19:41) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=19:30 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=19:30) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=19:37 ref=@"$0")) (float ty="Swift.Double" loc=19:43 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  })))
+}
+body @"M.captured(_:_:)"#"(Swift.String, Swift.String) -> Swift.Result<Swift.Int, any Swift.Error>" {
+  (return loc=23:5 (call ty="Swift.Result<Swift.Int, any Swift.Error>" loc=23:12 ref=@"Swift.Result.init(catching:)"#"(@noescape () throws($0_1) -> $0_0) -> Swift.Result<$0_0, $0_1>" subs="<Swift.Int, any Swift.Error>" allocating base=(type ty="Swift.Result<Swift.Int, any Swift.Error>.Type" loc=23:12) func="(@noescape () throws -> Swift.Int) -> Swift.Result<Swift.Int, any Swift.Error>" (closure ty="@noescape () throws -> Swift.Int" loc=23:19 number=0 iso=none params={ } captures={ (value var=@"a" ty="Swift.String") (value var=@"b" ty="Swift.String") } {
+    (return (try ty="Swift.Int" loc=23:25 (call ty="Swift.Int" loc=23:25 ref=@"M.area(_:_:)"#"(Swift.String, Swift.String) throws -> Swift.Int" func="(Swift.String, Swift.String) throws -> Swift.Int" throws (var ty="Swift.String" loc=23:30 ref=@"a") (var ty="Swift.String" loc=23:33 ref=@"b"))))
+  })))
+}

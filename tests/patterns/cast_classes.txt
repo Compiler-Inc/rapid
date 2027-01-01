@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+class Animal { let name: String; init(_ name: String) { self.name = name } }
+class Dog: Animal { func bark() -> String { name + " barks" } }
+final class Puppy: Dog { var age = 1 }
+final class Cat: Animal { var lives = 9 }
+//--- b.swift
+func talk(_ a: Animal) -> String {
+    switch a {
+    case let p as Puppy: return p.bark() + " softly, age \(p.age)"
+    case let d as Dog: return d.bark()
+    case let c as Cat where c.lives < 5: return c.name + " is careful"
+    case is Cat: return a.name + " meows"
+    default: return a.name + " is silent"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let old = Cat("tom")
+        old.lives = 2
+        for a in [Puppy("bit"), Dog("rex"), Cat("mia"), old, Animal("eel")] { print(talk(a)) }
+    }
+}
+//=== expect
+bit barks softly, age 1
+rex barks
+mia meows
+tom is careful
+eel is silent

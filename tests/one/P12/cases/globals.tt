@@ -1,0 +1,25 @@
+types { @"M.Outer" @"M.Outer.Inner" @"M.Outer.E" }
+global pat=(var ty="Swift.Int" loc=2:5 let @"M.first") loc=2:18 end=2:18 {
+  (return loc=2:18 (int ty="Swift.Int" loc=2:18 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+global pat=(var ty="Swift.Optional<Swift.Int>" loc=3:25 var @"M.maybe") loc=3:25 end=3:25 {
+  (return loc=3:25 (nil ty="Swift.Optional<Swift.Int>" loc=3:25 text=""))
+}
+global pat=(var ty="Swift.Int" loc=6:34 var @"M.Outer.shared") loc=6:48 end=6:48 {
+  (return loc=6:48 (int ty="Swift.Int" loc=6:48 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+global pat=(var ty="Swift.Int" loc=7:29 let @"M.Outer.Inner.deep") loc=7:41 end=7:41 {
+  (return loc=7:41 (int ty="Swift.Int" loc=7:41 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+body @"M.read()"#"() -> Swift.Int" loc=10:6 end=10:35 {
+  (return loc=10:22 (var ty="Swift.Int" loc=10:29 ref=@"M.first" direct))
+}
+body @"M.stat()"#"() -> Swift.Int" loc=11:6 end=11:42 {
+  (return loc=11:22 (load ty="Swift.Int" loc=11:35 (var ty="Swift.Int" lvalue loc=11:35 ref=@"M.Outer.shared" direct base=(type ty="M.Outer.Type" loc=11:35))))
+}
+body @"M.some()"#"() -> M.Outer.E" loc=12:6 end=12:39 {
+  (return loc=12:26 (case ty="M.Outer.E" loc=12:34 ref=@"M.Outer.E.b(_:)" func="(Swift.Int) -> M.Outer.E" (int ty="Swift.Int" loc=12:36 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.none()"#"() -> M.Outer.E" loc=13:6 end=13:36 {
+  (return loc=13:26 (case ty="M.Outer.E" loc=13:33 ref=@"M.Outer.E.a" func="() -> M.Outer.E"))
+}

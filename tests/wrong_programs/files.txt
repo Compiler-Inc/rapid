@@ -1,0 +1,27 @@
+=== multi_two_errors
+func f() {
+  let a: Int = "x"
+  let b: String = 1
+  print(a, b, c)
+}
+--- a.swift:2 cannot_convert_initializer_value
+--- a.swift:3 cannot_convert_initializer_value
+--- a.swift:4 cannot_find_in_scope
+=== multi_error_then_good
+struct S { var a = 1 }
+func f(_ s: S) {
+  let v = s.nope
+  print(v + 1)
+  print(v.foo)
+}
+--- a.swift:3 could_not_find_value_member
+=== multi_other_file/a.swift
+func ok() -> Int { bad() }
+=== multi_other_file/b.swift
+func bad() -> Int { "x" }
+--- b.swift:1 cannot_convert_to_return_type
+=== multi_decl_and_body
+struct S: Hashable { var f: () -> Void }
+func g(_ s: S) -> Int { s.f }
+--- a.swift:1 type_does_not_conform
+--- a.swift:2 cannot_convert_to_return_type

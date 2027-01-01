@@ -1,0 +1,16 @@
+var lists = Lists<[Int]>(items: [[]])
+lists.addAll([1, 2])
+lists.addLast(5)
+lists[at: 0, Int.self] = 7
+print(lists.items, lists[at: 0, Int.self] as Any, lists[at: 9, Int.self] as Any)
+print(Lists(one: "x").items)
+
+let memory = UnsafeMutablePointer<[String]>.allocate(capacity: 2)
+memory.initialize(repeating: [], count: 2)
+var shared = Shared(memory: memory, own: ["o"])
+shared.push("a")
+shared.keep("b")
+shared.close()
+print(memory[0], memory[1], shared.own, shared.total(with: "z"))
+memory.deinitialize(count: 2)
+memory.deallocate()

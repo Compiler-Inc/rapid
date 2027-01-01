@@ -1,0 +1,82 @@
+sil_stage canonical
+
+decls {
+public protocol Shape { func area(_ by: Int) -> Int }
+}
+
+sil @host_isolation : $@convention(thin) (@guaranteed @noescape @isolated(any) @callee_guaranteed () -> Swift.Int) -> Builtin.Int64
+sil @host_lent : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Swift.Int) -> Swift.Int) -> Swift.Int
+sil @host_mixed : $@convention(thin) <$0_0> (@in_guaranteed $0_0, Builtin.Int8, @guaranteed AnyObject, Swift.Int) -> Swift.Int
+
+// The isolation is in the frame too, and nobody retains it.
+sil private @isolated_body : $@convention(thin) (@guaranteed AnyObject, Swift.Int) -> Swift.Int {
+bb0(%0 : @guaranteed $AnyObject, %1 : $Swift.Int):
+  return %1
+}
+sil @lend_isolated : $@convention(thin) (@guaranteed Swift.Optional<any _Concurrency.Actor>, @guaranteed AnyObject, Swift.Int) -> Builtin.Int64 {
+bb0(%0 : @guaranteed $Swift.Optional<any _Concurrency.Actor>, %1 : @guaranteed $AnyObject, %2 : $Swift.Int):
+  %3 = function_ref @isolated_body
+  %4 = partial_apply [on_stack] [isolated_any] %3(%0, %1, %2)
+  %5 = function_ref @host_isolation
+  %6 = apply %5(%4)
+  dealloc_stack %4
+  return %6
+}
+
+// Generic, with captures of known size around the unknown one; two closures are alive at once.
+sil private @mixed_body : $@convention(thin) <$0_0> (Swift.Int, Builtin.Int8, @in_guaranteed $0_0, @guaranteed AnyObject) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : $Builtin.Int8, %2 : $*$0_0, %3 : @guaranteed $AnyObject):
+  %4 = function_ref @host_mixed
+  %5 = apply %4<$0_0>(%2, %1, %3, %0)
+  return %5
+}
+sil @lend_mixed : $@convention(thin) <$0_0> (@in_guaranteed $0_0, Builtin.Int8, @guaranteed AnyObject, @guaranteed AnyObject) -> Swift.Int {
+bb0(%0 : $*$0_0, %1 : $Builtin.Int8, %2 : @guaranteed $AnyObject, %3 : @guaranteed $AnyObject):
+  %4 = function_ref @mixed_body
+  %5 = partial_apply [on_stack] %4<$0_0>(%1, %0, %2)
+  %6 = partial_apply [on_stack] %4<$0_0>(%1, %0, %3)
+  %7 = function_ref @host_lent
+  %8 = apply %7(%5)
+  %9 = apply %7(%6)
+  dealloc_stack %6
+  dealloc_stack %5
+  return %9
+}
+
+// { x in shape.area(x) }: the function comes from a witness table, and Self and its table lie in the context.
+sil @make_area : $@convention(thin) <$0_0 where $0_0: P30.Shape> (@in_guaranteed $0_0) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0(%0 : $*$0_0):
+  %1 = witness_method $$0_0, #P30.Shape.area : ($0_0) -> (Swift.Int) -> Swift.Int : $@convention(witness_method: P30.Shape) <$0_0 where $0_0: P30.Shape> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  %2 = alloc_stack $$0_0
+  copy_addr %0 to [init] %2
+  %3 = partial_apply %1<$0_0>(%2)
+  dealloc_stack %2
+  return %3
+}
+sil @lend_area : $@convention(thin) <$0_0 where $0_0: P30.Shape> (@in_guaranteed $0_0) -> Swift.Int {
+bb0(%0 : $*$0_0):
+  %1 = witness_method $$0_0, #P30.Shape.area : ($0_0) -> (Swift.Int) -> Swift.Int : $@convention(witness_method: P30.Shape) <$0_0 where $0_0: P30.Shape> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  %2 = partial_apply [on_stack] %1<$0_0>(%0)
+  %3 = function_ref @host_lent
+  %4 = apply %3(%2)
+  dealloc_stack %2
+  return %4
+}
+
+// An existential and a metatype as captures
+sil @host_kind : $@convention(thin) (@in_guaranteed any P30.Shape, @thick AnyObject.Type, Swift.Int) -> Swift.Int
+sil private @kind_body : $@convention(thin) (Swift.Int, @in_guaranteed any P30.Shape, @thick AnyObject.Type) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : $*any P30.Shape, %2 : $@thick AnyObject.Type):
+  %3 = function_ref @host_kind
+  %4 = apply %3(%1, %2, %0)
+  return %4
+}
+sil @make_kind : $@convention(thin) (@in_guaranteed any P30.Shape, @thick AnyObject.Type) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0(%0 : $*any P30.Shape, %1 : $@thick AnyObject.Type):
+  %2 = function_ref @kind_body
+  %3 = alloc_stack $any P30.Shape
+  copy_addr %0 to [init] %3
+  %5 = partial_apply %2(%3, %1)
+  dealloc_stack %3
+  return %5
+}

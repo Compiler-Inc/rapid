@@ -1,0 +1,20 @@
+let ledger = Ledger()
+ledger.note(.saved)
+ledger.note(.tooLarge)
+print(ledger.saved, ledger.refusedTooOften)
+ledger.note(.rejected)
+ledger.note(.later)
+ledger.note(.lost(code: 3))
+ledger.refuse { refused in
+    refused.names.formUnion(["a", "b"])
+    refused.pages.append(4)
+}
+print(ledger.saved, ledger.refusedTooOften, ledger.refused.names.sorted(), ledger.refused.pages)
+let once = Once()
+print(once.take(), once.take())
+let completion = Completion { print("called") }
+completion.call()
+completion.call()
+let maker = Maker()
+print(maker.made === maker.made)
+print(maker.drop()?.number ?? 0, maker.drop() == nil)

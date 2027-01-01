@@ -1,0 +1,50 @@
+decls {
+func sources(_ paths: [FilePath]) -> [String] { }
+
+func shortened(_ text: String, _ limit: Int) -> String { }
+
+func mentions(_ text: String, _ word: String) -> Bool { }
+
+func withoutPrefix(_ text: String, _ prefix: String) -> String { }
+}
+
+decls {
+struct FilePath {
+    var text: String
+
+    var isAbsolute: Bool { get { } }
+
+    var fileExtension: String? { get { } }
+
+    var name: String { get { } }
+
+    func has(_ ending: String) -> Bool { }
+}
+}
+
+decls {
+let paths: Swift.Array<M.FilePath> = ["/home/notes.txt", "photo.old.png", "/etc/.hidden.txt", "README", "a/b/c.txt"].map { FilePath(text: $0) }
+}
+
+body @"M.sources(_:)"#"(Swift.Array<M.FilePath>) -> Swift.Array<Swift.String>" {
+  (return loc=2:5 (call ty="Swift.Array<Swift.String>" loc=2:70 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.FilePath>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.FilePath>" loc=2:18 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.FilePath>, Swift.Never>" base=(var ty="Swift.Array<M.FilePath>" loc=2:12 ref=@"paths") func="(@noescape (M.FilePath) -> Swift.Bool) -> Swift.Array<M.FilePath>" (closure ty="@noescape (M.FilePath) -> Swift.Bool" loc=2:25 number=0 iso=none params={ (param @"$0" ty="M.FilePath") } {
+    (return (call ty="Swift.Bool" loc=2:41 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=2:41) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=2:30 ref=@"M.FilePath.has(_:)"#"(Swift.String) -> Swift.Bool" base=(var ty="M.FilePath" loc=2:27 ref=@"$0") func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=2:34 text="txt" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (closure ty="@noescape () throws -> Swift.Bool" loc=2:44 number=0 auto iso=none params={ } captures={ (value var=@"$0" ty="M.FilePath") } { (return (call ty="Swift.Bool" loc=2:44 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=2:44) func="@Sendable (Swift.Bool) -> Swift.Bool" (call ty="Swift.Bool" loc=2:53 ref=@"Swift.String.hasPrefix(_:)"#"(Swift.String) -> Swift.Bool" base=(member ty="Swift.String" loc=2:48 ref=@"M.FilePath.name" base=(var ty="M.FilePath" loc=2:45 ref=@"$0")) func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=2:63 text="." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))) })))
+  })) func="(@noescape (M.FilePath) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.FilePath) -> Swift.String" loc=2:74 number=1 iso=none params={ (param @"$0~2" ty="M.FilePath") } {
+    (return (member ty="Swift.String" loc=2:79 ref=@"M.FilePath.name" base=(var ty="M.FilePath" loc=2:76 ref=@"$0~2")))
+  })))
+}
+body @"M.shortened(_:_:)"#"(Swift.String, Swift.Int) -> Swift.String" {
+  (if loc=6:5 cond=(call ty="Swift.Bool" loc=6:19 ref=@"Swift.Int.<=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=6:19) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=6:13 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=6:8 ref=@"text")) (var ty="Swift.Int" loc=6:22 ref=@"limit")) then= {
+    (return loc=6:30 (var ty="Swift.String" loc=6:37 ref=@"text"))
+  })
+  (return loc=7:5 (call ty="Swift.String" loc=7:50 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=7:50) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=7:43 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=7:43) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=7:12 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=7:12) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=7:24 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=7:19 ref=@"text") func="(Swift.Int) -> Swift.Substring" (call ty="Swift.Int" loc=7:37 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=7:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=7:31 ref=@"limit") (int ty="Swift.Int" loc=7:39 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (string ty="Swift.String" loc=7:45 text=".." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=7:52 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=7:52) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=7:64 ref=@"Swift.BidirectionalCollection.suffix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=7:59 ref=@"text") func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=7:71 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}
+body @"M.mentions(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" {
+  (return loc=11:5 (call ty="Swift.Bool" loc=11:30 ref=@"_StringProcessing.(Swift.StringProtocol).contains(_:)"#"(Swift.String) -> Swift.Bool" subs="<Swift.String>" base=(call ty="Swift.String" loc=11:17 ref=@"Swift.String.lowercased()"#"() -> Swift.String" base=(var ty="Swift.String" loc=11:12 ref=@"text") func="() -> Swift.String") func="(Swift.String) -> Swift.Bool" (call ty="Swift.String" loc=11:44 ref=@"Swift.String.lowercased()"#"() -> Swift.String" base=(var ty="Swift.String" loc=11:39 ref=@"word") func="() -> Swift.String")))
+}
+body @"M.withoutPrefix(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" {
+  (guard loc=15:5 cond=(call ty="Swift.Bool" loc=15:16 ref=@"Swift.String.hasPrefix(_:)"#"(Swift.String) -> Swift.Bool" base=(var ty="Swift.String" loc=15:11 ref=@"text") func="(Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=15:26 ref=@"prefix")) else= {
+    (return loc=15:41 (var ty="Swift.String" loc=15:48 ref=@"text"))
+  })
+  (return loc=16:5 (call ty="Swift.String" loc=16:12 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=16:12) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=16:24 ref=@"Swift.Collection.dropFirst(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=16:19 ref=@"text") func="(Swift.Int) -> Swift.Substring" (member ty="Swift.Int" loc=16:41 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=16:34 ref=@"prefix")))))
+}

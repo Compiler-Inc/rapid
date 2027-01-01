@@ -1,0 +1,7 @@
+print(Member(name: "vera", age: 51)?.badge() ?? "rejected")
+print(Member(name: "", age: 51) == nil, Member(name: "vera", age: -51) == nil)
+print(roster(["ola,34", "ola", "ola,old", ",9", "per,-9", "per,9"]))
+print(captainBadge("ada", 29, "herons"))
+print(captainBadge("ada", 29, "x"))
+print(captainBadge("", 29, "herons"))
+print(captainBadge("ada", 17, "herons"))

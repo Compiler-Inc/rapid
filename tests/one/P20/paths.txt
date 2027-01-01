@@ -1,0 +1,825 @@
+== loops.tt
+
+ifElse
+  yes=#0 no=#0 c d return
+  yes=#0 no=#1 b d return
+  yes=#1 a d return
+
+ifLet
+  makeMaybe=none b c return
+  makeMaybe=some.1 a use(1) -1 c return
+
+ifSeveral
+  yes=#0 b return
+  yes=#1 makeMaybe=none b return
+  yes=#1 makeMaybe=some.1 check(1)=#0 -1 b return
+  yes=#1 makeMaybe=some.1 check(1)=#1 makeMaybe=none -1 b return
+  yes=#1 makeMaybe=some.1 check(1)=#1 makeMaybe=some.2 use(1) use(2) -2 -1 return
+
+ifCase
+  makeShape=empty b makeShape=empty makeShape=empty makeShape=empty return
+  makeShape=empty b makeShape=empty makeShape=empty makeShape=one.1 -1 return
+  makeShape=empty b makeShape=empty makeShape=empty makeShape=two.(1,2) d -1 -2 return
+  makeShape=empty b makeShape=empty makeShape=empty makeShape=num.#1 return
+  makeShape=empty b makeShape=empty makeShape=one.1 -1 makeShape=empty return
+  makeShape=empty b makeShape=empty makeShape=one.1 -1 makeShape=one.2 -2 return
+  makeShape=empty b makeShape=empty makeShape=one.1 -1 makeShape=two.(2,3) d -2 -3 return
+  makeShape=empty b makeShape=empty makeShape=one.1 -1 makeShape=num.#1 return
+  makeShape=empty b makeShape=empty makeShape=two.(1,2) -2 -1 c makeShape=empty return
+  makeShape=empty b makeShape=empty makeShape=two.(1,2) -2 -1 c makeShape=one.3 -3 return
+  makeShape=empty b makeShape=empty makeShape=two.(1,2) -2 -1 c makeShape=two.(3,4) d -3 -4 return
+  makeShape=empty b makeShape=empty makeShape=two.(1,2) -2 -1 c makeShape=num.#1 return
+  makeShape=empty b makeShape=empty makeShape=num.#1 makeShape=empty return
+  makeShape=empty b makeShape=empty makeShape=num.#1 makeShape=one.1 -1 return
+  256 paths, 0 of them left after 7 decisions
+
+guardLet
+  makeMaybe=none b make=1 return 1
+  makeMaybe=some.1 check(1)=#0 -1 b make=2 return 2
+  makeMaybe=some.1 check(1)=#1 a return 1
+
+guardCase
+  makePair=empty,empty b return
+  makePair=empty,one.1 -1 b return
+  makePair=empty,two.(1,2) -1 -2 b return
+  makePair=empty,num.#1 b return
+  makePair=one.1,empty -1 b return
+  makePair=one.1,one.2 use(1) use(2) -2 -1 return
+  makePair=one.1,two.(2,3) -2 -3 -1 b return
+  makePair=one.1,num.#1 -1 b return
+  makePair=two.(1,2),empty -1 -2 b return
+  makePair=two.(1,2),one.3 -1 -2 -3 b return
+  makePair=two.(1,2),two.(3,4) -1 -2 -3 -4 b return
+  makePair=two.(1,2),num.#1 -1 -2 b return
+  makePair=num.#1,empty b return
+  makePair=num.#1,one.1 -1 b return
+  16 paths, 0 of them left after 7 decisions
+
+countDown
+  yes=#0 d return
+  yes=#1 a no=#0 b no=#0 c yes=#0 d return
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#0 b no=#0 c yes=#0 d return
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#0 b no=#0 c yes=#1 a ..
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#0 b no=#1 d return
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#1 yes=#0 d return
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#1 yes=#1 a no=#0 b ..
+  yes=#1 a no=#0 b no=#0 c yes=#1 a no=#1 yes=#1 a no=#1 ..
+  yes=#1 a no=#0 b no=#1 d return
+  yes=#1 a no=#1 yes=#0 d return
+  yes=#1 a no=#1 yes=#1 a no=#0 b no=#0 c yes=#0 d return
+  yes=#1 a no=#1 yes=#1 a no=#0 b no=#0 c yes=#1 a no=#0 b ..
+  yes=#1 a no=#1 yes=#1 a no=#0 b no=#0 c yes=#1 a no=#1 ..
+  yes=#1 a no=#1 yes=#1 a no=#0 b no=#1 d return
+  19 paths, 7 of them left after 7 decisions
+
+whileLet
+  makeMaybe=none b return
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=none b return
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=some.2 use(2) no=#0 a -2 makeMaybe=none b return
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=some.2 use(2) no=#0 a -2 makeMaybe=some.3 use(3) no=#0 a -3 makeMaybe=none b return
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=some.2 use(2) no=#0 a -2 makeMaybe=some.3 use(3) no=#0 a -3 makeMaybe=some.4 use(4) ..
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=some.2 use(2) no=#0 a -2 makeMaybe=some.3 use(3) no=#1 -3 b return
+  makeMaybe=some.1 use(1) no=#0 a -1 makeMaybe=some.2 use(2) no=#1 -2 b return
+  makeMaybe=some.1 use(1) no=#1 -1 b return
+
+repeatUntil
+  a no=#0 no=#0 b yes=#0 c return
+  a no=#0 no=#0 b yes=#1 a no=#0 no=#0 b yes=#0 c return
+  a no=#0 no=#0 b yes=#1 a no=#0 no=#0 b yes=#1 a no=#0 ..
+  a no=#0 no=#0 b yes=#1 a no=#0 no=#0 b yes=#1 a no=#1 ..
+  a no=#0 no=#0 b yes=#1 a no=#0 no=#1 c return
+  a no=#0 no=#0 b yes=#1 a no=#1 yes=#0 c return
+  a no=#0 no=#0 b yes=#1 a no=#1 yes=#1 a no=#0 no=#0 b ..
+  a no=#0 no=#0 b yes=#1 a no=#1 yes=#1 a no=#0 no=#1 c return
+  a no=#0 no=#0 b yes=#1 a no=#1 yes=#1 a no=#1 yes=#0 c return
+  a no=#0 no=#0 b yes=#1 a no=#1 yes=#1 a no=#1 yes=#1 a ..
+  a no=#0 no=#1 c return
+  a no=#1 yes=#0 c return
+  a no=#1 yes=#1 a no=#0 no=#0 b yes=#0 c return
+  a no=#1 yes=#1 a no=#0 no=#0 b yes=#1 a no=#0 no=#0 b ..
+  25 paths, 9 of them left after 7 decisions
+
+labelled
+  yes=#0 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#0 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#0 use(2) -2 yes=#0 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#0 use(2) -2 yes=#1 make=3 yes=#0 use(3) -3 yes=#0 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#0 use(2) -2 yes=#1 make=3 yes=#0 use(3) -3 yes=#1 make=4 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#0 use(2) -2 yes=#1 make=3 yes=#1 make=4 no=#0 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#0 use(2) -2 yes=#1 make=3 yes=#1 make=4 no=#1 -4 -3 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#0 no=#0 use(3) -3 yes=#0 use(2) -2 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#0 no=#0 use(3) -3 yes=#1 make=4 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#0 no=#1 -3 -2 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#1 -3 -2 yes=#0 d return
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#1 -3 -2 yes=#1 make=4 yes=#0 use(4) -4 ..
+  yes=#1 make=1 yes=#0 use(1) -1 yes=#1 make=2 yes=#1 make=3 no=#1 -3 -2 yes=#1 make=4 yes=#1 make=5 ..
+  yes=#1 make=1 yes=#1 make=2 no=#0 no=#0 use(2) -2 yes=#0 use(1) -1 yes=#0 d return
+  29 paths, 15 of them left after 7 decisions
+
+forIn
+  makeItems=1 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#0 no=#0 a -3 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#0 no=#0 a -3 next(1)=some.4 use(4) ..
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#0 no=#1 -3 -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#1 -3 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#1 -3 next(1)=some.4 use(4) no=#0 ..
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#0 a -2 next(1)=some.3 use(3) no=#1 -3 next(1)=some.4 use(4) no=#1 -4 ..
+  makeItems=1 next(1)=some.2 use(2) no=#0 no=#1 -2 -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#1 -2 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#1 -2 next(1)=some.3 use(3) no=#0 no=#0 a -3 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 use(2) no=#1 -2 next(1)=some.3 use(3) no=#0 no=#0 a -3 next(1)=some.4 use(4) no=#0 ..
+  makeItems=1 next(1)=some.2 use(2) no=#1 -2 next(1)=some.3 use(3) no=#0 no=#0 a -3 next(1)=some.4 use(4) no=#1 -4 ..
+  makeItems=1 next(1)=some.2 use(2) no=#1 -2 next(1)=some.3 use(3) no=#0 no=#1 -3 -1 b return
+  19 paths, 7 of them left after 7 decisions
+
+forCaseWhere
+  makeItems=1 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#0 -3 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#0 -3 next(1)=some.4 check(4)=#0 -4 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#0 -3 next(1)=some.4 check(4)=#0 -4 next(1)=some.5 ..
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#0 -3 next(1)=some.4 check(4)=#1 use(4) -4 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#0 -3 next(1)=some.4 check(4)=#1 use(4) -4 next(1)=some.5 ..
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#1 use(3) -3 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#1 use(3) -3 next(1)=some.4 check(4)=#0 -4 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#1 use(3) -3 next(1)=some.4 check(4)=#0 -4 next(1)=some.5 ..
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#1 use(3) -3 next(1)=some.4 check(4)=#1 use(4) -4 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#0 -2 next(1)=some.3 check(3)=#1 use(3) -3 next(1)=some.4 check(4)=#1 use(4) -4 next(1)=some.5 ..
+  makeItems=1 next(1)=some.2 check(2)=#1 use(2) -2 next(1)=none -1 return
+  makeItems=1 next(1)=some.2 check(2)=#1 use(2) -2 next(1)=some.3 check(3)=#0 -3 next(1)=none -1 return
+  23 paths, 8 of them left after 7 decisions
+
+deferred
+  no=#0 d b yes=#0 a return
+  no=#0 d b yes=#1 c a return
+  no=#1 b yes=#0 a return
+  no=#1 b yes=#1 c a return
+
+deferredInLoop
+  yes=#0 d return
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#0 d return
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#0 no=#0 a use(2) -2 yes=#0 d return
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#0 no=#0 a use(2) -2 yes=#1 make=3 ..
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#0 no=#1 use(2) -2 d return
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#1 use(2) -2 yes=#0 d return
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#1 use(2) -2 yes=#1 make=3 no=#0 ..
+  yes=#1 make=1 no=#0 no=#0 a use(1) -1 yes=#1 make=2 no=#1 use(2) -2 yes=#1 make=3 no=#1 use(3) -3 ..
+  yes=#1 make=1 no=#0 no=#1 use(1) -1 d return
+  yes=#1 make=1 no=#1 use(1) -1 yes=#0 d return
+  yes=#1 make=1 no=#1 use(1) -1 yes=#1 make=2 no=#0 no=#0 a use(2) -2 yes=#0 d return
+  yes=#1 make=1 no=#1 use(1) -1 yes=#1 make=2 no=#0 no=#0 a use(2) -2 yes=#1 make=3 no=#0 ..
+  yes=#1 make=1 no=#1 use(1) -1 yes=#1 make=2 no=#0 no=#0 a use(2) -2 yes=#1 make=3 no=#1 use(3) -3 ..
+  yes=#1 make=1 no=#1 use(1) -1 yes=#1 make=2 no=#0 no=#1 use(2) -2 d return
+  19 paths, 7 of them left after 7 decisions
+
+deferredReturn
+  make=1 a return 1
+
+pick
+  yes=#0 no=#0 make=1 return 1
+  yes=#0 no=#1 make=1 return 1
+  yes=#1 make=1 return 1
+
+pickNumber
+  yes=#0 makeInt=#1 return #1
+  yes=#1 makeInt=#1 return #1
+
+value
+  makeMaybe=none b make=1 use(1) -1 return
+  makeMaybe=some.1 a use(1) -1 return
+
+valueOfSwitch
+  makePlain=red makeInt=#1 return #1
+  makePlain=green a makeInt=#1 return #1
+  makePlain=blue stop= end..
+
+nestedValue
+  yes=#0 make=1 return 1
+  yes=#1 no=#0 a make=1 return 1
+  yes=#1 no=#1 make=1 return 1
+
+pickAny
+  yes=#0 return 2
+  yes=#1 return 1
+== switch.tt
+
+plain
+  makePlain=red a d return
+  makePlain=green c d return
+  makePlain=blue b d return
+
+bools
+  yes=#0 b return
+  yes=#1 a return
+
+shapes
+  makeShape=empty a d return
+  makeShape=one.1 use(1) -1 d return
+  makeShape=two.(1,2) -2 -1 b d return
+  makeShape=num.#1 useInt(#1) d return
+
+bindings
+  makeShape=empty c d return
+  makeShape=one.1 b use(1) -1 d return
+  makeShape=two.(1,2) a use(1) -1 -2 d return
+  makeShape=num.#1 c d return
+
+wheres
+  makeShape=empty no=#0 a b return
+  makeShape=empty no=#1 c return
+  makeShape=one.1 check(1)=#0 yes=#0 no=#0 d -1 return
+  makeShape=one.1 check(1)=#0 yes=#0 no=#1 -1 c return
+  makeShape=one.1 check(1)=#0 yes=#1 b use(1) -1 return
+  makeShape=one.1 check(1)=#1 a use(1) -1 return
+  makeShape=two.(1,2) no=#0 -1 -2 a b return
+  makeShape=two.(1,2) no=#1 -1 -2 c return
+  makeShape=num.#1 no=#0 a b return
+  makeShape=num.#1 no=#1 c return
+
+several
+  makeShape=empty a d return
+  makeShape=one.1 use(1) -1 d return
+  makeShape=two.(1,2) -1 use(2) -2 d return
+  makeShape=num.#1 a d return
+
+severalWhere
+  makeShape=empty a d return
+  makeShape=one.1 check(1)=#0 -1 a d return
+  makeShape=one.1 check(1)=#1 use(1) -1 d return
+  makeShape=two.(1,2) yes=#0 -1 use(2) -2 d return
+  makeShape=two.(1,2) yes=#1 -2 use(1) -1 d return
+  makeShape=num.#1 a d return
+
+whole
+  makeShape=empty a return
+  makeShape=one.1 b use(1) -1 return
+  makeShape=two.(1,2) b -1 -2 return
+  makeShape=num.#1 b return
+
+wholeVar
+  make=1 check(1)=#0 -1 a return
+  make=1 check(1)=#1 use(1) -1 return
+
+pairs
+  makePair=empty,empty c return
+  makePair=empty,one.1 -1 d return
+  makePair=empty,two.(1,2) b use(1) use(2) -1 -2 return
+  makePair=empty,num.#1 d return
+  makePair=one.1,empty a use(1) -1 return
+  makePair=one.1,one.2 use(1) use(2) -1 -2 return
+  makePair=one.1,two.(2,3) a use(1) -1 -2 -3 return
+  makePair=one.1,num.#1 a use(1) -1 return
+  makePair=two.(1,2),empty c -1 -2 return
+  makePair=two.(1,2),one.3 -1 -2 -3 d return
+  makePair=two.(1,2),two.(3,4) b use(3) use(4) -1 -2 -3 -4 return
+  makePair=two.(1,2),num.#1 -1 -2 d return
+  makePair=num.#1,empty c return
+  makePair=num.#1,one.1 -1 d return
+  16 paths, 0 of them left after 7 decisions
+
+trees
+  makeTree=leaf a d return
+  makeTree=node.(leaf,1,leaf) use(1) -1 d return
+  makeTree=node.(leaf,1,node.(leaf,2,leaf)) b -1 -2 d return
+  makeTree=node.(leaf,1,node.(leaf,2,node.(leaf,3,leaf))) b -1 -2 -3 d return
+  makeTree=node.(leaf,1,node.(node.(leaf,2,leaf),3,leaf)) b -1 -2 -3 d return
+  makeTree=node.(leaf,1,node.(node.(leaf,2,leaf),3,node.(leaf,4,leaf))) b -1 -2 -3 -4 d return
+  makeTree=node.(node.(leaf,1,leaf),2,leaf) use(1) use(2) -1 -2 d return
+  makeTree=node.(node.(leaf,1,leaf),2,node.(leaf,3,leaf)) use(1) use(2) -1 -2 -3 d return
+  makeTree=node.(node.(leaf,1,leaf),2,node.(leaf,3,node.(leaf,4,leaf))) use(1) use(2) -1 -2 -3 -4 d return
+  makeTree=node.(node.(leaf,1,leaf),2,node.(node.(leaf,3,leaf),4,leaf)) use(1) use(2) -1 -2 -3 -4 d return
+  makeTree=node.(node.(leaf,1,leaf),2,node.(node.(leaf,3,leaf),4,node.(leaf,5,leaf))) use(1) use(2) -1 -2 -3 -4 -5 d return
+  makeTree=node.(node.(leaf,1,node.(leaf,2,leaf)),3,leaf) use(1) use(3) -1 -2 -3 d return
+  makeTree=node.(node.(leaf,1,node.(leaf,2,leaf)),3,node.(leaf,4,leaf)) use(1) use(3) -1 -2 -3 -4 d return
+  makeTree=node.(node.(leaf,1,node.(leaf,2,leaf)),3,node.(leaf,4,node.(leaf,5,leaf))) use(1) use(3) -1 -2 -3 -4 -5 d return
+  26 paths, 0 of them left after 7 decisions
+
+falling
+  makePlain=red a b yes=#0 c return
+  makePlain=red a b yes=#1 d return
+  makePlain=green b yes=#0 c return
+  makePlain=green b yes=#1 d return
+  makePlain=blue d return
+
+fallingValues
+  makeShape=empty b return
+  makeShape=one.1 a use(1) -1 return
+  makeShape=two.(1,2) -2 use(1) -1 return
+  makeShape=num.#1 b return
+
+breaking
+  yes=#0 c return
+  yes=#1 makeShape=empty return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#0 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=empty return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=one.2 check(2)=#0 a -2 b yes=#0 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=one.2 check(2)=#0 a -2 b yes=#1 ..
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=one.2 check(2)=#1 -2 b yes=#0 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=one.2 check(2)=#1 -2 b yes=#1 ..
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=two.(2,3) -2 -3 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=num.#1 yes=#0 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=num.#1 yes=#1 makeShape=empty return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=num.#1 yes=#1 makeShape=one.2 ..
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=num.#1 yes=#1 makeShape=two.(2,3) -2 -3 c return
+  yes=#1 makeShape=one.1 check(1)=#0 a -1 b yes=#1 makeShape=num.#1 yes=#1 makeShape=num.#2 ..
+  47 paths, 15 of them left after 7 decisions
+
+growing
+  makeGrowing=first a d return
+  makeGrowing=second.1 use(1) -1 d return
+
+comparing
+  make=2 same(1,2)=#0 make=3 same(3,2)=#0 -3 -2 c return
+  make=2 same(1,2)=#0 make=3 same(3,2)=#1 -3 -2 b return
+  make=2 same(1,2)=#1 -2 a return
+
+comparingAll
+  makeShape=empty c return
+  makeShape=one.2 same(1,2)=#0 use(2) -2 return
+  makeShape=one.2 same(1,2)=#1 a -2 return
+  makeShape=two.(2,3) same(1,3)=#0 -2 -3 c return
+  makeShape=two.(2,3) same(1,3)=#1 use(2) -2 -3 return
+  makeShape=num.#1 c return
+
+optional
+  makeMaybe=none a return
+  makeMaybe=some.1 use(1) -1 return
+
+onVariable
+  a d return
+  use(1) d return
+  a d return
+  a d return
+
+generic
+  makeEither(1)=left.2 a useAny(2) -2 d return
+  makeEither(1)=right.2 check(2)=#0 -2 b d return
+  makeEither(1)=right.2 check(2)=#1 use(2) -2 d return
+
+genericShared
+  pairOf(1)=left.2,left.3 -3 useAny(2) -2 d return
+  pairOf(1)=left.2,right.3 -3 useAny(2) -2 d return
+  pairOf(1)=right.2,left.3 -2 useAny(3) -3 d return
+  pairOf(1)=right.2,right.3 b -2 -3 d return
+
+genericIf
+  makeEither(1)=left.2 useAny(2) -2 return
+  makeEither(1)=right.2 -2 b return
+
+nested
+  makeShape=empty c return
+  makeShape=one.1 makePlain=red use(1) a -1 c return
+  makeShape=one.1 makePlain=green a -1 c return
+  makeShape=one.1 makePlain=blue b -1 c return
+  makeShape=two.(1,2) -1 -2 c return
+  makeShape=num.#1 c return
+
+empty
+  stop= end..
+
+returning
+  makeShape=empty make=1 return 1
+  makeShape=one.1 return 1
+  makeShape=two.(1,2) -1 -2 make=3 return 3
+  makeShape=num.#1 make=1 return 1
+== errors.tt
+
+throwing
+  make=1 yes=#0 use(1) -1 return
+  make=1 yes=#1 makeBad=small -1 throw small
+  make=1 yes=#1 makeBad=large.2 -1 throw large.2
+
+throwingTyped
+  makeBad=small _willThrowTyped(small) throw small
+  makeBad=large.1 _willThrowTyped(large.1) throw large.1
+
+passing
+  make=1 mayFail=2 -1 return 2
+  make=1 mayFail!2 -1 throw 2
+
+catchAll
+  mayFail=1 use(1) fail a -1 d return
+  mayFail=1 use(1) fail!2 -1 b -2 d return
+  mayFail!1 b -1 d return
+
+catchCase
+  failBad d return
+  failBad!1 b -1 d return
+  failBad!small a d return
+  failBad!large.1 use(1) -1 d return
+
+catchCaseAll
+  failBad d return
+  failBad!1 -1 b d return
+  failBad!small yes=#0 c d return
+  failBad!small yes=#1 a d return
+  failBad!large.1 yes=#0 -1 b d return
+  failBad!large.1 yes=#1 a -1 d return
+
+catchTyped
+  mayFailBad=1 use(1) -1 d return
+  mayFailBad!small a d return
+  mayFailBad!large.1 use(1) -1 d return
+
+catchWhere
+  fail d return
+  fail!1 yes=#0 throw 1
+  fail!1 yes=#1 -1 a d return
+
+catchSome
+  make=1 make=2 failBad use(2) -2 use(1) -1 return
+  make=1 make=2 failBad!3 -2 -1 throw 3
+  make=1 make=2 failBad!small -2 -1 throw small
+  make=1 make=2 failBad!large.3 -2 check(3)=#0 -1 throw large.3
+  make=1 make=2 failBad!large.3 -2 check(3)=#1 use(3) -3 use(1) -1 return
+
+catchNothing
+  a b return
+
+doBlock
+  make=1 check(1)=#0 a -1 b return
+  make=1 check(1)=#1 -1 b return
+
+maybe
+  mayFail=1 return some.1
+  mayFail!1 -1 return none
+
+maybeOfMaybe
+  mayFailMaybe=none return none
+  mayFailMaybe=some.1 return some.1
+  mayFailMaybe!1 -1 return none
+
+maybeVoid
+  fail a return
+  fail!1 -1 a return
+
+force
+  make=1 mayFail=2 -1 return 2
+  make=1 mayFail!2 _unexpectedError(2-2 )= end..
+
+forceMaybe
+  mayFailMaybe=none a return
+  mayFailMaybe=some.1 use(1) -1 a return
+  mayFailMaybe!1 _unexpectedError(1-1 )= end..
+
+rethrowInCatch
+  fail return
+  fail!1 a throw 1
+
+catchInLoop
+  yes=#0 d return
+  yes=#1 fail d return
+  yes=#1 fail!1 no=#0 a -1 b yes=#0 d return
+  yes=#1 fail!1 no=#0 a -1 b yes=#1 fail d return
+  yes=#1 fail!1 no=#0 a -1 b yes=#1 fail!2 no=#0 a -2 b yes=#0 d return
+  yes=#1 fail!1 no=#0 a -1 b yes=#1 fail!2 no=#0 a -2 b yes=#1 ..
+  yes=#1 fail!1 no=#0 a -1 b yes=#1 fail!2 no=#1 -2 yes=#0 d return
+  yes=#1 fail!1 no=#0 a -1 b yes=#1 fail!2 no=#1 -2 yes=#1 ..
+  yes=#1 fail!1 no=#1 -1 yes=#0 d return
+  yes=#1 fail!1 no=#1 -1 yes=#1 fail d return
+  yes=#1 fail!1 no=#1 -1 yes=#1 fail!2 no=#0 a -2 b yes=#0 d return
+  yes=#1 fail!1 no=#1 -1 yes=#1 fail!2 no=#0 a -2 b yes=#1 ..
+  yes=#1 fail!1 no=#1 -1 yes=#1 fail!2 no=#1 -2 yes=#0 d return
+  yes=#1 fail!1 no=#1 -1 yes=#1 fail!2 no=#1 -2 yes=#1 ..
+
+deferAndThrow
+  mayFail=1 fail use(1) b -1 a return
+  mayFail=1 fail!2 b -1 a throw 2
+  mayFail!1 a throw 1
+
+noError
+  make=1 return some.1
+== casts.tt
+
+objects
+  makeOne=1 use(1) -1 d return
+  makeOne=1 yes=#0 b -1 d return
+  makeOne=1 yes=#1 a -1 d return
+
+ifIs
+  makeOne=1 -1 b return
+  makeOne=1 -1 a return
+
+ifAs
+  makeOne=1 -1 b return
+  makeOne=1 a -1 return
+
+anyValue
+  makeAny=1 use(1) -1 d return
+  makeAny=empty a d return
+  makeAny=one.1 use(1) -1 d return
+  makeAny=two.(1,2) a -1 -2 d return
+  makeAny=num.#1 a d return
+  makeAny=#1 b d return
+
+inTuple
+  makePair=empty,empty b d return
+  makePair=empty,one.1 -1 b d return
+  makePair=empty,two.(1,2) -1 -2 b d return
+  makePair=empty,num.#1 b d return
+  makePair=one.1,empty use(1) -1 d return
+  makePair=one.1,one.2 use(1) -1 -2 d return
+  makePair=one.1,two.(2,3) use(1) -1 -2 -3 d return
+  makePair=one.1,num.#1 use(1) -1 d return
+  makePair=two.(1,2),empty -1 -2 b d return
+  makePair=two.(1,2),one.3 -1 -2 -3 b d return
+  makePair=two.(1,2),two.(3,4) -1 -2 -3 -4 b d return
+  makePair=two.(1,2),num.#1 -1 -2 b d return
+  makePair=num.#1,empty b d return
+  makePair=num.#1,one.1 -1 b d return
+  16 paths, 0 of them left after 7 decisions
+
+shared
+  makeAny=1 yes=#0 b -1 d return
+  makeAny=1 yes=#1 use(1) -1 d return
+  makeAny=empty b d return
+  makeAny=one.1 use(1) -1 d return
+  makeAny=two.(1,2) b -1 -2 d return
+  makeAny=num.#1 b d return
+  makeAny=#1 b d return
+== more.tt
+
+idleWhere
+  makeShape=empty yes=#0 b return
+  makeShape=empty yes=#1 a return
+  makeShape=one.1 -1 yes=#0 b return
+  makeShape=one.1 -1 yes=#1 a return
+  makeShape=two.(1,2) -1 -2 yes=#0 b return
+  makeShape=two.(1,2) -1 -2 yes=#1 a return
+  makeShape=num.#1 yes=#0 b return
+  makeShape=num.#1 yes=#1 a return
+
+loopAny
+  makeItems=1 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=some.3 a yes=#0 -3 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=some.3 a yes=#0 -3 next(1)=some.4 a yes=#0 -4 next(1)=none -1 b return
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=some.3 a yes=#0 -3 next(1)=some.4 a yes=#0 -4 next(1)=some.5 a ..
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=some.3 a yes=#0 -3 next(1)=some.4 a yes=#1 -4 -1 b return
+  makeItems=1 next(1)=some.2 a yes=#0 -2 next(1)=some.3 a yes=#1 -3 -1 b return
+  makeItems=1 next(1)=some.2 a yes=#1 -2 -1 b return
+
+loopKey
+  makeItems=2 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=some.5 same(1,5)=#0 -5 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=some.5 same(1,5)=#0 -5 next(2)=some.6 ..
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=some.5 same(1,5)=#1 a -5 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=some.5 same(1,5)=#1 a -5 next(2)=some.6 ..
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#1 a -4 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#1 a -4 next(2)=some.5 same(1,5)=#0 -5 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#1 a -4 next(2)=some.5 same(1,5)=#0 -5 next(2)=some.6 ..
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#1 a -4 next(2)=some.5 same(1,5)=#1 a -5 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#0 -3 next(2)=some.4 same(1,4)=#1 a -4 next(2)=some.5 same(1,5)=#1 a -5 next(2)=some.6 ..
+  makeItems=2 next(2)=some.3 same(1,3)=#1 a -3 next(2)=none -2 b return
+  makeItems=2 next(2)=some.3 same(1,3)=#1 a -3 next(2)=some.4 same(1,4)=#0 -4 next(2)=none -2 b return
+  23 paths, 8 of them left after 7 decisions
+
+guardOrder
+  makePair=empty,empty a return
+  makePair=empty,one.1 -1 a return
+  makePair=empty,two.(1,2) -1 -2 a return
+  makePair=empty,num.#1 a return
+  makePair=one.1,empty -1 a return
+  makePair=one.1,one.2 -1 -2 a return
+  makePair=one.1,two.(2,3) -1 -2 -3 a return
+  makePair=one.1,num.#1 -1 a return
+  makePair=two.(1,2),empty -2 b -1 return
+  makePair=two.(1,2),one.3 -2 b -3 -1 return
+  makePair=two.(1,2),two.(3,4) -2 b -3 -4 -1 return
+  makePair=two.(1,2),num.#1 -2 b -1 return
+  makePair=num.#1,empty a return
+  makePair=num.#1,one.1 -1 a return
+  16 paths, 0 of them left after 7 decisions
+
+done
+  makeDone=left. yes=#0 b d return
+  makeDone=left. yes=#1 a d return
+  makeDone=right.small c d return
+  makeDone=right.large.1 use(1) -1 d return
+
+doneValue
+  makeDone=left. a b makeDone=left. d return
+  makeDone=left. a b makeDone=right.small return
+  makeDone=left. a b makeDone=right.large.1 -1 return
+  makeDone=right.small c makeDone=left. d return
+  makeDone=right.small c makeDone=right.small return
+  makeDone=right.small c makeDone=right.large.1 -1 return
+  makeDone=right.large.1 -1 c makeDone=left. d return
+  makeDone=right.large.1 -1 c makeDone=right.small return
+  makeDone=right.large.1 -1 c makeDone=right.large.2 -2 return
+
+nothingAtAll
+  a no=#0 yes=#0 d return
+  a no=#0 yes=#1 c return
+  a no=#1 b return
+
+literals
+  b c d yes=#0 c yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a ..
+  b c d yes=#0 c yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#0 c yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#0 c yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#0 c yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#0 c yes=#0 a yes=#1 b return
+  b c d yes=#0 c yes=#1 b return
+  b c d yes=#1 yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a ..
+  b c d yes=#1 yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#1 yes=#0 a yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#1 yes=#0 a yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#1 yes=#0 a yes=#0 a yes=#1 b return
+  b c d yes=#1 yes=#0 a yes=#1 b return
+  b c d yes=#1 yes=#1 b return
+
+maybeMaybe
+  makeMaybeMaybe=none c d return
+  makeMaybeMaybe=some.none a d return
+  makeMaybeMaybe=some.some.1 yes=#0 b use(1) -1 d return
+  makeMaybeMaybe=some.some.1 yes=#1 use(1) -1 d return
+
+ifMaybeMaybe
+  makeMaybeMaybe=none a makeMaybeMaybe=none c return
+  makeMaybeMaybe=none a makeMaybeMaybe=some.none b return
+  makeMaybeMaybe=none a makeMaybeMaybe=some.some.1 -1 c return
+  makeMaybeMaybe=some.none a makeMaybeMaybe=none c return
+  makeMaybeMaybe=some.none a makeMaybeMaybe=some.none b return
+  makeMaybeMaybe=some.none a makeMaybeMaybe=some.some.1 -1 c return
+  makeMaybeMaybe=some.some.1 use(1) -1 makeMaybeMaybe=none c return
+  makeMaybeMaybe=some.some.1 use(1) -1 makeMaybeMaybe=some.none b return
+  makeMaybeMaybe=some.some.1 use(1) -1 makeMaybeMaybe=some.some.2 -2 c return
+
+chain
+  makeChain(1)=end a d return
+  makeChain(1)=link.(2,end) useAny(2) -2 d return
+  makeChain(1)=link.(2,link.(3,end)) yes=#0 b -2 -3 d return
+  makeChain(1)=link.(2,link.(3,end)) yes=#1 useAny(3) useAny(2) -2 -3 d return
+  makeChain(1)=link.(2,link.(3,link.(4,end))) yes=#0 b -2 -3 -4 d return
+  makeChain(1)=link.(2,link.(3,link.(4,end))) yes=#1 useAny(3) useAny(2) -2 -3 -4 d return
+
+ifChain
+  makeChain(1)=end a return
+  makeChain(1)=link.(2,end) -2 a return
+  makeChain(1)=link.(2,link.(3,end)) useAny(3) useAny(2) -3 -2 return
+  makeChain(1)=link.(2,link.(3,link.(4,end))) -4 useAny(3) useAny(2) -3 -2 return
+
+tryInTry
+  mayFail=1 check(1)=#0 -1 mayFail=2 return some.2
+  mayFail=1 check(1)=#0 -1 mayFail!2 -2 return none
+  mayFail=1 check(1)=#1 -1 mayFail=2 return some.2
+  mayFail=1 check(1)=#1 -1 mayFail!2 -2 return none
+  mayFail!1 -1 return none
+
+tryInCatch
+  fail d return
+  fail!1 -1 mayFail=2 use(2) -2 d return
+  fail!1 -1 mayFail!2 -2 b d return
+
+forceInDo
+  fail mayFail=1 fail use(1) -1 d return
+  fail mayFail=1 fail!2 -1 -2 b d return
+  fail mayFail!1 _unexpectedError(1-1 )= end..
+  fail!1 -1 b d return
+
+forceInTry
+  yes=#0 mayFail=1 return some.1
+  yes=#0 mayFail!1 -1 return none
+  yes=#1 mayFail=1 return some.1
+  yes=#1 mayFail!1 _unexpectedError(1-1 )= end..
+
+orStop
+  make=1 yes=#0 stop= end..
+  make=1 yes=#1 return 1
+
+orThrow
+  make=1 yes=#0 makeBad=small -1 throw small
+  make=1 yes=#0 makeBad=large.2 -1 throw large.2
+  make=1 yes=#1 use(1) return 1
+
+orThrowAny
+  yes=#0 makeBad=small throw small 
+  yes=#0 makeBad=large.2 throw large.2-2  
+  yes=#1 useAny(1) return 1
+
+orReturn
+  make=1 yes=#0 return 1
+  make=1 yes=#1 makeMaybe=none return 1
+  make=1 yes=#1 makeMaybe=some.2 no=#0 use(2) -1 return 2
+  make=1 yes=#1 makeMaybe=some.2 no=#1 use(2) -2 a yes=#0 return 1
+  make=1 yes=#1 makeMaybe=some.2 no=#1 use(2) -2 a yes=#1 makeMaybe=none return 1
+  make=1 yes=#1 makeMaybe=some.2 no=#1 use(2) -2 a yes=#1 makeMaybe=some.3 no=#0 use(3) -1 return 3
+  make=1 yes=#1 makeMaybe=some.2 no=#1 use(2) -2 a yes=#1 makeMaybe=some.3 no=#1 use(3) -3 a yes=#0 return 1
+  make=1 yes=#1 makeMaybe=some.2 no=#1 use(2) -2 a yes=#1 makeMaybe=some.3 no=#1 use(3) -3 a yes=#1 ..
+
+throwInCatch
+  failBad return
+  failBad!1 b -1 d return
+  failBad!small yes=#0 b c return
+  failBad!small yes=#1 a makeBad=small c return
+  failBad!small yes=#1 a makeBad=large.1 c -1 return
+  failBad!large.1 yes=#0 b c -1 return
+  failBad!large.1 yes=#1 a makeBad=small -1 c return
+  failBad!large.1 yes=#1 a makeBad=large.2 -1 c -2 return
+
+catchInCatch
+  fail d return
+  fail!1 yes=#0 throw 1
+  fail!1 yes=#1 failBad a -1 d return
+  fail!1 yes=#1 failBad!2 -1 throw 2
+  fail!1 yes=#1 failBad!small throw 1
+  fail!1 yes=#1 failBad!large.2 -1 throw large.2
+
+typedToAny
+  make=1 mayFailBad=2 use(2) -2 -1 return
+  make=1 mayFailBad!small -1 throw small
+  make=1 mayFailBad!large.2 -1 throw large.2
+
+typedInMaybe
+  mayFailBad=1 return some.1
+  mayFailBad!small return none
+  mayFailBad!large.1 -1 return none
+
+deferInCatch
+  yes=#0 d return
+  yes=#1 fail a yes=#0 d return
+  yes=#1 fail a yes=#1 fail a yes=#0 d return
+  yes=#1 fail a yes=#1 fail a yes=#1 fail a yes=#0 d return
+  yes=#1 fail a yes=#1 fail a yes=#1 fail a yes=#1 ..
+  yes=#1 fail a yes=#1 fail a yes=#1 fail!1 -1 a no=#0 c b ..
+  yes=#1 fail a yes=#1 fail a yes=#1 fail!1 -1 a no=#1 b d return
+  yes=#1 fail a yes=#1 fail!1 -1 a no=#0 c b yes=#0 d return
+  yes=#1 fail a yes=#1 fail!1 -1 a no=#0 c b yes=#1 fail a ..
+  yes=#1 fail a yes=#1 fail!1 -1 a no=#0 c b yes=#1 fail!2 -2 a ..
+  yes=#1 fail a yes=#1 fail!1 -1 a no=#1 b d return
+  yes=#1 fail!1 -1 a no=#0 c b yes=#0 d return
+  yes=#1 fail!1 -1 a no=#0 c b yes=#1 fail a yes=#0 d return
+  yes=#1 fail!1 -1 a no=#0 c b yes=#1 fail a yes=#1 fail a ..
+  19 paths, 7 of them left after 7 decisions
+
+whereThrows
+  makeShape=empty yesFails=#0 b d return
+  makeShape=empty yesFails=#1 a d return
+  makeShape=empty yesFails!1 throw 1
+  makeShape=one.1 checkFails(1)=#0 -1 yesFails=#0 b d return
+  makeShape=one.1 checkFails(1)=#0 -1 yesFails=#1 a d return
+  makeShape=one.1 checkFails(1)=#0 -1 yesFails!2 throw 2
+  makeShape=one.1 checkFails(1)=#1 use(1) -1 d return
+  makeShape=one.1 checkFails(1)!2 -1 throw 2
+  makeShape=two.(1,2) -1 -2 yesFails=#0 b d return
+  makeShape=two.(1,2) -1 -2 yesFails=#1 a d return
+  makeShape=two.(1,2) -1 -2 yesFails!3 throw 3
+  makeShape=num.#1 yesFails=#0 b d return
+  makeShape=num.#1 yesFails=#1 a d return
+  makeShape=num.#1 yesFails!1 throw 1
+
+loopInDefer
+  yes=#0 a makeItems=1 next(1)=none -1 return
+  yes=#0 a makeItems=1 next(1)=some.2 makePlain=red use(2) -2 -1 return
+  yes=#0 a makeItems=1 next(1)=some.2 makePlain=green -2 -1 return
+  yes=#0 a makeItems=1 next(1)=some.2 makePlain=blue -2 -1 return
+  yes=#1 makeItems=1 next(1)=none -1 return
+  yes=#1 makeItems=1 next(1)=some.2 makePlain=red use(2) -2 -1 return
+  yes=#1 makeItems=1 next(1)=some.2 makePlain=green -2 -1 return
+  yes=#1 makeItems=1 next(1)=some.2 makePlain=blue -2 -1 return
+
+outOfAll
+  make=1 makeItems=2 next(2)=none -2 return 1
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=none -2 return 1
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=none use(1) -4 next(2)=none -2 return 1
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=none use(1) -4 next(2)=some.5 makeMaybe=none use(1) -5 next(2)=none -2 return 1
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=none use(1) -4 next(2)=some.5 makeMaybe=none use(1) -5 next(2)=some.6 ..
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=none use(1) -4 next(2)=some.5 makeMaybe=some.6 fail use(1) -5 -2 -1 return 6
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=none use(1) -4 next(2)=some.5 makeMaybe=some.6 fail!7 -6 use(1) ..
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=some.5 fail use(1) -4 -2 -1 return 5
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=some.5 fail!6 -5 use(1) no=#0 -4 -2 -1 throw 6
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=none use(1) -3 next(2)=some.4 makeMaybe=some.5 fail!6 -5 use(1) no=#1 -6 -2 -1 return 4
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=some.4 fail use(1) -3 -2 -1 return 4
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=some.4 fail!5 -4 use(1) no=#0 -3 -2 -1 throw 5
+  make=1 makeItems=2 next(2)=some.3 makeMaybe=some.4 fail!5 -4 use(1) no=#1 -5 -2 -1 return 3
+
+manyWays
+  makePair=empty,empty a b d return
+  makePair=empty,one.2 no=#0 -2 b d return
+  makePair=empty,one.2 no=#1 use(2) -2 a b d return
+  makePair=empty,two.(2,3) -2 -3 b d return
+  makePair=empty,num.#1 b d return
+  makePair=one.2,empty yes=#0 -2 b d return
+  makePair=one.2,empty yes=#1 use(2) -2 a b d return
+  makePair=one.2,one.3 yes=#0 no=#0 -2 -3 b d return
+  makePair=one.2,one.3 yes=#0 no=#1 -2 use(3) -3 a b d return
+  makePair=one.2,one.3 yes=#1 -3 use(2) -2 a b d return
+  makePair=one.2,two.(3,4) yes=#0 -2 -3 -4 b d return
+  makePair=one.2,two.(3,4) yes=#1 -3 -4 use(2) -2 a b d return
+  makePair=one.2,num.#1 yes=#0 -2 b d return
+  makePair=one.2,num.#1 yes=#1 use(2) -2 a b d return
+  24 paths, 0 of them left after 7 decisions
+== refused.tt
+source, patterns: a switch does not handle every value in $s1M11missingCaseyyF
+source, patterns: a switch does not handle every value in $s1M16missingOnlyWhereyyF
+source, patterns: a switch does not handle every value in $s1M13missingInPairyyF
+source, patterns: a switch does not handle every value in $s1M13missingInsideyyF
+source, patterns: a switch does not handle every value in $s1M12missingFalseyyF
+source, patterns: a switch does not handle every value in $s1M11missingNoneyyF
+source, patterns: a switch does not handle every value in $s1M18missingKnownOfOpenyyF
+source, patterns: a switch does not handle every value in $s1M17missingAfterEqualyy1H3ObjCF
+source, patterns: a switch does not handle every value in $s1M17missingEverythingyyF

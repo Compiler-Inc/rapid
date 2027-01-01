@@ -1,0 +1,2 @@
+write()
+try read()

@@ -1,0 +1,57 @@
+//=== Main
+//--- a.swift
+protocol Shape { var name: String { get } }
+struct Circle: Shape { var r: Int; var name: String { "circle" } }
+struct Square: Shape { var s: Int; var name: String { "square" } }
+final class Group: Shape {
+    var kids: [any Shape]
+    init(_ kids: [any Shape]) { self.kids = kids }
+    var name: String { "group" }
+}
+enum Found { case none, one(any Shape), many(Int) }
+//--- b.swift
+func area(_ s: any Shape) -> Int {
+    switch s {
+    case let c as Circle: return 3 * c.r * c.r
+    case let q as Square where q.s < 0: return 0
+    case let q as Square: return q.s * q.s
+    case let g as Group: return g.kids.reduce(0) { $0 + area($1) }
+    default: return -1
+    }
+}
+func find(_ s: any Shape, _ name: String) -> Found {
+    guard let g = s as? Group else { return s.name == name ? .one(s) : .none }
+    var result = Found.none
+    for k in g.kids {
+        switch (result, find(k, name)) {
+        case (_, .none): continue
+        case (.none, let f): result = f
+        case (.one, .one): result = .many(2)
+        case (.one, .many(let n)), (.many(let n), .one): result = .many(n + 1)
+        case (.many(let a), .many(let b)): result = .many(a + b)
+        }
+    }
+    return result
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let g = Group([Circle(r: 1), Square(s: 2), Group([Square(s: 3), Square(s: -4), Circle(r: 2)])])
+        print(area(g))
+        for n in ["circle", "square", "star"] {
+            switch find(g, n) {
+            case .none: print(n, "none")
+            case .one(let s): print(n, "one", area(s))
+            case .many(let c): print(n, "many", c)
+            }
+        }
+        if case .one(let s as Square) = find(Group([Square(s: 9)]), "square") { print("the square", s.s) }
+    }
+}
+//=== expect
+28
+circle many 2
+square many 3
+star none
+the square 9

@@ -1,0 +1,37 @@
+//=== Main
+//--- a.swift
+enum Err: Error, Equatable { case parse(String), range(Int) }
+func parse(_ s: String) -> Result<Int, Err> {
+    guard let n = Int(s) else { return .failure(.parse(s)) }
+    return .success(n)
+}
+//--- b.swift
+func run(_ s: String) -> Result<Int, Err> {
+    parse(s).flatMap { n in
+        switch n {
+        case 1...9: return .success(n * n)
+        default: return .failure(.range(n))
+        }
+    }
+}
+func show(_ s: String) {
+    if case .success(let v) = run(s) { print("value", v); return }
+    guard case .failure(let e) = run(s) else { return }
+    switch e {
+    case .parse(""): print("empty")
+    case .parse(let t): print("cannot parse", t)
+    case .range(let n): print("out of range", n)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["3", "", "x", "12"] { show(s) }
+    }
+}
+//=== expect
+value 9
+empty
+cannot parse x
+out of range 12

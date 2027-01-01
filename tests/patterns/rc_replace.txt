@@ -1,0 +1,48 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Slot { case full(Obj), empty }
+final class Shelf {
+    var slot = Slot.empty
+}
+//--- b.swift
+func put(_ s: Shelf, _ n: Int) {
+    s.slot = .full(Obj(n))
+    print("put", n)
+}
+func clear(_ s: Shelf) {
+    if case .full = s.slot { print("clearing") }
+    s.slot = .empty
+    print("cleared")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let s = Shelf()
+        put(s, 1)
+        put(s, 2)
+        clear(s)
+        clear(s)
+        put(s, 3)
+        clear(s)
+        print("end")
+    }
+}
+//=== expect
+put 1
+deinit 1
+put 2
+clearing
+deinit 2
+cleared
+cleared
+put 3
+clearing
+deinit 3
+cleared
+end

@@ -1,0 +1,7 @@
+let first = adjusted(Add.self, nil, step: 4)
+let next = adjusted(Add.self, first, step: 7)
+print(first!(3), next!(3))
+run(4)
+let counter = Counter()
+print(removed(counter))
+print(counter.released)

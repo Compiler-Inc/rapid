@@ -1,0 +1,7 @@
+print(`2x`(), `2x`() == `2x`(), `2x`.self)
+print(`two words`.allCases, `two words`(rawValue: "2nd one") as Any)
+print(ways())
+print(pair())
+let box = Box("in")
+print(box.`the value`, box.`7 up`(`8 down`: 2), Box<Int>.self)
+print(String(reflecting: `two words`.`1st`), Mirror(reflecting: `2x`()).children.map { $0.label ?? "-" })

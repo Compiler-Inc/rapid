@@ -1,0 +1,52 @@
+decls {
+struct Message: Sendable {
+    let id: Int
+    var body: String
+    var urgency: Double?
+}
+
+enum Event: Sendable {
+    case arrived(Message)
+    case dropped(id: Int, reason: String)
+    case quiet
+}
+
+final class Settings: Sendable {
+    let retries: Int8
+    let greeting: String
+
+    init(retries: Int8, greeting: String) { }
+}
+
+struct Rule: Sendable {
+    let name: String
+    let accepts: @Sendable (Message) -> Bool
+}
+}
+
+decls {
+func route(_ message: Message, rules: [Rule], settings: Settings) async -> Event { }
+
+func text(for event: Event) -> String { }
+
+func shorterThan(_ limit: Int) -> Rule { }
+}
+
+decls {
+let settings: M.Settings = Settings(retries: 6, greeting: "dear")
+let rules: Swift.Array<M.Rule> = [shorterThan(12), Rule(name: "positive", accepts: { $0.id > 0 })]
+let messages: Swift.Array<M.Message> = [
+    Message(id: 14, body: "reader", urgency: 0.5),
+    Message(id: 15, body: "a very long message"),
+    Message(id: -16, body: "short"),
+    Message(id: 17, body: ""),
+    Message(id: 18, body: "friend"),
+]
+}
+
+body @"M.Settings.init(retries:greeting:)"#"(Swift.Int8, Swift.String) -> M.Settings" {
+  (expr (assign ty="()" loc=18:22 (member ty="Swift.Int8" lvalue loc=18:14 ref=@"M.Settings.retries" direct base=(var ty="M.Settings" loc=18:9 ref=@"self")) (var ty="Swift.Int8" loc=18:24 ref=@"retries")))
+  (expr (assign ty="()" loc=19:23 (member ty="Swift.String" lvalue loc=19:14 ref=@"M.Settings.greeting" direct base=(var ty="M.Settings" loc=19:9 ref=@"self")) (var ty="Swift.String" loc=19:25 ref=@"greeting")))
+  (return)
+}
+body @"M.Settings.deinit" { }

@@ -1,0 +1,49 @@
+decls {
+struct Track {
+    var position: (x: Double, y: Double)
+    var marks: [(name: String, score: Int32)]
+    var span: (start: Int8, end: (hour: Int, late: Bool))
+
+    mutating func mark(_ name: String, _ score: Int32) { }
+
+    mutating func move(_ step: (Double, Double)) { }
+}
+
+func makeTrack() -> Track { }
+}
+
+decls {
+func best(_ track: Track) -> (name: String, score: Int32)? { }
+
+func total(_ track: Track) -> Int32 { }
+
+func delay(_ track: inout Track, hours: Int) { }
+}
+
+decls {
+var track: M.Track = makeTrack()
+let copy: M.Track = track
+}
+
+body @"M.best(_:)"#"(M.Track) -> Swift.Optional<(name: Swift.String, score: Swift.Int32)>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" var @"result") init=(nil ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>"))
+  (for_in loc=3:5 id=1 pat=(var ty="(name: Swift.String, score: Swift.Int32)" let @"mark") iterator=(call ty="Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" loc=3:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" base=(member ty="Swift.Array<(name: Swift.String, score: Swift.Int32)>" loc=3:23 ref=@"M.Track.marks" base=(var ty="M.Track" loc=3:17 ref=@"track")) func="() -> Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>") hole=1 next=(call ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<(name: Swift.String, score: Swift.Int32)>") do= {
+    (if loc=4:9 cond=(match pat=(some ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" (var ty="(name: Swift.String, score: Swift.Int32)" let @"current")) (load ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" loc=4:26 (var ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" lvalue loc=4:26 ref=@"result"))) cond=(call ty="Swift.Bool" loc=4:48 ref=@"Swift.Int32.>=(_:_:)"#"(Swift.Int32, Swift.Int32) -> Swift.Bool" base=(type ty="Swift.Int32.Type" loc=4:48) func="@Sendable (Swift.Int32, Swift.Int32) -> Swift.Bool" (elem ty="Swift.Int32" loc=4:42 index=1 (var ty="(name: Swift.String, score: Swift.Int32)" loc=4:34 ref=@"current")) (elem ty="Swift.Int32" loc=4:56 index=1 (var ty="(name: Swift.String, score: Swift.Int32)" loc=4:51 ref=@"mark"))) then= {
+      (continue loc=4:64 to=1)
+    })
+    (expr (assign ty="()" loc=5:16 (var ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" lvalue loc=5:9 ref=@"result") (convert ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" how=wrap (var ty="(name: Swift.String, score: Swift.Int32)" loc=5:18 ref=@"mark"))))
+  })
+  (return loc=7:5 (load ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" loc=7:12 (var ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" lvalue loc=7:12 ref=@"result")))
+}
+body @"M.total(_:)"#"(M.Track) -> Swift.Int32" {
+  (let_var loc=11:5 pat=(var ty="Swift.Int32" var @"sum") init=(int ty="Swift.Int32" loc=11:22 text="0" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral"))
+  (for_in loc=12:5 pat=(tuple ty="(name: Swift.String, score: Swift.Int32)" (any ty="Swift.String") (var ty="Swift.Int32" let @"score")) iterator=(call ty="Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" loc=12:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" base=(member ty="Swift.Array<(name: Swift.String, score: Swift.Int32)>" loc=12:29 ref=@"M.Track.marks" base=(var ty="M.Track" loc=12:23 ref=@"track")) func="() -> Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>") hole=1 next=(call ty="Swift.Optional<(name: Swift.String, score: Swift.Int32)>" loc=12:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<(name: Swift.String, score: Swift.Int32)>>" lvalue loc=12:5 hole=1) func="() -> Swift.Optional<(name: Swift.String, score: Swift.Int32)>") do= {
+    (expr (call ty="()" loc=13:13 ref=@"Swift.Int32.+=(_:_:)"#"(inout Swift.Int32, Swift.Int32) -> ()" base=(type ty="Swift.Int32.Type" loc=13:13) func="@Sendable (inout Swift.Int32, Swift.Int32) -> ()" (inout ty="Swift.Int32" loc=13:9 (var ty="Swift.Int32" lvalue loc=13:9 ref=@"sum")) (var ty="Swift.Int32" loc=13:16 ref=@"score")))
+  })
+  (return loc=15:5 (load ty="Swift.Int32" loc=15:12 (var ty="Swift.Int32" lvalue loc=15:12 ref=@"sum")))
+}
+body @"M.delay(_:hours:)"#"(inout M.Track, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=19:25 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:25) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:5 (elem ty="Swift.Int" lvalue loc=19:20 index=0 (elem ty="(hour: Swift.Int, late: Swift.Bool)" lvalue loc=19:16 index=1 (member ty="(start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))" lvalue loc=19:11 ref=@"M.Track.span" base=(var ty="M.Track" lvalue loc=19:5 ref=@"track"))))) (var ty="Swift.Int" loc=19:28 ref=@"hours")))
+  (expr (call ty="()" loc=20:25 ref=@"Swift.Bool.toggle()"#"() -> ()" base=(elem ty="Swift.Bool" lvalue loc=20:20 index=1 (elem ty="(hour: Swift.Int, late: Swift.Bool)" lvalue loc=20:16 index=1 (member ty="(start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))" lvalue loc=20:11 ref=@"M.Track.span" base=(var ty="M.Track" lvalue loc=20:5 ref=@"track")))) func="() -> ()"))
+  (expr (call ty="()" loc=21:22 ref=@"Swift.Int8.-=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=21:22) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=21:5 (elem ty="Swift.Int8" lvalue loc=21:16 index=0 (member ty="(start: Swift.Int8, end: (hour: Swift.Int, late: Swift.Bool))" lvalue loc=21:11 ref=@"M.Track.span" base=(var ty="M.Track" lvalue loc=21:5 ref=@"track")))) (int ty="Swift.Int8" loc=21:25 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+}

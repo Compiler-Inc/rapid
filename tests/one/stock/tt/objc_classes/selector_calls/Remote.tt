@@ -1,0 +1,66 @@
+decls {
+import Foundation
+
+struct Remote {
+    let target: NSObject
+
+    func press(_ selector: Selector) -> Bool { }
+
+    func ask(_ selector: Selector) -> String? { }
+
+    static var forward: Selector { get { } }
+    static var say: Selector { get { } }
+    static var jump: Selector { get { } }
+    static var name: Selector { get { } }
+}
+}
+
+decls {
+import Foundation
+
+final class Robot: NSObject {
+    private(set) var position: Swift.Int = 10
+    private(set) var log: [String] = []
+
+    @objc func forward() { }
+
+    @objc func say(_ words: String) { }
+
+    @objc(jumpWithHeight:label:)
+    func jump(height: NSNumber, label: String) { }
+
+    @objc func currentName() -> String { }
+
+    func hidden() { }
+}
+}
+
+decls {
+import Foundation
+
+let robot: M.Robot = Robot()
+let remote: M.Remote = Remote(target: robot)
+}
+
+body @"M.Remote.press(_:)"#"(ObjectiveC.Selector) -> Swift.Bool" {
+  (guard loc=7:9 cond=(call ty="Swift.Bool" loc=7:22 ref=@"ObjectiveC.NSObject.responds(to:)"#"(Swift.Optional<ObjectiveC.Selector>) -> Swift.Bool" dispatch=objc base=(member ty="__C.NSObject" loc=7:15 ref=@"M.Remote.target" base=(var ty="M.Remote" loc=7:15 ref=@"self")) func="(Swift.Optional<ObjectiveC.Selector>) -> Swift.Bool" (convert ty="Swift.Optional<ObjectiveC.Selector>" how=wrap (var ty="ObjectiveC.Selector" loc=7:35 ref=@"selector"))) else= {
+    (return loc=7:52 (bool ty="Swift.Bool" loc=7:59 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  })
+  (expr (discard ty="()" loc=8:11 (call ty="Swift.Optional<Swift.Unmanaged<AnyObject>>" loc=8:20 ref=@"ObjectiveC.NSObject.perform(_:)"#"(Swift.Optional<ObjectiveC.Selector>) -> Swift.Optional<Swift.Unmanaged<AnyObject>>" dispatch=objc base=(member ty="__C.NSObject" loc=8:13 ref=@"M.Remote.target" base=(var ty="M.Remote" loc=8:13 ref=@"self")) func="(Swift.Optional<ObjectiveC.Selector>) -> Swift.Optional<Swift.Unmanaged<AnyObject>>" (convert ty="Swift.Optional<ObjectiveC.Selector>" how=wrap (var ty="ObjectiveC.Selector" loc=8:28 ref=@"selector")))))
+  (return loc=9:9 (bool ty="Swift.Bool" loc=9:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.Remote.ask(_:)"#"(ObjectiveC.Selector) -> Swift.Optional<Swift.String>" {
+  (return loc=13:9 (opt_scope ty="Swift.Optional<Swift.String>" loc=13:64 (as_opt ty="Swift.Optional<Swift.String>" loc=13:64 to="Swift.String" (opt_bind ty="AnyObject" loc=13:42 (opt_scope ty="Swift.Optional<AnyObject>" loc=13:42 (convert ty="Swift.Optional<AnyObject>" how=wrap (call ty="AnyObject" loc=13:42 ref=@"Swift.Unmanaged.takeUnretainedValue()"#"() -> $0_0" subs="<AnyObject>" base=(opt_bind ty="Swift.Unmanaged<AnyObject>" loc=13:40 (call ty="Swift.Optional<Swift.Unmanaged<AnyObject>>" loc=13:23 ref=@"ObjectiveC.NSObject.perform(_:)"#"(Swift.Optional<ObjectiveC.Selector>) -> Swift.Optional<Swift.Unmanaged<AnyObject>>" dispatch=objc base=(member ty="__C.NSObject" loc=13:16 ref=@"M.Remote.target" base=(var ty="M.Remote" loc=13:16 ref=@"self")) func="(Swift.Optional<ObjectiveC.Selector>) -> Swift.Optional<Swift.Unmanaged<AnyObject>>" (convert ty="Swift.Optional<ObjectiveC.Selector>" how=wrap (var ty="ObjectiveC.Selector" loc=13:31 ref=@"selector")))) func="() -> AnyObject")))))))
+}
+body @"M.Remote.forward.get" {
+  (return (selector ty="ObjectiveC.Selector" loc=16:36 ref=@"M.Robot.forward()"#"() -> ()"))
+}
+body @"M.Remote.say.get" {
+  (return (selector ty="ObjectiveC.Selector" loc=17:32 ref=@"M.Robot.say(_:)"#"(Swift.String) -> ()"))
+}
+body @"M.Remote.jump.get" {
+  (return (selector ty="ObjectiveC.Selector" loc=18:33 ref=@"M.Robot.jump(height:label:)"#"(__C.NSNumber, Swift.String) -> ()"))
+}
+body @"M.Remote.name.get" {
+  (return (selector ty="ObjectiveC.Selector" loc=19:33 ref=@"M.Robot.currentName()"#"() -> Swift.String"))
+}

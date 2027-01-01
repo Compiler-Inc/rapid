@@ -1,0 +1,54 @@
+decls {
+func house(floors: Int, garden: Bool) -> Tree { }
+}
+
+decls {
+indirect enum Tree {
+    case leaf(String, weight: Int)
+    case branch(String, [Tree])
+
+    var weight: Int { get { } }
+
+    func outline(indent: Int = 0) -> [String] { }
+}
+}
+
+decls {
+@resultBuilder
+enum TreeBuilder {
+    static func buildExpression(_ tree: Tree) -> [Tree] { }
+    static func buildExpression(_ name: String) -> [Tree] { }
+    static func buildBlock(_ parts: [Tree]...) -> [Tree] { }
+    static func buildOptional(_ part: [Tree]?) -> [Tree] { }
+    static func buildEither(first part: [Tree]) -> [Tree] { }
+    static func buildEither(second part: [Tree]) -> [Tree] { }
+    static func buildArray(_ parts: [[Tree]]) -> [Tree] { }
+}
+
+func branch(_ name: String, @TreeBuilder _ children: () -> [Tree]) -> Tree { }
+}
+
+decls {
+let large: M.Tree = house(floors: 2, garden: true)
+let small: M.Tree = house(floors: 1, garden: false)
+let hand: M.Tree = branch("root") {
+    "twig"
+    small
+}
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Tree" let @"M.large") init=(call ty="M.Tree" loc=1:13 ref=@"M.house(floors:garden:)"#"(Swift.Int, Swift.Bool) -> M.Tree" func="(Swift.Int, Swift.Bool) -> M.Tree" (int ty="Swift.Int" loc=1:27 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=1:38 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (for_in loc=2:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=2:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=2:19 ref=@"M.Tree.outline(indent:)"#"(Swift.Int) -> Swift.Array<Swift.String>" base=(var ty="M.Tree" loc=2:13 ref=@"M.large") func="(Swift.Int) -> Swift.Array<Swift.String>" (default_arg ty="Swift.Int" loc=2:26 func=@"M.Tree.outline(indent:)"#"(Swift.Int) -> Swift.Array<Swift.String>" param=0)) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=2:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=2:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=3:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:11 (convert ty="Any" loc=3:11 how=erase (var ty="Swift.String" loc=3:11 ref=@"line"))) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:13 how=erase (member ty="Swift.Int" loc=5:13 ref=@"M.Tree.weight" base=(var ty="M.Tree" loc=5:7 ref=@"M.large")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=6:1 pat=(var ty="M.Tree" let @"M.small") init=(call ty="M.Tree" loc=6:13 ref=@"M.house(floors:garden:)"#"(Swift.Int, Swift.Bool) -> M.Tree" func="(Swift.Int, Swift.Bool) -> M.Tree" (int ty="Swift.Int" loc=6:27 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=6:38 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:32 how=erase (member ty="Swift.Int" loc=7:32 ref=@"Swift.Array.count" subs="<Swift.String>" base=(call ty="Swift.Array<Swift.String>" loc=7:13 ref=@"M.Tree.outline(indent:)"#"(Swift.Int) -> Swift.Array<Swift.String>" base=(var ty="M.Tree" loc=7:7 ref=@"M.small") func="(Swift.Int) -> Swift.Array<Swift.String>" (int ty="Swift.Int" loc=7:29 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (convert ty="Any" loc=7:45 how=erase (member ty="Swift.Int" loc=7:45 ref=@"M.Tree.weight" base=(var ty="M.Tree" loc=7:39 ref=@"M.small")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=8:1 pat=(var ty="M.Tree" let @"M.hand") init=(call ty="M.Tree" loc=8:12 ref=@"M.branch(_:_:)"#"(Swift.String, @noescape () -> Swift.Array<M.Tree>) -> M.Tree" func="(Swift.String, @noescape () -> Swift.Array<M.Tree>) -> M.Tree" (string ty="Swift.String" loc=8:19 text="root" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (closure ty="@noescape () -> Swift.Array<M.Tree>" loc=8:27 number=0 iso="_Concurrency.MainActor" params={ } {
+    (let_var pat=(var ty="Swift.Array<M.Tree>" var @"$__builder0") init=(call ty="Swift.Array<M.Tree>" loc=9:5 ref=@"M.TreeBuilder.buildExpression(_:)"#"(Swift.String) -> Swift.Array<M.Tree>" base=(type ty="M.TreeBuilder.Type" loc=9:5) func="(Swift.String) -> Swift.Array<M.Tree>" (string ty="Swift.String" loc=9:5 text="twig" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (let_var pat=(var ty="Swift.Array<M.Tree>" var @"$__builder1") init=(call ty="Swift.Array<M.Tree>" loc=10:5 ref=@"M.TreeBuilder.buildExpression(_:)"#"(M.Tree) -> Swift.Array<M.Tree>" base=(type ty="M.TreeBuilder.Type" loc=10:5) func="(M.Tree) -> Swift.Array<M.Tree>" (var ty="M.Tree" loc=10:5 ref=@"M.small")))
+    (return (call ty="Swift.Array<M.Tree>" loc=8:27 ref=@"M.TreeBuilder.buildBlock(_:)"#"(Swift.Array<M.Tree>...) -> Swift.Array<M.Tree>" base=(type ty="M.TreeBuilder.Type" loc=8:27) func="(Swift.Array<M.Tree>...) -> Swift.Array<M.Tree>" variadic=(array ty="Swift.Array<Swift.Array<M.Tree>>" loc=9:5 (load ty="Swift.Array<M.Tree>" loc=9:5 (var ty="Swift.Array<M.Tree>" lvalue loc=9:5 ref=@"$__builder0")) (load ty="Swift.Array<M.Tree>" loc=10:5 (var ty="Swift.Array<M.Tree>" lvalue loc=10:5 ref=@"$__builder1")))))
+  })))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:12 how=erase (call ty="Swift.Array<Swift.String>" loc=12:12 ref=@"M.Tree.outline(indent:)"#"(Swift.Int) -> Swift.Array<Swift.String>" base=(var ty="M.Tree" loc=12:7 ref=@"M.hand") func="(Swift.Int) -> Swift.Array<Swift.String>" (default_arg ty="Swift.Int" loc=12:19 func=@"M.Tree.outline(indent:)"#"(Swift.Int) -> Swift.Array<Swift.String>" param=0)))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

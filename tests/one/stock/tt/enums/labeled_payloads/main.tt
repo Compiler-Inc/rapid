@@ -1,0 +1,32 @@
+decls {
+enum Payment {
+    case cash(amount: Double)
+    case card(number: String, expiresIn: Int16)
+    case transfer(from: Int, to: Int, note: String?)
+    case split(first: Double, second: Double)
+}
+
+func refund(_ payment: Payment) -> Payment { }
+}
+
+decls {
+func receipt(_ payment: Payment) -> String { }
+}
+
+decls {
+let payments: [Payment] = [
+    .cash(amount: 12.5),
+    .card(number: "4-digit", expiresIn: 1),
+    .card(number: "other", expiresIn: 300),
+    .transfer(from: 81, to: -92, note: nil),
+    .transfer(from: 5, to: 6, note: "rent for the month of march"),
+    .split(first: 0.75, second: 100),
+]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Array<M.Payment>" let @"M.payments") init=(array ty="Swift.Array<M.Payment>" loc=1:27 (case ty="M.Payment" loc=2:6 ref=@"M.Payment.cash(amount:)" func="(Swift.Double) -> M.Payment" (float ty="Swift.Double" loc=2:19 text="12.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (case ty="M.Payment" loc=3:6 ref=@"M.Payment.card(number:expiresIn:)" func="(Swift.String, Swift.Int16) -> M.Payment" (string ty="Swift.String" loc=3:19 text="4-digit" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int16" loc=3:41 text="1" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")) (case ty="M.Payment" loc=4:6 ref=@"M.Payment.card(number:expiresIn:)" func="(Swift.String, Swift.Int16) -> M.Payment" (string ty="Swift.String" loc=4:19 text="other" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int16" loc=4:39 text="300" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")) (case ty="M.Payment" loc=5:6 ref=@"M.Payment.transfer(from:to:note:)" func="(Swift.Int, Swift.Int, Swift.Optional<Swift.String>) -> M.Payment" (int ty="Swift.Int" loc=5:21 text="81" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=5:29 text="92" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (nil ty="Swift.Optional<Swift.String>" loc=5:40)) (case ty="M.Payment" loc=6:6 ref=@"M.Payment.transfer(from:to:note:)" func="(Swift.Int, Swift.Int, Swift.Optional<Swift.String>) -> M.Payment" (int ty="Swift.Int" loc=6:21 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=6:28 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=6:37 text="rent for the month of march" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (case ty="M.Payment" loc=7:6 ref=@"M.Payment.split(first:second:)" func="(Swift.Double, Swift.Double) -> M.Payment" (float ty="Swift.Double" loc=7:19 text="0.75" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Double" loc=7:33 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+  (for_in loc=9:1 pat=(var ty="M.Payment" let @"payment") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Payment>>" loc=9:16 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Payment>>" base=(var ty="Swift.Array<M.Payment>" loc=9:16 ref=@"M.payments") func="() -> Swift.IndexingIterator<Swift.Array<M.Payment>>") hole=1 next=(call ty="Swift.Optional<M.Payment>" loc=9:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Payment>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Payment>>" lvalue loc=9:1 hole=1) func="() -> Swift.Optional<M.Payment>") do= {
+    (expr (call ty="()" loc=10:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:11 (convert ty="Any" loc=10:11 how=erase (call ty="Swift.String" loc=10:11 ref=@"M.receipt(_:)"#"(M.Payment) -> Swift.String" func="(M.Payment) -> Swift.String" (var ty="M.Payment" loc=10:19 ref=@"payment"))) (convert ty="Any" loc=10:29 how=erase (string ty="Swift.String" loc=10:29 text="|" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=10:34 how=erase (call ty="Swift.String" loc=10:34 ref=@"M.receipt(_:)"#"(M.Payment) -> Swift.String" func="(M.Payment) -> Swift.String" (call ty="M.Payment" loc=10:42 ref=@"M.refund(_:)"#"(M.Payment) -> M.Payment" func="(M.Payment) -> M.Payment" (var ty="M.Payment" loc=10:49 ref=@"payment"))))) (default_arg ty="Swift.String" loc=10:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+}

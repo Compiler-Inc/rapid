@@ -1,0 +1,200 @@
+=== acc_private_member/a.swift
+struct S { private var a = 1; init() {} }
+=== acc_private_member/b.swift
+func f(_ s: S) -> Int { s.a }
+--- b.swift:1 candidate_inaccessible
+=== acc_private_member_same
+struct S { private var a = 1 }
+func f(_ s: S) -> Int { s.a }
+--- a.swift:2 candidate_inaccessible
+=== acc_private_method_same
+struct S { private func a() {} }
+func f(_ s: S) { s.a() }
+--- a.swift:2 candidate_inaccessible
+=== acc_fileprivate/a.swift
+struct S { fileprivate func a() {}; init() {} }
+=== acc_fileprivate/b.swift
+func f(_ s: S) { s.a() }
+--- b.swift:1 candidate_inaccessible
+=== acc_private_init
+struct S { private init() {} }
+func f() { _ = S() }
+--- a.swift:2 init_candidate_inaccessible
+=== acc_private_set
+struct S { private(set) var a = 1 }
+func f() { var s = S(); s.a = 2 }
+--- a.swift:2 assignment_lhs_is_immutable_property
+=== acc_private_set_inout
+struct S { private(set) var a = 1 }
+func g(_ x: inout Int) {}
+func f() { var s = S(); g(&s.a) }
+--- a.swift:3 cannot_pass_rvalue_inout_subelement
+=== acc_private_type/a.swift
+private struct S {}
+=== acc_private_type/b.swift
+func f(_ s: S) {}
+--- b.swift:1 candidate_inaccessible
+=== acc_private_static
+struct S { private static let a = 1 }
+let b = S.a
+--- a.swift:2 candidate_inaccessible
+=== acc_private_nested
+struct S { private struct N {} }
+func f() { _ = S.N() }
+--- a.swift:2 candidate_inaccessible
+=== acc_private_keypath
+struct S { private var a = 1 }
+let k = \S.a
+--- a.swift:2 candidate_inaccessible
+=== acc_private_subscript
+struct S { private subscript(_ i: Int) -> Int { i } }
+func f(_ s: S) -> Int { s[1] }
+--- a.swift:2 candidate_inaccessible
+=== acc_private_enumlike/a.swift
+class C { private func go() {}; func go(_ x: Int) {} }
+=== acc_private_enumlike/b.swift
+func f(_ c: C) { c.go() }
+--- b.swift:1 missing_argument_positional
+=== acc_public_uses_internal
+struct I {}
+public func f(_ i: I) {}
+--- a.swift:2 function_type_access
+=== acc_public_returns_internal
+struct I {}
+public func f() -> I { I() }
+--- a.swift:2 function_type_access
+=== acc_public_var_internal
+struct I {}
+public let x = I()
+--- a.swift:2 pattern_type_access_inferred
+=== acc_public_prop_internal
+struct I {}
+public struct S { public var x: I }
+--- a.swift:2 pattern_type_access
+=== acc_internal_uses_private
+private struct I {}
+func f(_ i: I) {}
+--- a.swift:2 function_type_access
+=== acc_internal_prop_private
+private struct I {}
+struct S { var i: I }
+--- a.swift:2 pattern_type_access
+=== acc_public_super_internal
+class A {}
+public class B: A {}
+--- a.swift:2 class_super_access
+=== acc_public_proto_internal
+protocol A {}
+public protocol B: A {}
+--- a.swift:2 protocol_access
+=== acc_public_enum_payload
+struct I {}
+public enum E { case a(I) }
+--- a.swift:2 enum_case_access
+=== acc_public_alias
+struct I {}
+public typealias A = I
+--- a.swift:2 type_alias_underlying_type_access
+=== acc_public_generic
+protocol P {}
+public func f<T: P>(_ t: T) {}
+--- a.swift:2 generic_param_access
+=== acc_public_default_arg
+func h() -> Int { 1 }
+public func f(_ a: Int = h()) {}
+--- a.swift:2 resilience_decl_unavailable
+=== acc_inlinable
+func h() -> Int { 1 }
+@inlinable public func f() -> Int { h() }
+--- a.swift:2 resilience_decl_unavailable
+=== acc_inlinable_usable
+func h() -> Int { 1 }
+@usableFromInline func u() -> Int { 1 }
+@usableFromInline struct US { @usableFromInline init() {} }
+@inlinable public func f() -> Int { _ = US(); return u() }
+public func g(_ a: Int = u()) {}
+public func bodyOnly(_ a: Int = 1) -> Int { h() }
+internal struct IntS { public func f(_ a: Int = h()) {} }
+=== acc_inlinable_more
+func h() -> Int { 1 }
+struct IS { @usableFromInline init() {} }
+@usableFromInline struct US { init() {} }
+@inlinable public func f() { _ = IS(); _ = US() }
+public struct PubS {
+    public init(_ a: Int = h()) {}
+    @inlinable public var p: Int { h() }
+    public var q: Int { @inlinable get { h() } }
+}
+@usableFromInline internal func uDef(_ a: Int = h()) {}
+--- a.swift:6 resilience_decl_unavailable
+--- a.swift:10 resilience_decl_unavailable
+--- a.swift:4 resilience_decl_unavailable
+--- a.swift:7 resilience_decl_unavailable
+--- a.swift:8 resilience_decl_unavailable
+=== acc_open_struct
+open struct S {}
+--- a.swift:1 access_control_open_bad_decl
+=== acc_open_member_public
+public class C { open func a() {} }
+=== acc_setter_more
+struct S { private public(set) var a = 1 }
+--- a.swift:1 access_control_setter_more
+=== acc_two_levels
+struct S { private public var a = 1 }
+--- a.swift:1 multiple_access_level_modifiers
+=== acc_extension_public
+struct S {}
+public extension S { func a() {} }
+--- a.swift:2 access_control_extension_more
+=== acc_extension_conformance_mod
+protocol P {}
+struct S {}
+private extension S: P {}
+--- a.swift:3 extension_access_with_conformances
+=== acc_protocol_member
+protocol P { private func a() }
+--- a.swift:1 access_control_in_protocol
+=== acc_deinit
+class C { private deinit {} }
+--- a.swift:1 invalid_decl_modifier
+=== acc_required_private
+class C { private required init() {} }
+--- a.swift:1 required_initializer_not_accessible
+=== acc_final_open
+final open class C {}
+--- a.swift:1 open_decl_cannot_be_final
+=== acc_static_in_func
+func f() { static let a = 1 }
+--- a.swift:1 static_var_decl_global_scope
+=== acc_mutating_class
+class C { mutating func a() {} }
+--- a.swift:1 mutating_invalid_classes
+=== acc_final_struct
+struct S { final func a() {} }
+--- a.swift:1 member_cannot_be_final
+=== acc_library_internal
+func f(_ a: [Int]) { _ = a._buffer2 }
+--- a.swift:1 could_not_find_value_member
+=== acc_underscored_wrapper/a.swift
+@propertyWrapper struct W { var wrappedValue: Int }
+struct S { @W var n: Int = 1 }
+=== acc_underscored_wrapper/b.swift
+func f(_ s: S) { _ = s._n }
+--- b.swift:1 candidate_inaccessible
+=== acc_inlinable_controls
+@frozen public struct FrozenBox {
+  var value: Int
+  @inlinable public init(value: Int) { self.value = value }
+  @inlinable init(doubled: Int) { self.value = doubled * 2 }
+  subscript(_ i: Int) -> Int {
+    @inlinable get { value + i }
+  }
+  @inlinable public func read(_ i: Int) -> Int {
+    let b = FrozenBox(doubled: i)
+    return b[0]
+  }
+}
+struct InternalHelper {
+  func ping() -> Int { 1 }
+}
+@inlinable func internalInlinable(_ h: InternalHelper) -> Int { h.ping() }

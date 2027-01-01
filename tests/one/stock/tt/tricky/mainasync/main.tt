@@ -1,0 +1,21 @@
+decls {
+func f() async -> Int { }
+func g() async throws -> Int { }
+let v: Swift.Int = await f()
+let c = { @MainActor in v }
+}
+
+main type="() async throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=3:1 pat=(var ty="Swift.Int" let @"M.v") init=(await ty="Swift.Int" loc=3:9 (call ty="Swift.Int" loc=3:15 ref=@"M.f()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (var ty="Swift.Int" loc=4:7 ref=@"M.v")) (convert ty="Any" loc=4:14 how=erase (try ty="Swift.Int" loc=4:14 (await ty="Swift.Int" loc=4:14 (call ty="Swift.Int" loc=4:20 ref=@"M.g()"#"() async throws -> Swift.Int" func="() async throws -> Swift.Int" throws async))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=5:1 pat=(var ty="@_Concurrency.MainActor @Sendable () -> Swift.Int" let @"M.c") init=(closure ty="@_Concurrency.MainActor @Sendable () -> Swift.Int" loc=5:9 number=0 iso="_Concurrency.MainActor" params={ } {
+    (return (var ty="Swift.Int" loc=5:25 ref=@"M.v"))
+  }))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.Int" loc=6:7 value=(var ty="@_Concurrency.MainActor @Sendable () -> Swift.Int" loc=6:7 ref=@"M.c") func="@_Concurrency.MainActor @Sendable () -> Swift.Int"))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.f()"#"() async -> Swift.Int" {
+  (return (int ty="Swift.Int" loc=1:25 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.g()"#"() async throws -> Swift.Int" {
+  (return (int ty="Swift.Int" loc=2:32 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}

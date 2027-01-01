@@ -1,0 +1,26 @@
+decls {
+func grown(_ frame: Frame, by n: Int) -> Frame { }
+}
+
+decls {
+struct Size {
+    var width: Int
+    var height: Int
+}
+
+struct Frame {
+    var id: Int
+    var size: Size
+}
+}
+
+decls {
+let frame: M.Frame = grown(Frame(id: 8, size: Size(width: 30, height: 7)), by: 5)
+}
+
+body @"M.grown(_:by:)"#"(M.Frame, Swift.Int) -> M.Frame" {
+  (let_var loc=2:5 pat=(var ty="M.Frame" var @"copy") init=(var ty="M.Frame" loc=2:16 ref=@"frame"))
+  (expr (call ty="()" loc=3:21 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=3:21) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=3:5 (member ty="Swift.Int" lvalue loc=3:15 ref=@"M.Size.width" base=(member ty="M.Size" lvalue loc=3:10 ref=@"M.Frame.size" base=(var ty="M.Frame" lvalue loc=3:5 ref=@"copy")))) (var ty="Swift.Int" loc=3:24 ref=@"n")))
+  (expr (call ty="()" loc=4:22 ref=@"Swift.Int.*=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:22) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:5 (member ty="Swift.Int" lvalue loc=4:15 ref=@"M.Size.height" base=(member ty="M.Size" lvalue loc=4:10 ref=@"M.Frame.size" base=(var ty="M.Frame" lvalue loc=4:5 ref=@"copy")))) (var ty="Swift.Int" loc=4:25 ref=@"n")))
+  (return loc=5:5 (load ty="M.Frame" loc=5:12 (var ty="M.Frame" lvalue loc=5:12 ref=@"copy")))
+}

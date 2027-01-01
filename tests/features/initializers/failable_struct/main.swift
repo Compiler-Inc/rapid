@@ -1,0 +1,7 @@
+print(validPercentages([-1, 0, 42, 100, 101]))
+print(label(for: "K-17", price: 30.5))
+print(label(for: "K17", price: 30.5))
+print(label(for: "K-x", price: 30.5))
+print(label(for: "balcony-204", price: -2))
+print(Seat(row: "C", percent: 64)?.number ?? -1, Seat(row: "C", percent: 640)?.number ?? -1)
+print(Percentage(55)?.value ?? -1, Percentage(-55) == nil)

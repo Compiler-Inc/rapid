@@ -1,0 +1,55 @@
+decls {
+struct Box<Content> {
+    let code: Int8
+    var content: Content
+    var opened: Bool = false
+
+    init(code: Int8, content: Content) { }
+
+    mutating func swap(for other: Content) -> Content { }
+}
+
+struct Pair<Left, Right> {
+    var left: Left
+    var right: Right
+
+    var flipped: Pair<Right, Left> { get { } }
+}
+}
+
+decls {
+struct Lamp {
+    var watts: Double
+    var room: String
+    var on: Bool
+}
+
+func relight(_ box: inout Box<Lamp>, room: String) -> Lamp { }
+
+func text(_ box: Box<Lamp>) -> String { }
+
+func flippedCount(_ pair: Pair<Int8, String>) -> String { }
+}
+
+decls {
+var lamp: M.Box<M.Lamp> = Box(code: -11, content: Lamp(watts: 4.5, room: "cellar", on: true))
+let untouched: M.Box<M.Lamp> = lamp
+let old: M.Lamp = relight(&lamp, room: "the upstairs reading corner")
+var number: M.Box<Swift.Int> = Box(code: 3, content: 1_000_000_007)
+let twice: M.Pair<Swift.Bool, Swift.Double> = Pair(left: true, right: 2.5).flipped.flipped
+}
+
+body @"M.Box.init(code:content:)"#"(Swift.Int8, $0_0) -> M.Box<$0_0>" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.Int8" lvalue loc=7:14 ref=@"M.Box.code" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" lvalue loc=7:9 ref=@"self")) (var ty="Swift.Int8" loc=7:21 ref=@"code")))
+  (expr (assign ty="()" loc=8:22 (member ty="$0_0" lvalue loc=8:14 ref=@"M.Box.content" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" lvalue loc=8:9 ref=@"self")) (var ty="$0_0" loc=8:24 ref=@"content")))
+  (return)
+}
+body @"M.Box.swap(for:)"#"($0_0) -> $0_0" {
+  (let_var loc=12:9 pat=(var ty="$0_0" let @"old") init=(load ty="$0_0" loc=12:19 (member ty="$0_0" lvalue loc=12:19 ref=@"M.Box.content" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue loc=12:19 ref=@"self"))))
+  (expr (assign ty="()" loc=13:17 (member ty="$0_0" lvalue loc=13:9 ref=@"M.Box.content" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue loc=13:9 ref=@"self")) (var ty="$0_0" loc=13:19 ref=@"other")))
+  (expr (assign ty="()" loc=14:16 (member ty="Swift.Bool" lvalue loc=14:9 ref=@"M.Box.opened" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue loc=14:9 ref=@"self")) (bool ty="Swift.Bool" loc=14:18 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (return loc=15:9 (var ty="$0_0" loc=15:16 ref=@"old"))
+}
+body @"M.Pair.flipped.get" {
+  (return loc=24:9 (call ty="M.Pair<$0_1, $0_0>" loc=24:32 ref=@"M.Pair.init(left:right:)"#"($0_0, $0_1) -> M.Pair<$0_0, $0_1>" subs="<$0_1, $0_0>" allocating base=(type ty="M.Pair<$0_1, $0_0>.Type" loc=24:16) func="($0_1, $0_0) -> M.Pair<$0_1, $0_0>" (member ty="$0_1" loc=24:40 ref=@"M.Pair.right" subs="<$0_0, $0_1>" base=(var ty="M.Pair<$0_0, $0_1>" loc=24:40 ref=@"self")) (member ty="$0_0" loc=24:54 ref=@"M.Pair.left" subs="<$0_0, $0_1>" base=(var ty="M.Pair<$0_0, $0_1>" loc=24:54 ref=@"self"))))
+}

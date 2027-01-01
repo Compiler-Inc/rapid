@@ -1,0 +1,51 @@
+// Variables without a value, one of them shared with a closure, inout arguments and default arguments.
+decls {
+  class C { func use() }
+  struct P2 { var x: Int; var y: Int; mutating func add(_ n: inout Int) }
+  func make() -> C
+  func risky() throws -> C
+  func flag() -> Bool
+  func number() -> Int
+  func swap(_ a: inout Int, _ b: inout Int)
+  func with(_ a: Int, _ b: Int = 1, _ c: C = make())
+  func generic<E: Error>(_ c: C, _ e: E.Type) throws(E) -> C
+  func use<E: Error>(_ e: E)
+  func call(_ f: () -> Void)
+  func caught<E: Error>(_ e: E.Type)
+  func rethrown<E: Error>(_ e: E.Type) throws(E)
+  func unset() -> C
+  func sharedUnset()
+  func inouts()
+  func defaults()
+}
+body @"M.unset()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"v"))
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool")
+      then={ (expr (assign ty="()" (var ty="M.C" lvalue ref=@"v") (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))) }
+      else={ (return (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")) })
+  (return (load ty="M.C" (var ty="M.C" lvalue ref=@"v")))
+}
+body @"M.sharedUnset()"#"() -> ()" {
+  (let_var pat=(var ty="M.C" var @"v"))
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") then={ (return) })
+  (expr (assign ty="()" (var ty="M.C" lvalue ref=@"v") (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")))
+  (let_var pat=(var ty="() -> ()" let @"f") init=(closure ty="() -> ()" number=0 captures={(box var=@"v" ty="M.C")} {
+     (expr (call ty="()" ref=@"M.C.use()"#"() -> ()" dispatch=class base=(load ty="M.C" (var ty="M.C" lvalue ref=@"v")) func="() -> ()")) }))
+  (expr (call ty="()" value=(var ty="() -> ()" ref=@"f") func="() -> ()"))
+}
+body @"M.inouts()"#"() -> ()" {
+  (let_var pat=(var ty="Swift.Int" var @"a") init=(call ty="Swift.Int" ref=@"M.number()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  (let_var pat=(var ty="M.P2" var @"p") init=(call ty="M.P2" ref=@"M.P2.init(x:y:)" allocating base=(type ty="M.P2.Type")
+       func="(Swift.Int, Swift.Int) -> M.P2" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))
+       (call ty="Swift.Int" ref=@"M.number()"#"() -> Swift.Int" func="() -> Swift.Int")))
+  (expr (call ty="()" ref=@"M.swap(_:_:)" func="(inout Swift.Int, inout Swift.Int) -> ()"
+     (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))
+     (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.P2.x" direct base=(var ty="M.P2" lvalue ref=@"p")))))
+  (expr (call ty="()" ref=@"M.P2.add(_:)" base=(var ty="M.P2" lvalue ref=@"p") func="(inout Swift.Int) -> ()"
+     (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))))
+}
+body @"M.defaults()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.with(_:_:_:)" func="(Swift.Int, Swift.Int, M.C) -> ()" order="0 1 2"
+     (call ty="Swift.Int" ref=@"M.number()"#"() -> Swift.Int" func="() -> Swift.Int")
+     (default_arg ty="Swift.Int" func=@"M.with(_:_:_:)" param=1) (default_arg ty="M.C" func=@"M.with(_:_:_:)" param=2)))
+}

@@ -1,0 +1,48 @@
+decls {
+final class Button {
+    let title: String
+    var onTap: ((Int) -> Void)?
+    private var observers: [(String) -> Void] = []
+    private(set) var taps: Swift.Int = 0
+
+    init(title: String, onTap: ((Int) -> Void)? = nil) { }
+
+    func observe(_ observer: @escaping (String) -> Void) { }
+
+    func tap() { }
+}
+}
+
+decls {
+final class ButtonLog {
+    private(set) var lines: [String] = []
+    var sum: Swift.Int = 0
+
+    func attach(to button: Button, prefix: String) { }
+
+    func countTaps(of button: Button) { }
+}
+}
+
+decls {
+let log: M.ButtonLog = ButtonLog()
+let save: M.Button = Button(title: "save") { print("tapped", $0) }
+let quiet: M.Button = Button(title: "quiet")
+}
+
+body @"M.ButtonLog.attach(to:prefix:)"#"(M.Button, Swift.String) -> ()" {
+  (expr (call ty="()" loc=6:16 ref=@"M.Button.observe(_:)"#"((Swift.String) -> ()) -> ()" base=(var ty="M.Button" loc=6:9 ref=@"button") func="((Swift.String) -> ()) -> ()" (closure ty="(Swift.String) -> ()" loc=6:24 number=0 iso=none params={ (param @"text" ty="Swift.String") } captures={ (value var=@"self" ty="M.ButtonLog") (value var=@"prefix" ty="Swift.String") } {
+    (return (call ty="()" loc=7:24 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=7:18 ref=@"M.ButtonLog.lines" base=(var ty="M.ButtonLog" loc=7:13 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=7:38 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=7:38) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=7:31 ref=@"prefix") (var ty="Swift.String" loc=7:40 ref=@"text"))))
+  })))
+}
+body @"M.ButtonLog.countTaps(of:)"#"(M.Button) -> ()" {
+  (let_var loc=12:9 pat=(var ty="Swift.Optional<(Swift.Int) -> ()>" let @"previous") init=(load ty="Swift.Optional<(Swift.Int) -> ()>" loc=12:31 (member ty="Swift.Optional<(Swift.Int) -> ()>" lvalue loc=12:31 ref=@"M.Button.onTap" base=(var ty="M.Button" loc=12:24 ref=@"button"))))
+  (expr (assign ty="()" loc=13:22 (member ty="Swift.Optional<(Swift.Int) -> ()>" lvalue loc=13:16 ref=@"M.Button.onTap" base=(var ty="M.Button" loc=13:9 ref=@"button")) (convert ty="Swift.Optional<(Swift.Int) -> ()>" how=wrap (closure ty="(Swift.Int) -> ()" loc=13:24 number=0 iso=none params={ (param @"value" ty="Swift.Int") } captures={ (value var=@"previous" ty="Swift.Optional<(Swift.Int) -> ()>") (value var=@"self" ty="M.ButtonLog") } {
+    (expr (opt_scope ty="Swift.Optional<()>" loc=14:21 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=14:21 value=(opt_bind ty="(Swift.Int) -> ()" loc=14:21 (var ty="Swift.Optional<(Swift.Int) -> ()>" loc=14:13 ref=@"previous")) func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=14:23 ref=@"value")))))
+    (expr (call ty="()" loc=15:22 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:22) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:13 (member ty="Swift.Int" lvalue loc=15:18 ref=@"M.ButtonLog.sum" base=(var ty="M.ButtonLog" loc=15:13 ref=@"self"))) (var ty="Swift.Int" loc=15:25 ref=@"value")))
+  }))))
+}
+body @"M.ButtonLog.deinit" { }
+body @"M.ButtonLog.init()"#"() -> M.ButtonLog" {
+  (return)
+}

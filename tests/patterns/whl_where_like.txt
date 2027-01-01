@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+enum Fuel { case liters(Int), empty }
+//--- b.swift
+func burn(_ start: Int) {
+    var f = Fuel.liters(start)
+    while case .liters(let n) = f, n >= 10 {
+        print("burn at", n)
+        f = n - 7 > 0 ? .liters(n - 7) : .empty
+    }
+    if case .liters(let n) = f { print("rest", n) }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        burn(30)
+        burn(9)
+    }
+}
+//=== expect
+burn at 30
+burn at 23
+burn at 16
+rest 9
+rest 9

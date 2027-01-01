@@ -1,0 +1,136 @@
+decls {
+import Foundation
+
+final class Truck: Vehicle {
+    var load: Double
+    var trailer: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case load
+        case trailer
+    }
+
+    init(name: String, load: Double, trailer: String?) { }
+
+    required init(from decoder: any Decoder) throws { }
+
+    override func encode(to encoder: any Encoder) throws { }
+
+    override func summary() -> String { }
+}
+
+func vehicleText(_ vehicle: Vehicle) throws -> String { }
+
+func vehicle(from text: String) throws -> Vehicle { }
+
+func truck(from text: String) throws -> Truck { }
+}
+
+decls {
+class Vehicle: Codable {
+    let wheels: Int
+    var name: String
+
+    init(wheels: Int, name: String) { }
+
+    func summary() -> String { }
+}
+}
+
+decls {
+let plain: M.Vehicle = Vehicle(wheels: 3, name: "trike")
+let heavy: M.Truck = Truck(name: "hauler", load: 12.75, trailer: "flat bed")
+let fleet: [Vehicle] = [plain, heavy, Truck(name: "van", load: -1.5, trailer: nil)]
+let back: M.Truck = try truck(from: try vehicleText(heavy))
+let base: M.Vehicle = try vehicle(from: try vehicleText(heavy))
+}
+
+body @"M.Vehicle.init(wheels:name:)"#"(Swift.Int, Swift.String) -> M.Vehicle" {
+  (expr (assign ty="()" loc=6:21 (member ty="Swift.Int" lvalue loc=6:14 ref=@"M.Vehicle.wheels" direct base=(var ty="M.Vehicle" loc=6:9 ref=@"self")) (var ty="Swift.Int" loc=6:23 ref=@"wheels")))
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Vehicle.name" direct base=(var ty="M.Vehicle" loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (return)
+}
+body @"M.Vehicle.summary()"#"() -> Swift.String" {
+  (return loc=11:9 (call ty="Swift.String" loc=11:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=11:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:18 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=11:19 (member ty="Swift.String" lvalue loc=11:19 ref=@"M.Vehicle.name" dispatch=class base=(var ty="M.Vehicle" loc=11:19 ref=@"self")))))
+    (expr (call ty="()" loc=11:24 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:24 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:24 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:26 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:26 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=11:27 ref=@"M.Vehicle.wheels" base=(var ty="M.Vehicle" loc=11:27 ref=@"self"))))
+    (expr (call ty="()" loc=11:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:34 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Vehicle.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Vehicle.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="wheels" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Vehicle.CodingKeys" lvalue ref=@"self") (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels" func="() -> M.Vehicle.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Vehicle.CodingKeys" lvalue ref=@"self") (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name" func="() -> M.Vehicle.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Vehicle.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Vehicle.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Vehicle.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Vehicle.CodingKeys>"))
+}
+body @"M.Vehicle.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Vehicle.CodingKeys, M.Vehicle.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Vehicle.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Vehicle.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Vehicle.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Vehicle.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Vehicle.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Vehicle.CodingKeys>" func="(borrowing M.Vehicle.CodingKeys) -> Swift.Int" (var ty="M.Vehicle.CodingKeys" ref=@"self")))
+}
+body @"M.Vehicle.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Vehicle.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Vehicle.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels") do= {
+      (return (string ty="Swift.String" text="wheels" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name") do= {
+      (return (string ty="Swift.String" text="name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Vehicle.deinit" { }
+body @"M.Vehicle.encode(to:)"#"(any Swift.Encoder) throws -> ()" {
+  (let_var pat=(var ty="Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" var @"container") init=(open ty="Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Encoder" ref=@"encoder") body=(call ty="Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" ref=@"Swift.Encoder.container(keyedBy:)"#"($1_0.Type) -> Swift.KeyedEncodingContainer<$1_0>" subs="<@opened(1, any Swift.Encoder), M.Vehicle.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Encoder): Swift.Encoder" base=(placeholder ty="@opened(1, any Swift.Encoder)" hole=1) func="(M.Vehicle.CodingKeys.Type) -> Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" (type ty="M.Vehicle.CodingKeys.Type"))))
+  (expr (try ty="()" (call ty="()" ref=@"Swift.KeyedEncodingContainer.encode(_:forKey:)"#"(Swift.Int, $0_0) throws -> ()" subs="<M.Vehicle.CodingKeys>" base=(var ty="Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" lvalue ref=@"container") func="(Swift.Int, M.Vehicle.CodingKeys) throws -> ()" throws (member ty="Swift.Int" ref=@"M.Vehicle.wheels" base=(var ty="M.Vehicle" ref=@"self")) (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels" func="() -> M.Vehicle.CodingKeys"))))
+  (expr (try ty="()" (call ty="()" ref=@"Swift.KeyedEncodingContainer.encode(_:forKey:)"#"(Swift.String, $0_0) throws -> ()" subs="<M.Vehicle.CodingKeys>" base=(var ty="Swift.KeyedEncodingContainer<M.Vehicle.CodingKeys>" lvalue ref=@"container") func="(Swift.String, M.Vehicle.CodingKeys) throws -> ()" throws (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.Vehicle.name" dispatch=class base=(var ty="M.Vehicle" ref=@"self"))) (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name" func="() -> M.Vehicle.CodingKeys"))))
+}
+body @"M.Vehicle.init(from:)"#"(any Swift.Decoder) throws -> M.Vehicle" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Vehicle.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Vehicle.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" throws (type ty="M.Vehicle.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Vehicle.wheels" direct base=(var ty="M.Vehicle" ref=@"self")) (try ty="Swift.Int" (call ty="Swift.Int" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Int" subs="<M.Vehicle.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.Vehicle.CodingKeys) throws -> Swift.Int" throws (type ty="Swift.Int.Type") (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.wheels" func="() -> M.Vehicle.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Vehicle.name" direct base=(var ty="M.Vehicle" ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.Vehicle.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Vehicle.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Vehicle.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.Vehicle.CodingKeys" ref=@"M.Vehicle.CodingKeys.name" func="() -> M.Vehicle.CodingKeys")))))
+  (return)
+}

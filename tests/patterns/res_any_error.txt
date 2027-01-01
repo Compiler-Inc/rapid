@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+struct Broken: Error { var code: Int }
+struct Lost: Error {}
+func load(_ n: Int) -> Result<String, any Error> {
+    Result {
+        if n == 0 { throw Lost() }
+        if n < 5 { throw Broken(code: n) }
+        return "item \(n)"
+    }
+}
+//--- b.swift
+func text(_ n: Int) -> String {
+    switch load(n) {
+    case .success(let s): return s
+    case .failure(let e as Broken) where e.code == 1: return "first break"
+    case .failure(let e as Broken): return "broken \(e.code)"
+    case .failure: return "lost"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [0, 1, 2, 5] { print(text(n)) }
+    }
+}
+//=== expect
+lost
+first break
+broken 2
+item 5

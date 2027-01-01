@@ -1,0 +1,137 @@
+sil hidden [decl=#M.K.count] [ossa] @$s1M1KC5countSiyF : $@convention(method) (@guaranteed M.K) -> Swift.Int {
+bb0(%0 : @guaranteed $M.K):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $Probe.PObj
+  %3 = objc_super_method %0, #Probe.PObj.count!foreign : (Probe.PObj) -> () -> Swift.Int, $@convention(objc_method) (@guaranteed Probe.PObj) -> Swift.Int, selector "count"
+  %4 = apply %3(%2) : $@convention(objc_method) (@guaranteed Probe.PObj) -> Swift.Int
+  destroy_value %2
+  return %4
+}
+sil hidden [decl=#M.K.title] [ossa] @$s1M1KC5titleSSyF : $@convention(method) (@guaranteed M.K) -> @owned Swift.String {
+bb0(%0 : @guaranteed $M.K):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $Probe.PObj
+  %3 = objc_super_method %0, #Probe.PObj.title!foreign : (Probe.PObj) -> () -> Swift.String, $@convention(objc_method) (@guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSString>, selector "title"
+  %4 = apply %3(%2) : $@convention(objc_method) (@guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSString>
+  %5 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  %6 = metatype $@thin Swift.String.Type
+  %7 = apply %5(%4, %6) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  destroy_value %4
+  destroy_value %2
+  return %7
+}
+sil hidden [decl=#M.K.reset] [ossa] @$s1M1KC5resetyyFZ : $@convention(method) (@thick M.K.Type) -> () {
+bb0(%0 : $@thick M.K.Type):
+  %1 = thick_to_objc_metatype %0 to $@objc_metatype M.K.Type
+  %2 = unchecked_trivial_bit_cast %1 to $@objc_metatype Probe.PObj.Type
+  %3 = objc_super_method %1, #Probe.PObj.reset!foreign : (Probe.PObj.Type) -> () -> (), $@convention(objc_method) (@objc_metatype Probe.PObj.Type) -> (), selector "reset"
+  apply %3(%2) : $@convention(objc_method) (@objc_metatype Probe.PObj.Type) -> ()
+  return
+}
+sil hidden [decl=#"M.K.init(size:)"] [ossa] @$s1M1KC4sizeACSi_tcfC : $@convention(method) (Swift.Int, @thick M.K.Type) -> @owned M.K {
+bb0(%0 : $Swift.Int, %1 : $@thick M.K.Type):
+  %2 = alloc_ref [objc] $M.K
+  %3 = function_ref @$s1M1KC4sizeACSi_tcfc : $@convention(method) (Swift.Int, @owned M.K) -> @owned M.K
+  %4 = apply %3(%0, %2) : $@convention(method) (Swift.Int, @owned M.K) -> @owned M.K
+  return %4
+}
+sil hidden [decl=#"M.K.init(size:)"] [ossa] @$s1M1KC4sizeACSi_tcfc : $@convention(method) (Swift.Int, @owned M.K) -> @owned M.K {
+bb0(%0 : $Swift.Int, %1 : @owned $M.K):
+  %2 = alloc_stack $M.K, let, name "self", argno self
+  %3 = mark_uninit [derivedself] %2, let, name "self", argno self
+  store %1 to [init] %3
+  %4 = load [copy] %3
+  %5 = ref_element_addr %4, #M.K.size
+  assign %0 to %5
+  destroy_value %4
+  %6 = function_ref @$s1M4nameSo8NSStringCyF : $@convention(thin) () -> @owned Probe.NSString
+  %7 = apply %6() : $@convention(thin) () -> @owned Probe.NSString
+  %8 = function_ref @$s1M7toValueySSSo8NSStringCF : $@convention(thin) (@guaranteed Probe.NSString) -> @owned Swift.String
+  %9 = apply %8(%7) : $@convention(thin) (@guaranteed Probe.NSString) -> @owned Swift.String
+  destroy_value %7
+  %10 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %11 = apply %10(%9) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %12 = load [take] %3
+  %13 = upcast %12 to $Probe.PObj
+  %14 = begin_borrow %13
+  %15 = unchecked_ref_cast %14 to $M.K
+  %16 = objc_super_method %15, #Probe.PObj.init!initializer.foreign : (Probe.PObj.Type) -> (Swift.String) -> Probe.PObj, $@convention(objc_method) (@guaranteed Probe.NSString, @owned Probe.PObj) -> @owned Probe.PObj, selector "initWithName:"
+  end_borrow %14
+  %17 = apply %16(%11, %13) : $@convention(objc_method) (@guaranteed Probe.NSString, @owned Probe.PObj) -> @owned Probe.PObj
+  destroy_value %11
+  destroy_value %9
+  %18 = unchecked_ref_cast %17 to $M.K
+  store %18 to [init] %3
+  br bb1
+
+bb1:
+  %19 = load [copy] %3
+  destroy_addr %3
+  dealloc_stack %2
+  return %19
+}
+sil hidden [decl=#"M.toValue(_:)"] [ossa] @$s1M7toValueySSSo8NSStringCF : $@convention(thin) (@guaranteed Probe.NSString) -> @owned Swift.String {
+bb0(%0 : @guaranteed $Probe.NSString):
+  %1 = copy_value %0
+  %2 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %1
+  %3 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  %4 = metatype $@thin Swift.String.Type
+  %5 = apply %3(%2, %4) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  destroy_value %2
+  return %5
+}
+sil hidden [decl=#"M.K.init(half:)"] [ossa] @$s1M1KC4halfACSgSi_tcfC : $@convention(method) (Swift.Int, @thick M.K.Type) -> @owned Swift.Optional<M.K> {
+bb0(%0 : $Swift.Int, %1 : $@thick M.K.Type):
+  %2 = alloc_ref [objc] $M.K
+  %3 = function_ref @$s1M1KC4halfACSgSi_tcfc : $@convention(method) (Swift.Int, @owned M.K) -> @owned Swift.Optional<M.K>
+  %4 = apply %3(%0, %2) : $@convention(method) (Swift.Int, @owned M.K) -> @owned Swift.Optional<M.K>
+  return %4
+}
+sil hidden [decl=#"M.K.init(half:)"] [ossa] @$s1M1KC4halfACSgSi_tcfc : $@convention(method) (Swift.Int, @owned M.K) -> @owned Swift.Optional<M.K> {
+bb0(%0 : $Swift.Int, %1 : @owned $M.K):
+  %2 = alloc_stack $M.K, let, name "self", argno self
+  %3 = mark_uninit [derivedself] %2, let, name "self", argno self
+  store %1 to [init] %3
+  %4 = load [copy] %3
+  %5 = ref_element_addr %4, #M.K.size
+  assign %0 to %5
+  destroy_value %4
+  %6 = load [take] %3
+  %7 = upcast %6 to $Probe.PObj
+  %8 = begin_borrow %7
+  %9 = unchecked_ref_cast %8 to $M.K
+  %10 = objc_super_method %9, #Probe.PObj.init!initializer.foreign : (Probe.PObj.Type) -> (Swift.Int) -> Swift.Optional<Probe.PObj>, $@convention(objc_method) (Swift.Int, @owned Probe.PObj) -> @owned Swift.Optional<Probe.PObj>, selector "initWithNumber:"
+  end_borrow %8
+  %11 = apply %10(%0, %7) : $@convention(objc_method) (Swift.Int, @owned Probe.PObj) -> @owned Swift.Optional<Probe.PObj>
+  switch_enum %11, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1:
+  %12 = load [copy] %3
+  %13 = enum $Swift.Optional<M.K>, #Swift.Optional.some!enumelt, %12
+  destroy_addr %3
+  dealloc_stack %2
+  br bb5(%13)
+
+bb2:
+  %14 = enum $Swift.Optional<M.K>, #Swift.Optional.none!enumelt
+  destroy_addr %3
+  dealloc_stack %2
+  br bb5(%14)
+
+bb3(%15 : @owned $Probe.PObj):
+  %16 = unchecked_ref_cast %15 to $M.K
+  store %16 to [init] %3
+  br bb1
+
+bb4:
+  br bb2
+
+bb5(%17 : @owned $Swift.Optional<M.K>):
+  return %17
+}
+sil hidden [decl=#"M.toClass(_:)"] [ossa] @$s1M7toClassySo8NSStringCSSF : $@convention(thin) (@guaranteed Swift.String) -> @owned Probe.NSString {
+bb0(%0 : @guaranteed $Swift.String):
+  %1 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %2 = apply %1(%0) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  return %2
+}

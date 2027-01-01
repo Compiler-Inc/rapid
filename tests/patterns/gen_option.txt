@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Opt<T> {
+    case nothing
+    case just(T)
+    func map<U>(_ f: (T) -> U) -> Opt<U> {
+        switch self {
+        case .nothing: return .nothing
+        case .just(let t): return .just(f(t))
+        }
+    }
+}
+//--- b.swift
+extension Opt {
+    func or(_ d: T) -> T {
+        if case .just(let t) = self { return t }
+        return d
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(Opt.just(4).map { $0 * 2 }.or(0))
+        print(Opt<Int>.nothing.map { $0 * 2 }.or(-1))
+        print(Opt.just("abc").map { $0.count }.or(0))
+        print(Opt.just(2.5).or(1))
+    }
+}
+//=== expect
+8
+-1
+3
+2.5

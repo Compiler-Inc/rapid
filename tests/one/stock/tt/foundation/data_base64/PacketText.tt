@@ -1,0 +1,63 @@
+decls {
+import Foundation
+
+struct Packet: Equatable {
+    var kind: UInt8
+    var length: UInt16
+    var payload: Data
+
+    func serialized() -> Data { }
+
+    init(kind: UInt8, payload: Data) { }
+
+    init?(_ data: Data) { }
+}
+}
+
+decls {
+import Foundation
+
+func hex(_ data: Data) -> String { }
+
+func armored(_ packet: Packet) -> String { }
+
+func packet(fromArmored text: String) -> Packet? { }
+
+func checksum(_ data: Data) -> Int { }
+}
+
+decls {
+import Foundation
+
+let small: M.Packet = Packet(kind: 200, payload: Data("signal".utf8))
+let text: Swift.String = armored(small)
+let large: M.Packet = Packet(kind: 7, payload: Data(repeating: 0xab, count: 700))
+let back: Swift.Optional<M.Packet> = packet(fromArmored: armored(large))
+var edited: Foundation.Data = small.payload
+}
+
+body @"M.hex(_:)"#"(Foundation.Data) -> Swift.String" {
+  (let_var loc=4:5 pat=(var ty="Swift.Array<Swift.Character>" let @"digits") init=(call ty="Swift.Array<Swift.Character>" loc=4:18 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<Swift.Character, Swift.String>" allocating base=(type ty="Swift.Array<Swift.Character>.Type" loc=4:18) func="(Swift.String) -> Swift.Array<Swift.Character>" (string ty="Swift.String" loc=4:24 text="0123456789abcdef" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=5:5 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=5:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=6:5 pat=(var ty="Swift.UInt8" let @"byte") iterator=(call ty="Foundation.Data.Iterator" loc=6:17 ref=@"Foundation.Data.makeIterator()"#"() -> Foundation.Data.Iterator" base=(var ty="Foundation.Data" loc=6:17 ref=@"data") func="() -> Foundation.Data.Iterator") hole=1 next=(call ty="Swift.Optional<Swift.UInt8>" loc=6:5 ref=@"Foundation.Data.Iterator.next()"#"() -> Swift.Optional<Swift.UInt8>" base=(placeholder ty="Foundation.Data.Iterator" lvalue loc=6:5 hole=1) func="() -> Swift.Optional<Swift.UInt8>") do= {
+    (expr (call ty="()" loc=7:14 ref=@"Swift.String.append(_:)"#"(Swift.Character) -> ()" base=(var ty="Swift.String" lvalue loc=7:9 ref=@"text") func="(Swift.Character) -> ()" (subscript ty="Swift.Character" loc=7:27 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Character>" base=(var ty="Swift.Array<Swift.Character>" loc=7:21 ref=@"digits") func="(Swift.Int) -> Swift.Character" (call ty="Swift.Int" loc=7:28 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.UInt8>" allocating base=(type ty="Swift.Int.Type" loc=7:28) func="(Swift.UInt8) -> Swift.Int" (call ty="Swift.UInt8" loc=7:37 ref=@"Swift.BinaryInteger.>>(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt8, Swift.Int>" dispatch=witness conf="Swift.UInt8: Swift.BinaryInteger" base=(type ty="Swift.UInt8.Type" loc=7:37) func="(Swift.UInt8, Swift.Int) -> Swift.UInt8" (var ty="Swift.UInt8" loc=7:32 ref=@"byte") (int ty="Swift.Int" loc=7:40 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))))
+    (expr (call ty="()" loc=8:14 ref=@"Swift.String.append(_:)"#"(Swift.Character) -> ()" base=(var ty="Swift.String" lvalue loc=8:9 ref=@"text") func="(Swift.Character) -> ()" (subscript ty="Swift.Character" loc=8:27 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Character>" base=(var ty="Swift.Array<Swift.Character>" loc=8:21 ref=@"digits") func="(Swift.Int) -> Swift.Character" (call ty="Swift.Int" loc=8:28 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.UInt8>" allocating base=(type ty="Swift.Int.Type" loc=8:28) func="(Swift.UInt8) -> Swift.Int" (call ty="Swift.UInt8" loc=8:37 ref=@"Swift.UInt8.&(_:_:)"#"(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" base=(type ty="Swift.UInt8.Type" loc=8:37) func="@Sendable (Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (var ty="Swift.UInt8" loc=8:32 ref=@"byte") (int ty="Swift.UInt8" loc=8:39 text="15" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral"))))))
+  })
+  (return loc=10:5 (load ty="Swift.String" loc=10:12 (var ty="Swift.String" lvalue loc=10:12 ref=@"text")))
+}
+body @"M.armored(_:)"#"(M.Packet) -> Swift.String" {
+  (return loc=14:5 (call ty="Swift.String" loc=14:32 ref=@"Foundation.Data.base64EncodedString(options:)"#"(__C.NSDataBase64EncodingOptions) -> Swift.String" base=(call ty="Foundation.Data" loc=14:19 ref=@"M.Packet.serialized()"#"() -> Foundation.Data" base=(var ty="M.Packet" loc=14:12 ref=@"packet") func="() -> Foundation.Data") func="(__C.NSDataBase64EncodingOptions) -> Swift.String" (default_arg ty="__C.NSDataBase64EncodingOptions" loc=14:51 func=@"Foundation.Data.base64EncodedString(options:)"#"(__C.NSDataBase64EncodingOptions) -> Swift.String" param=0)))
+}
+body @"M.packet(fromArmored:)"#"(Swift.String) -> Swift.Optional<M.Packet>" {
+  (guard loc=18:5 cond=(match pat=(some ty="Swift.Optional<Foundation.Data>" (var ty="Foundation.Data" let @"data")) (call ty="Swift.Optional<Foundation.Data>" loc=18:22 ref=@"Foundation.Data.init(base64Encoded:options:)"#"(borrowing Swift.String, __C.NSDataBase64DecodingOptions) -> Swift.Optional<Foundation.Data>" allocating base=(type ty="Foundation.Data.Type" loc=18:22) func="(borrowing Swift.String, __C.NSDataBase64DecodingOptions) -> Swift.Optional<Foundation.Data>" (var ty="Swift.String" loc=18:42 ref=@"text") (default_arg ty="__C.NSDataBase64DecodingOptions" loc=18:26 func=@"Foundation.Data.init(base64Encoded:options:)"#"(borrowing Swift.String, __C.NSDataBase64DecodingOptions) -> Swift.Optional<Foundation.Data>" param=1))) else= {
+    (return loc=18:55 (nil ty="Swift.Optional<M.Packet>" loc=18:62))
+  })
+  (return loc=19:5 (call ty="Swift.Optional<M.Packet>" loc=19:12 ref=@"M.Packet.init(_:)"#"(Foundation.Data) -> Swift.Optional<M.Packet>" allocating base=(type ty="M.Packet.Type" loc=19:12) func="(Foundation.Data) -> Swift.Optional<M.Packet>" (var ty="Foundation.Data" loc=19:19 ref=@"data")))
+}
+body @"M.checksum(_:)"#"(Foundation.Data) -> Swift.Int" {
+  (return loc=23:5 (call ty="Swift.Int" loc=23:17 ref=@"Foundation.Data.withUnsafeBytes(_:)"#"(@noescape (Swift.UnsafeRawBufferPointer) throws($0_0) -> $0_1) throws($0_0) -> $0_1" subs="<Swift.Never, Swift.Int>" base=(var ty="Foundation.Data" loc=23:12 ref=@"data") func="(@noescape (Swift.UnsafeRawBufferPointer) -> Swift.Int) -> Swift.Int" (closure ty="@noescape (Swift.UnsafeRawBufferPointer) -> Swift.Int" loc=23:33 number=0 iso=none params={ (param @"buffer" ty="Swift.UnsafeRawBufferPointer") } {
+    (return (call ty="Swift.Int" loc=24:16 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.UnsafeRawBufferPointer, Swift.Int>" base=(var ty="Swift.UnsafeRawBufferPointer" loc=24:9 ref=@"buffer") func="(Swift.Int, @noescape (Swift.Int, Swift.UInt8) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=24:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, Swift.UInt8) throws -> Swift.Int" loc=24:26 how=func (closure ty="@noescape (Swift.Int, Swift.UInt8) -> Swift.Int" loc=24:26 number=0 iso=none params={ (param @"$0" ty="Swift.Int") (param @"$1" ty="Swift.UInt8") } {
+      (return (call ty="Swift.Int" loc=24:48 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:48) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=24:37 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=24:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=24:29 ref=@"$0") (int ty="Swift.Int" loc=24:34 text="31" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Int" loc=24:39 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.UInt8>" allocating base=(type ty="Swift.Int.Type" loc=24:39) func="(Swift.UInt8) -> Swift.Int" (var ty="Swift.UInt8" loc=24:43 ref=@"$1"))) (int ty="Swift.Int" loc=24:50 text="65521" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))))
+  })))
+}

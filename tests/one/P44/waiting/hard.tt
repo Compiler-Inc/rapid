@@ -1,0 +1,114 @@
+// Harder trees: packs of one element and of none, loops in loops, expansions in the pattern of another, changes while a loop runs.
+decls {
+  protocol P { associatedtype A; func go() -> A }
+  struct Row<each T> {}
+  struct Wrap<T> {}
+  struct Pair<X, Y> { var x: X; var y: Y; init(_ x: X, _ y: Y) }
+  func give<each T>(_ t: repeat each T) -> (repeat each T)
+  func first<each T>(_ s: String, _ t: repeat each T) -> (repeat each T, String)
+  func firstOnly<each T>(_ s: String, _ t: repeat each T) -> (String, repeat each T)
+  func ofTuple<each T>(_ t: (repeat each T))
+  func take<each T>(_ t: repeat each T)
+  func takeTwo<each T, each U>(_ s: String, _ t: repeat each T, n: Int, _ u: repeat each U)
+  func pair<X, Y>(_ x: X, _ y: Y)
+  func use<T>(_ t: T) -> Bool
+  func other<T>(_ t: T) -> T
+  func type<T>(_ t: T.Type)
+  func check<T>(_ t: T) throws -> T
+  func one(_ n: Int) -> Int
+  func none()
+  func oneOf(_ n: Int, _ s: String) -> (Int, String)
+  func onlyFirst(_ s: String) -> String
+  func passOne(_ s: String)
+  func passNone()
+  func grid<each T, each U>(_ t: repeat each T, u: repeat each U)
+  func inner<each T, each U>(_ t: repeat each T, u: repeat each U)
+  func same<each T>(_ t: repeat each T)
+  func jumps<each T>(_ t: repeat each T, n: Int) -> Int
+  func changed<each T>(_ t: repeat each T)
+  func bodies<each T: P>(_ t: repeat each T) -> (repeat (each T).A)
+  func zip<each T, each U>(_ t: repeat each T, u: repeat each U) -> (repeat Pair<each T, each U>)
+  func types<each T>(_ t: repeat each T)
+  func deep<each T>(_ t: repeat each T)
+  func both<each T>(_ s: String, _ n: Int, _ t: repeat each T) throws -> (String, repeat each T, Int, String)
+  func around<each T>(_ s: String, _ n: Int, _ t: repeat each T)
+  func gone<each T>(_ t: repeat each T, n: Int) -> Int
+}
+body @"M.one(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.give(_:)"#"(repeat each $0_0) -> (repeat each $0_0)" subs="<Pack{Swift.Int}>" func="(Swift.Int) -> Swift.Int" pack={(var ty="Swift.Int" ref=@"n")}))
+}
+body @"M.none()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.give(_:)"#"(repeat each $0_0) -> (repeat each $0_0)" subs="<Pack{}>" func="() -> ()" pack={}))
+}
+body @"M.oneOf(_:_:)"#"(Swift.Int, Swift.String) -> (Swift.Int, Swift.String)" {
+  (return (call ty="(Swift.Int, Swift.String)" ref=@"M.first(_:_:)"#"(Swift.String, repeat each $0_0) -> (repeat each $0_0, Swift.String)"
+     subs="<Pack{Swift.Int}>" func="(Swift.String, Swift.Int) -> (Swift.Int, Swift.String)" (var ty="Swift.String" ref=@"s") pack={(var ty="Swift.Int" ref=@"n")}))
+}
+body @"M.onlyFirst(_:)"#"(Swift.String) -> Swift.String" {
+  (return (call ty="Swift.String" ref=@"M.firstOnly(_:_:)"#"(Swift.String, repeat each $0_0) -> (Swift.String, repeat each $0_0)"
+     subs="<Pack{}>" func="(Swift.String) -> Swift.String" (var ty="Swift.String" ref=@"s") pack={}))
+}
+body @"M.passOne(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" ref=@"M.ofTuple(_:)"#"((repeat each $0_0)) -> ()" subs="<Pack{Swift.String}>" func="(Swift.String) -> ()" (var ty="Swift.String" ref=@"s")))
+}
+body @"M.passNone()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.ofTuple(_:)"#"((repeat each $0_0)) -> ()" subs="<Pack{}>" func="(()) -> ()" (tuple ty="()")))
+}
+body @"M.grid(_:u:)"#"(repeat each $0_0, repeat each $0_1) -> ()" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) pat=(var ty="@element(0, each $0_0)" let @"x") do={
+    (for_in iterator=(pack_expand ty="repeat each $0_1" (pack_each ty="@element(1, each $0_1)" (var ty="repeat each $0_1" ref=@"u"))) pat=(var ty="@element(1, each $0_1)" let @"y") do={
+      (expr (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(0, each $0_0), @element(1, each $0_1)>" func="(@element(0, each $0_0), @element(1, each $0_1)) -> ()" (var ty="@element(0, each $0_0)" ref=@"x") (var ty="@element(1, each $0_1)" ref=@"y")))})})
+}
+body @"M.inner(_:u:)"#"(repeat each $0_0, repeat each $0_1) -> ()" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) pat=(var ty="@element(0, each $0_0)" let @"x") do={ (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(0, each $0_0), @element(1, each $0_1)>" func="(@element(0, each $0_0), @element(1, each $0_1)) -> ()" (var ty="@element(0, each $0_0)" ref=@"x") (pack_each ty="@element(1, each $0_1)" (var ty="repeat each $0_1" ref=@"u"))))) })
+}
+body @"M.same(_:)"#"(repeat each $0_0) -> ()" {
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) pat=(var ty="@element(0, each $0_0)" let @"x") do={ (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(0, each $0_0), @element(1, each $0_0)>" func="(@element(0, each $0_0), @element(1, each $0_0)) -> ()" (var ty="@element(0, each $0_0)" ref=@"x") (pack_each ty="@element(1, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))) })
+}
+body @"M.jumps(_:n:)"#"(repeat each $0_0, Swift.Int) -> Swift.Int" {
+  (for_in id=1 iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) pat=(var ty="@element(0, each $0_0)" let @"x") do={
+    (if cond=(call ty="Swift.Bool" ref=@"M.use(_:)"#"($0_0) -> Swift.Bool" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> Swift.Bool" (var ty="@element(0, each $0_0)" ref=@"x")) then={ (break to=1) })
+    (if cond=(call ty="Swift.Bool" ref=@"M.use(_:)"#"($0_0) -> Swift.Bool" subs="<@element(0, each $0_0)>" func="(@element(0, each $0_0)) -> Swift.Bool" (var ty="@element(0, each $0_0)" ref=@"x")) then={ (continue to=1) })
+    (expr (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(0, each $0_0), @element(0, each $0_0)>" func="(@element(0, each $0_0), @element(0, each $0_0)) -> ()" (var ty="@element(0, each $0_0)" ref=@"x") (var ty="@element(0, each $0_0)" ref=@"x")))})
+  (return (var ty="Swift.Int" ref=@"n"))
+}
+body @"M.changed(_:)"#"(repeat each $0_0) -> ()" {
+  (let_var pat=(var ty="(repeat each $0_0)" var @"all") init=(tuple ty="(repeat each $0_0)" (pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))
+  (for_in iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(1, each $0_0)" (load ty="(repeat each $0_0)" (var ty="(repeat each $0_0)" lvalue ref=@"all"))))
+      pat=(var ty="@element(1, each $0_0)" let @"x") do={
+    (expr (assign ty="()" (var ty="(repeat each $0_0)" lvalue ref=@"all") (tuple ty="(repeat each $0_0)" (pack_expand ty="repeat each $0_0"
+      (call ty="@element(2, each $0_0)" ref=@"M.other(_:)"#"($0_0) -> $0_0" subs="<@element(2, each $0_0)>" func="(@element(2, each $0_0)) -> @element(2, each $0_0)"
+         (pack_each ty="@element(2, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))))
+    (expr (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(1, each $0_0), @element(1, each $0_0)>" func="(@element(1, each $0_0), @element(1, each $0_0)) -> ()" (var ty="@element(1, each $0_0)" ref=@"x") (var ty="@element(1, each $0_0)" ref=@"x")))})
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+     pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(3, each $0_0)" (load ty="(repeat each $0_0)" (var ty="(repeat each $0_0)" lvalue ref=@"all"))))}))
+}
+body @"M.bodies(_:)"#"(repeat each $0_0) -> (repeat (each $0_0).[M.P]A)" {
+  (return (tuple ty="(repeat (each $0_0).[M.P]A)" (pack_expand ty="repeat (each $0_0).[M.P]A"
+     (call ty="@element(0, each $0_0).[M.P]A" ref=@"M.P.go()"#"() -> $0_0.[M.P]A" subs="<@element(0, each $0_0)>" dispatch=witness conf="@element(0, each $0_0): M.P" func="() -> @element(0, each $0_0).[M.P]A" base=(pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))))
+}
+body @"M.zip(_:u:)"#"(repeat each $0_0, repeat each $0_1) -> (repeat M.Pair<each $0_0, each $0_1>)" {
+  (return (tuple ty="(repeat M.Pair<each $0_0, each $0_1>)" (pack_expand ty="repeat M.Pair<each $0_0, each $0_1>"
+     (call ty="M.Pair<@element(0, each $0_0), @element(0, each $0_1)>" ref=@"M.Pair.init(_:_:)"#"($0_0, $0_1) -> M.Pair<$0_0, $0_1>" subs="<@element(0, each $0_0), @element(0, each $0_1)>" allocating
+        base=(type ty="M.Pair<@element(0, each $0_0), @element(0, each $0_1)>.Type") func="(@element(0, each $0_0), @element(0, each $0_1)) -> M.Pair<@element(0, each $0_0), @element(0, each $0_1)>"
+        (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")) (pack_each ty="@element(0, each $0_1)" (var ty="repeat each $0_1" ref=@"u"))))))
+}
+body @"M.types(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.type(_:)"#"($0_0.Type) -> ()" subs="<(M.Row<Pack{repeat each $0_0}>, @element(0, each $0_0))>" func="((M.Row<Pack{repeat each $0_0}>, @element(0, each $0_0)).Type) -> ()" (type ty="(M.Row<Pack{repeat each $0_0}>, @element(0, each $0_0)).Type"))))
+}
+body @"M.deep(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.type(_:)"#"($0_0.Type) -> ()" subs="<(@element(0, each $0_0), M.Row<Pack{repeat M.Wrap<each $0_0>}>, @element(0, each $0_0))>" func="((@element(0, each $0_0), M.Row<Pack{repeat M.Wrap<each $0_0>}>, @element(0, each $0_0)).Type) -> ()" (type ty="(@element(0, each $0_0), M.Row<Pack{repeat M.Wrap<each $0_0>}>, @element(0, each $0_0)).Type"))))
+}
+body @"M.both(_:_:_:)"#"(Swift.String, Swift.Int, repeat each $0_0) throws -> (Swift.String, repeat each $0_0, Swift.Int, Swift.String)" {
+  (return (try ty="(Swift.String, repeat each $0_0, Swift.Int, Swift.String)" (tuple ty="(Swift.String, repeat each $0_0, Swift.Int, Swift.String)"
+     (call ty="Swift.String" ref=@"M.check(_:)"#"($0_0) throws -> $0_0" subs="<Swift.String>" throws func="(Swift.String) throws -> Swift.String" (var ty="Swift.String" ref=@"s")) (pack_expand ty="repeat each $0_0" (call ty="@element(0, each $0_0)" ref=@"M.check(_:)"#"($0_0) throws -> $0_0" subs="<@element(0, each $0_0)>" throws func="(@element(0, each $0_0)) throws -> @element(0, each $0_0)" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))) (var ty="Swift.Int" ref=@"n") (call ty="Swift.String" ref=@"M.check(_:)"#"($0_0) throws -> $0_0" subs="<Swift.String>" throws func="(Swift.String) throws -> Swift.String" (var ty="Swift.String" ref=@"s")))))
+}
+body @"M.around(_:_:_:)"#"(Swift.String, Swift.Int, repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.takeTwo(_:_:n:_:)"#"(Swift.String, repeat each $0_0, Swift.Int, repeat each $0_1) -> ()"
+     subs="<Pack{repeat each $0_0}, Pack{repeat each $0_0}>" func="(Swift.String, repeat each $0_0, Swift.Int, repeat each $0_0) -> ()"
+     (var ty="Swift.String" ref=@"s") pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))} (var ty="Swift.Int" ref=@"n") pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(1, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))}))
+}
+body @"M.gone(_:n:)"#"(repeat each $0_0, Swift.Int) -> Swift.Int" {
+  (return (var ty="Swift.Int" ref=@"n"))
+  (expr (pack_expand ty="repeat ()" (call ty="()" ref=@"M.pair(_:_:)"#"($0_0, $0_1) -> ()" subs="<@element(0, each $0_0), @element(0, each $0_0)>" func="(@element(0, each $0_0), @element(0, each $0_0)) -> ()" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")) (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))
+}

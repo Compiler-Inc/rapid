@@ -1,0 +1,6 @@
+print(two(true))
+print(two(false))
+print(three(true, true))
+print(three(false, true))
+print(three(false, false))
+print(type(of: some(true)), some(true).end, some(false).end)

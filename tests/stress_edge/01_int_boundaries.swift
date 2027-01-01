@@ -1,0 +1,23 @@
+@inline(never) func id<T>(_ x: T) -> T { x }
+
+let imin = id(Int.min)
+let imax = id(Int.max)
+let i64min = id(Int64.min)
+let i64max = id(Int64.max)
+let umax = id(UInt.max)
+let u64max = id(UInt64.max)
+
+print("imin=\(imin) imax=\(imax)")
+print("i64min=\(i64min) i64max=\(i64max)")
+print("umax=\(umax) u64max=\(u64max)")
+print("wrap_add_min=\(imin &+ (-1)) wrap_add_max=\(imax &+ 1)")
+print("wrap_sub_min=\(imin &- 1) wrap_neg_min=\(0 &- imin)")
+print("wrap_mul_min_neg1=\(imin &* (-1)) wrap_mul_min_2=\(imin &* 2)")
+print("wrap_u_sub=\(UInt(0) &- 1) wrap_u_add=\(umax &+ 1)")
+print("div_min_2=\(imin / 2) rem_min_2=\(imin % 2)")
+print("div_min_1=\(imin / 1) rem_min_1=\(imin % 1)")
+print("div_max_neg1=\(imax / (-1)) rem_max_neg1=\(imax % (-1))")
+print("div_neg7_3=\(id(-7) / id(3)) rem_neg7_3=\(id(-7) % id(3))")
+print("div_7_neg3=\(id(7) / id(-3)) rem_7_neg3=\(id(7) % id(-3))")
+print("div_neg7_neg3=\(id(-7) / id(-3)) rem_neg7_neg3=\(id(-7) % id(-3))")
+print("neg_zero=\(-id(Int(0))) neg_max=\(-imax)")

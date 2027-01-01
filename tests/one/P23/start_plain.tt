@@ -1,0 +1,17 @@
+// library: shared
+// start_plain.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+@main struct App { @MainActor static func main() async { } }
+@concurrent nonisolated func work() async -> Int { }
+}
+
+body @"M.App.main()" {
+  (expr (discard ty="()" loc=1:49 (await ty="Swift.Int" loc=1:51 (call ty="Swift.Int" loc=1:57 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+}
+body @"M.App.init()"#"() -> M.App" {
+  (return)
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=2:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+types { @"M.App" }

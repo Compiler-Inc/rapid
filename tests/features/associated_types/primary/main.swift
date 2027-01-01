@@ -1,0 +1,15 @@
+var line = makeQueue(stacked: false)
+var pile = makeQueue(stacked: true)
+fill(&line, with: [12, -7, 40])
+fill(&pile, with: [12, -7, 40])
+print(line.count, emptied(line))
+print(pile.count, emptied(pile))
+print(pile.pop() ?? 0, line.pop() ?? 0, pile.count, line.count)
+if let stack = pile as? TallStack {
+    print(stack.tallest)
+}
+var words = Fifo<String>()
+print(firstWord(words))
+words.push("a rather long opening statement")
+words.push("short")
+print(firstWord(words), words.count)

@@ -1,0 +1,36 @@
+decls {
+enum Lookup {
+    case found(Int)
+    case missing
+    case blocked
+}
+
+enum Title {
+    case none
+    case text(String)
+}
+
+func lookup(_ key: Int, in values: [Int]) -> Lookup { }
+}
+
+decls {
+func value(of result: Lookup, fallback: Int) -> Int { }
+
+func shout(_ title: Title) -> String { }
+
+func makeTitle(_ words: String) -> Title { }
+}
+
+decls {
+let numbers: Swift.Array<Swift.Int> = [31, -47, 0]
+}
+
+body @"M.lookup(_:in:)"#"(Swift.Int, Swift.Array<Swift.Int>) -> M.Lookup" {
+  (if loc=13:5 cond=(call ty="Swift.Bool" loc=13:12 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:12) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=13:8 ref=@"key") (int ty="Swift.Int" loc=13:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (return loc=14:9 (case ty="M.Lookup" loc=14:17 ref=@"M.Lookup.blocked" func="() -> M.Lookup"))
+  })
+  (if loc=16:5 cond=(call ty="Swift.Bool" loc=16:12 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=16:12) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=16:8 ref=@"key") (member ty="Swift.Int" loc=16:22 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=16:15 ref=@"values"))) then= {
+    (return loc=17:9 (case ty="M.Lookup" loc=17:17 ref=@"M.Lookup.missing" func="() -> M.Lookup"))
+  })
+  (return loc=19:5 (case ty="M.Lookup" loc=19:13 ref=@"M.Lookup.found(_:)" func="(Swift.Int) -> M.Lookup" (subscript ty="Swift.Int" loc=19:25 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=19:19 ref=@"values") func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:26 ref=@"key"))))
+}

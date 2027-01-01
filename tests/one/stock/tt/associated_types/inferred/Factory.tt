@@ -1,0 +1,50 @@
+decls {
+func runAll<M: Machine>(_ machine: M, _ inputs: [M.Input]) -> [M.Output] { }
+
+func slipLines(_ names: [String], code: Int8) -> [String] { }
+}
+
+decls {
+protocol Machine {
+    associatedtype Input
+    associatedtype Output
+    func run(_ input: Input) -> Output
+}
+
+struct Doubler: Machine {
+    func run(_ input: Int) -> Double { }
+}
+
+struct Slip {
+    var code: Int8
+    var text: String
+    var paid: Bool
+}
+
+struct Printer: Machine {
+    var header: String
+
+    func run(_ input: Slip) -> String { }
+}
+
+struct Stamper: Machine {
+    var code: Int8
+
+    func run(_ input: String) -> Slip { }
+}
+}
+
+decls {
+}
+
+body @"M.runAll(_:_:)"#"($0_0, Swift.Array<$0_0.[M.Machine]Input>) -> Swift.Array<$0_0.[M.Machine]Output>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<$0_0.[M.Machine]Output>" var @"outputs") init=(array ty="Swift.Array<$0_0.[M.Machine]Output>" loc=2:31))
+  (for_in loc=3:5 pat=(var ty="$0_0.[M.Machine]Input" let @"input") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Machine]Input>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0.[M.Machine]Input>>" base=(var ty="Swift.Array<$0_0.[M.Machine]Input>" loc=3:18 ref=@"inputs") func="() -> Swift.IndexingIterator<Swift.Array<$0_0.[M.Machine]Input>>") hole=1 next=(call ty="Swift.Optional<$0_0.[M.Machine]Input>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0.[M.Machine]Input>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Machine]Input>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<$0_0.[M.Machine]Input>") do= {
+    (expr (call ty="()" loc=4:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0.[M.Machine]Output>" base=(var ty="Swift.Array<$0_0.[M.Machine]Output>" lvalue loc=4:9 ref=@"outputs") func="(consuming $0_0.[M.Machine]Output) -> ()" (call ty="$0_0.[M.Machine]Output" loc=4:32 ref=@"M.Machine.run(_:)"#"($0_0.[M.Machine]Input) -> $0_0.[M.Machine]Output" subs="<$0_0>" dispatch=witness conf="$0_0: M.Machine" base=(var ty="$0_0" loc=4:24 ref=@"machine") func="($0_0.[M.Machine]Input) -> $0_0.[M.Machine]Output" (var ty="$0_0.[M.Machine]Input" loc=4:36 ref=@"input"))))
+  })
+  (return loc=6:5 (load ty="Swift.Array<$0_0.[M.Machine]Output>" loc=6:12 (var ty="Swift.Array<$0_0.[M.Machine]Output>" lvalue loc=6:12 ref=@"outputs")))
+}
+body @"M.slipLines(_:code:)"#"(Swift.Array<Swift.String>, Swift.Int8) -> Swift.Array<Swift.String>" {
+  (let_var loc=10:5 pat=(var ty="Swift.Array<M.Slip>" let @"slips") init=(call ty="Swift.Array<M.Slip>" loc=10:17 ref=@"M.runAll(_:_:)"#"($0_0, Swift.Array<$0_0.[M.Machine]Input>) -> Swift.Array<$0_0.[M.Machine]Output>" subs="<M.Stamper>" func="(M.Stamper, Swift.Array<Swift.String>) -> Swift.Array<M.Slip>" (call ty="M.Stamper" loc=10:24 ref=@"M.Stamper.init(code:)"#"(Swift.Int8) -> M.Stamper" allocating base=(type ty="M.Stamper.Type" loc=10:24) func="(Swift.Int8) -> M.Stamper" (var ty="Swift.Int8" loc=10:38 ref=@"code")) (var ty="Swift.Array<Swift.String>" loc=10:45 ref=@"names")))
+  (return loc=11:5 (call ty="Swift.Array<Swift.String>" loc=11:12 ref=@"M.runAll(_:_:)"#"($0_0, Swift.Array<$0_0.[M.Machine]Input>) -> Swift.Array<$0_0.[M.Machine]Output>" subs="<M.Printer>" func="(M.Printer, Swift.Array<M.Slip>) -> Swift.Array<Swift.String>" (call ty="M.Printer" loc=11:19 ref=@"M.Printer.init(header:)"#"(Swift.String) -> M.Printer" allocating base=(type ty="M.Printer.Type" loc=11:19) func="(Swift.String) -> M.Printer" (string ty="Swift.String" loc=11:35 text="slip" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (var ty="Swift.Array<M.Slip>" loc=11:44 ref=@"slips")))
+}

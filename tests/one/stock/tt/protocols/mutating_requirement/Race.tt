@@ -1,0 +1,59 @@
+decls {
+func advance(_ walker: inout any Walker, steps: Int) { }
+
+func leap(_ walker: any Walker, by distance: Int) -> String { }
+}
+
+decls {
+protocol Walker {
+    var position: Int { get }
+    mutating func step()
+    mutating func jump(by distance: Int) -> Int
+}
+
+struct Rabbit: Walker {
+    var energy: Double = 3
+    var position: Swift.Int = 10
+    var trail: [Int] = []
+
+    mutating func step() { }
+
+    mutating func jump(by distance: Int) -> Int { }
+}
+
+final class Snail: Walker {
+    var position: Swift.Int = 100
+
+    func step() { }
+
+    func jump(by distance: Int) -> Int { }
+}
+}
+
+decls {
+var hopper: any Walker = Rabbit()
+let start: any M.Walker = hopper
+let shell: M.Snail = Snail()
+var crawler: any Walker = shell
+var rabbit: M.Rabbit = Rabbit(energy: 9.25)
+}
+
+body @"M.advance(_:steps:)"#"(inout any M.Walker, Swift.Int) -> ()" {
+  (for_in loc=2:5 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=2:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=2:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=2:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=2:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=2:18 ref=@"steps")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=2:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=2:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (open ty="()" loc=3:16 hole=2 opened=1 value=(var ty="any M.Walker" lvalue loc=3:9 ref=@"walker") body=(call ty="()" loc=3:16 ref=@"M.Walker.step()"#"() -> ()" subs="<@opened(1, any M.Walker)>" dispatch=witness conf="@opened(1, any M.Walker): M.Walker" base=(placeholder ty="@opened(1, any M.Walker)" lvalue loc=3:9 hole=2) func="() -> ()")))
+  })
+}
+body @"M.leap(_:by:)"#"(any M.Walker, Swift.Int) -> Swift.String" {
+  (let_var loc=8:5 pat=(var ty="any M.Walker" var @"local") init=(var ty="any M.Walker" loc=8:17 ref=@"walker"))
+  (let_var loc=9:5 pat=(var ty="Swift.Int" let @"old") init=(open ty="Swift.Int" loc=9:21 hole=1 opened=1 value=(var ty="any M.Walker" lvalue loc=9:15 ref=@"local") body=(call ty="Swift.Int" loc=9:21 ref=@"M.Walker.jump(by:)"#"(Swift.Int) -> Swift.Int" subs="<@opened(1, any M.Walker)>" dispatch=witness conf="@opened(1, any M.Walker): M.Walker" base=(placeholder ty="@opened(1, any M.Walker)" lvalue loc=9:15 hole=1) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=9:30 ref=@"distance"))))
+  (expr (open ty="()" loc=10:11 hole=2 opened=2 value=(var ty="any M.Walker" lvalue loc=10:5 ref=@"local") body=(call ty="()" loc=10:11 ref=@"M.Walker.step()"#"() -> ()" subs="<@opened(2, any M.Walker)>" dispatch=witness conf="@opened(2, any M.Walker): M.Walker" base=(placeholder ty="@opened(2, any M.Walker)" lvalue loc=10:5 hole=2) func="() -> ()")))
+  (return loc=11:5 (call ty="Swift.String" loc=11:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=11:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:14 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=11:15 ref=@"old")))
+    (expr (call ty="()" loc=11:19 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:19 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:19 text=" -> " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:24 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=11:31 hole=3 opened=3 value=(var ty="any M.Walker" lvalue loc=11:25 ref=@"local") body=(member ty="Swift.Int" loc=11:31 ref=@"M.Walker.position" subs="<@opened(3, any M.Walker)>" dispatch=witness conf="@opened(3, any M.Walker): M.Walker" base=(load ty="@opened(3, any M.Walker)" loc=11:25 (placeholder ty="@opened(3, any M.Walker)" lvalue loc=11:25 hole=3))))))
+    (expr (call ty="()" loc=11:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:40 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:40 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

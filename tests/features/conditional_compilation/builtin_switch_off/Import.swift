@@ -1,0 +1,2 @@
+import Builtin
+func use() {}

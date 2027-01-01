@@ -1,0 +1,72 @@
+decls {
+func filled() -> Stock { }
+
+let phonetic: [Character: String] = ["a": "alfa", "b": "bravo", "c": "charlie"]
+
+func spell(_ word: String) -> String { }
+
+func inverted(_ table: [Int: String]) -> [String: Int] { }
+}
+
+decls {
+struct Stock {
+    private var counts: [String: Int] = [:]
+
+    var isEmpty: Bool { get { } }
+    var kinds: Int { get { } }
+
+    mutating func add(_ name: String, _ n: Int) { }
+
+    mutating func remove(_ name: String) -> Int? { }
+
+    mutating func replace(_ name: String, with n: Int) -> Int? { }
+
+    func count(of name: String) -> Int { }
+
+    func listing() -> [String] { }
+}
+}
+
+decls {
+var stock: M.Stock = filled()
+let numbers: Swift.Dictionary<Swift.String, Swift.Int> = inverted([10: "ten", -4: "minus four", 300: "three hundred"])
+}
+
+body @"M.Stock.isEmpty.get" {
+  (return (member ty="Swift.Bool" loc=4:32 ref=@"Swift.Dictionary.isEmpty" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=4:25 ref=@"M.Stock.counts" base=(var ty="M.Stock" loc=4:25 ref=@"self"))))
+}
+body @"M.Stock.kinds.get" {
+  (return (member ty="Swift.Int" loc=5:29 ref=@"Swift.Dictionary.count" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=5:22 ref=@"M.Stock.counts" base=(var ty="M.Stock" loc=5:22 ref=@"self"))))
+}
+body @"M.Stock.add(_:_:)"#"(Swift.String, Swift.Int) -> ()" {
+  (if loc=8:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"old")) (load ty="Swift.Optional<Swift.Int>" loc=8:28 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=8:28 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=8:22 ref=@"M.Stock.counts" base=(var ty="M.Stock" lvalue loc=8:22 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=8:29 ref=@"name")))) then= {
+    (expr (assign ty="()" loc=9:26 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=9:19 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=9:13 ref=@"M.Stock.counts" base=(var ty="M.Stock" lvalue loc=9:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=9:20 ref=@"name")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=9:32 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=9:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=9:28 ref=@"old") (var ty="Swift.Int" loc=9:34 ref=@"n")))))
+  } else= {
+    (expr (assign ty="()" loc=11:26 (subscript ty="Swift.Optional<Swift.Int>" lvalue loc=11:19 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=11:13 ref=@"M.Stock.counts" base=(var ty="M.Stock" lvalue loc=11:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=11:20 ref=@"name")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=11:28 ref=@"n"))))
+  })
+}
+body @"M.Stock.remove(_:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" {
+  (return loc=16:9 (call ty="Swift.Optional<Swift.Int>" loc=16:23 ref=@"Swift.Dictionary.removeValue(forKey:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=16:16 ref=@"M.Stock.counts" base=(var ty="M.Stock" lvalue loc=16:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=16:43 ref=@"name")))
+}
+body @"M.Stock.replace(_:with:)"#"(Swift.String, Swift.Int) -> Swift.Optional<Swift.Int>" {
+  (return loc=20:9 (call ty="Swift.Optional<Swift.Int>" loc=20:23 ref=@"Swift.Dictionary.updateValue(_:forKey:)"#"(consuming $0_1, $0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=20:16 ref=@"M.Stock.counts" base=(var ty="M.Stock" lvalue loc=20:16 ref=@"self")) func="(consuming Swift.Int, Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.Int" loc=20:35 ref=@"n") (var ty="Swift.String" loc=20:46 ref=@"name")))
+}
+body @"M.Stock.count(of:)"#"(Swift.String) -> Swift.Int" {
+  (return loc=24:9 (call ty="Swift.Int" loc=24:29 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (subscript ty="Swift.Optional<Swift.Int>" loc=24:22 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=24:16 ref=@"M.Stock.counts" base=(var ty="M.Stock" loc=24:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=24:23 ref=@"name")) (closure ty="@noescape () throws -> Swift.Int" loc=24:32 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=24:32 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+}
+body @"M.Stock.listing()"#"() -> Swift.Array<Swift.String>" {
+  (return loc=28:9 (call ty="Swift.Array<Swift.String>" loc=28:37 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<Swift.String>" loc=28:28 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Dictionary.Keys<Swift.String, Swift.Int>>" base=(member ty="Swift.Dictionary.Keys<Swift.String, Swift.Int>" loc=28:23 ref=@"Swift.Dictionary.keys" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=28:16 ref=@"M.Stock.counts" base=(var ty="M.Stock" loc=28:16 ref=@"self"))) func="() -> Swift.Array<Swift.String>") func="(@noescape (Swift.String) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.String) -> Swift.String" loc=28:41 number=0 iso=none params={ (param @"$0" ty="Swift.String") } captures={ (value var=@"self" ty="M.Stock") } {
+    (return (call ty="Swift.String" loc=28:43 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=28:44 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:44 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=28:43 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=28:45 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:45 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=28:46 ref=@"$0")))
+      (expr (call ty="()" loc=28:49 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:49 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=28:49 text="=" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=28:51 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:51 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=28:52 ref=@"M.Stock.count(of:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Stock" loc=28:52 ref=@"self") func="(Swift.String) -> Swift.Int" (var ty="Swift.String" loc=28:62 ref=@"$0"))))
+      (expr (call ty="()" loc=28:66 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:66 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=28:66 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))))
+  })))
+}
+body @"M.Stock.init()"#"() -> M.Stock" {
+  (return)
+}

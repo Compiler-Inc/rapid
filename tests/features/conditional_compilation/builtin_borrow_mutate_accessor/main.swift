@@ -1,0 +1,33 @@
+let ints = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+ints.initialize(to: 10)
+let cp = ConstPtr<Int>(_rawValue: ints._rawValue)
+let mp = MutPtr<Int>(_rawValue: ints._rawValue)
+print(cp._pointee, mp._pointee)
+mp._pointee = 25
+print(borrowConst(cp) { $0 + 1 }, mutateAndBorrow(mp, { $0 *= 2 }, { $0 }))
+ints.deinitialize(count: 1)
+ints.deallocate()
+
+deinits = 0
+let boxes = UnsafeMutablePointer<Boxed>.allocate(capacity: 1)
+boxes.initialize(to: Boxed(7))
+let cbp = ConstPtr<Boxed>(_rawValue: boxes._rawValue)
+let mbp = MutPtr<Boxed>(_rawValue: boxes._rawValue)
+print(cbp._pointee.value, deinits)
+let v = mutateAndBorrow(mbp, { $0.value += 35 }, { $0.value })
+print(v, deinits)
+boxes.deinitialize(count: 1)
+boxes.deallocate()
+print(deinits)
+
+deinits = 0
+let ncs = UnsafeMutablePointer<TrackedNC>.allocate(capacity: 1)
+ncs.initialize(to: TrackedNC(value: 20, tag: 5))
+let cnp = ConstPtr<TrackedNC>(_rawValue: ncs._rawValue)
+let mnp = MutPtr<TrackedNC>(_rawValue: ncs._rawValue)
+print(borrowConst(cnp) { $0.value + $0.tag }, deinits)
+let res = mutateAndBorrow(mnp, { $0.value += 100; $0.tag *= 2 }, { $0.value - $0.tag })
+print(res, deinits)
+ncs.deinitialize(count: 1)
+ncs.deallocate()
+print(deinits)

@@ -1,0 +1,80 @@
+# What differs between our trees and those that tools/ast_to_tt.c makes from the stock compiler, and why: case, body, reason.
+args	types	the converter writes no list of types
+casts	types	the converter writes no list of types
+casts	body @"M.place()"#"() -> Swift.Int"	the converter refuses #line and #function
+casts	body @"M.A.deinit"	not in the source: made by the compiler, not by this package
+casts	body @"M.A.init()"#"() -> M.A"	not in the source: made by the compiler, not by this package
+casts	body @"M.B.init()"#"() -> M.B"	not in the source: made by the compiler, not by this package
+casts	body @"M.B.deinit"	not in the source: made by the compiler, not by this package
+chains	types	the converter writes no list of types
+chains	body @"M.swap(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()"	ours holds the values on the right and assigns one by one
+chains	body @"M.deep(_:)"#"(M.Obj) -> Swift.Optional<Swift.Int>"	ours says that the storage is weak or unowned, and converts
+chains	body @"M.Obj.deinit"	not in the source: made by the compiler, not by this package
+classes	types	the converter writes no list of types
+classes	body @"M.unbound()"#"() -> (M.S) -> (Swift.Int) -> Swift.Int"	the converter refuses a method as a value
+classes	body @"M.bound(_:)"#"(M.S) -> (Swift.Int) -> Swift.Int"	the converter refuses a method as a value
+classes	body @"M.maker()"#"() -> (Swift.Int) -> M.E"	the converter refuses a method as a value
+classes	body @"M.Base.deinit"	not in the source: made by the compiler, not by this package
+classes	body @"M.Derived.init(_:)"#"(Swift.Int) -> M.Derived"	not in the source: made by the compiler, not by this package
+classes	body @"M.Derived.deinit"	not in the source: made by the compiler, not by this package
+generic	types	the converter writes no list of types
+generic	body @"M.exWrite(_:_:)"#"(inout any M.P, Swift.Int) -> ()"	ours opens around the assignment: the body of an OPEN is a value
+globals	types	the converter writes no list of types
+globals	body @"M.Outer.Inner.init()"#"() -> M.Outer.Inner"	not in the source: made by the compiler, not by this package
+globals	body @"M.Outer.init()"#"() -> M.Outer"	not in the source: made by the compiler, not by this package
+keypaths	types	the converter writes no list of types
+keypaths	body @"M.six(_:)"#"(Swift.Int) -> Swift.KeyPath<M.S, Swift.Int>"	the converter refuses a subscript in a key path
+keypaths	body @"M.C.deinit"	not in the source: made by the compiler, not by this package
+members	types	the converter writes no list of types
+members	body @"M.bare(_:)"#"(M.Base) -> () -> Swift.Int"	the converter refuses a method as a value
+members	body @"M.Base.deinit"	not in the source: made by the compiler, not by this package
+members	body @"M.Derived.init(_:)"#"(Swift.Int) -> M.Derived"	not in the source: made by the compiler, not by this package
+members	body @"M.Derived.deinit"	not in the source: made by the compiler, not by this package
+members	body @"M.Short.init()"#"() -> M.Short"	not in the source: made by the compiler, not by this package
+more	types	the converter writes no list of types
+more	body @"M.Node.init(_:)"#"(M.Node) -> M.Node"	ours says that the storage is weak or unowned, and converts
+more	body @"M.weakRead(_:)"#"(M.Node) -> Swift.Optional<M.Node>"	ours says that the storage is weak or unowned, and converts
+more	body @"M.weakWrite(_:_:)"#"(M.Node, M.Node) -> ()"	ours says that the storage is weak or unowned, and converts
+more	body @"M.unownedRead(_:)"#"(M.Node) -> M.Node"	ours says that the storage is weak or unowned, and converts
+more	body @"M.unownedWrite(_:_:)"#"(M.Node, M.Node) -> ()"	ours says that the storage is weak or unowned, and converts
+more	body @"M.Node.seen.set"	not in the source: made by the compiler, not by this package
+more	body @"M.Node.deinit"	not in the source: made by the compiler, not by this package
+observers	types	the converter writes no list of types
+observers	body @"M.Gauge.level.set"	not in the source: made by the compiler, not by this package
+observers	body @"M.Dial.turn.set"	not in the source: made by the compiler, not by this package
+places	types	the converter writes no list of types
+places	body @"M.name()"#"() -> Swift.String"	the converter refuses #line and #function
+places	body @"M.Counter.deinit"	not in the source: made by the compiler, not by this package
+places	body @"M.Counter.unownedExecutor.get"	not in the source: made by the compiler, not by this package
+toplevel	global @"M.total"	the converter writes no globals of a file with top-level code
+toplevel	global @"M.later"	the converter writes no globals of a file with top-level code
+rest	types	the converter writes no list of types
+rest	body @"M.packs(_:)"#"(repeat each $0_0) -> ()"	the converter leaves out `each` in the name
+rest	body @"M.packs(_:)"#"(repeat $0_0) -> ()"	the converter leaves out `each` in the name
+rest	body @"M.usePack(_:_:)"#"(Swift.Int, Swift.Bool) -> ()"	the converter does not mark the arguments of a pack
+rest	body @"M.hold(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int"	the converter refuses withoutActuallyEscaping
+rest	body @"M.holdThrows(_:_:)"#"(@noescape () -> Swift.Int, @noescape (() -> Swift.Int) throws -> Swift.Int) throws -> Swift.Int"	the converter refuses withoutActuallyEscaping
+rest	body @"M.Bag.init()"#"() -> M.Bag"	not in the source: made by the compiler, not by this package
+rest	body @"M.B.init()"#"() throws -> M.B"	not in the source: made by the compiler, not by this package
+rest	body @"M.A.deinit"	not in the source: made by the compiler, not by this package
+rest	body @"M.B.deinit"	not in the source: made by the compiler, not by this package
+order	body @"M.inParens(_:)"#"(any M.P) -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+order	body @"M.late()"#"() -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+order	body @"M.places(_:)"#"(inout Swift.Array<Swift.Int>) -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+order	body @"M.quiet(_:)"#"(any M.P) -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+order	body @"M.tuple(_:)"#"(inout Swift.Array<Swift.Int>) -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+order	body @"M.value(_:)"#"(@noescape (Swift.Int, inout Swift.Int) -> ()) -> ()"	ours opens around the call or assignment and holds what comes before: the body of an OPEN is a value
+review	body @"M.A.deinit"	not in the source: made by the compiler, not by this package
+review	body @"M.B.deinit"	not in the source: made by the compiler, not by this package
+review	body @"M.E.__derived_enum_equals(_:_:)"#"(M.E, M.E) -> Swift.Bool"	not in the source: made by the compiler, not by this package
+review	body @"M.E.hash(into:)"#"(inout Swift.Hasher) -> ()"	not in the source: made by the compiler, not by this package
+review	body @"M.E.hashValue.get"	not in the source: made by the compiler, not by this package
+review	body @"M.S.init()"#"() -> M.S"	not in the source: made by the compiler, not by this package
+review	body @"M.asks(_:)"#"(Swift.Optional<M.A>) -> Swift.Bool"	the converter refuses `is`
+review	body @"M.some(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<Swift.Optional<M.B>>"	the converter refuses a `?` that ends an outer chain
+review	body @"M.level(_:)"#"(Swift.Optional<M.A>) -> Swift.Optional<Swift.Optional<M.B>>"	the converter refuses a `?` that ends an outer chain
+review	body @"M.hardSome(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<M.B>"	ours leaves the levels that both have to the cast at run time
+review	body @"M.bound(_:_:)"#"(Swift.Optional<M.A>, $0_0.Type) -> Swift.Optional<$0_0>"	ours opens these levels when it lowers the cast (cast_levels.c)
+review	body @"M.hard(_:)"#"(Swift.Optional<M.A>) -> M.B"	ours opens these levels when it lowers the cast (cast_levels.c)
+review	body @"M.soft(_:)"#"(Swift.Optional<M.A>) -> Swift.Optional<M.B>"	ours opens these levels when it lowers the cast (cast_levels.c)
+review	body @"M.softer(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<M.B>"	ours opens these levels when it lowers the cast (cast_levels.c)

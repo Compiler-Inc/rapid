@@ -1,0 +1,41 @@
+decls {
+actor Ledger {
+    private var lines: [String] = []
+
+    func write(_ line: String) -> Int { }
+
+    func all() -> [String] { }
+}
+}
+
+decls {
+enum PurseError: Error {
+    case short(Int)
+}
+
+actor Purse {
+    nonisolated let owner: String
+    private var coins: Int
+    private let ledger: Ledger
+
+    init(owner: String, coins: Int, ledger: Ledger) { }
+
+    var balance: Int { get { } }
+
+    func receive(_ amount: Int, from other: String) async { }
+
+    func give(_ amount: Int, to other: Purse) async throws -> Int { }
+}
+}
+
+decls {
+func trade(_ amounts: [Int], from giver: Purse, to taker: Purse) async -> [String] { }
+}
+
+decls {
+let ledger: M.Ledger = Ledger()
+let rosa: M.Purse = Purse(owner: "rosa", coins: 90, ledger: ledger)
+let finn: M.Purse = Purse(owner: "finn", coins: 5, ledger: ledger)
+}
+
+main refused="a hop to an actor that is no plain variable" { }

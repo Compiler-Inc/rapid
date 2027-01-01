@@ -1,0 +1,49 @@
+decls {
+final class Meter {
+    var name: String
+    var value: Int
+
+    init(name: String, value: Int) { }
+
+    func weakReader() -> () -> String { }
+
+    func unownedAdder() -> (Int) -> Int { }
+
+    func snapshot() -> () -> String { }
+
+    deinit { }
+}
+}
+
+decls {
+func counters() -> (() -> Int, () -> Int) { }
+
+func keepAlive(_ meter: Meter) -> () -> Int { }
+}
+
+decls {
+let pair: (() -> Swift.Int, () -> Swift.Int) = counters()
+var meter: Meter? = Meter(name: "gas", value: 5)
+let read: () -> Swift.String = meter?.weakReader() ?? { "none" }
+let old: () -> Swift.String = meter?.snapshot() ?? { "none" }
+var add: Swift.Optional<(Swift.Int) -> Swift.Int> = meter?.unownedAdder()
+var held: (() -> Int)? = meter.map { keepAlive($0) }
+}
+
+body @"M.counters()"#"() -> (() -> Swift.Int, () -> Swift.Int)" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"count") init=(int ty="Swift.Int" loc=2:17 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=3:5 pat=(var ty="() -> Swift.Int" let @"frozen") init=(closure ty="() -> Swift.Int" loc=3:18 number=0 iso=none params={ } captures={ (value inner=@"count~2" ty="Swift.Int" init=(load ty="Swift.Int" loc=3:21 (var ty="Swift.Int" lvalue loc=3:21 ref=@"count"))) } {
+    (return (var ty="Swift.Int" loc=3:31 ref=@"count~2"))
+  }))
+  (let_var loc=4:5 pat=(var ty="() -> Swift.Int" let @"live") init=(closure ty="() -> Swift.Int" loc=4:16 number=1 iso=none params={ } captures={ (box var=@"count" ty="Swift.Int") } {
+    (return (load ty="Swift.Int" loc=4:18 (var ty="Swift.Int" lvalue loc=4:18 ref=@"count")))
+  }))
+  (expr (call ty="()" loc=5:11 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=5:11) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=5:5 (var ty="Swift.Int" lvalue loc=5:5 ref=@"count")) (int ty="Swift.Int" loc=5:14 text="32" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=6:5 (tuple ty="(() -> Swift.Int, () -> Swift.Int)" loc=6:12 (var ty="() -> Swift.Int" loc=6:13 ref=@"frozen") (var ty="() -> Swift.Int" loc=6:21 ref=@"live")))
+}
+body @"M.keepAlive(_:)"#"(M.Meter) -> () -> Swift.Int" {
+  (return loc=10:5 (closure ty="() -> Swift.Int" loc=10:12 number=0 iso=none params={ } captures={ (value inner=@"meter~2" ty="M.Meter" init=(var ty="M.Meter" loc=10:15 ref=@"meter")) } {
+    (expr (call ty="()" loc=11:21 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=11:21) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=11:9 (member ty="Swift.Int" lvalue loc=11:15 ref=@"M.Meter.value" base=(var ty="M.Meter" loc=11:9 ref=@"meter~2"))) (int ty="Swift.Int" loc=11:24 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (return loc=12:9 (load ty="Swift.Int" loc=12:22 (member ty="Swift.Int" lvalue loc=12:22 ref=@"M.Meter.value" base=(var ty="M.Meter" loc=12:16 ref=@"meter~2"))))
+  }))
+}

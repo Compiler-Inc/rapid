@@ -1,0 +1,187 @@
+sil_stage canonical
+
+sil @f : $@convention(thin) (Builtin.Int64) -> Builtin.Int64
+
+sil @count_xor : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %1)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_eq_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb3, bb2
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+
+sil @sum_checked : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  %3 = integer_literal $Builtin.Int1, -1
+  br bb1(%1, %1)
+
+bb1(%4 : $Builtin.Int64, %5 : $Builtin.Int64):
+  %6 = builtin "cmp_slt_Int64"(%4, %0) : $Builtin.Int1
+  cond_br %6, bb2, bb3
+
+bb2:
+  %7 = builtin "sadd_with_overflow_Int64"(%5, %4, %3) : $(Builtin.Int64, Builtin.Int1)
+  (%8, %9) = destructure_tuple %7
+  cond_fail %9, "arithmetic overflow"
+  %10 = builtin "sadd_with_overflow_Int64"(%4, %2, %3) : $(Builtin.Int64, Builtin.Int1)
+  (%11, %12) = destructure_tuple %10
+  cond_fail %12, "arithmetic overflow"
+  br bb1(%11, %8)
+
+bb3:
+  return %5
+}
+
+sil @gcd : $@convention(thin) (Builtin.Int32, Builtin.Int32) -> Builtin.Int32 {
+bb0(%0 : $Builtin.Int32, %1 : $Builtin.Int32):
+  %2 = integer_literal $Builtin.Int32, 0
+  br bb1(%0, %1)
+
+bb1(%3 : $Builtin.Int32, %4 : $Builtin.Int32):
+  %5 = builtin "cmp_eq_Int32"(%4, %2) : $Builtin.Int1
+  cond_br %5, bb3, bb2
+
+bb2:
+  %6 = builtin "urem_Int32"(%3, %4) : $Builtin.Int32
+  br bb1(%4, %6)
+
+bb3:
+  return %3
+}
+
+sil @calls : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  %3 = integer_literal $Builtin.Int64, 1
+  %4 = function_ref @f
+  br bb1(%0, %1)
+
+bb1(%5 : $Builtin.Int64, %6 : $Builtin.Int64):
+  %7 = builtin "cmp_eq_Int64"(%5, %2) : $Builtin.Int1
+  cond_br %7, bb3, bb2
+
+bb2:
+  %8 = apply %4(%6)
+  %9 = builtin "sub_Int64"(%5, %3) : $Builtin.Int64
+  br bb1(%9, %8)
+
+bb3:
+  return %6
+}
+
+sil @collatz : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  %3 = integer_literal $Builtin.Int64, 3
+  br bb1(%0, %1)
+
+bb1(%4 : $Builtin.Int64, %5 : $Builtin.Int64):
+  %6 = builtin "cmp_ule_Int64"(%4, %2) : $Builtin.Int1
+  cond_br %6, bb5, bb2
+
+bb2:
+  %7 = builtin "add_Int64"(%5, %2) : $Builtin.Int64
+  %8 = builtin "trunc_Int64_Int1"(%4) : $Builtin.Int1
+  cond_br %8, bb3, bb4
+
+bb3:
+  %9 = builtin "mul_Int64"(%4, %3) : $Builtin.Int64
+  %10 = builtin "add_Int64"(%9, %2) : $Builtin.Int64
+  br bb1(%10, %7)
+
+bb4:
+  %11 = builtin "lshr_Int64"(%4, %2) : $Builtin.Int64
+  br bb1(%11, %7)
+
+bb5:
+  return %5
+}
+
+sil @nested : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  %3 = integer_literal $Builtin.Int64, 1
+  br bb1(%2, %2)
+
+bb1(%4 : $Builtin.Int64, %5 : $Builtin.Int64):
+  %6 = builtin "cmp_ult_Int64"(%4, %0) : $Builtin.Int1
+  cond_br %6, bb2(%2, %5), bb5
+
+bb2(%7 : $Builtin.Int64, %8 : $Builtin.Int64):
+  %9 = builtin "cmp_ult_Int64"(%7, %1) : $Builtin.Int1
+  cond_br %9, bb3, bb4
+
+bb3:
+  %10 = builtin "xor_Int64"(%8, %7) : $Builtin.Int64
+  %11 = builtin "add_Int64"(%10, %4) : $Builtin.Int64
+  %12 = builtin "add_Int64"(%7, %3) : $Builtin.Int64
+  br bb2(%12, %11)
+
+bb4:
+  %13 = builtin "add_Int64"(%4, %3) : $Builtin.Int64
+  br bb1(%13, %8)
+
+bb5:
+  return %5
+}
+
+sil @bytes : $@convention(thin) (Builtin.Int8, Builtin.Int8) -> (Builtin.Int8, Builtin.Int1) {
+bb0(%0 : $Builtin.Int8, %1 : $Builtin.Int8):
+  %2 = integer_literal $Builtin.Int8, 0
+  %3 = integer_literal $Builtin.Int8, 7
+  %4 = integer_literal $Builtin.Int1, 0
+  br bb1(%0, %4)
+
+bb1(%5 : $Builtin.Int8, %6 : $Builtin.Int1):
+  %7 = builtin "cmp_sle_Int8"(%5, %1) : $Builtin.Int1
+  cond_br %7, bb3, bb2
+
+bb2:
+  %8 = builtin "sub_Int8"(%5, %3) : $Builtin.Int8
+  %9 = builtin "cmp_eq_Int8"(%8, %2) : $Builtin.Int1
+  %10 = builtin "xor_Int1"(%6, %9) : $Builtin.Int1
+  br bb1(%8, %10)
+
+bb3:
+  return %5, %6
+}
+
+sil @choose : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %4 = builtin "cmp_slt_Int64"(%0, %1) : $Builtin.Int1
+  cond_br %4, bb1, bb2
+
+bb1:
+  %5 = builtin "sub_Int64"(%1, %0) : $Builtin.Int64
+  br bb3(%5)
+
+bb2:
+  %6 = builtin "sub_Int64"(%0, %1) : $Builtin.Int64
+  br bb3(%6)
+
+bb3(%7 : $Builtin.Int64):
+  return %7
+}
+
+sil @last_call : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 5
+  %2 = builtin "mul_Int64"(%0, %1) : $Builtin.Int64
+  %3 = function_ref @f
+  %4 = apply %3(%2)
+  return %4
+}

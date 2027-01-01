@@ -1,0 +1,41 @@
+//=== Main
+//--- a.swift
+enum U { case a(UInt8), b(UInt16), c(UInt32), d(UInt64), e(UInt) }
+//--- b.swift
+func run(_ u: U) -> String {
+    switch u {
+    case .a(0xFF): return "u8 max"
+    case .a(0x80...): return "u8 high"
+    case .a(let v): return "u8 \(v)"
+    case .b(65535): return "u16 max"
+    case .b(let v): return "u16 \(v)"
+    case .c(0xFFFF_FFFF): return "u32 max"
+    case .c(let v): return "u32 \(v)"
+    case .d(0xFFFF_FFFF_FFFF_FFFF): return "u64 max"
+    case .d(0x8000_0000_0000_0000...): return "u64 high"
+    case .d(let v): return "u64 \(v)"
+    case .e(0): return "uint 0"
+    case .e(let v): return "uint \(v)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let us: [U] = [.a(255), .a(128), .a(127), .b(.max), .b(1), .c(.max), .c(2), .d(.max), .d(1 << 63), .d(3), .e(0), .e(9)]
+        for u in us { print(run(u)) }
+    }
+}
+//=== expect
+u8 max
+u8 high
+u8 127
+u16 max
+u16 1
+u32 max
+u32 2
+u64 max
+u64 high
+u64 3
+uint 0
+uint 9

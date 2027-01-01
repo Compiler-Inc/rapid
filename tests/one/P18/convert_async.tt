@@ -1,0 +1,11 @@
+// Between async functions that run where the caller is and those that do not.
+decls {
+  func noni(_ f: nonisolated(nonsending) @escaping (Int) async -> Int) -> @concurrent (Int) async -> Int
+  func noni2(_ f: @concurrent @escaping (Int) async -> Int) -> nonisolated(nonsending) (Int) async -> Int
+}
+body @"M.noni(_:)" {
+  (return (convert ty="(Swift.Int) async -> Swift.Int" how=func (var ty="nonisolated(nonsending) (Swift.Int) async -> Swift.Int" ref=@"f")))
+}
+body @"M.noni2(_:)" {
+  (return (convert ty="nonisolated(nonsending) (Swift.Int) async -> Swift.Int" how=func (var ty="(Swift.Int) async -> Swift.Int" ref=@"f")))
+}

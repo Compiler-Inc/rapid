@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    var n: Int
+    init(_ n: Int) { self.n = n }
+    deinit { print("deinit", n) }
+}
+enum Task2 { case call(() -> Int), value(Int) }
+//--- b.swift
+func run(_ t: Task2) -> Int {
+    switch t {
+    case .call(let f): return f() + f()
+    case .value(let v): return v
+    }
+}
+func make(_ n: Int) -> Task2 {
+    let o = Obj(n)
+    return .call { o.n += 1; return o.n }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(make(5)))
+        print(run(.value(3)))
+    }
+}
+//=== expect
+deinit 7
+13
+3

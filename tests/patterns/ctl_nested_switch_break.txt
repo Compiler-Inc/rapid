@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum P { case x, y }
+//--- b.swift
+func run(_ a: P, _ b: P) {
+    first: switch a {
+    case .x:
+        switch b {
+        case .x: break
+        case .y: break first
+        }
+        print("x end")
+    case .y:
+        switch b {
+        case .x: print("yx")
+        case .y: print("yy")
+        }
+    }
+    print("end")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run(.x, .x)
+        run(.x, .y)
+        run(.y, .x)
+        run(.y, .y)
+    }
+}
+//=== expect
+x end
+end
+end
+yx
+end
+yy
+end

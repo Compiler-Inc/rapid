@@ -1,0 +1,49 @@
+decls {
+struct Track: Codable {
+    let id: Int
+    var title: String
+    var seconds: Double
+    var plays: Int32
+    var isLoaded: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id = "track_id"
+        case title
+        case seconds = "duration_seconds"
+        case plays = "play-count"
+    }
+}
+}
+
+decls {
+import Foundation
+
+func trackText(_ track: Track) throws -> String { }
+
+func loadTrack(_ text: String) throws -> Track { }
+
+func keyNames() -> [String] { }
+
+func isKnownKey(_ name: String) -> Bool { }
+}
+
+decls {
+let track: M.Track = Track(id: 311, title: "Low Tide", seconds: 184.5, plays: -20)
+let loaded: M.Track = try loadTrack(#"{"track_id":9,"title":"Ember","duration_seconds":61.25,"play-count":70000,"isLoaded":false}"#)
+}
+
+body @"M.Track.CodingKeys.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Track.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Track.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Track.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.CodingKeys.intValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.CodingKeys.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.CodingKeys.stringValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Track.init(from:)"#"(any Swift.Decoder) throws -> M.Track" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Track.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Track.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Track.CodingKeys>" throws (type ty="M.Track.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Track.id" direct base=(var ty="M.Track" lvalue ref=@"self")) (try ty="Swift.Int" (call ty="Swift.Int" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Int" subs="<M.Track.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.Track.CodingKeys) throws -> Swift.Int" throws (type ty="Swift.Int.Type") (case ty="M.Track.CodingKeys" ref=@"M.Track.CodingKeys.id" func="() -> M.Track.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Track.title" direct base=(var ty="M.Track" lvalue ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.Track.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.Track.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.Track.CodingKeys" ref=@"M.Track.CodingKeys.title" func="() -> M.Track.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Track.seconds" direct base=(var ty="M.Track" lvalue ref=@"self")) (try ty="Swift.Double" (call ty="Swift.Double" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Double.Type, $0_0) throws -> Swift.Double" subs="<M.Track.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" ref=@"container") func="(Swift.Double.Type, M.Track.CodingKeys) throws -> Swift.Double" throws (type ty="Swift.Double.Type") (case ty="M.Track.CodingKeys" ref=@"M.Track.CodingKeys.seconds" func="() -> M.Track.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Int32" lvalue ref=@"M.Track.plays" direct base=(var ty="M.Track" lvalue ref=@"self")) (try ty="Swift.Int32" (call ty="Swift.Int32" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int32.Type, $0_0) throws -> Swift.Int32" subs="<M.Track.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Track.CodingKeys>" ref=@"container") func="(Swift.Int32.Type, M.Track.CodingKeys) throws -> Swift.Int32" throws (type ty="Swift.Int32.Type") (case ty="M.Track.CodingKeys" ref=@"M.Track.CodingKeys.plays" func="() -> M.Track.CodingKeys")))))
+  (return)
+}

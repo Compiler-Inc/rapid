@@ -1,0 +1,53 @@
+decls {
+struct Station {
+    var name: String
+    var inside: Thermometer
+    var outside: Thermometer
+
+    var both: (Double, Double) {
+        get { }
+        set { }
+    }
+}
+
+func warm(_ value: inout Double) { }
+
+func warmUp(_ station: inout Station) { }
+}
+
+decls {
+struct Thermometer {
+    var celsius: Double
+    var offset: Int8
+
+    var fahrenheit: Double {
+        get { }
+        set { }
+    }
+
+    var reading: Int {
+        get { }
+        set(shown) { }
+    }
+}
+}
+
+decls {
+var station: M.Station = Station(
+    name: "roof",
+    inside: Thermometer(celsius: 20, offset: 3),
+    outside: Thermometer(celsius: -5, offset: -2)
+)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Station" var @"M.station") init=(call ty="M.Station" loc=1:15 ref=@"M.Station.init(name:inside:outside:)"#"(Swift.String, M.Thermometer, M.Thermometer) -> M.Station" allocating base=(type ty="M.Station.Type" loc=1:15) func="(Swift.String, M.Thermometer, M.Thermometer) -> M.Station" (string ty="Swift.String" loc=2:11 text="roof" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (call ty="M.Thermometer" loc=3:13 ref=@"M.Thermometer.init(celsius:offset:)"#"(Swift.Double, Swift.Int8) -> M.Thermometer" allocating base=(type ty="M.Thermometer.Type" loc=3:13) func="(Swift.Double, Swift.Int8) -> M.Thermometer" (int ty="Swift.Double" loc=3:34 text="20" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (int ty="Swift.Int8" loc=3:46 text="3" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) (call ty="M.Thermometer" loc=4:14 ref=@"M.Thermometer.init(celsius:offset:)"#"(Swift.Double, Swift.Int8) -> M.Thermometer" allocating base=(type ty="M.Thermometer.Type" loc=4:14) func="(Swift.Double, Swift.Int8) -> M.Thermometer" (int ty="Swift.Double" loc=4:35 text="5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (int ty="Swift.Int8" loc=4:47 text="2" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:22 how=erase (load ty="Swift.Double" loc=6:22 (member ty="Swift.Double" lvalue loc=6:22 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" lvalue loc=6:15 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=6:7 ref=@"M.station"))))) (convert ty="Any" loc=6:50 how=erase (load ty="Swift.Double" loc=6:50 (member ty="Swift.Double" lvalue loc=6:50 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" lvalue loc=6:42 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=6:34 ref=@"M.station")))))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:22 how=erase (load ty="Swift.Int" loc=7:22 (member ty="Swift.Int" lvalue loc=7:22 ref=@"M.Thermometer.reading" base=(member ty="M.Thermometer" lvalue loc=7:15 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=7:7 ref=@"M.station"))))) (convert ty="Any" loc=7:47 how=erase (load ty="Swift.Int" loc=7:47 (member ty="Swift.Int" lvalue loc=7:47 ref=@"M.Thermometer.reading" base=(member ty="M.Thermometer" lvalue loc=7:39 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=7:31 ref=@"M.station")))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"M.warmUp(_:)"#"(inout M.Station) -> ()" func="(inout M.Station) -> ()" (inout ty="M.Station" loc=8:8 (var ty="M.Station" lvalue loc=8:9 ref=@"M.station"))))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:22 how=erase (load ty="Swift.Double" loc=9:22 (member ty="Swift.Double" lvalue loc=9:22 ref=@"M.Thermometer.celsius" base=(member ty="M.Thermometer" lvalue loc=9:15 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=9:7 ref=@"M.station"))))) (convert ty="Any" loc=9:47 how=erase (load ty="Swift.Double" loc=9:47 (member ty="Swift.Double" lvalue loc=9:47 ref=@"M.Thermometer.celsius" base=(member ty="M.Thermometer" lvalue loc=9:39 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=9:31 ref=@"M.station")))))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=10:14 (member ty="(Swift.Double, Swift.Double)" lvalue loc=10:9 ref=@"M.Station.both" base=(var ty="M.Station" lvalue loc=10:1 ref=@"M.station")) (tuple ty="(Swift.Double, Swift.Double)" loc=10:16 (int ty="Swift.Double" loc=10:17 text="212" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (int ty="Swift.Double" loc=10:22 text="40" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:22 how=erase (load ty="Swift.Double" loc=11:22 (member ty="Swift.Double" lvalue loc=11:22 ref=@"M.Thermometer.celsius" base=(member ty="M.Thermometer" lvalue loc=11:15 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=11:7 ref=@"M.station"))))) (convert ty="Any" loc=11:47 how=erase (load ty="Swift.Double" loc=11:47 (member ty="Swift.Double" lvalue loc=11:47 ref=@"M.Thermometer.celsius" base=(member ty="M.Thermometer" lvalue loc=11:39 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=11:31 ref=@"M.station"))))) (convert ty="Any" loc=11:64 how=erase (load ty="Swift.String" loc=11:64 (member ty="Swift.String" lvalue loc=11:64 ref=@"M.Station.name" base=(var ty="M.Station" lvalue loc=11:56 ref=@"M.station"))))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=12:24 (member ty="Swift.Int" lvalue loc=12:16 ref=@"M.Thermometer.reading" base=(member ty="M.Thermometer" lvalue loc=12:9 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=12:1 ref=@"M.station"))) (int ty="Swift.Int" loc=12:26 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=13:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=13:7 (convert ty="Any" loc=13:22 how=erase (load ty="Swift.Double" loc=13:22 (member ty="Swift.Double" lvalue loc=13:22 ref=@"M.Thermometer.celsius" base=(member ty="M.Thermometer" lvalue loc=13:15 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=13:7 ref=@"M.station"))))) (convert ty="Any" loc=13:44 how=erase (load ty="Swift.Double" loc=13:44 (elem ty="Swift.Double" lvalue loc=13:44 index=0 (member ty="(Swift.Double, Swift.Double)" lvalue loc=13:39 ref=@"M.Station.both" base=(var ty="M.Station" lvalue loc=13:31 ref=@"M.station")))))) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

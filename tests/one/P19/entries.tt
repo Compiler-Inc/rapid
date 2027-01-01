@@ -1,0 +1,119 @@
+decls {
+// The source of entries.tt: which accessors are made that nobody has written, and how, for each kind of property.
+func n() -> Int { }
+protocol Q { var v: Int { get set } }
+extension Q { var e: Int { get { } set { } } ; var f: Int { get { } nonmutating set { } } }
+enum En { static var s: Int = n(); case a; var c: Int { get { } nonmutating set { } }; var d: Int { get { } } }
+struct G {
+    var plain: Int
+    let fixed: Int
+    private var hidden: Int
+    fileprivate(set) var half: Int
+    private var watched: Int { didSet { } }
+    var simple: Int { didSet { } }
+    static var so: Int = n() { didSet { } }
+    static var sv: Int = n()
+    static let sl: Int = n()
+    subscript(_ i: Int) -> Int { get { } set { } }
+    subscript(_ s: String) -> Int { get { } }
+    mutating func use() { }
+}
+public struct PG { public var a: Int; public internal(set) var b: Int; var c: Int { willSet { } } }
+final class F { var a: Int; var o: Int { didSet { } }; init() { } }
+class K {
+    private var a: Int
+    final var b: Int
+    private(set) var c: Int
+    let l: Int
+    weak var w: K?
+    unowned var u: K
+    static var s: Int = n()
+    class var cv: Int { get { } set { } }
+    subscript(_ i: Int) -> Int { get { } set { } }
+    init(_ k: K) { }
+}
+extension K { var e: Int { get { } set { } } }
+struct Two<T> { var t: T; var p: (T, Int); var o: T? { willSet { } }; static var c: Int { get { } set { } } }
+class Gen<T> { var t: T; var o: [T] { didSet { } }; init(_ x: T, _ y: [T]) { } }
+class Sub<U>: Gen<[U]> { override var t: [U] { didSet { } }; override var o: [[U]] { willSet { } } }
+actor A { var q: Int; init() { } }
+var top: Int = n() { didSet { } }
+var top2: Int { get { } set { } }
+}
+
+global pat=(var ty="Swift.Int" var @"M.En.s") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" var @"M.G.so") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" var @"M.G.sv") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" let @"M.G.sl") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" var @"M.K.s") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" var @"M.top") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.n()"#"() -> Swift.Int" {
+  (return loc=2:19 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.Q.e.get" {
+  (return loc=4:34 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.Q.e.set" { }
+body @"M.Q.f.get" {
+  (return loc=4:78 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.Q.f.set" { }
+body @"M.En.c.get" {
+  (return loc=5:63 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.En.c.set" { }
+body @"M.En.d.get" {
+  (return loc=5:112 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.watched.didSet" { }
+body @"M.G.simple.didSet" { }
+body @"M.G.so.didSet" { }
+body @"M.G.subscript(_:).get"#"(Swift.Int) -> Swift.Int" {
+  (return loc=16:40 (var ty="Swift.Int" ref=@"i"))
+}
+body @"M.G.subscript(_:).set"#"(Swift.Int) -> Swift.Int" { }
+body @"M.G.subscript(_:).get"#"(Swift.String) -> Swift.Int" {
+  (return loc=17:37 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.use()"#"() -> ()" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.G.watched" base=(var ty="M.G" lvalue ref=@"self")) (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.G.hidden" base=(var ty="M.G" lvalue ref=@"self")))))
+}
+body @"M.PG.c.willSet" { }
+body @"M.F.o.didSet" { }
+body @"M.K.cv.get" {
+  (return loc=30:31 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.K.cv.set" { }
+body @"M.K.subscript(_:).get"#"(Swift.Int) -> Swift.Int" {
+  (return loc=31:40 (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.K.a" dispatch=class base=(var ty="M.K" ref=@"self"))))
+}
+body @"M.K.subscript(_:).set"#"(Swift.Int) -> Swift.Int" { }
+body @"M.K.e.get" {
+  (return loc=34:34 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.K.e.set" { }
+body @"M.Two.o.willSet" { }
+body @"M.Two.c.get" {
+  (return loc=35:97 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.Two.c.set" { }
+body @"M.Gen.o.didSet" { }
+body @"M.Sub.t.didSet" { }
+body @"M.Sub.o.willSet" { }
+body @"M.top.didSet" { }
+body @"M.top2.get" {
+  (return loc=40:23 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.top2.set" { }

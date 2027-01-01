@@ -1,0 +1,428 @@
+=== decls
+decls {
+  protocol P { func req(_ x: Int) -> Int; var size: Int { get } }
+  protocol R: P {}
+  protocol Obj: AnyObject {}
+  struct S: P {
+    var x: Int
+    let c: Int
+    static var zero: S
+    init(x: Int)
+    func req(_ x: Int) -> Int
+    mutating func grow(by n: Int)
+    var size: Int { get }
+    subscript(_ i: Int) -> Int { get set }
+  }
+  struct Bag: ExpressibleByArrayLiteral {
+    typealias ArrayLiteralElement = Int
+    init(arrayLiteral elements: Int...)
+  }
+  struct Box<T> { var value: T; func map<U>(_ f: (T) -> U) -> Box<U> }
+  class Base {
+    var n: Int
+    weak var owner: Base?
+    init(n: Int)
+    func run() -> Int
+    @objc func tap()
+  }
+  class Sub: Base, Obj { override func run() -> Int }
+  enum Shape { case dot; case line(Int); case box(w: Int, h: Int) }
+  struct Oops: Error {}
+  actor Bank { var money: Int; func take(_ n: Int) -> Int }
+  @MainActor class Page { var title: String; func show() -> Int }
+  nonisolated(unsafe) var global: Int
+  func nothing()
+  func give() -> Int
+  func many(_ xs: Int...) -> Int
+  func defaults(_ a: Int, b: Int = 1)
+  func change(_ a: inout Int)
+  func run(_ f: () -> Int) -> Int
+  func later(_ f: @autoclosure () -> Int) -> Int
+  func fails() throws -> Int
+  func waits() async -> Int
+  func die() -> Never
+  func same<T: P>(_ t: T) -> T
+  func each<each T>(_ x: repeat each T)
+  func ints(_ i: Int, _ j: Int)
+  func mix(_ b: Bool, _ s: String, _ o: Int?, _ t: (Int, Bool))
+  func objs(_ s: S, _ c: Base, _ d: Sub, _ p: any P)
+  func box(_ b: Box<Int>, _ i: Int)
+  extension Regex { init(_regexString: String, version: Int) }
+  func risky(_ i: Int) throws -> Int
+  func slow(_ k: Bank, _ m: Page) async throws -> Int
+}
+=== int
+body @"M.nothing()"#"() -> ()" {
+  (expr (int ty="Swift.Int" text="12" negative conf="Swift.Int: Swift.ExpressibleByIntegerLiteral"
+             init=@"Swift.Int.init(integerLiteral:)"#"(Swift.Int) -> Swift.Int" raw="Swift.Int"))
+  (expr (int ty="Builtin.Int64" text="0x1f"))
+}
+~ text="12" => text="1_2" :: int: a number is not cleaned
+~ text="12" => text="x" :: int: a number has no digits
+~ raw="Swift.Int" => raw="Swift.Bool" :: int: the init takes another
+~ Builtin.Int64 => Swift.Int :: int: a literal without a conformance
+~ conf="Swift.Int: => conf="Swift.Int8: :: int: the conformance is that of another type
+~ (int ty="Swift.Int" => (number ty="Swift.Int" :: number
+=== float
+body @"M.nothing()"#"() -> ()" {
+  (expr (float ty="Swift.Double" text="1.5" conf="Swift.Double: Swift.ExpressibleByFloatLiteral"
+               init=@"Swift.Double.init(floatLiteral:)"#"(Swift.Double) -> Swift.Double" raw="Swift.Double"))
+}
+~ text="1.5" => text="" :: float: a number has no digits
+=== bool
+body @"M.nothing()"#"() -> ()" {
+  (expr (bool ty="Swift.Bool" text="true" conf="Swift.Bool: Swift.ExpressibleByBooleanLiteral"
+              init=@"Swift.Bool.init(booleanLiteral:)"#"(Swift.Bool) -> Swift.Bool" raw="Swift.Bool"))
+}
+~ text="true" => text="yes" :: bool: neither true nor false
+=== string
+body @"M.nothing()"#"() -> ()" {
+  (expr (string ty="Swift.String" text="a\"b\\\x0a" conf="Swift.String: Swift.ExpressibleByStringLiteral"
+                init=@"Swift.String.init(stringLiteral:)"#"(Swift.String) -> Swift.String" raw="Swift.String"))
+}
+~ raw="Swift.String" => raw="Swift.Int" :: string: the init takes another
+~ (string ty="Swift.String" => (string ty="Swift.Int" :: string: the conformance is that of another type
+~ text="a\"b => text="a\qb :: unknown escape in a string
+=== string pieces
+body @"M.nothing()"#"() -> ()" {
+  (expr (string ty="Swift.String" text="a" conf="Swift.String: Swift.ExpressibleByStringLiteral"
+                init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+~ raw="Builtin.RawPointer" => raw="Builtin.Word" :: string: the init takes another type of value
+~  raw="Builtin.RawPointer" =>  :: string: 
+=== nil
+body @"M.nothing()"#"() -> ()" {
+  (expr (nil ty="Swift.Optional<Swift.Int>" text=""))
+}
+~ Swift.Optional<Swift.Int> => Swift.Int :: nil: nil without a conformance
+=== regex
+body @"M.nothing()"#"() -> ()" {
+  (expr (regex ty="_StringProcessing.Regex<Swift.Substring>" text="a+"
+               init=@"M.(_StringProcessing.Regex).init(_regexString:version:)"#"(Swift.String, Swift.Int) -> _StringProcessing.Regex<$0_0>"
+               subs="<Swift.Substring>"))
+}
+~ (regex ty="_StringProcessing.Regex<Swift.Substring>" => (regex ty="Swift.Int" :: regex: the result is no Regex
+~ subs="<Swift.Substring>" => subs="<Swift.Int>" :: regex: the init gives another type
+=== array
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (array ty="Swift.Array<Swift.Int>" (var ty="Swift.Int" ref=@"i") (var ty="Swift.Int" ref=@"j")))
+  (expr (array ty="M.Bag" conf="M.Bag: Swift.ExpressibleByArrayLiteral" init=@"M.Bag.init(arrayLiteral:)"#"(Swift.Int...) -> M.Bag"
+               (var ty="Swift.Int" ref=@"i")))
+}
+~ (array ty="Swift.Array<Swift.Int>" => (array ty="Swift.Array<Swift.Bool>" :: array: an item has another type
+~ (array ty="Swift.Array<Swift.Int>" => (array ty="Swift.Int" :: array: a collection of another type
+=== dict
+body @"M.mix(_:_:_:_:)"#"(Swift.Bool, Swift.String, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (dict ty="Swift.Dictionary<Swift.String, Swift.Bool>" (var ty="Swift.String" ref=@"s") (var ty="Swift.Bool" ref=@"b")))
+}
+~  (var ty="Swift.Bool" ref=@"b") =>  :: dict: a key has no value
+=== var load
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (var ty="Swift.Int" ref=@"i"))
+  (expr (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.global")))
+  (expr (load ty="M.S" (var ty="M.S" lvalue ref=@"M.S.zero" base=(type ty="M.S.Type"))))
+}
+~  lvalue ref=@"M.global" =>  ref=@"M.global" :: var: a variable is read without a LOAD
+~ (load ty="Swift.Int" => (load ty="Swift.Bool" :: load: a LOAD changes the type
+~ (expr (var ty="Swift.Int" ref=@"i") => (expr (var ty="Swift.Bool" ref=@"i") :: var: another type than that of the variable
+~ (expr (var ty="Swift.Int" ref=@"i") => (expr (var ty="Swift.Int" lvalue ref=@"i") :: var: a parameter is no place
+~ (expr (var ty="Swift.Int" ref=@"i") => (expr (load ty="Swift.Int" (var ty="Swift.Int" ref=@"i")) :: load: a value needs no LOAD
+~ (expr (var ty="Swift.Int" ref=@"i") => (expr (var ty="Swift.Int" ref=@"i~2") :: is called i~2
+~ (expr (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.global"))) => (expr (var ty="Swift.Int" lvalue ref=@"M.global")) :: expr: a place is read
+=== func
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (func ty="() -> Swift.Int" ref=@"M.give()"#"() -> Swift.Int"))
+  (expr (func ty="(Swift.Int) -> Swift.Int" ref=@"M.S.req(_:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.S" ref=@"s")))
+  (expr (func ty="(M.S) -> (Swift.Int) -> Swift.Int" ref=@"M.S.req(_:)"#"(Swift.Int) -> Swift.Int"))
+}
+~ (func ty="() -> Swift.Int" => (func ty="() -> Swift.Bool" :: func: another type than that of the function
+~  base=(var ty="M.S" ref=@"s") =>  base=(var ty="M.Base" ref=@"c") :: func: the base has another type
+=== type
+body @"M.nothing()"#"() -> ()" {
+  (expr (type ty="M.S.Type"))
+}
+~ M.S.Type => M.S :: type: the result is no metatype
+=== member
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (member ty="Swift.Int" ref=@"M.S.x" direct base=(var ty="M.S" ref=@"s")))
+  (expr (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.Base.n" dispatch=class base=(var ty="M.Base" ref=@"c"))))
+  (expr (member ty="Swift.Int" ref=@"M.S.size" base=(var ty="M.S" ref=@"s")))
+}
+~ (member ty="Swift.Int" => (member ty="Swift.Bool" :: member: another type than that of the property
+~ ref=@"M.S.size" => ref=@"M.S.size" direct :: member: there is no memory to touch
+~ base=(var ty="M.S" ref=@"s") => base=(var ty="M.Base" ref=@"c") :: member: the base has another type
+~  base=(var ty="M.S" ref=@"s") =>  :: member: a member has no base
+~ dispatch=class => dispatch=witness :: member: witness dispatch without a conformance
+~ ref=@"M.S.x" direct => ref=@"M.S.y" direct :: 2:
+=== subscript
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (subscript ty="Swift.Int" ref=@"M.S.subscript(_:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.S" ref=@"s")
+                   func="(Swift.Int) -> Swift.Int" (member ty="Swift.Int" ref=@"M.S.c" direct base=(var ty="M.S" ref=@"s"))))
+}
+~ (subscript ty="Swift.Int" => (subscript ty="Swift.Bool" :: subscript: another type than the subscript gives
+~ func="(Swift.Int) -> Swift.Int" => func="() -> Swift.Int" :: subscript: another type than that of the subscript
+~ func="(Swift.Int) -> Swift.Int" => func="(Swift.Int) -> Swift.Int" throws :: subscript: effects belong to the LOAD
+=== elem tuple
+body @"M.mix(_:_:_:_:)"#"(Swift.Bool, Swift.String, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (elem ty="Swift.Bool" index=1 (var ty="(Swift.Int, Swift.Bool)" ref=@"t")))
+  (expr (tuple ty="(Swift.String, flag: Swift.Bool)" (var ty="Swift.String" ref=@"s") (var ty="Swift.Bool" ref=@"b")))
+  (expr (tuple ty="()"))
+}
+~ index=1 => index=2 :: elem: there is no such element
+~ index=1 => index=0 :: elem: another type than that of the element
+~  (var ty="Swift.Bool" ref=@"b") =>  :: tuple: another number of elements
+~ flag: Swift.Bool => flag: Swift.Int :: tuple: an element has another type
+=== placeholder let
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (let ty="Swift.Array<Swift.Int>" hole=1 value=(var ty="Swift.Int" ref=@"i")
+             body=(array ty="Swift.Array<Swift.Int>" (placeholder ty="Swift.Int" hole=1) (placeholder ty="Swift.Int" hole=1))))
+}
+~ (placeholder ty="Swift.Int" => (placeholder ty="Swift.Bool" :: placeholder: the value has another type
+~ (placeholder ty="Swift.Int" hole=1) => (placeholder ty="Swift.Int" hole=2) :: placeholder: nothing around it provides
+~ (let ty="Swift.Array<Swift.Int>" => (let ty="Swift.Int" :: let: the body gives another type
+~ hole=1 value= => value= :: let: a placeholder has no number
+=== call
+body @"M.risky(_:)"#"(Swift.Int) throws -> Swift.Int" {
+  (expr (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  (expr (call ty="Swift.Int" ref=@"M.many(_:)"#"(Swift.Int...) -> Swift.Int" func="(Swift.Int...) -> Swift.Int"
+              variadic=(array ty="Swift.Array<Swift.Int>" (var ty="Swift.Int" ref=@"i"))))
+  (expr (call ty="()" ref=@"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" func="(Swift.Int, Swift.Int) -> ()" order="1 0" (var ty="Swift.Int" ref=@"i") (var ty="Swift.Int" ref=@"i")))
+  (expr (call ty="M.S" ref=@"M.S.init(x:)"#"(Swift.Int) -> M.S" allocating base=(type ty="M.S.Type") func="(Swift.Int) -> M.S"
+              (var ty="Swift.Int" ref=@"i")))
+  (return (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws))
+}
+~ (call ty="Swift.Int" => (call ty="Swift.Bool" :: call: another type than the function gives
+~ order="1 0" => order="1 1" :: call: the order does not name each argument once
+~ order="1 0" (var ty="Swift.Int" ref=@"i") =>  :: call: fewer arguments than parameters
+~  func="() throws -> Swift.Int" throws =>  func="() -> Swift.Int" throws :: call: the call has another type than the declaration
+~ variadic=(array => (array :: call: a variadic parameter gets a single value
+~ func="() -> Swift.Int" => func="Swift.Int" :: call: the type of the call is no function type
+~ allocating base=(type ty="M.S.Type") => allocating base=(type ty="M.Base.Type") :: call: the base has another type
+=== call super
+body @"M.Sub.run()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.Base.run()"#"() -> Swift.Int" dispatch=super
+                base=(convert ty="M.Base" how=upcast (var ty="M.Sub" ref=@"self")) func="() -> Swift.Int"))
+}
+~ dispatch=super => dispatch=objc :: call: Objective-C does not know this
+~ body @"M.Sub.run()" => body @"M.Sub.fly()" :: 1:
+=== case
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (case ty="M.Shape" ref=@"M.Shape.dot" base=(type ty="M.Shape.Type") func="() -> M.Shape"))
+  (expr (case ty="M.Shape" ref=@"M.Shape.box(w:h:)" base=(type ty="M.Shape.Type") func="(Swift.Int, Swift.Int) -> M.Shape"
+              (var ty="Swift.Int" ref=@"i") (var ty="Swift.Int" ref=@"j")))
+}
+~  (var ty="Swift.Int" ref=@"j") =>  :: case: fewer arguments than parameters
+~ (case ty="M.Shape" => (case ty="M.S" :: case: another type than the function gives
+=== closure
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (closure ty="(Swift.Int) -> Swift.Int" number=0 params={ (param @"$0" ty="Swift.Int") }
+                 captures={ (value var=@"i" ty="Swift.Int") } {
+    (expr (var ty="Swift.Int" ref=@"$0"))
+    (return (var ty="Swift.Int" ref=@"i"))
+  }))
+}
+~  captures={ (value var=@"i" ty="Swift.Int") } =>  :: var: a variable of the body around this one is not captured
+~ (param @"$0" ty="Swift.Int") => (param @"$0" ty="Swift.Bool") :: closure: a parameter has another type
+~ (value var=@"i" ty="Swift.Int") => (value var=@"i" ty="Swift.Bool") :: closure: a capture has another type
+~ (value var=@"i" ty="Swift.Int") => (value var=@"i" ty="Swift.Int") (value var=@"i" ty="Swift.Int") :: closure: a variable is captured twice
+~ (return (var ty="Swift.Int" ref=@"i")) => (return) :: return: the value is missing
+=== closure autoclosure noescape
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (call ty="Swift.Int" ref=@"M.later(_:)"#"(@autoclosure @noescape () -> Swift.Int) -> Swift.Int"
+              func="(@autoclosure @noescape () -> Swift.Int) -> Swift.Int"
+              (closure ty="@noescape () -> Swift.Int" number=0 auto captures={ (value var=@"j" ty="Swift.Int") } {
+    (return (var ty="Swift.Int" ref=@"j"))
+  })))
+}
+~  number=0 auto =>  number=0 :: call: an autoclosure parameter gets another closure
+=== keypath apply_keypath
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.S.x" direct)))
+  (expr (apply_keypath ty="Swift.Int" (var ty="M.S" ref=@"s")
+                       (keypath ty="Swift.KeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.S.size"))))
+  (expr (keypath ty="Swift.KeyPath<Swift.Optional<(Swift.Int, Swift.Bool)>, Swift.Optional<Swift.Bool>>"
+                 root="Swift.Optional<(Swift.Int, Swift.Bool)>" value="Swift.Optional<Swift.Bool>"
+                 (chain ty="(Swift.Int, Swift.Bool)") (tuple ty="Swift.Bool" index=1) (wrap ty="Swift.Optional<Swift.Bool>")))
+}
+~ value="Swift.Int" => value="Swift.Bool" :: keypath: root and value are not those of the type
+~ (stored ty="Swift.Int" => (stored ty="Swift.Bool" :: keypath: a part has another type
+~ index=1 => index=0 :: keypath: a part is no element
+~ (apply_keypath ty="Swift.Int" => (apply_keypath ty="Swift.Bool" :: apply_keypath: another type than the key path gives
+~ (var ty="M.S" ref=@"s") => (var ty="M.Base" ref=@"c") :: apply_keypath: the base is not the root
+=== selector
+body @"M.nothing()"#"() -> ()" {
+  (expr (selector ty="ObjectiveC.Selector" ref=@"M.Base.tap()"#"() -> ()" dispatch=objc))
+}
+~ ObjectiveC.Selector => Swift.Int :: selector: the result is no Selector
+~ @"M.Base.tap()"#"() -> ()" => @"M.Base.run()"#"() -> Swift.Int" :: selector: Objective-C does not know this
+=== assign inout
+body @"M.change(_:)"#"(inout Swift.Int) -> ()" {
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"a") (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")))
+  (expr (call ty="()" ref=@"M.change(_:)"#"(inout Swift.Int) -> ()" func="(inout Swift.Int) -> ()"
+              (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))))
+}
+~ (assign ty="()" => (assign ty="Swift.Int" :: assign: the result is not ()
+~ (inout ty="Swift.Int" => (inout ty="Swift.Bool" :: inout: node and operand have different types
+~ (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a")) => (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a")) :: call: an inout argument is no INOUT node
+~ (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a")) => (inout ty="Swift.Int" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))) :: inout: a place is wanted here
+=== discard
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (discard ty="()" (var ty="Swift.Int" ref=@"i")))
+}
+~ (discard ty="()" => (discard ty="Swift.Int" :: discard: the result is not ()
+=== ternary
+body @"M.mix(_:_:_:_:)"#"(Swift.Bool, Swift.String, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (ternary ty="Swift.String" (var ty="Swift.Bool" ref=@"b") (var ty="Swift.String" ref=@"s") (var ty="Swift.String" ref=@"s")))
+}
+~ (var ty="Swift.Bool" ref=@"b") => (var ty="Swift.String" ref=@"s") :: ternary: a condition is no Bool
+~ (ternary ty="Swift.String" => (ternary ty="Swift.Bool" :: ternary: a branch has another type
+=== stmt
+body @"M.mix(_:_:_:_:)"#"(Swift.Bool, Swift.String, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (stmt ty="Swift.String" (if cond=(var ty="Swift.Bool" ref=@"b") then={
+    (yield_value (var ty="Swift.String" ref=@"s"))
+  } else={
+    (yield_value (var ty="Swift.String" ref=@"s"))
+  })))
+}
+~ (stmt ty="Swift.String" => (stmt ty="Swift.Int" :: yield_value: another type than the expression around it
+~ (expr (stmt ty="Swift.String" => (expr (stmt ty="Swift.String" (block { }))) (expr (stmt ty="Swift.String" :: stmt: if, switch or do is wanted
+=== opt_scope opt_bind force
+body @"M.mix(_:_:_:_:)"#"(Swift.Bool, Swift.String, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (opt_scope ty="Swift.Optional<Swift.Int>"
+                   (convert ty="Swift.Optional<Swift.Int>" how=wrap (opt_bind ty="Swift.Int" (var ty="Swift.Optional<Swift.Int>" ref=@"o")))))
+  (expr (force ty="Swift.Int" (var ty="Swift.Optional<Swift.Int>" ref=@"o")))
+}
+~ (opt_bind ty="Swift.Int" => (opt_bind ty="Swift.Bool" :: opt_bind: the Optional holds another type
+~ (opt_scope ty="Swift.Optional<Swift.Int>" => (opt_scope ty="Swift.Int" :: opt_scope: node and operand have different types
+~ (opt_scope => (copy :: opt_bind: there is no OPT_SCOPE around it
+~ (force ty="Swift.Int" => (force ty="Swift.Bool" :: force: the Optional holds another type
+=== try try_opt try_force
+body @"M.risky(_:)"#"(Swift.Int) throws -> Swift.Int" {
+  (expr (try_force ty="Swift.Int" (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws)))
+  (expr (try_opt ty="Swift.Optional<Swift.Int>" (convert ty="Swift.Optional<Swift.Int>" how=wrap
+        (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws))))
+  (return (try ty="Swift.Int" (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws)))
+}
+~ (try ty="Swift.Int" => (try ty="Swift.Bool" :: try: node and operand have different types
+~ (try_opt ty="Swift.Optional<Swift.Int>" => (try_opt ty="Swift.Int" :: try_opt: the result is no Optional
+~ (try_force ty="Swift.Int" => (try_force ty="Swift.Bool" :: try_force: node and operand have different types
+=== try outside
+body @"M.nothing()"#"() -> ()" {
+  (expr (try_force ty="Swift.Int" (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws)))
+}
+~ (try_force => (try :: call: an error has no way out of here
+=== await hop
+body @"M.slow(_:_:)"#"(M.Bank, M.Page) async throws -> Swift.Int" {
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.waits()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)))
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.Page.show()"#"() -> Swift.Int" dispatch=class
+              base=(var ty="M.Page" ref=@"m") func="() -> Swift.Int" hop="_Concurrency.MainActor")))
+  (expr (await ty="Swift.Int" (load ty="Swift.Int" hop=self actor=(var ty="M.Bank" ref=@"k")
+              (member ty="Swift.Int" lvalue ref=@"M.Bank.money" base=(var ty="M.Bank" ref=@"k")))))
+  (return (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.Bank.take(_:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.Bank" ref=@"k")
+              func="(Swift.Int) -> Swift.Int" hop=self actor=(var ty="M.Bank" ref=@"k")
+              (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))))
+}
+~ (await ty="Swift.Int" => (await ty="Swift.Bool" :: await: node and operand have different types
+~  hop="_Concurrency.MainActor" =>  :: call: a callee of another actor is called without a hop
+~  func="() async -> Swift.Int" async =>  func="() async -> Swift.Int" :: call: call and function do not agree on async
+~ (load ty="Swift.Int" hop=self actor=(var ty="M.Bank" ref=@"k") => (load ty="Swift.Int" :: member: storage of another actor is reached without a hop
+~ (load ty="Swift.Int" hop=self actor=(var ty="M.Bank" ref=@"k") => (load ty="Swift.Int" hop="_Concurrency.MainActor" :: member: the hop does not lead to the isolation
+=== is as_opt as_force
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (is ty="Swift.Bool" to="M.S" (var ty="any M.P" ref=@"p")))
+  (expr (as_opt ty="Swift.Optional<M.S>" to="M.S" (var ty="any M.P" ref=@"p")))
+  (expr (as_force ty="M.S" to="M.S" bridges (var ty="any M.P" ref=@"p")))
+}
+~ (is ty="Swift.Bool" => (is ty="Swift.Int" :: is: the result is no Bool
+~ (as_opt ty="Swift.Optional<M.S>" => (as_opt ty="M.S" :: as_opt: the result is not the Optional
+~ (as_force ty="M.S" => (as_force ty="Swift.Int" :: as_force: another type than the cast gives
+=== open
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (open ty="Swift.Int" hole=1 opened=1 value=(var ty="any M.P" ref=@"p")
+              body=(member ty="Swift.Int" ref=@"M.P.size" subs="<@opened(1, any M.P)>" dispatch=witness conf="@opened(1, any M.P): M.P abstract"
+                           base=(placeholder ty="@opened(1, any M.P)" hole=1))))
+}
+~ (open ty="Swift.Int" => (open ty="@opened(1, any M.P)" :: open: an opened type is used outside
+~ (open ty="Swift.Int" => (open ty="Swift.Bool" :: open: the body gives another type
+~ hole=1 opened=1 => hole=1 :: open: the opened type has no number
+=== type_of
+body @"M.objs(_:_:_:_:)"#"(M.S, M.Base, M.Sub, any M.P) -> ()" {
+  (expr (type_of ty="M.S.Type" (var ty="M.S" ref=@"s")))
+  (expr (type_of ty="any M.P.Type" (var ty="any M.P" ref=@"p")))
+}
+~ M.S.Type => M.Base.Type :: type_of: another metatype
+=== type_value
+body @"M.nothing()"#"() -> ()" {
+  (expr (type_value ty="Swift.Int" (type ty="3.Type")))
+}
+~ 3.Type => M.S.Type :: type_value: the operand is no value parameter
+~ ty="Swift.Int" => ty="Swift.Bool" :: type_value: the result is no Int
+=== available
+body @"M.nothing()"#"() -> ()" {
+  (expr (available ty="Swift.Bool" version="27.1.0" negated))
+}
+~ Swift.Bool => Swift.Int :: available: the result is no Bool
+=== consume copy
+body @"M.ints(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (consume ty="Swift.Int" (var ty="Swift.Int" ref=@"i")))
+  (expr (copy ty="Swift.Int" (var ty="Swift.Int" ref=@"j")))
+}
+~ (consume ty="Swift.Int" => (consume ty="Swift.Bool" :: consume: node and operand have different types
+~ (copy ty="Swift.Int" => (copy ty="Swift.Bool" :: copy: node and operand have different types
+=== pack_expand pack_each
+body @"M.each(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (pack_expand ty="repeat each $0_0" (pack_each ty="@element(1, each $0_0)" (var ty="repeat each $0_0" ref=@"x"))))
+}
+~ (pack_expand ty="repeat each $0_0" => (pack_expand ty="Swift.Int" :: pack_expand: the result is no expansion
+~ (pack_each ty="@element(1, each $0_0)" => (pack_each ty="Swift.Int" :: pack_each: the result is no element of a pack
+~ (pack_expand ty="repeat each $0_0" => (copy ty="Swift.Int" :: pack_each: the element of a pack is used outside
+=== default_arg
+body @"M.nothing()"#"() -> ()" {
+  (expr (default_arg ty="Swift.Int" func=@"M.defaults(_:b:)"#"(Swift.Int, Swift.Int) -> ()" param=1))
+}
+~ param=1 => param=0 :: default_arg: the parameter has no default
+~ param=1 => param=2 :: default_arg: there is no such parameter
+=== current_iso
+body @"M.nothing()"#"() -> ()" {
+  (expr (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+~ Swift.Optional<any _Concurrency.Actor> => any _Concurrency.Actor :: current_iso: the result is not
+=== image_handle
+body @"M.nothing()"#"() -> ()" {
+  (expr (image_handle ty="Swift.UnsafeRawPointer"))
+}
+~ Swift.UnsafeRawPointer => Swift.Int :: image_handle: the result is no UnsafeRawPointer
+=== never
+body @"M.nothing()"#"() -> ()" {
+  (expr (never ty="Swift.Int" (call ty="Swift.Never" ref=@"M.die()"#"() -> Swift.Never" func="() -> Swift.Never")))
+}
+~ (call ty="Swift.Never" ref=@"M.die()"#"() -> Swift.Never" func="() -> Swift.Never") => (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int") :: never: the operand is not Never
+=== make_escapable
+body @"M.run(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" {
+  (return (make_escapable ty="Swift.Int" hole=1 value=(var ty="@noescape () -> Swift.Int" ref=@"f")
+                          body=(call ty="Swift.Int" value=(placeholder ty="() -> Swift.Int" hole=1) func="() -> Swift.Int")))
+}
+~ (make_escapable ty="Swift.Int" => (make_escapable ty="Swift.Bool" :: make_escapable: the body gives another type
+~ (make_escapable => (let :: placeholder: the value has another type
+=== builtin
+body @"M.nothing()"#"() -> ()" {
+  (expr (builtin ty="Builtin.Int64" name="add_Int64" (int ty="Builtin.Int64" text="1") (int ty="Builtin.Int64" text="2")))
+}
+~ name="add_Int64" => name="" :: builtin: the name is missing
+=== generic witness
+body @"M.same(_:)"#"($0_0) -> $0_0" {
+  (expr (call ty="Swift.Int" ref=@"M.P.req(_:)"#"(Swift.Int) -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.P abstract"
+              base=(var ty="$0_0" ref=@"t") func="(Swift.Int) -> Swift.Int"
+              (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")))
+  (return (var ty="$0_0" ref=@"t"))
+}
+~  dispatch=witness conf="$0_0: M.P abstract" =>  :: call: a requirement has no code of its own
+~  subs="<$0_0>" =>  :: call:
+=== generic method
+body @"M.box(_:_:)"#"(M.Box<Swift.Int>, Swift.Int) -> ()" {
+  (expr (member ty="Swift.Int" ref=@"M.Box.value" subs="<Swift.Int>" direct base=(var ty="M.Box<Swift.Int>" ref=@"b")))
+  (expr (call ty="M.S" ref=@"M.same(_:)"#"($0_0) -> $0_0" subs="<M.S>" func="(M.S) -> M.S"
+              (load ty="M.S" (var ty="M.S" lvalue ref=@"M.S.zero" base=(type ty="M.S.Type")))))
+}
+~ (member ty="Swift.Int" => (member ty="$0_0" :: member:
+~ subs="<M.S>" => subs="<Swift.Int>" :: a conformance that the substitutions need

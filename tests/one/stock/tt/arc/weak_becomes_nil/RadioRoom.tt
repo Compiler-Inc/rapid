@@ -1,0 +1,53 @@
+decls {
+struct RadioRoom {
+    var radios: [Radio]
+    weak var favorite: Station?
+
+    mutating func tune(to station: Station?) { }
+
+    func listen() -> [String] { }
+}
+}
+
+decls {
+final class Station {
+    let name: String
+    var volume: Double = 6.5
+
+    init(name: String) { }
+
+    deinit { }
+}
+
+final class Radio {
+    let id: Int
+    weak var station: Station?
+    var plays: Swift.Int = 0
+
+    init(id: Int) { }
+
+    func play() -> String { }
+}
+}
+
+decls {
+var jazz: Station? = Station(name: "jazz")
+var news: Station? = Station(name: "news")
+var room: M.RadioRoom = RadioRoom(radios: [Radio(id: 7), Radio(id: 80)], favorite: nil)
+let copy: M.RadioRoom = room
+}
+
+body @"M.RadioRoom.tune(to:)"#"(Swift.Optional<M.Station>) -> ()" {
+  (for_in loc=6:9 pat=(var ty="M.Radio" let @"radio") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Radio>>" loc=6:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Radio>>" base=(load ty="Swift.Array<M.Radio>" loc=6:22 (member ty="Swift.Array<M.Radio>" lvalue loc=6:22 ref=@"M.RadioRoom.radios" base=(var ty="M.RadioRoom" lvalue loc=6:22 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.Array<M.Radio>>") hole=1 next=(call ty="Swift.Optional<M.Radio>" loc=6:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Radio>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Radio>>" lvalue loc=6:9 hole=1) func="() -> Swift.Optional<M.Radio>") do= {
+    (expr (assign ty="()" loc=7:27 (member ty="@sil_weak Swift.Optional<M.Station>" lvalue loc=7:19 ref=@"M.Radio.station" base=(var ty="M.Radio" loc=7:13 ref=@"radio")) (convert ty="@sil_weak Swift.Optional<M.Station>" loc=7:27 how=lvalue_ref (var ty="Swift.Optional<M.Station>" loc=7:29 ref=@"station"))))
+  })
+  (expr (assign ty="()" loc=9:18 (member ty="@sil_weak Swift.Optional<M.Station>" lvalue loc=9:9 ref=@"M.RadioRoom.favorite" base=(var ty="M.RadioRoom" lvalue loc=9:9 ref=@"self")) (convert ty="@sil_weak Swift.Optional<M.Station>" loc=9:18 how=lvalue_ref (var ty="Swift.Optional<M.Station>" loc=9:20 ref=@"station"))))
+}
+body @"M.RadioRoom.listen()"#"() -> Swift.Array<Swift.String>" {
+  (let_var loc=13:9 pat=(var ty="Swift.Array<Swift.String>" var @"lines") init=(array ty="Swift.Array<Swift.String>" loc=13:31))
+  (for_in loc=14:9 pat=(var ty="M.Radio" let @"radio") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Radio>>" loc=14:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Radio>>" base=(member ty="Swift.Array<M.Radio>" loc=14:22 ref=@"M.RadioRoom.radios" base=(var ty="M.RadioRoom" loc=14:22 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<M.Radio>>") hole=1 next=(call ty="Swift.Optional<M.Radio>" loc=14:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Radio>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Radio>>" lvalue loc=14:9 hole=1) func="() -> Swift.Optional<M.Radio>") do= {
+    (expr (call ty="()" loc=15:19 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=15:13 ref=@"lines") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=15:32 ref=@"M.Radio.play()"#"() -> Swift.String" base=(var ty="M.Radio" loc=15:26 ref=@"radio") func="() -> Swift.String")))
+  })
+  (expr (call ty="()" loc=17:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=17:9 ref=@"lines") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=17:37 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (opt_scope ty="Swift.Optional<Swift.String>" loc=17:32 (convert ty="Swift.Optional<Swift.String>" how=wrap (member ty="Swift.String" loc=17:32 ref=@"M.Station.name" base=(opt_bind ty="M.Station" loc=17:30 (convert ty="Swift.Optional<M.Station>" loc=17:22 how=lvalue_ref (member ty="@sil_weak Swift.Optional<M.Station>" loc=17:22 ref=@"M.RadioRoom.favorite" base=(var ty="M.RadioRoom" loc=17:22 ref=@"self"))))))) (closure ty="@noescape () throws -> Swift.String" loc=17:40 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=17:40 text="no favorite" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) }))))
+  (return loc=18:9 (load ty="Swift.Array<Swift.String>" loc=18:16 (var ty="Swift.Array<Swift.String>" lvalue loc=18:16 ref=@"lines")))
+}

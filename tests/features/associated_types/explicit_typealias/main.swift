@@ -1,0 +1,8 @@
+let point = Point(x: -14, y: 233, visible: true)
+let back = roundTrip(point, with: PointCodec())
+print(back.x, back.y, back.visible)
+print(roundTrip(false, with: FlagCodec()), roundTrip(true, with: FlagCodec()))
+print(packedText([point, Point(x: 5, y: 6, visible: false)], with: PointCodec()))
+print(packedText([true, false, true], with: FlagCodec()))
+let turned = mirrored(point)
+print(turned.x, turned.y, turned.visible)

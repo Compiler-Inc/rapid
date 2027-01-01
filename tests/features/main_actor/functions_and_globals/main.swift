@@ -1,0 +1,5 @@
+print(statusLine, updates)
+print(await work(["loading", "sorting", "ready"]))
+print(await readBack())
+print(setStatus(""), statusLine.isEmpty)
+print(Banner(width: -6).draw())

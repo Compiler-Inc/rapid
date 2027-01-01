@@ -1,0 +1,143 @@
+# What tools/sil_to_ir.c makes of the raw SIL of tests/features (iOS simulator SDK, -swift-version 6 -enable-testing -wmo).
+# Made by corpus.sh.
+feature                          cases functions converted percent
+access_control                       2        81        59    72.8
+actors                               4       133       117    88.0
+arc                                  5       174       174   100.0
+arrays                               7       144       144   100.0
+associated_types                     4       124       124   100.0
+async_functions                      5       129       120    93.0
+async_sequences                      3        85        81    95.3
+availability                         1        18        18   100.0
+basics                              73       405       404    99.8
+casting                              3       100        99    99.0
+classes                              6       188       188   100.0
+closures                             7       202       202   100.0
+codable                             10       790       780    98.7
+combine                              2       108       108   100.0
+conditional_compilation              1        15        15   100.0
+continuations                        1        19        17    89.5
+control_flow                         7       128       128   100.0
+defer_blocks                         2        57        57   100.0
+dictionaries                         3        74        74   100.0
+dynamic_members                      2        61        61   100.0
+enums                               10       134       134   100.0
+errors                               7       130       122    93.8
+errors_nserror                       1        39        38    97.4
+existentials                         3        87        87   100.0
+extensions                           2        41        41   100.0
+floating_point                       2        26        26   100.0
+foundation                           9       214       214   100.0
+functions                            6       103       103   100.0
+generic_functions                    5       100        98    98.0
+generic_types                        8       240       240   100.0
+inheritance                          7       305       305   100.0
+initializers                         7       205       183    89.3
+integers                             4        65        65   100.0
+key_paths                            3       119       119   100.0
+literals                             2        60        60   100.0
+main_actor                           3        89        86    96.6
+mixed_app                            4       589       580    98.5
+mixed_generics                       5       277       272    98.2
+mixed_logic                          5       143       136    95.1
+mixed_modern                         5       332       306    92.2
+mixed_objects                        5       301       268    89.0
+mixed_values                         5       264       264   100.0
+noncopyable                          1        14        13    92.9
+notifications                        1        50        50   100.0
+objc_bridging                        2        59        59   100.0
+objc_classes                         6       279       278    99.6
+observation                          2       150       150   100.0
+opaque_types                         2        46        45    97.8
+operators                            4        62        62   100.0
+option_sets                          1        57        57   100.0
+optionals                            5       171       171   100.0
+parameter_packs                      1        22        22   100.0
+patterns                             9       140       139    99.3
+properties                           5       182       182   100.0
+property_wrappers                    6       309       309   100.0
+protocol_extensions                  4        97        97   100.0
+protocols                            7       216       216   100.0
+ranges                               1        18        18   100.0
+result_builders                      5       105       105   100.0
+sendable                             1        29        28    96.6
+sequences                            3       121       121   100.0
+sets                                 2        43        43   100.0
+strings                              6       114       114   100.0
+structs                              8       253       253   100.0
+structured_concurrency               4       102        93    91.2
+subscripts                           3        76        76   100.0
+swiftui_views                       12       519       515    99.2
+synthesized                          7       246       246   100.0
+tuples                               3        41        39    95.1
+
+367 files, 10419 functions with a body, 10218 converted (98.1 %), 61 of them addressors that became part of their global; 9595 declarations
+
+not converted, by reason
+functions  places
+       47     137  type with the name of one in a library: Job   e.g. mixed_modern+job_queue.sil @async_Main
+       37      60  builtin without a row in builtins.def: willThrow   e.g. actors+actor_to_actor.sil @$s1M5PurseC4give_2toS2i_ACtYaKF
+       25      25  builtin without a row in builtins.def: convertTaskToJob   e.g. actors+actor_to_actor.sil @main
+       25      25  builtin without a row in builtins.def: createAsyncTask   e.g. actors+actor_to_actor.sil @main
+       22      34  two types of the same name   e.g. access_control+repeated_private_names.sil @$s1M12MetricReportC3addyySS_SitF
+       20      61  type with the name of one in a library: Clock   e.g. initializers+designated_convenience.sil @main
+       19      19  builtin without a row in builtins.def: errorInMain   e.g. async_functions+methods_and_getters.sil @async_Main
+        8       8  builtin without a row in builtins.def: destroyDefaultActor   e.g. actors+actor_to_actor.sil @$s1M6LedgerCfd
+        8       8  builtin without a row in builtins.def: initializeDefaultActor   e.g. actors+actor_to_actor.sil @$s1M6LedgerCACycfc
+        5       8  opaque result type: SIL gives a mangled symbol only   e.g. mixed_generics+result_pipeline.sil @main
+        4       4  key path with a name for Objective-C   e.g. mixed_app+theme_editor.sil @$s1M11ThemedStackV4bodyQrvg7SwiftUI9TupleViewVyx_AE7ForEachVySaySiGSiAE0G0PAEE5frame5width6height9alignmentQr12CoreGraphics7CGFloatVSg_AtE9AlignmentVtFQOyAE06_ShapeG0VyAA12CutRectangleVAE5ColorVG_Qo_GtGyXEfU_
+        3      13  builtin without a row in builtins.def: endAsyncLetLifetime   e.g. mixed_modern+event_pipeline.sil @$s1M11runPipeline_10waitingForSaySSGSayAA7ReadingOG_SitYaF
+        3      13  builtin without a row in builtins.def: finishAsyncLet   e.g. mixed_modern+event_pipeline.sil @$s1M11runPipeline_10waitingForSaySSGSayAA7ReadingOG_SitYaF
+        3       7  builtin without a row in builtins.def: startAsyncLetWithLocalBuffer   e.g. mixed_modern+event_pipeline.sil @$s1M11runPipeline_10waitingForSaySSGSayAA7ReadingOG_SitYaF
+        2       7  checked_cast_br of a borrowed object   e.g. casting+class_hierarchy.sil @$s1M4rankySSAA6PersonCF
+        2       2  no instruction in ir_ops.def: tuple_addr_constructor   e.g. tuples+stored_and_nested.sil @$s1M5TrackV8positionSd1x_Sd1ytvs
+        1       2  protocol of an associated type not known: Iterator   e.g. opaque_types+some_result.sil @$s1M9evenTotalyS2iF
+        1       1  drop_deinit of an address   e.g. noncopyable+ticket.sil @$s1M6TicketVfD
+        1       1  flag without counterpart: mark_uninitialized [delegatingselfallocated]   e.g. objc_classes+nsobject_subclass.sil @$s1M5MeterCACycfc
+
+left out of what was converted, no meaning for code
+functions  places
+     9531    9531  flag of a function: serialized
+     1834    1834  flag of a function: _semantics
+     1540    1540  flag of a function: heuristic_always_inline
+     1531    1869  decided here: begin_access [unknown] is static
+     1347    2055  flag: begin_borrow [var_decl]
+     1206    5422  decided here: begin_access [unknown] is dynamic
+     1004    1004  flag of a function: available
+      827    1999  flag: move_value [var_decl]
+      756     756  flag of a function: readonly
+      737     737  flag of a function: export_implementation
+      611     611  instruction: debug_value undef
+      368     368  flag of a function: readnone
+      336     425  flag: partial_apply [callee_guaranteed]
+      286    1505  made from the declarations: sil_property
+      255     307  flag: begin_borrow [lexical]
+      208     208  flag of a function: exact_self_class
+      207     236  flag: convert_escape_to_noescape [not_guaranteed]
+      170     262  flag: move_value [lexical]
+      147     249  instruction: ignored_use
+      130     612  made from the declarations: sil_witness_table
+      105     188  flag: pointer_to_address [strict]
+      102     184  made from the declarations: sil_vtable
+       87     148  flag: alloc_stack [lexical]
+       87     148  flag: alloc_stack [var_decl]
+       61      61  flag of a function: global_init_once_fn
+       35      49  instruction for the one part of a payload with a label: destructure_tuple
+       35      35  flag of a function: always_inline
+       30      46  flag of a function: _specialize
+       29      29  flag of a function: asmname
+       29      29  flag of a function: clang
+       26      40  instruction for the one part of a payload with a label: tuple
+       26      39  instruction: mark_function_escape
+        8      99  `$` of a name that a macro made
+        7      27  instruction: closure that assign_or_init names by its function
+        6       6  flag of a function: noinline
+        5       5  flag of a function: releasenone
+        4       4  flag of a function: lazy_getter
+        3       7  flag: pointer_to_address [invariant]
+        3       6  flag: begin_access [no_nested_conflict]
+        2       5  note at a value: @lifetime
+        2       2  flag: load_borrow [unchecked]
+        1       2  flag: address_to_pointer [stack_protection]
+        1       1  flag of a function: no_locks
+        1       1  made from the declarations: sil_moveonlydeinit

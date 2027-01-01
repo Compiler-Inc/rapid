@@ -1,0 +1,82 @@
+decls {
+enum Direction: Int {
+    case north, east, south, west
+
+    static let start: M.Direction = Direction.south
+
+    var opposite: Direction { get { } }
+
+    var isVertical: Bool { get { } }
+
+    func turned(right steps: Int) -> Direction { }
+
+    mutating func turnLeft() { }
+
+    init(degrees: Int) { }
+}
+}
+
+decls {
+enum Lamp {
+    case off
+    case on(level: Int)
+
+    var level: Int { get { } }
+
+    mutating func toggle() { }
+
+    mutating func dim(by amount: Int) { }
+}
+
+func walk(_ degrees: [Int]) -> [Direction] { }
+}
+
+decls {
+var lamp: M.Lamp = Lamp.off
+}
+
+global pat=(var ty="M.Direction" let @"M.Direction.start") {
+  (return (case ty="M.Direction" loc=4:34 ref=@"M.Direction.south" func="() -> M.Direction"))
+}
+body @"M.Direction.opposite.get" {
+  (switch loc=7:9 subject=(var ty="M.Direction" loc=7:16 ref=@"self")
+    (clause loc=8:9 pat=(case ty="M.Direction" ref=@"M.Direction.north") do= {
+      (return loc=8:22 (case ty="M.Direction" loc=8:30 ref=@"M.Direction.south" func="() -> M.Direction"))
+    })
+    (clause loc=9:9 pat=(case ty="M.Direction" ref=@"M.Direction.south") do= {
+      (return loc=9:22 (case ty="M.Direction" loc=9:30 ref=@"M.Direction.north" func="() -> M.Direction"))
+    })
+    (clause loc=10:9 pat=(case ty="M.Direction" ref=@"M.Direction.east") do= {
+      (return loc=10:21 (case ty="M.Direction" loc=10:29 ref=@"M.Direction.west" func="() -> M.Direction"))
+    })
+    (clause loc=11:9 pat=(case ty="M.Direction" ref=@"M.Direction.west") do= {
+      (return loc=11:21 (case ty="M.Direction" loc=11:29 ref=@"M.Direction.east" func="() -> M.Direction"))
+    }))
+}
+body @"M.Direction.isVertical.get" {
+  (return loc=16:9 (call ty="Swift.Bool" loc=16:31 ref=@"Swift.Bool.||(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=16:31) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=16:21 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=16:21) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=16:16 ref=@"self") (case ty="M.Direction" loc=16:25 ref=@"M.Direction.north" func="() -> M.Direction")) (closure ty="@noescape () throws -> Swift.Bool" loc=16:34 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.Direction") } { (return (call ty="Swift.Bool" loc=16:39 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=16:39) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=16:34 ref=@"self") (case ty="M.Direction" loc=16:43 ref=@"M.Direction.south" func="() -> M.Direction"))) })))
+}
+body @"M.Direction.turned(right:)"#"(Swift.Int) -> M.Direction" {
+  (return loc=20:9 (call ty="M.Direction" loc=20:60 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<M.Direction>" func="(consuming Swift.Optional<M.Direction>, @autoclosure @noescape () throws -> M.Direction) throws -> M.Direction" (call ty="Swift.Optional<M.Direction>" loc=20:16 ref=@"M.Direction.init(rawValue:)"#"(Swift.Int) -> Swift.Optional<M.Direction>" allocating base=(type ty="M.Direction.Type" loc=20:16) func="(Swift.Int) -> Swift.Optional<M.Direction>" (call ty="Swift.Int" loc=20:55 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=20:55) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=20:46 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=20:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=20:37 ref=@"M.Direction.rawValue" base=(var ty="M.Direction" loc=20:37 ref=@"self")) (var ty="Swift.Int" loc=20:48 ref=@"steps")) (int ty="Swift.Int" loc=20:57 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (closure ty="@noescape () throws -> M.Direction" loc=20:63 number=0 auto iso=none params={ } { (return (case ty="M.Direction" loc=20:64 ref=@"M.Direction.north" func="() -> M.Direction")) })))
+}
+body @"M.Direction.turnLeft()"#"() -> ()" {
+  (expr (assign ty="()" loc=24:14 (var ty="M.Direction" lvalue loc=24:9 ref=@"self") (call ty="M.Direction" loc=24:16 ref=@"M.Direction.turned(right:)"#"(Swift.Int) -> M.Direction" base=(load ty="M.Direction" loc=24:16 (var ty="M.Direction" lvalue loc=24:16 ref=@"self")) func="(Swift.Int) -> M.Direction" (int ty="Swift.Int" loc=24:30 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Direction.init(degrees:)"#"(Swift.Int) -> M.Direction" {
+  (switch loc=28:9 subject=(var ty="Swift.Int" loc=28:16 ref=@"degrees")
+    (clause loc=29:9 pat=(expr ty="Swift.Int" hole=1 (call ty="Swift.Bool" loc=29:14 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.Range<Swift.Int>>" base=(type ty="Swift.Range<Swift.Int>.Type" loc=29:14) func="(Swift.Range<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.Range<Swift.Int>" loc=29:16 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=29:16) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=29:14 text="45" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=29:19 text="135" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (placeholder ty="Swift.Int" loc=29:19 hole=1))) do= {
+      (expr (assign ty="()" loc=29:29 (var ty="M.Direction" lvalue loc=29:24 ref=@"self") (case ty="M.Direction" loc=29:32 ref=@"M.Direction.east" func="() -> M.Direction")))
+    })
+    (clause loc=30:9 pat=(expr ty="Swift.Int" hole=2 (call ty="Swift.Bool" loc=30:14 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.Range<Swift.Int>>" base=(type ty="Swift.Range<Swift.Int>.Type" loc=30:14) func="(Swift.Range<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.Range<Swift.Int>" loc=30:17 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=30:17) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=30:14 text="135" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=30:20 text="225" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (placeholder ty="Swift.Int" loc=30:20 hole=2))) do= {
+      (expr (assign ty="()" loc=30:30 (var ty="M.Direction" lvalue loc=30:25 ref=@"self") (case ty="M.Direction" loc=30:33 ref=@"M.Direction.south" func="() -> M.Direction")))
+    })
+    (clause loc=31:9 pat=(expr ty="Swift.Int" hole=3 (call ty="Swift.Bool" loc=31:14 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.Range<Swift.Int>>" base=(type ty="Swift.Range<Swift.Int>.Type" loc=31:14) func="(Swift.Range<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.Range<Swift.Int>" loc=31:17 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=31:17) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=31:14 text="225" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=31:20 text="315" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (placeholder ty="Swift.Int" loc=31:20 hole=3))) do= {
+      (expr (assign ty="()" loc=31:30 (var ty="M.Direction" lvalue loc=31:25 ref=@"self") (case ty="M.Direction" loc=31:33 ref=@"M.Direction.west" func="() -> M.Direction")))
+    })
+    (clause loc=32:9 default do= {
+      (expr (assign ty="()" loc=32:23 (var ty="M.Direction" lvalue loc=32:18 ref=@"self") (case ty="M.Direction" loc=32:26 ref=@"M.Direction.north" func="() -> M.Direction")))
+    }))
+  (return)
+}
+body @"M.Direction.init(rawValue:)"#"(Swift.Int) -> Swift.Optional<M.Direction>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Direction.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }

@@ -1,0 +1,21 @@
+//=== Main
+//--- a.swift
+enum Mode { case fast, slow(Int) }
+//--- b.swift
+func run(_ m: Mode, _ r: FloatingPointRoundingRule) -> Int {
+    switch (m, r) {
+    case (.fast, .up): return 1
+    case (.fast, _): return 2
+    case (.slow(let n), .down): return n
+    case (.slow(let n), _): return n * 10
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.fast, .up), run(.fast, .down), run(.slow(3), .down), run(.slow(3), .up))
+    }
+}
+//=== expect
+1 2 3 30

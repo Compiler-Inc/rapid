@@ -1,0 +1,40 @@
+//=== Main
+//--- a.swift
+enum L { case go(Int), skip, stop }
+//--- b.swift
+func run(_ ls: [L]) {
+    all: for l in ls {
+        defer { print("iteration done") }
+        switch l {
+        case .go(let n):
+            defer { print("leave go") }
+            if n == 0 { continue all }
+            print("go", n)
+        case .skip:
+            defer { print("leave skip") }
+            continue
+        case .stop:
+            defer { print("leave stop") }
+            break all
+        }
+        print("bottom")
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run([.go(1), .go(0), .skip, .stop, .go(2)])
+    }
+}
+//=== expect
+go 1
+leave go
+bottom
+iteration done
+leave go
+iteration done
+leave skip
+iteration done
+leave stop
+iteration done

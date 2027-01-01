@@ -1,0 +1,122 @@
+=== decls
+decls {
+  import Foundation
+  @objc class NSString: NSObject {}
+  protocol P { var size: Int { get } }
+  protocol Q { var name: String { get } }
+  struct S: P, Q, Hashable { var size: Int { get }; var name: String { get } }
+  class Base { weak var owner: Base? }
+  class Sub: Base {}
+  class Mid: P { var size: Int { get } }
+  struct Oops: Error {}
+  func nothing()
+  func hidden() -> some P
+  func opt(_ i: Int, _ o: Int?, _ t: (Int, Int))
+  func objs(_ c: Base, _ d: Sub, _ s: S, _ p: any P & Q)
+  func meta(_ d: Sub.Type, _ s: S.Type, _ m: Mid)
+  func funcs(_ f: @escaping (Int) -> Int, _ a: [Int], _ d: [Int: Int])
+  func objc(_ s: String, _ n: NSString, _ u: Base, _ c: Sub)
+  func numbers(_ d: Double, _ s: String, _ a: [Int], _ i: inout Int)
+  func raw(_ p: UnsafePointer<Int>)
+  func ref(_ e: Oops)
+}
+opaque @"M.hidden()" { "M.S" }
+=== c.wrap c.map_optional c.iuo
+body @"M.opt(_:_:_:)"#"(Swift.Int, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Int)) -> ()" {
+  (expr (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" ref=@"i")))
+  (expr (convert ty="Swift.Optional<Swift.Optional<Swift.Int>>" how=map_optional hole=1
+                 inner=(convert ty="Swift.Optional<Swift.Int>" how=wrap (placeholder ty="Swift.Int" hole=1))
+                 (var ty="Swift.Optional<Swift.Int>" ref=@"o")))
+  (expr (convert ty="Swift.Int" how=iuo (var ty="Swift.Optional<Swift.Int>" ref=@"o")))
+}
+~ (convert ty="Swift.Optional<Swift.Int>" => (convert ty="Swift.Optional<Swift.Bool>" :: convert: the Optional holds another type
+~ (convert ty="Swift.Optional<Swift.Optional<Swift.Int>>" => (convert ty="Swift.Optional<Swift.Int>" :: convert: the elements are converted
+~ (convert ty="Swift.Int" how=iuo => (convert ty="Swift.Bool" how=iuo :: convert: the Optional holds another type
+=== c.tuple
+body @"M.opt(_:_:_:)"#"(Swift.Int, Swift.Optional<Swift.Int>, (Swift.Int, Swift.Int)) -> ()" {
+  (expr (convert ty="(Swift.Int, Swift.Optional<Swift.Int>)" how=tuple hole=1
+                 elems={ (elem ty="Swift.Int" index=0 (placeholder ty="(Swift.Int, Swift.Int)" hole=1))
+                         (convert ty="Swift.Optional<Swift.Int>" how=wrap (elem ty="Swift.Int" index=1 (placeholder ty="(Swift.Int, Swift.Int)" hole=1))) }
+                 (var ty="(Swift.Int, Swift.Int)" ref=@"t")))
+}
+~ (convert ty="(Swift.Int, Swift.Optional<Swift.Int>)" => (convert ty="(Swift.Int, Swift.Int)" :: convert: an element gets another type
+=== c.upcast c.erase c.exist_to_exist c.hashable c.meta_to_object
+body @"M.objs(_:_:_:_:)"#"(M.Base, M.Sub, M.S, any M.P & M.Q) -> ()" {
+  (expr (convert ty="M.Base" how=upcast (var ty="M.Sub" ref=@"d")))
+  (expr (convert ty="any M.P & M.Q" how=erase confs={ "M.S: M.P" "M.S: M.Q" } (var ty="M.S" ref=@"s")))
+  (expr (convert ty="any M.P" how=exist_to_exist explicit (var ty="any M.P & M.Q" ref=@"p")))
+  (expr (convert ty="Swift.AnyHashable" how=hashable confs={ "M.S: Swift.Hashable" } (var ty="M.S" ref=@"s")))
+  (expr (convert ty="AnyObject" how=meta_to_object (type ty="M.Base.Type")))
+}
+~ (convert ty="M.Base" how=upcast (var ty="M.Sub" ref=@"d")) => (convert ty="M.Sub" how=upcast (var ty="M.Base" ref=@"c")) :: convert: this is no superclass
+~ confs={ "M.S: M.P" "M.S: M.Q" } => confs={ "M.S: M.Q" "M.S: M.P" } :: convert: a conformance does not fit
+~ confs={ "M.S: M.P" "M.S: M.Q" } => confs={ "M.S: M.P" } :: convert: one conformance per protocol
+~ (convert ty="any M.P" how=exist_to_exist => (convert ty="M.S" how=exist_to_exist :: convert: both sides are existentials
+~ confs={ "M.S: Swift.Hashable" } =>  :: convert: one conformance is wanted
+~ how=meta_to_object (type ty="M.Base.Type") => how=meta_to_object (var ty="M.Base" ref=@"c") :: convert: a metatype becomes AnyObject
+=== c.erase_meta c.upcast_meta
+body @"M.meta(_:_:_:)"#"(M.Sub.Type, M.S.Type, M.Mid) -> ()" {
+  (expr (convert ty="any M.P.Type" how=erase_meta confs={ "M.S: M.P" } (var ty="M.S.Type" ref=@"s")))
+  (expr (convert ty="M.Base.Type" how=upcast_meta (var ty="M.Sub.Type" ref=@"d")))
+}
+~ (var ty="M.S.Type" ref=@"s") => (var ty="M.Mid" ref=@"m") :: convert: both sides are metatypes
+~ (convert ty="M.Base.Type" => (convert ty="M.S.Type" :: convert: this is no metatype of a superclass
+=== c.func c.collection
+body @"M.funcs(_:_:_:)"#"((Swift.Int) -> Swift.Int, Swift.Array<Swift.Int>, Swift.Dictionary<Swift.Int, Swift.Int>) -> ()" {
+  (expr (convert ty="(Swift.Int) throws -> Swift.Int" how=func (var ty="(Swift.Int) -> Swift.Int" ref=@"f")))
+  (expr (convert ty="Swift.Array<Swift.Optional<Swift.Int>>" how=collection hole=1
+                 inner=(convert ty="Swift.Optional<Swift.Int>" how=wrap (placeholder ty="Swift.Int" hole=1))
+                 (var ty="Swift.Array<Swift.Int>" ref=@"a")))
+  (expr (convert ty="Swift.Dictionary<Swift.Int, Swift.Optional<Swift.Int>>" how=collection hole2=2
+                 inner2=(convert ty="Swift.Optional<Swift.Int>" how=wrap (placeholder ty="Swift.Int" hole=2))
+                 (var ty="Swift.Dictionary<Swift.Int, Swift.Int>" ref=@"d")))
+}
+~ (convert ty="(Swift.Int) throws -> Swift.Int" => (convert ty="Swift.Int" :: convert: both sides are functions
+~ (convert ty="Swift.Array<Swift.Optional<Swift.Int>>" => (convert ty="Swift.Set<Swift.Optional<Swift.Int>>" :: convert: the collections are not of one kind
+~ (convert ty="Swift.Array<Swift.Optional<Swift.Int>>" => (convert ty="Swift.Array<Swift.Bool>" :: convert: the elements are converted to another type
+=== c.bridge_to_objc c.bridge_from_objc c.cf
+body @"M.objc(_:_:_:_:)"#"(Swift.String, M.NSString, M.Base, M.Sub) -> ()" {
+  (expr (convert ty="M.NSString" how=bridge_to_objc explicit (var ty="Swift.String" ref=@"s")))
+  (expr (convert ty="Swift.String" how=bridge_from_objc explicit (var ty="M.NSString" ref=@"n")))
+  (expr (convert ty="M.Sub" how=cf explicit (var ty="M.Base" ref=@"u")))
+}
+~ (convert ty="M.NSString" => (convert ty="Swift.Int" :: convert: the result is no object
+~ how=bridge_from_objc explicit (var ty="M.NSString" ref=@"n") => how=bridge_from_objc explicit (var ty="Swift.String" ref=@"s") :: convert: the operand is no object
+~ (convert ty="M.Sub" how=cf => (convert ty="Swift.Int" how=cf :: convert: both sides are classes
+=== c.array_to_ptr c.string_to_ptr c.inout_to_ptr c.double_cgfloat
+body @"M.numbers(_:_:_:_:)"#"(Swift.Double, Swift.String, Swift.Array<Swift.Int>, inout Swift.Int) -> ()" {
+  (expr (convert ty="Swift.UnsafePointer<Swift.Int>" how=array_to_ptr (var ty="Swift.Array<Swift.Int>" ref=@"a")))
+  (expr (convert ty="Swift.UnsafePointer<Swift.Int8>" how=string_to_ptr (var ty="Swift.String" ref=@"s")))
+  (expr (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" how=inout_to_ptr (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"i"))))
+  (expr (convert ty="CoreFoundation.CGFloat" how=double_cgfloat (var ty="Swift.Double" ref=@"d")))
+}
+~ how=array_to_ptr => how=string_to_ptr :: convert: a string becomes a pointer
+~ how=string_to_ptr => how=array_to_ptr :: convert: an array becomes a pointer
+~ (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" => (convert ty="Swift.Int" :: convert: an INOUT becomes a pointer
+~ (convert ty="CoreFoundation.CGFloat" => (convert ty="Swift.Int" :: convert: Double and CGFloat are wanted
+=== c.ptr_to_ptr
+body @"M.raw(_:)"#"(Swift.UnsafePointer<Swift.Int>) -> ()" {
+  (expr (convert ty="Swift.UnsafeRawPointer" how=ptr_to_ptr (var ty="Swift.UnsafePointer<Swift.Int>" ref=@"p")))
+}
+~ (convert ty="Swift.UnsafeRawPointer" => (convert ty="Swift.Int" :: convert: both sides are pointers
+=== c.to_opaque c.from_opaque
+body @"M.hidden()"#"() -> @opaque(M.hidden(), 0)" {
+  (expr (convert ty="M.S" how=from_opaque (call ty="@opaque(M.hidden(), 0)" ref=@"M.hidden()"#"() -> @opaque(M.hidden(), 0)"
+                                                func="() -> @opaque(M.hidden(), 0)")))
+  (return (convert ty="@opaque(M.hidden(), 0)" how=to_opaque (builtin ty="M.S" name="zeroInitializer")))
+}
+~ (convert ty="M.S" how=from_opaque => (convert ty="M.Base" how=from_opaque :: convert: this is not the type behind the opaque one
+~ (builtin ty="M.S" => (builtin ty="M.Base" :: convert: this is not the type behind the opaque one
+=== c.lvalue_ref
+body @"M.objs(_:_:_:_:)"#"(M.Base, M.Sub, M.S, any M.P & M.Q) -> ()" {
+  (expr (convert ty="Swift.Optional<M.Base>" how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Base>"
+        (member ty="@sil_weak Swift.Optional<M.Base>" lvalue ref=@"M.Base.owner" direct base=(var ty="M.Base" ref=@"c")))))
+}
+~ (convert ty="Swift.Optional<M.Base>" => (convert ty="M.Base" :: convert: one side is the storage of the other
+=== c.error
+body @"M.ref(_:)"#"(M.Oops) -> ()" {
+  (expr (convert ty="any Swift.Error" how=error (var ty="M.Oops" ref=@"e")))
+}
+~ (convert ty="any Swift.Error" => (convert ty="M.Base" :: convert: one side is any Error
+~ how=error => how=magic :: no conversion is called magic
+~ how=error (var => how=error lvalue (var :: 

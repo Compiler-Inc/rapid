@@ -1,0 +1,55 @@
+// is, as? and as! between references, through memory, out of Optionals and for library collections.
+decls {
+  protocol P {}
+  protocol K: AnyObject {}
+  class C {}
+  class D: C {}
+  struct S { var c: C }
+  func isClass(_ c: C) -> Bool
+  func isAny(_ x: Any) -> Bool
+  func tryClass(_ c: C) -> D?
+  func tryProtocol(_ c: C) -> (any K)?
+  func tryStruct(_ x: Any) -> S?
+  func tryInt(_ x: any P) -> Int?
+  func tryGeneric<T, U>(_ t: T, _ u: U) -> U?
+  func tryIgnored(_ x: Any)
+  func tryOptional(_ x: C?) -> D?
+  func tryOptionalMemory(_ x: Any?) -> S?
+  func tryError(_ x: any Error) -> S?
+  func tryMeta(_ x: Any.Type) -> C.Type?
+  func tryThinMeta(_ x: Any.Type) -> S.Type?
+  func tryBridged(_ x: AnyObject) -> String?
+  func tryArray(_ x: Array<Any>) -> Array<Int>?
+  func tryDict(_ x: Dictionary<String, Any>) -> Dictionary<String, Int>?
+  func forceClass(_ c: C) -> D
+  func forceStruct(_ x: Any) -> S
+  func forceGeneric<T, U>(_ t: T, _ u: U) -> U
+  func forceArray(_ x: Array<Any>) -> Array<Int>
+}
+body @"M.isClass(_:)" { (return (is ty="Swift.Bool" to="M.D" (var ty="M.C" ref=@"c"))) }
+body @"M.isAny(_:)" { (return (is ty="Swift.Bool" to="Swift.Int" (var ty="Any" ref=@"x"))) }
+body @"M.tryClass(_:)" { (return (as_opt ty="Swift.Optional<M.D>" to="M.D" (var ty="M.C" ref=@"c"))) }
+body @"M.tryProtocol(_:)" { (return (as_opt ty="Swift.Optional<any M.K>" to="any M.K" (var ty="M.C" ref=@"c"))) }
+body @"M.tryStruct(_:)" { (return (as_opt ty="Swift.Optional<M.S>" to="M.S" (var ty="Any" ref=@"x"))) }
+body @"M.tryInt(_:)" { (return (as_opt ty="Swift.Optional<Swift.Int>" to="Swift.Int" (var ty="any M.P" ref=@"x"))) }
+body @"M.tryGeneric(_:_:)" { (return (as_opt ty="Swift.Optional<$0_1>" to="$0_1" (var ty="$0_0" ref=@"t"))) }
+body @"M.tryIgnored(_:)" { (expr (discard ty="()" (as_opt ty="Swift.Optional<M.S>" to="M.S" (var ty="Any" ref=@"x")))) }
+body @"M.tryOptional(_:)" { (return (as_opt ty="Swift.Optional<M.D>" to="M.D" (var ty="Swift.Optional<M.C>" ref=@"x"))) }
+body @"M.tryOptionalMemory(_:)" { (return (as_opt ty="Swift.Optional<M.S>" to="M.S" (var ty="Swift.Optional<Any>" ref=@"x"))) }
+body @"M.tryError(_:)" { (return (as_opt ty="Swift.Optional<M.S>" to="M.S" (var ty="any Swift.Error" ref=@"x"))) }
+body @"M.tryMeta(_:)" { (return (as_opt ty="Swift.Optional<M.C.Type>" to="M.C.Type" (var ty="Any.Type" ref=@"x"))) }
+body @"M.tryThinMeta(_:)" { (return (as_opt ty="Swift.Optional<M.S.Type>" to="M.S.Type" (var ty="Any.Type" ref=@"x"))) }
+body @"M.tryBridged(_:)" { (return (as_opt ty="Swift.Optional<Swift.String>" to="Swift.String" bridges (var ty="AnyObject" ref=@"x"))) }
+body @"M.tryArray(_:)" {
+  (return (as_opt ty="Swift.Optional<Swift.Array<Swift.Int>>" to="Swift.Array<Swift.Int>" (var ty="Swift.Array<Any>" ref=@"x")))
+}
+body @"M.tryDict(_:)" {
+  (return (as_opt ty="Swift.Optional<Swift.Dictionary<Swift.String, Swift.Int>>" to="Swift.Dictionary<Swift.String, Swift.Int>"
+                  (var ty="Swift.Dictionary<Swift.String, Any>" ref=@"x")))
+}
+body @"M.forceClass(_:)" { (return (as_force ty="M.D" to="M.D" (var ty="M.C" ref=@"c"))) }
+body @"M.forceStruct(_:)" { (return (as_force ty="M.S" to="M.S" (var ty="Any" ref=@"x"))) }
+body @"M.forceGeneric(_:_:)" { (return (as_force ty="$0_1" to="$0_1" (var ty="$0_0" ref=@"t"))) }
+body @"M.forceArray(_:)" {
+  (return (as_force ty="Swift.Array<Swift.Int>" to="Swift.Array<Swift.Int>" (var ty="Swift.Array<Any>" ref=@"x")))
+}

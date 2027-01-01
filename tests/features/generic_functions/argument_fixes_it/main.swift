@@ -1,0 +1,7 @@
+let list = List()
+print(cells(list)?.tag ?? "none")
+print(list.made)
+opened()
+choices(true, 8, 0.5)
+choices(false, nil, 3.5)
+named(Wrapped(value: 4), Wrapped(value: 5))

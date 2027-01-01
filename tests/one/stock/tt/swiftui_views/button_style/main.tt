@@ -1,0 +1,71 @@
+decls {
+import SwiftUI
+
+struct ActionBar: View {
+    let onSave: () -> Void
+    let onUndo: () -> Void
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct ChipStyle: ButtonStyle {
+    let height: CGFloat
+    var wide: Swift.Bool = false
+
+    func shade(pressed: Bool) -> Double { }
+
+    func makeBody(configuration: Configuration) -> some View { }
+}
+
+extension ButtonStyle where Self == ChipStyle {
+    static var chip: ChipStyle { get { } }
+
+    static func chip(height: CGFloat) -> ChipStyle { }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+var saves: Swift.Int = 0
+var undos: Swift.Int = 10
+let bar: M.ActionBar = ActionBar(onSave: { saves += 1 }, onUndo: { undos -= 3 })
+let style: M.ChipStyle = ChipStyle(height: 22, wide: true)
+}
+
+opaque @"M.ActionBar.body" { "SwiftUICore.HStack<SwiftUI.TupleView<(@opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>), @opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>))>>" }
+opaque @"M.ChipStyle.makeBody(configuration:)"#"(SwiftUI.ButtonStyleConfiguration) -> @opaque(M.ChipStyle.makeBody(configuration:), 0)" { "@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=18:1 pat=(var ty="Swift.Int" var @"M.saves") init=(int ty="Swift.Int" loc=18:13 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=19:1 pat=(var ty="Swift.Int" var @"M.undos") init=(int ty="Swift.Int" loc=19:13 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=20:1 pat=(var ty="M.ActionBar" let @"M.bar") init=(call ty="M.ActionBar" loc=20:11 ref=@"M.ActionBar.init(onSave:onUndo:)"#"(() -> (), () -> ()) -> M.ActionBar" allocating base=(type ty="M.ActionBar.Type" loc=20:11) func="@_Concurrency.MainActor @Sendable (() -> (), () -> ()) -> M.ActionBar" (closure ty="() -> ()" loc=20:29 number=0 iso="_Concurrency.MainActor" params={ } {
+    (return (call ty="()" loc=20:37 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=20:37) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:31 (var ty="Swift.Int" lvalue loc=20:31 ref=@"M.saves")) (int ty="Swift.Int" loc=20:40 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }) (closure ty="() -> ()" loc=20:53 number=1 iso="_Concurrency.MainActor" params={ } {
+    (return (call ty="()" loc=20:61 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=20:61) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:55 (var ty="Swift.Int" lvalue loc=20:55 ref=@"M.undos")) (int ty="Swift.Int" loc=20:64 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })))
+  (expr (call ty="()" loc=21:5 value=(member ty="() -> ()" loc=21:5 ref=@"M.ActionBar.onSave" base=(var ty="M.ActionBar" loc=21:1 ref=@"M.bar")) func="() -> ()"))
+  (expr (call ty="()" loc=22:5 value=(member ty="() -> ()" loc=22:5 ref=@"M.ActionBar.onUndo" base=(var ty="M.ActionBar" loc=22:1 ref=@"M.bar")) func="() -> ()"))
+  (expr (call ty="()" loc=23:5 value=(member ty="() -> ()" loc=23:5 ref=@"M.ActionBar.onUndo" base=(var ty="M.ActionBar" loc=23:1 ref=@"M.bar")) func="() -> ()"))
+  (expr (call ty="()" loc=24:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=24:7 (convert ty="Any" loc=24:7 how=erase (load ty="Swift.Int" loc=24:7 (var ty="Swift.Int" lvalue loc=24:7 ref=@"M.saves"))) (convert ty="Any" loc=24:14 how=erase (load ty="Swift.Int" loc=24:14 (var ty="Swift.Int" lvalue loc=24:14 ref=@"M.undos")))) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=25:1 pat=(var ty="M.ChipStyle" let @"M.style") init=(call ty="M.ChipStyle" loc=25:13 ref=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" allocating base=(type ty="M.ChipStyle.Type" loc=25:13) func="(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" (int ty="CoreFoundation.CGFloat" loc=25:31 text="22" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int") (bool ty="Swift.Bool" loc=25:41 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (expr (call ty="()" loc=26:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=26:7 (convert ty="Any" loc=26:13 how=erase (call ty="Swift.Double" loc=26:13 ref=@"M.ChipStyle.shade(pressed:)"#"(Swift.Bool) -> Swift.Double" base=(var ty="M.ChipStyle" loc=26:7 ref=@"M.style") func="@_Concurrency.MainActor @Sendable (Swift.Bool) -> Swift.Double" (bool ty="Swift.Bool" loc=26:28 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))) (convert ty="Any" loc=26:41 how=erase (call ty="Swift.Double" loc=26:41 ref=@"M.ChipStyle.shade(pressed:)"#"(Swift.Bool) -> Swift.Double" base=(var ty="M.ChipStyle" loc=26:35 ref=@"M.style") func="@_Concurrency.MainActor @Sendable (Swift.Bool) -> Swift.Double" (bool ty="Swift.Bool" loc=26:56 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))) (convert ty="Any" loc=26:85 how=erase (call ty="Swift.Double" loc=26:85 ref=@"M.ChipStyle.shade(pressed:)"#"(Swift.Bool) -> Swift.Double" base=(call ty="M.ChipStyle" loc=26:64 ref=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" allocating base=(type ty="M.ChipStyle.Type" loc=26:64) func="(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" (int ty="CoreFoundation.CGFloat" loc=26:82 text="1" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int") (default_arg ty="Swift.Bool" loc=26:73 func=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" param=1)) func="@_Concurrency.MainActor @Sendable (Swift.Bool) -> Swift.Double" (bool ty="Swift.Bool" loc=26:100 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))) (default_arg ty="Swift.String" loc=26:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=26:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=27:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=27:7 (convert ty="Any" loc=27:7 how=erase (call ty="Swift.String" loc=27:7 ref=@"M.fitted(_:)"#"($0_0) -> Swift.String" subs="<M.ActionBar>" func="(M.ActionBar) -> Swift.String" (var ty="M.ActionBar" loc=27:14 ref=@"M.bar")))) (default_arg ty="Swift.String" loc=27:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=27:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=28:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=28:7 (convert ty="Any" loc=28:7 how=erase (call ty="Swift.String" loc=28:7 ref=@"M.fitted(_:)"#"($0_0) -> Swift.String" subs="<@opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>)>" func="(@opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>)) -> Swift.String" (call ty="@opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>)" loc=28:48 ref=@"SwiftUI.View.buttonStyle(_:)"#"($1_0) -> @opaque_result(0)" subs="<SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>" base=(call ty="SwiftUI.Button<SwiftUI.Color>" loc=28:14 ref=@"SwiftUI.Button.init(action:label:)"#"(() -> (), @noescape () -> $0_0) -> SwiftUI.Button<$0_0>" subs="<SwiftUI.Color>" allocating base=(type ty="SwiftUI.Button<SwiftUI.Color>.Type" loc=28:14) func="(@_Concurrency.MainActor () -> (), @noescape () -> SwiftUI.Color) -> SwiftUI.Button<SwiftUI.Color>" (closure ty="@_Concurrency.MainActor () -> ()" loc=28:29 number=2 iso="_Concurrency.MainActor" params={ } { }) (closure ty="@noescape () -> SwiftUI.Color" loc=28:33 number=3 iso="_Concurrency.MainActor" params={ } {
+    (let_var pat=(var ty="SwiftUI.Color" var @"$__builder0") init=(var ty="SwiftUI.Color" loc=28:41 ref=@"SwiftUICore.(SwiftUI.Color).blue" base=(type ty="SwiftUI.Color.Type" loc=28:35)))
+    (return (call ty="SwiftUI.Color" loc=28:33 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<SwiftUI.Color>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=28:33) func="(SwiftUI.Color) -> SwiftUI.Color" (load ty="SwiftUI.Color" loc=28:35 (var ty="SwiftUI.Color" lvalue loc=28:35 ref=@"$__builder0"))))
+  })) func="(M.ChipStyle) -> @opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>)" (var ty="M.ChipStyle" loc=28:60 ref=@"M.style"))))) (default_arg ty="Swift.String" loc=28:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=28:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=29:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=29:7 (convert ty="Any" loc=29:7 how=erase (call ty="Swift.String" loc=29:7 ref=@"Swift.String.init(describing:)"#"($0_0) -> Swift.String" subs="<@opaque(M.ActionBar.body, 0).Type>" allocating base=(type ty="Swift.String.Type" loc=29:7) func="(@opaque(M.ActionBar.body, 0).Type) -> Swift.String" (type_of ty="@opaque(M.ActionBar.body, 0).Type" loc=29:26 (member ty="@opaque(M.ActionBar.body, 0)" loc=29:39 ref=@"M.ActionBar.body" base=(var ty="M.ActionBar" loc=29:35 ref=@"M.bar")))))) (default_arg ty="Swift.String" loc=29:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=29:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.fitted(_:)"#"($0_0) -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }

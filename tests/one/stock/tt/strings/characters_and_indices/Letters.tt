@@ -1,0 +1,45 @@
+decls {
+func capitalizedFirst(_ word: String) -> String { }
+
+func between(_ text: String, _ open: Character, _ close: Character) -> String? { }
+
+func edited(_ text: String) -> String { }
+
+func ends(_ text: String) -> String { }
+}
+
+decls {
+func isPalindrome(_ text: String) -> Bool { }
+
+func character(_ text: String, at offset: Int) -> Character? { }
+
+func shifted(_ text: String, by amount: UInt8) -> String { }
+}
+
+decls {
+}
+
+body @"M.isPalindrome(_:)"#"(Swift.String) -> Swift.Bool" {
+  (let_var loc=2:5 pat=(var ty="Swift.String" let @"letters") init=(call ty="Swift.String" loc=2:37 ref=@"Swift.RangeReplaceableCollection.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> $0_0" subs="<Swift.String, Swift.Never>" base=(call ty="Swift.String" loc=2:24 ref=@"Swift.String.lowercased()"#"() -> Swift.String" base=(var ty="Swift.String" loc=2:19 ref=@"text") func="() -> Swift.String") func="(@noescape (Swift.Character) -> Swift.Bool) -> Swift.String" (closure ty="@noescape (Swift.Character) -> Swift.Bool" loc=2:44 number=0 iso=none params={ (param @"$0" ty="Swift.Character") } {
+    (return (member ty="Swift.Bool" loc=2:49 ref=@"Swift.Character.isLetter" base=(var ty="Swift.Character" loc=2:46 ref=@"$0")))
+  })))
+  (return loc=3:5 (call ty="Swift.Bool" loc=3:20 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=3:20) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=3:12 ref=@"letters") (call ty="Swift.String" loc=3:23 ref=@"Swift.String.init(_:)"#"($0_0) -> Swift.String" subs="<Swift.ReversedCollection<Swift.String>>" allocating base=(type ty="Swift.String.Type" loc=3:23) func="(Swift.ReversedCollection<Swift.String>) -> Swift.String" (call ty="Swift.ReversedCollection<Swift.String>" loc=3:38 ref=@"Swift.BidirectionalCollection.reversed()"#"() -> Swift.ReversedCollection<$0_0>" subs="<Swift.String>" base=(var ty="Swift.String" loc=3:30 ref=@"letters") func="() -> Swift.ReversedCollection<Swift.String>"))))
+}
+body @"M.character(_:at:)"#"(Swift.String, Swift.Int) -> Swift.Optional<Swift.Character>" {
+  (guard loc=7:5 cond=(call ty="Swift.Bool" loc=7:18 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=7:11 ref=@"offset") (int ty="Swift.Int" loc=7:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) cond=(match pat=(some ty="Swift.Optional<Swift.String.Index>" (var ty="Swift.String.Index" let @"index")) (call ty="Swift.Optional<Swift.String.Index>" loc=8:28 ref=@"Swift.String.index(_:offsetBy:limitedBy:)"#"(Swift.String.Index, Swift.Int, Swift.String.Index) -> Swift.Optional<Swift.String.Index>" base=(var ty="Swift.String" loc=8:23 ref=@"text") func="(Swift.String.Index, Swift.Int, Swift.String.Index) -> Swift.Optional<Swift.String.Index>" (member ty="Swift.String.Index" loc=8:39 ref=@"Swift.String.startIndex" base=(var ty="Swift.String" loc=8:34 ref=@"text")) (var ty="Swift.Int" loc=8:61 ref=@"offset") (member ty="Swift.String.Index" loc=8:85 ref=@"Swift.String.endIndex" base=(var ty="Swift.String" loc=8:80 ref=@"text")))) cond=(call ty="Swift.Bool" loc=9:17 ref=@"Swift.String.Index.<(_:_:)"#"(Swift.String.Index, Swift.String.Index) -> Swift.Bool" base=(type ty="Swift.String.Index.Type" loc=9:17) func="@Sendable (Swift.String.Index, Swift.String.Index) -> Swift.Bool" (var ty="Swift.String.Index" loc=9:11 ref=@"index") (member ty="Swift.String.Index" loc=9:24 ref=@"Swift.String.endIndex" base=(var ty="Swift.String" loc=9:19 ref=@"text"))) else= {
+    (return loc=9:40 (nil ty="Swift.Optional<Swift.Character>" loc=9:47))
+  })
+  (return loc=10:5 (convert ty="Swift.Optional<Swift.Character>" how=wrap (subscript ty="Swift.Character" loc=10:16 ref=@"Swift.String.subscript(_:)"#"(Swift.String.Index) -> Swift.Character" base=(var ty="Swift.String" loc=10:12 ref=@"text") func="(Swift.String.Index) -> Swift.Character" (var ty="Swift.String.Index" loc=10:17 ref=@"index"))))
+}
+body @"M.shifted(_:by:)"#"(Swift.String, Swift.UInt8) -> Swift.String" {
+  (let_var loc=14:5 pat=(var ty="Swift.String" var @"out") init=(string ty="Swift.String" loc=14:15 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=15:5 id=1 pat=(var ty="Swift.Character" let @"character") iterator=(call ty="Swift.String.Iterator" loc=15:22 ref=@"Swift.String.makeIterator()"#"() -> Swift.String.Iterator" base=(var ty="Swift.String" loc=15:22 ref=@"text") func="() -> Swift.String.Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Character>" loc=15:5 ref=@"Swift.String.Iterator.next()"#"() -> Swift.Optional<Swift.Character>" base=(placeholder ty="Swift.String.Iterator" lvalue loc=15:5 hole=1) func="() -> Swift.Optional<Swift.Character>") do= {
+    (guard loc=16:9 cond=(match pat=(some ty="Swift.Optional<Swift.UInt8>" (var ty="Swift.UInt8" let @"code")) (member ty="Swift.Optional<Swift.UInt8>" loc=16:36 ref=@"Swift.Character.asciiValue" base=(var ty="Swift.Character" loc=16:26 ref=@"character"))) cond=(member ty="Swift.Bool" loc=16:58 ref=@"Swift.Character.isLowercase" base=(var ty="Swift.Character" loc=16:48 ref=@"character")) else= {
+      (expr (call ty="()" loc=17:17 ref=@"Swift.String.append(_:)"#"(Swift.Character) -> ()" base=(var ty="Swift.String" lvalue loc=17:13 ref=@"out") func="(Swift.Character) -> ()" (var ty="Swift.Character" loc=17:24 ref=@"character")))
+      (continue loc=18:13 to=1)
+    })
+    (let_var loc=20:9 pat=(var ty="Swift.UInt8" let @"moved") init=(call ty="Swift.UInt8" loc=20:47 ref=@"Swift.UInt8.+(_:_:)"#"(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" base=(type ty="Swift.UInt8.Type" loc=20:47) func="@Sendable (Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (call ty="Swift.UInt8" loc=20:42 ref=@"Swift.UInt8.%(_:_:)"#"(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" base=(type ty="Swift.UInt8.Type" loc=20:42) func="@Sendable (Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (call ty="Swift.UInt8" loc=20:32 ref=@"Swift.UInt8.+(_:_:)"#"(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" base=(type ty="Swift.UInt8.Type" loc=20:32) func="@Sendable (Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (call ty="Swift.UInt8" loc=20:27 ref=@"Swift.UInt8.-(_:_:)"#"(Swift.UInt8, Swift.UInt8) -> Swift.UInt8" base=(type ty="Swift.UInt8.Type" loc=20:27) func="@Sendable (Swift.UInt8, Swift.UInt8) -> Swift.UInt8" (var ty="Swift.UInt8" loc=20:22 ref=@"code") (int ty="Swift.UInt8" loc=20:29 text="97" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral")) (var ty="Swift.UInt8" loc=20:34 ref=@"amount")) (int ty="Swift.UInt8" loc=20:44 text="26" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral")) (int ty="Swift.UInt8" loc=20:49 text="97" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=21:13 ref=@"Swift.String.append(_:)"#"(Swift.Character) -> ()" base=(var ty="Swift.String" lvalue loc=21:9 ref=@"out") func="(Swift.Character) -> ()" (call ty="Swift.Character" loc=21:20 ref=@"Swift.Character.init(_:)"#"(Swift.Unicode.Scalar) -> Swift.Character" allocating base=(type ty="Swift.Character.Type" loc=21:20) func="(Swift.Unicode.Scalar) -> Swift.Character" (call ty="Swift.Unicode.Scalar" loc=21:30 ref=@"Swift.Unicode.Scalar.init(_:)"#"(Swift.UInt8) -> Swift.Unicode.Scalar" allocating base=(type ty="Swift.Unicode.Scalar.Type" loc=21:30) func="(Swift.UInt8) -> Swift.Unicode.Scalar" (var ty="Swift.UInt8" loc=21:44 ref=@"moved")))))
+  })
+  (return loc=23:5 (load ty="Swift.String" loc=23:12 (var ty="Swift.String" lvalue loc=23:12 ref=@"out")))
+}

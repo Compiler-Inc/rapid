@@ -1,0 +1,53 @@
+decls {
+func numbers(from start: Int, by step: Int) async -> [Int] { }
+
+func read(_ lines: [String]) async -> String { }
+
+func byHand() async -> Int { }
+}
+
+decls {
+struct Countdown: AsyncSequence {
+    typealias Element = Int
+    let start: Int
+    let step: Int
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        var current: Int
+        let step: Int
+
+        mutating func next() async -> Int? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+
+struct FaultyLines: AsyncSequence {
+    typealias Element = String
+    let lines: [String]
+
+    struct Fault: Error {
+        let line: Int8
+    }
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        let lines: [String]
+        var index: Swift.Int = 0
+
+        mutating func next() async throws -> String? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+}
+
+decls {
+}
+
+main type="() async throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:7 how=erase (await ty="Swift.Array<Swift.Int>" loc=1:7 (call ty="Swift.Array<Swift.Int>" loc=1:13 ref=@"M.numbers(from:by:)"#"(Swift.Int, Swift.Int) async -> Swift.Array<Swift.Int>" func="(Swift.Int, Swift.Int) async -> Swift.Array<Swift.Int>" async (int ty="Swift.Int" loc=1:27 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:35 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (await ty="Swift.Array<Swift.Int>" loc=2:7 (call ty="Swift.Array<Swift.Int>" loc=2:13 ref=@"M.numbers(from:by:)"#"(Swift.Int, Swift.Int) async -> Swift.Array<Swift.Int>" func="(Swift.Int, Swift.Int) async -> Swift.Array<Swift.Int>" async (int ty="Swift.Int" loc=2:27 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=2:35 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (await ty="Swift.String" loc=3:7 (call ty="Swift.String" loc=3:13 ref=@"M.read(_:)"#"(Swift.Array<Swift.String>) async -> Swift.String" func="(Swift.Array<Swift.String>) async -> Swift.String" async (array ty="Swift.Array<Swift.String>" loc=3:18 (string ty="Swift.String" loc=3:19 text="red" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:26 text="green" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:35 text="blue" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (await ty="Swift.String" loc=4:7 (call ty="Swift.String" loc=4:13 ref=@"M.read(_:)"#"(Swift.Array<Swift.String>) async -> Swift.String" func="(Swift.Array<Swift.String>) async -> Swift.String" async (array ty="Swift.Array<Swift.String>" loc=4:18 (string ty="Swift.String" loc=4:19 text="red" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:26 text="green" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:35 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:39 text="blue" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (await ty="Swift.Int" loc=5:7 (call ty="Swift.Int" loc=5:13 ref=@"M.byHand()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

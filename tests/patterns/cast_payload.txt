@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+class View { let tag: Int; init(_ tag: Int) { self.tag = tag } }
+final class Button: View { func tap() -> String { "tap \(tag)" } }
+enum Touch { case on(View, Int), off }
+//--- b.swift
+func handle(_ t: Touch) -> String {
+    switch t {
+    case .on(let b as Button, 1): return b.tap()
+    case .on(let b as Button, let n): return "\(b.tap()) x\(n)"
+    case .on(let v, _): return "view \(v.tag)"
+    case .off: return "off"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(handle(.on(Button(5), 1)))
+        print(handle(.on(Button(5), 2)))
+        print(handle(.on(View(6), 1)))
+        print(handle(.off))
+    }
+}
+//=== expect
+tap 5
+tap 5 x2
+view 6
+off

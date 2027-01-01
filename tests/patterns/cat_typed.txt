@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum Fault: Error { case low(Int), high(Int) }
+func check(_ n: Int) throws(Fault) -> Int {
+    if n < 0 { throw .low(n) }
+    if n > 9 { throw .high(n) }
+    return n
+}
+//--- b.swift
+func attempt(_ n: Int) {
+    do {
+        print("ok", try check(n))
+    } catch {
+        switch error {
+        case .low(let v): print("low", v)
+        case .high(let v): print("high", v)
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [-3, 5, 12] { attempt(n) }
+    }
+}
+//=== expect
+low -3
+ok 5
+high 12

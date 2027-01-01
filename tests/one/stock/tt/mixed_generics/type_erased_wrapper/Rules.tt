@@ -1,0 +1,101 @@
+decls {
+struct LengthRule: Validator {
+    let allowed: ClosedRange<Int>
+    let name: Swift.String = "length"
+
+    func problems(in input: String) -> [String] { }
+}
+
+struct FloorRule<Number: Comparable>: Validator {
+    let floor: Number
+    var name: String { get { } }
+
+    func problems(in input: Number) -> [String] { }
+}
+
+struct Signup {
+    var nickname: String
+    var age: Int
+    var deposit: Double
+}
+
+func signupRules() -> [AnyValidator<Signup>] { }
+
+func runRules<Input>(_ rules: [AnyValidator<Input>], on input: Input) -> [String] { }
+}
+
+decls {
+protocol Validator<Input> {
+    associatedtype Input
+    var name: String { get }
+    func problems(in input: Input) -> [String]
+}
+
+struct AnyValidator<Input>: Validator {
+    let name: String
+    private let check: (Input) -> [String]
+
+    init<V: Validator>(_ base: V) where V.Input == Input { }
+
+    init(name: String, check: @escaping (Input) -> [String]) { }
+
+    func problems(in input: Input) -> [String] { }
+}
+
+extension Validator {
+    func erased() -> AnyValidator<Input> { }
+
+    func pulledBack<Outer>(_ get: @escaping (Outer) -> Input) -> AnyValidator<Outer> { }
+}
+}
+
+decls {
+let rules: Swift.Array<M.AnyValidator<M.Signup>> = signupRules()
+let words: Swift.Array<M.AnyValidator<Swift.String>> = [LengthRule(allowed: 1...3).erased(), FloorRule(floor: "m").erased()]
+}
+
+body @"M.LengthRule.problems(in:)"#"(Swift.String) -> Swift.Array<Swift.String>" {
+  (return loc=6:9 (ternary ty="Swift.Array<Swift.String>" loc=6:46 (call ty="Swift.Bool" loc=6:24 ref=@"Swift.ClosedRange.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(member ty="Swift.ClosedRange<Swift.Int>" loc=6:16 ref=@"M.LengthRule.allowed" base=(var ty="M.LengthRule" loc=6:16 ref=@"self")) func="(Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=6:39 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=6:33 ref=@"input"))) (array ty="Swift.Array<Swift.String>" loc=6:48) (array ty="Swift.Array<Swift.String>" loc=6:53 (call ty="Swift.String" loc=6:54 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=6:55 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:55 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:54 text="length " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:63 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:63 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=6:70 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=6:64 ref=@"input"))))
+    (expr (call ty="()" loc=6:76 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:76 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:76 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))))
+}
+body @"M.FloorRule.name.get" {
+  (return loc=12:24 (call ty="Swift.String" loc=12:31 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=12:32 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:32 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:31 text="floor " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:39 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<$0_0>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:39 ref=@"$interpolation") func="($0_0) -> ()" (member ty="$0_0" loc=12:40 ref=@"M.FloorRule.floor" subs="<$0_0>" base=(var ty="M.FloorRule<$0_0>" loc=12:40 ref=@"self"))))
+    (expr (call ty="()" loc=12:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.FloorRule.problems(in:)"#"($0_0) -> Swift.Array<Swift.String>" {
+  (return loc=15:9 (ternary ty="Swift.Array<Swift.String>" loc=15:30 (call ty="Swift.Bool" loc=15:22 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Comparable" base=(type ty="$0_0.Type" loc=15:22) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (var ty="$0_0" loc=15:16 ref=@"input") (member ty="$0_0" loc=15:24 ref=@"M.FloorRule.floor" subs="<$0_0>" base=(var ty="M.FloorRule<$0_0>" loc=15:24 ref=@"self"))) (array ty="Swift.Array<Swift.String>" loc=15:32 (call ty="Swift.String" loc=15:33 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:33 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:35 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<$0_0>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:35 ref=@"$interpolation") func="($0_0) -> ()" (var ty="$0_0" loc=15:36 ref=@"input")))
+    (expr (call ty="()" loc=15:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:42 text=" below " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:50 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<$0_0>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:50 ref=@"$interpolation") func="($0_0) -> ()" (member ty="$0_0" loc=15:51 ref=@"M.FloorRule.floor" subs="<$0_0>" base=(var ty="M.FloorRule<$0_0>" loc=15:51 ref=@"self"))))
+    (expr (call ty="()" loc=15:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:57 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:57 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))) (array ty="Swift.Array<Swift.String>" loc=15:62)))
+}
+body @"M.signupRules()"#"() -> Swift.Array<M.AnyValidator<M.Signup>>" {
+  (return loc=26:5 (array ty="Swift.Array<M.AnyValidator<M.Signup>>" loc=26:12 (call ty="M.AnyValidator<M.Signup>" loc=27:36 ref=@"M.Validator.pulledBack(_:)"#"(($1_0) -> $0_0.[M.Validator]Input) -> M.AnyValidator<$1_0>" subs="<M.LengthRule, M.Signup>" base=(call ty="M.LengthRule" loc=27:9 ref=@"M.LengthRule.init(allowed:)"#"(Swift.ClosedRange<Swift.Int>) -> M.LengthRule" allocating base=(type ty="M.LengthRule.Type" loc=27:9) func="(Swift.ClosedRange<Swift.Int>) -> M.LengthRule" (call ty="Swift.ClosedRange<Swift.Int>" loc=27:30 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=27:30) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=27:29 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=27:33 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) func="((M.Signup) -> Swift.String) -> M.AnyValidator<M.Signup>" (closure ty="(M.Signup) -> Swift.String" loc=27:47 number=0 iso=none params={ (param @"$0" ty="M.Signup") } {
+    (return (member ty="Swift.String" loc=27:52 ref=@"M.Signup.nickname" base=(var ty="M.Signup" loc=27:49 ref=@"$0")))
+  })) (call ty="M.AnyValidator<M.Signup>" loc=28:30 ref=@"M.Validator.pulledBack(_:)"#"(($1_0) -> $0_0.[M.Validator]Input) -> M.AnyValidator<$1_0>" subs="<M.FloorRule<Swift.Int>, M.Signup>" base=(call ty="M.FloorRule<Swift.Int>" loc=28:9 ref=@"M.FloorRule.init(floor:)"#"($0_0) -> M.FloorRule<$0_0>" subs="<Swift.Int>" allocating base=(type ty="M.FloorRule<Swift.Int>.Type" loc=28:9) func="(Swift.Int) -> M.FloorRule<Swift.Int>" (int ty="Swift.Int" loc=28:26 text="18" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) func="((M.Signup) -> Swift.Int) -> M.AnyValidator<M.Signup>" (closure ty="(M.Signup) -> Swift.Int" loc=28:41 number=1 iso=none params={ (param @"$0~2" ty="M.Signup") } {
+    (return (member ty="Swift.Int" loc=28:46 ref=@"M.Signup.age" base=(var ty="M.Signup" loc=28:43 ref=@"$0~2")))
+  })) (call ty="M.AnyValidator<M.Signup>" loc=29:31 ref=@"M.Validator.pulledBack(_:)"#"(($1_0) -> $0_0.[M.Validator]Input) -> M.AnyValidator<$1_0>" subs="<M.FloorRule<Swift.Double>, M.Signup>" base=(call ty="M.FloorRule<Swift.Double>" loc=29:9 ref=@"M.FloorRule.init(floor:)"#"($0_0) -> M.FloorRule<$0_0>" subs="<Swift.Double>" allocating base=(type ty="M.FloorRule<Swift.Double>.Type" loc=29:9) func="(Swift.Double) -> M.FloorRule<Swift.Double>" (float ty="Swift.Double" loc=29:26 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) func="((M.Signup) -> Swift.Double) -> M.AnyValidator<M.Signup>" (closure ty="(M.Signup) -> Swift.Double" loc=29:42 number=2 iso=none params={ (param @"$0~3" ty="M.Signup") } {
+    (return (member ty="Swift.Double" loc=29:47 ref=@"M.Signup.deposit" base=(var ty="M.Signup" loc=29:44 ref=@"$0~3")))
+  }))))
+}
+body @"M.runRules(_:on:)"#"(Swift.Array<M.AnyValidator<$0_0>>, $0_0) -> Swift.Array<Swift.String>" {
+  (return loc=34:5 (call ty="Swift.Array<Swift.String>" loc=34:18 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.AnyValidator<$0_0>>, Swift.Array<Swift.String>>" base=(var ty="Swift.Array<M.AnyValidator<$0_0>>" loc=34:12 ref=@"rules") func="(@noescape (M.AnyValidator<$0_0>) throws -> Swift.Array<Swift.String>) throws -> Swift.Array<Swift.String>" (convert ty="@noescape (M.AnyValidator<$0_0>) throws -> Swift.Array<Swift.String>" loc=34:26 how=func (closure ty="@noescape (M.AnyValidator<$0_0>) -> Swift.Array<Swift.String>" loc=34:26 number=0 iso=none params={ (param @"rule" ty="M.AnyValidator<$0_0>") } captures={ (value var=@"input" ty="$0_0") } {
+    (return (call ty="Swift.Array<Swift.String>" loc=35:34 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<Swift.String>" loc=35:14 ref=@"M.AnyValidator.problems(in:)"#"($0_0) -> Swift.Array<Swift.String>" subs="<$0_0>" base=(var ty="M.AnyValidator<$0_0>" loc=35:9 ref=@"rule") func="($0_0) -> Swift.Array<Swift.String>" (var ty="$0_0" loc=35:27 ref=@"input")) func="(@noescape (Swift.String) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.String) -> Swift.String" loc=35:38 number=0 iso=none params={ (param @"$0" ty="Swift.String") } captures={ (value var=@"rule" ty="M.AnyValidator<$0_0>") } {
+      (return (call ty="Swift.String" loc=35:57 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=35:57) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=35:50 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=35:50) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (member ty="Swift.String" loc=35:45 ref=@"M.AnyValidator.name" subs="<$0_0>" base=(var ty="M.AnyValidator<$0_0>" loc=35:40 ref=@"rule")) (string ty="Swift.String" loc=35:52 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (var ty="Swift.String" loc=35:59 ref=@"$0")))
+    })))
+  }))))
+}

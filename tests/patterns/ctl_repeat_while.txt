@@ -1,0 +1,46 @@
+//=== Main
+//--- a.swift
+enum Roll { case low(Int), high(Int), snake }
+struct Dice {
+    var seed: Int
+    mutating func roll() -> Roll {
+        seed = (seed * 7 + 3) % 11
+        switch seed {
+        case 1: return .snake
+        case ..<6: return .low(seed)
+        default: return .high(seed)
+        }
+    }
+}
+//--- b.swift
+func play(_ s: Int) -> Int {
+    var d = Dice(seed: s)
+    var score = 0
+    repeat {
+        switch d.roll() {
+        case .low(let n): score += n
+        case .high(let n): score += n * 2
+        case .snake:
+            print("snake")
+            return -score
+        }
+        print("score", score)
+    } while score < 40
+    return score
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(play(1))
+        print(play(2))
+    }
+}
+//=== expect
+score 20
+score 34
+score 50
+50
+score 12
+snake
+-12

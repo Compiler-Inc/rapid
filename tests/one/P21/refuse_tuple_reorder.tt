@@ -1,0 +1,12 @@
+// refused: reordering tuple elements cannot be done by a runtime collection cast.
+decls {
+  func bad(_ a: Array<(a: Int, b: String)>) -> Array<(b: String, a: Int)>
+}
+body @"M.bad(_:)" {
+  (return (convert ty="Swift.Array<(b: Swift.String, a: Swift.Int)>" how=collection hole=1
+    inner=(convert ty="(b: Swift.String, a: Swift.Int)" how=tuple hole=2
+      elems={(elem ty="Swift.String" index=1 (placeholder ty="(a: Swift.Int, b: Swift.String)" hole=2))
+             (elem ty="Swift.Int" index=0 (placeholder ty="(a: Swift.Int, b: Swift.String)" hole=2))}
+      (placeholder ty="(a: Swift.Int, b: Swift.String)" hole=1))
+    (var ty="Swift.Array<(a: Swift.Int, b: Swift.String)>" ref=@"a")))
+}

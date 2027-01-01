@@ -1,0 +1,8 @@
+let timeline = parseTimeline("b@2.5,skip,a@1,c@4")
+print(timeline.map { "\($0.label)@\($0.at)" }.joined(separator: ","))
+let opt = parseOptionalTimeline("y@9,x@3")
+print((opt ?? []).map { "\($0.label)@\($0.at)" }.joined(separator: ","))
+let ranked = rankedFromCall()
+print(ranked.map { "\($0.name):\($0.rank)" }.joined(separator: ","))
+let filtered = filteredFromMember(Holder(entries: ["k:5", "j:1", "m:2"]))
+print(filtered.map { "\($0.name):\($0.score)" }.joined(separator: ","))

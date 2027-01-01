@@ -1,0 +1,50 @@
+decls {
+struct Countdown: Sequence, IteratorProtocol {
+    var current: Int
+    let step: Int
+
+    mutating func next() -> Int? { }
+}
+
+struct Fibonacci: Sequence {
+    let limit: Int
+
+    func makeIterator() -> Iterator { }
+
+    struct Iterator: IteratorProtocol {
+        let limit: Int
+        var a: Swift.Int = 0
+        var b: Swift.Int = 1
+
+        mutating func next() -> Int? { }
+    }
+}
+}
+
+decls {
+func text(_ countdown: Countdown) -> String { }
+
+func evenFibonacciSum(_ limit: Int) -> Int { }
+
+func manual(_ limit: Int) -> [Int] { }
+
+func standard(_ sequence: Fibonacci) -> String { }
+}
+
+decls {
+let countdown: M.Countdown = Countdown(current: 4, step: 4)
+}
+
+body @"M.Countdown.next()"#"() -> Swift.Optional<Swift.Int>" {
+  (guard loc=6:9 cond=(call ty="Swift.Bool" loc=6:23 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=6:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=6:15 (member ty="Swift.Int" lvalue loc=6:15 ref=@"M.Countdown.current" base=(var ty="M.Countdown" lvalue loc=6:15 ref=@"self"))) (int ty="Swift.Int" loc=6:26 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=6:35 (nil ty="Swift.Optional<Swift.Int>" loc=6:42))
+  })
+  (defer loc=7:9 {
+    (expr (call ty="()" loc=7:25 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:25) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:17 (member ty="Swift.Int" lvalue loc=7:17 ref=@"M.Countdown.current" base=(var ty="M.Countdown" lvalue loc=7:17 ref=@"self"))) (member ty="Swift.Int" loc=7:28 ref=@"M.Countdown.step" base=(load ty="M.Countdown" loc=7:28 (var ty="M.Countdown" lvalue loc=7:28 ref=@"self")))))
+  })
+  (return loc=8:9 (convert ty="Swift.Optional<Swift.Int>" how=wrap (load ty="Swift.Int" loc=8:16 (member ty="Swift.Int" lvalue loc=8:16 ref=@"M.Countdown.current" base=(var ty="M.Countdown" lvalue loc=8:16 ref=@"self")))))
+}
+body @"M.Fibonacci.makeIterator()"#"() -> M.Fibonacci.Iterator" {
+  (return loc=16:9 (call ty="M.Fibonacci.Iterator" loc=16:16 ref=@"M.Fibonacci.Iterator.init(limit:a:b:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Fibonacci.Iterator" allocating base=(type ty="M.Fibonacci.Iterator.Type" loc=16:16) func="(Swift.Int, Swift.Int, Swift.Int) -> M.Fibonacci.Iterator" (member ty="Swift.Int" loc=16:32 ref=@"M.Fibonacci.limit" base=(var ty="M.Fibonacci" loc=16:32 ref=@"self")) (default_arg ty="Swift.Int" loc=16:24 func=@"M.Fibonacci.Iterator.init(limit:a:b:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Fibonacci.Iterator" param=1) (default_arg ty="Swift.Int" loc=16:24 func=@"M.Fibonacci.Iterator.init(limit:a:b:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Fibonacci.Iterator" param=2)))
+}
+body @"M.Fibonacci.Iterator.next()"#"() -> Swift.Optional<Swift.Int>" refused="an assignment to several places at once" { }

@@ -1,0 +1,73 @@
+decls {
+class Holder<Value> {
+    var value: Value
+    let shelf: Int8
+
+    init(value: Value, shelf: Int8) { }
+
+    func label() -> String { }
+
+    func replace(with value: Value) -> Value { }
+}
+
+class CountingHolder<Value>: Holder<Value> {
+    var changes: Swift.Int = 100
+
+    override func replace(with value: Value) -> Value { }
+}
+}
+
+decls {
+final class PriceHolder: Holder<Double> {
+    let currency: String
+
+    init(price: Double, currency: String) { }
+
+    override func label() -> String { }
+}
+
+final class NamedHolder<Value>: CountingHolder<Value> {
+    var name: Swift.String = "unnamed"
+
+    override func label() -> String { }
+}
+
+func labels<Value>(_ holders: [Holder<Value>]) -> [String] { }
+}
+
+decls {
+let price: M.PriceHolder = PriceHolder(price: 7.25, currency: "crowns")
+let named: M.NamedHolder<Swift.Double> = NamedHolder(value: 31.5, shelf: -2)
+let holders: [Holder<Double>] = [price, named]
+let words: M.CountingHolder<Swift.String> = CountingHolder(value: "first", shelf: 1)
+}
+
+body @"M.Holder.init(value:shelf:)"#"($0_0, Swift.Int8) -> M.Holder<$0_0>" {
+  (expr (assign ty="()" loc=6:20 (member ty="$0_0" lvalue loc=6:14 ref=@"M.Holder.value" subs="<$0_0>" direct base=(var ty="M.Holder<$0_0>" loc=6:9 ref=@"self")) (var ty="$0_0" loc=6:22 ref=@"value")))
+  (expr (assign ty="()" loc=7:20 (member ty="Swift.Int8" lvalue loc=7:14 ref=@"M.Holder.shelf" subs="<$0_0>" direct base=(var ty="M.Holder<$0_0>" loc=7:9 ref=@"self")) (var ty="Swift.Int8" loc=7:22 ref=@"shelf")))
+  (return)
+}
+body @"M.Holder.label()"#"() -> Swift.String" {
+  (return loc=11:9 (call ty="Swift.String" loc=11:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=11:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:16 text="shelf " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:24 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=11:25 ref=@"M.Holder.shelf" subs="<$0_0>" base=(var ty="M.Holder<$0_0>" loc=11:25 ref=@"self"))))
+    (expr (call ty="()" loc=11:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:31 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Holder.replace(with:)"#"($0_0) -> $0_0" {
+  (let_var loc=15:9 pat=(var ty="$0_0" let @"old") init=(load ty="$0_0" loc=15:24 (member ty="$0_0" lvalue loc=15:24 ref=@"M.Holder.value" subs="<$0_0>" dispatch=class base=(var ty="M.Holder<$0_0>" loc=15:19 ref=@"self"))))
+  (expr (assign ty="()" loc=16:20 (member ty="$0_0" lvalue loc=16:14 ref=@"M.Holder.value" subs="<$0_0>" dispatch=class base=(var ty="M.Holder<$0_0>" loc=16:9 ref=@"self")) (var ty="$0_0" loc=16:22 ref=@"value")))
+  (return loc=17:9 (var ty="$0_0" loc=17:16 ref=@"old"))
+}
+body @"M.Holder.deinit" { }
+body @"M.CountingHolder.replace(with:)"#"($0_0) -> $0_0" {
+  (expr (call ty="()" loc=25:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:9 (member ty="Swift.Int" lvalue loc=25:9 ref=@"M.CountingHolder.changes" subs="<$0_0>" dispatch=class base=(var ty="M.CountingHolder<$0_0>" loc=25:9 ref=@"self"))) (int ty="Swift.Int" loc=25:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=26:9 (call ty="$0_0" loc=26:22 ref=@"M.Holder.replace(with:)"#"($0_0) -> $0_0" subs="<$0_0>" dispatch=super base=(convert ty="M.Holder<$0_0>" loc=26:16 how=upcast (var ty="M.CountingHolder<$0_0>" loc=26:16 ref=@"self")) func="($0_0) -> $0_0" (var ty="$0_0" loc=26:36 ref=@"value")))
+}
+body @"M.CountingHolder.init(value:shelf:)"#"($0_0, Swift.Int8) -> M.CountingHolder<$0_0>" {
+  (expr (call ty="()" ref=@"M.Holder.init(value:shelf:)"#"($0_0, Swift.Int8) -> M.Holder<$0_0>" subs="<$0_0>" base=(convert ty="M.Holder<$0_0>" how=upcast (var ty="M.CountingHolder<$0_0>" ref=@"self")) func="($0_0, Swift.Int8) -> M.Holder<$0_0>" (var ty="$0_0" ref=@"value") (var ty="Swift.Int8" ref=@"shelf")))
+  (return)
+}
+body @"M.CountingHolder.deinit" { }

@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Tree {
+    case leaf
+    indirect case node(Tree, Int, Tree)
+}
+//--- b.swift
+func insert(_ t: Tree, _ v: Int) -> Tree {
+    switch t {
+    case .leaf: return .node(.leaf, v, .leaf)
+    case let .node(l, x, r) where v < x: return .node(insert(l, v), x, r)
+    case let .node(l, x, r) where v > x: return .node(l, x, insert(r, v))
+    case .node: return t
+    }
+}
+func walk(_ t: Tree, _ f: (Int) -> Void) {
+    guard case let .node(l, x, r) = t else { return }
+    walk(l, f)
+    f(x)
+    walk(r, f)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var t = Tree.leaf
+        for v in [5, 2, 8, 1, 9, 2, 7, 3] { t = insert(t, v) }
+        walk(t) { print($0) }
+    }
+}
+//=== expect
+1
+2
+3
+5
+7
+8
+9

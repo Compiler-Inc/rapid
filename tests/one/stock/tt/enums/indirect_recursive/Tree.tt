@@ -1,0 +1,70 @@
+decls {
+indirect enum Expression {
+    case number(Int)
+    case add(Expression, Expression)
+    case multiply(Expression, Expression)
+    case negate(Expression)
+}
+
+func evaluate(_ expression: Expression) -> Int { }
+}
+
+decls {
+enum Tree {
+    case empty
+    indirect case node(left: Tree, value: Int, right: Tree)
+
+    func inserting(_ new: Int) -> Tree { }
+
+    var sorted: [Int] { get { } }
+}
+
+func render(_ expression: Expression) -> String { }
+}
+
+decls {
+let sum: M.Expression = Expression.add(.number(7), .negate(.number(12)))
+let product: M.Expression = Expression.multiply(sum, .add(sum, .number(3)))
+var tree: M.Tree = Tree.empty
+let smaller: M.Tree = tree
+}
+
+body @"M.Tree.inserting(_:)"#"(Swift.Int) -> M.Tree" {
+  (guard loc=6:9 cond=(match pat=(case ty="M.Tree" ref=@"M.Tree.node(left:value:right:)" (var ty="M.Tree" let @"left") (var ty="Swift.Int" let @"value") (var ty="M.Tree" let @"right")) (var ty="M.Tree" loc=6:52 ref=@"self")) else= {
+    (return loc=7:13 (case ty="M.Tree" loc=7:21 ref=@"M.Tree.node(left:value:right:)" func="(M.Tree, Swift.Int, M.Tree) -> M.Tree" (case ty="M.Tree" loc=7:33 ref=@"M.Tree.empty" func="() -> M.Tree") (var ty="Swift.Int" loc=7:47 ref=@"new") (case ty="M.Tree" loc=7:60 ref=@"M.Tree.empty" func="() -> M.Tree")))
+  })
+  (if loc=9:9 cond=(call ty="Swift.Bool" loc=9:16 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=9:16) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=9:12 ref=@"new") (var ty="Swift.Int" loc=9:18 ref=@"value")) then= {
+    (return loc=10:13 (case ty="M.Tree" loc=10:21 ref=@"M.Tree.node(left:value:right:)" func="(M.Tree, Swift.Int, M.Tree) -> M.Tree" (call ty="M.Tree" loc=10:37 ref=@"M.Tree.inserting(_:)"#"(Swift.Int) -> M.Tree" base=(var ty="M.Tree" loc=10:32 ref=@"left") func="(Swift.Int) -> M.Tree" (var ty="Swift.Int" loc=10:47 ref=@"new")) (var ty="Swift.Int" loc=10:60 ref=@"value") (var ty="M.Tree" loc=10:74 ref=@"right")))
+  })
+  (return loc=12:9 (case ty="M.Tree" loc=12:17 ref=@"M.Tree.node(left:value:right:)" func="(M.Tree, Swift.Int, M.Tree) -> M.Tree" (var ty="M.Tree" loc=12:28 ref=@"left") (var ty="Swift.Int" loc=12:41 ref=@"value") (call ty="M.Tree" loc=12:61 ref=@"M.Tree.inserting(_:)"#"(Swift.Int) -> M.Tree" base=(var ty="M.Tree" loc=12:55 ref=@"right") func="(Swift.Int) -> M.Tree" (var ty="Swift.Int" loc=12:71 ref=@"new"))))
+}
+body @"M.Tree.sorted.get" {
+  (switch loc=16:9 subject=(var ty="M.Tree" loc=16:16 ref=@"self")
+    (clause loc=17:9 pat=(case ty="M.Tree" ref=@"M.Tree.empty") do= {
+      (return loc=18:13 (array ty="Swift.Array<Swift.Int>" loc=18:20))
+    })
+    (clause loc=19:9 pat=(case ty="M.Tree" ref=@"M.Tree.node(left:value:right:)" (var ty="M.Tree" let @"left") (var ty="Swift.Int" let @"value") (var ty="M.Tree" let @"right")) do= {
+      (return loc=20:13 (call ty="Swift.Array<Swift.Int>" loc=20:42 ref=@"Swift.Array.+(_:_:)"#"(Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Array<Swift.Int>.Type" loc=20:42) func="@Sendable (Swift.Array<Swift.Int>, Swift.Array<Swift.Int>) -> Swift.Array<Swift.Int>" (call ty="Swift.Array<Swift.Int>" loc=20:32 ref=@"Swift.Array.+(_:_:)"#"(Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Array<Swift.Int>.Type" loc=20:32) func="@Sendable (Swift.Array<Swift.Int>, Swift.Array<Swift.Int>) -> Swift.Array<Swift.Int>" (member ty="Swift.Array<Swift.Int>" loc=20:25 ref=@"M.Tree.sorted" base=(var ty="M.Tree" loc=20:20 ref=@"left")) (array ty="Swift.Array<Swift.Int>" loc=20:34 (var ty="Swift.Int" loc=20:35 ref=@"value"))) (member ty="Swift.Array<Swift.Int>" loc=20:50 ref=@"M.Tree.sorted" base=(var ty="M.Tree" loc=20:44 ref=@"right"))))
+    }))
+}
+body @"M.render(_:)"#"(M.Expression) -> Swift.String" {
+  (switch loc=26:5 subject=(var ty="M.Expression" loc=26:12 ref=@"expression")
+    (clause loc=27:5 pat=(case ty="M.Expression" ref=@"M.Expression.number(_:)" (var ty="Swift.Int" let @"value")) do= {
+      (return loc=27:30 (call ty="Swift.String" loc=27:37 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=27:38 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:38 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=27:37 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=27:39 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:39 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=27:40 ref=@"value")))
+        (expr (call ty="()" loc=27:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=27:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))
+    })
+    (clause loc=28:5 pat=(case ty="M.Expression" ref=@"M.Expression.add(_:_:)" (var ty="M.Expression" let @"left") (var ty="M.Expression" let @"right")) do= {
+      (return loc=28:33 (call ty="Swift.String" loc=28:83 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=28:83) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=28:67 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=28:67) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=28:59 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=28:59) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=28:44 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=28:44) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=28:40 text="(" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (call ty="Swift.String" loc=28:46 ref=@"M.render(_:)"#"(M.Expression) -> Swift.String" func="(M.Expression) -> Swift.String" (var ty="M.Expression" loc=28:53 ref=@"left"))) (string ty="Swift.String" loc=28:61 text=" + " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=28:69 ref=@"M.render(_:)"#"(M.Expression) -> Swift.String" func="(M.Expression) -> Swift.String" (var ty="M.Expression" loc=28:76 ref=@"right"))) (string ty="Swift.String" loc=28:85 text=")" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    })
+    (clause loc=29:5 pat=(case ty="M.Expression" ref=@"M.Expression.multiply(_:_:)" (var ty="M.Expression" let @"left~2") (var ty="M.Expression" let @"right~2")) do= {
+      (return loc=29:38 (call ty="Swift.String" loc=29:66 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=29:66) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=29:58 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=29:58) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=29:45 ref=@"M.render(_:)"#"(M.Expression) -> Swift.String" func="(M.Expression) -> Swift.String" (var ty="M.Expression" loc=29:52 ref=@"left~2")) (string ty="Swift.String" loc=29:60 text=" * " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=29:68 ref=@"M.render(_:)"#"(M.Expression) -> Swift.String" func="(M.Expression) -> Swift.String" (var ty="M.Expression" loc=29:75 ref=@"right~2"))))
+    })
+    (clause loc=30:5 pat=(case ty="M.Expression" ref=@"M.Expression.negate(_:)" (var ty="M.Expression" let @"inner")) do= {
+      (return loc=30:30 (call ty="Swift.String" loc=30:41 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=30:41) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=30:37 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (call ty="Swift.String" loc=30:43 ref=@"M.render(_:)"#"(M.Expression) -> Swift.String" func="(M.Expression) -> Swift.String" (var ty="M.Expression" loc=30:50 ref=@"inner"))))
+    }))
+}

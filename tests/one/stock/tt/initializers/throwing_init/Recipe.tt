@@ -1,0 +1,56 @@
+decls {
+final class Kitchen: Oven {
+    let recipe: Recipe
+
+    init(title: String, servings: Int, degrees: Double) throws { }
+}
+
+func attempt(_ title: String, _ servings: Int, _ degrees: Double) -> String { }
+}
+
+decls {
+enum RecipeError: Error {
+    case noTitle
+    case tooMany(Int, limit: Int)
+    case badOven(String)
+}
+
+struct Recipe {
+    let title: String
+    let servings: Int
+
+    init(title: String, servings: Int) throws { }
+}
+
+class Oven {
+    let model: String
+    var degrees: Double
+
+    init(model: String, degrees: Double) throws { }
+}
+}
+
+decls {
+let pie: Swift.Optional<M.Recipe> = try? Recipe(title: "pie", servings: 8)
+}
+
+body @"M.Recipe.init(title:servings:)"#"(Swift.String, Swift.Int) throws -> M.Recipe" {
+  (guard loc=12:9 cond=(call ty="Swift.Bool" loc=12:15 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=12:15) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=12:22 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=12:16 ref=@"title"))) else= {
+    (throw loc=12:37 (convert ty="any Swift.Error" loc=12:55 how=erase confs={ "M.RecipeError: Swift.Error" } (case ty="M.RecipeError" loc=12:55 ref=@"M.RecipeError.noTitle" func="() -> M.RecipeError")))
+  })
+  (expr (assign ty="()" loc=13:20 (member ty="Swift.String" lvalue loc=13:14 ref=@"M.Recipe.title" direct base=(var ty="M.Recipe" lvalue loc=13:9 ref=@"self")) (var ty="Swift.String" loc=13:22 ref=@"title")))
+  (guard loc=14:9 cond=(call ty="Swift.Bool" loc=14:24 ref=@"Swift.Int.<=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=14:15 ref=@"servings") (int ty="Swift.Int" loc=14:27 text="24" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (throw loc=14:37 (convert ty="any Swift.Error" loc=14:55 how=erase confs={ "M.RecipeError: Swift.Error" } (case ty="M.RecipeError" loc=14:55 ref=@"M.RecipeError.tooMany(_:limit:)" func="(Swift.Int, Swift.Int) -> M.RecipeError" (var ty="Swift.Int" loc=14:63 ref=@"servings") (int ty="Swift.Int" loc=14:80 text="24" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })
+  (expr (assign ty="()" loc=15:23 (member ty="Swift.Int" lvalue loc=15:14 ref=@"M.Recipe.servings" direct base=(var ty="M.Recipe" lvalue loc=15:9 ref=@"self")) (var ty="Swift.Int" loc=15:25 ref=@"servings")))
+  (return)
+}
+body @"M.Oven.init(model:degrees:)"#"(Swift.String, Swift.Double) throws -> M.Oven" {
+  (expr (assign ty="()" loc=24:20 (member ty="Swift.String" lvalue loc=24:14 ref=@"M.Oven.model" direct base=(var ty="M.Oven" loc=24:9 ref=@"self")) (var ty="Swift.String" loc=24:22 ref=@"model")))
+  (expr (assign ty="()" loc=25:22 (member ty="Swift.Double" lvalue loc=25:14 ref=@"M.Oven.degrees" direct base=(var ty="M.Oven" loc=25:9 ref=@"self")) (var ty="Swift.Double" loc=25:24 ref=@"degrees")))
+  (if loc=26:9 cond=(call ty="Swift.Bool" loc=26:20 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=26:20) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=26:12 ref=@"degrees") (int ty="Swift.Double" loc=26:22 text="300" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) then= {
+    (throw loc=26:28 (convert ty="any Swift.Error" loc=26:46 how=erase confs={ "M.RecipeError: Swift.Error" } (case ty="M.RecipeError" loc=26:46 ref=@"M.RecipeError.badOven(_:)" func="(Swift.String) -> M.RecipeError" (var ty="Swift.String" loc=26:54 ref=@"model"))))
+  })
+  (return)
+}
+body @"M.Oven.deinit" { }

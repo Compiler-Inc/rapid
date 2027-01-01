@@ -1,0 +1,49 @@
+decls {
+struct Engine {
+    var power: Int
+    var fuel: String
+}
+
+struct Car {
+    var doors: Int8
+    var engine: Engine
+    var trips: [Double]
+}
+
+final class Garage {
+    let name: String
+    var car: Car
+    var visits: Int = 3
+
+    init(name: String, car: Car) { }
+
+    var power: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func bump(_ car: inout Car, _ path: WritableKeyPath<Car, Int>, by n: Int) { }
+
+func tuned(_ car: Car) -> Car { }
+
+func raise(_ garage: Garage, _ paths: [ReferenceWritableKeyPath<Garage, Int>]) { }
+}
+
+decls {
+let car: M.Car = Car(doors: 5, engine: Engine(power: 90, fuel: "petrol"), trips: [1.5, 20.25])
+let fast: M.Car = tuned(car)
+let garage: M.Garage = Garage(name: "north", car: fast)
+}
+
+body @"M.bump(_:_:by:)"#"(inout M.Car, Swift.WritableKeyPath<M.Car, Swift.Int>, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=2:24 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=2:24) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=2:5 (apply_keypath ty="Swift.Int" lvalue loc=2:8 (var ty="M.Car" lvalue loc=2:5 ref=@"car") (var ty="Swift.WritableKeyPath<M.Car, Swift.Int>" loc=2:18 ref=@"path"))) (var ty="Swift.Int" loc=2:27 ref=@"n")))
+}
+body @"M.tuned(_:)"#"(M.Car) -> M.Car" refused="a key path part subscript" { }
+body @"M.raise(_:_:)"#"(M.Garage, Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>) -> ()" {
+  (for_in loc=17:5 pat=(var ty="Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>" let @"path") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>>" loc=17:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>>" base=(var ty="Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>" loc=17:17 ref=@"paths") func="() -> Swift.IndexingIterator<Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>>") hole=1 next=(call ty="Swift.Optional<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>" loc=17:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>>" lvalue loc=17:5 hole=1) func="() -> Swift.Optional<Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>>") do= {
+    (expr (call ty="()" loc=18:31 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=18:31) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:9 (apply_keypath ty="Swift.Int" lvalue loc=18:15 (var ty="M.Garage" loc=18:9 ref=@"garage") (var ty="Swift.ReferenceWritableKeyPath<M.Garage, Swift.Int>" loc=18:25 ref=@"path"))) (int ty="Swift.Int" loc=18:34 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+}

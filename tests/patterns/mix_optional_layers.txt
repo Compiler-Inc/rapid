@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+enum Setting { case on(Int?), off, inherit(Bool??) }
+//--- b.swift
+func text(_ s: Setting?) -> String {
+    switch s {
+    case nil: return "unset"
+    case .on(nil)?: return "on"
+    case .on(0?)?: return "on at zero"
+    case .on(let n?)? where n > 9: return "on high \(n)"
+    case .on(.some(let n))?: return "on \(n)"
+    case .off?: return "off"
+    case .inherit(nil)?: return "inherit"
+    case .inherit(.some(nil))?: return "inherit nothing"
+    case .inherit(let b??)?: return "inherit \(b)"
+    }
+}
+func levels(_ xs: [Setting?]) -> [Int] {
+    var out: [Int] = []
+    for case .on(let n?)? in xs where n != 5 { out.append(n) }
+    return out
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let xs: [Setting?] = [nil, .on(nil), .on(0), .on(10), .on(5), .on(6), .off, .inherit(nil), .inherit(.some(nil)), .inherit(true), .inherit(false)]
+        for x in xs { print(text(x)) }
+        print(levels(xs))
+    }
+}
+//=== expect
+unset
+on
+on at zero
+on high 10
+on 5
+on 6
+off
+inherit
+inherit nothing
+inherit true
+inherit false
+[0, 10, 6]

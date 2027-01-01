@@ -1,0 +1,139 @@
+sil hidden [decl=#"M.fetch(_:_:)"] [ossa] @$s1M5fetchy10Foundation4DataVSo4PObjC_SitYaKF : $@convention(thin) @async (@guaranteed Probe.PObj, Swift.Int) -> (Foundation.Data, @error any Swift.Error) {
+bb0(%0 : @guaranteed $Probe.PObj, %1 : $Swift.Int):
+  %2 = enum $Swift.Optional<any _Concurrency.Actor>, #Swift.Optional.none!enumelt
+  hop_to_executor %2
+  %3 = objc_method %0, #Probe.PObj.fetch!foreign : (Probe.PObj) -> (Swift.Int) async throws -> Foundation.Data, $@convention(objc_method) (Swift.Int, @guaranteed @convention(block) @Sendable (@guaranteed Swift.Optional<Probe.NSData>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed Probe.PObj) -> (), selector "fetch:completion:"
+  %4 = alloc_stack $Foundation.Data
+  %5 = get_async_continuation_addr [throws] $Foundation.Data, %4
+  %6 = struct $_Concurrency.UnsafeContinuation<Foundation.Data, any Swift.Error> (%5)
+  %7 = alloc_stack $@block_storage _Concurrency.UnsafeContinuation<Foundation.Data, any Swift.Error>
+  %8 = project_block_storage %7
+  store %6 to [trivial] %8
+  %9 = function_ref @$s1M5fetchy10Foundation4DataVSo4PObjC_SitYaKF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Foundation.Data, any Swift.Error>, @guaranteed Swift.Optional<Probe.NSData>, @guaranteed Swift.Optional<Foundation.NSError>) -> ()
+  %10 = init_block_storage_header %7, invoke %9, type $@convention(block) @Sendable (@guaranteed Swift.Optional<Probe.NSData>, @guaranteed Swift.Optional<Foundation.NSError>) -> ()
+  apply %3(%1, %10, %0) : $@convention(objc_method) (Swift.Int, @guaranteed @convention(block) @Sendable (@guaranteed Swift.Optional<Probe.NSData>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed Probe.PObj) -> ()
+  dealloc_stack %7
+  await_async_continuation [throws] %5, resume bb1, error bb2
+
+bb1:
+  hop_to_executor %2
+  %11 = load [trivial] %4
+  dealloc_stack %4
+  return %11
+
+bb2(%12 : @owned $any Swift.Error):
+  hop_to_executor %2
+  builtin "willThrow"(%12) : $()
+  dealloc_stack %4
+  br bb3(%12)
+
+bb3(%13 : @owned $any Swift.Error):
+  throw %13
+}
+sil private [thunk] [ossa] @$s1M5fetchy10Foundation4DataVSo4PObjC_SitYaKF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Foundation.Data, any Swift.Error>, @guaranteed Swift.Optional<Probe.NSData>, @guaranteed Swift.Optional<Foundation.NSError>) -> () {
+bb0(%0 : $*@block_storage _Concurrency.UnsafeContinuation<Foundation.Data, any Swift.Error>, %1 : @guaranteed $Swift.Optional<Probe.NSData>, %2 : @guaranteed $Swift.Optional<Foundation.NSError>):
+  %3 = project_block_storage %0
+  %4 = load [trivial] %3
+  %5 = copy_value %2
+  switch_enum %5, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1:
+  return
+
+bb2(%6 : @owned $Foundation.NSError):
+  %7 = init_existential_ref %6, $any Swift.Error
+  %8 = function_ref @$ss42_resumeUnsafeThrowingContinuationWithErroryySccyxs0F0_pG_sAB_pntlF : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, any Swift.Error>, @owned any Swift.Error) -> ()
+  apply %8<Foundation.Data>(%4, %7) : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, any Swift.Error>, @owned any Swift.Error) -> ()
+  br bb1
+
+bb3:
+  %9 = copy_value %1
+  %10 = function_ref @$s10Foundation4DataV5ProbeE36_unconditionallyBridgeFromObjectiveCyACSo6NSDataCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSData>, @thin Foundation.Data.Type) -> Foundation.Data
+  %11 = metatype $@thin Foundation.Data.Type
+  %12 = apply %10(%9, %11) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSData>, @thin Foundation.Data.Type) -> Foundation.Data
+  %13 = function_ref @$ss33_resumeUnsafeThrowingContinuationyySccyxs5Error_pG_xntlF : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, any Swift.Error>, @sil_sending @in $0_0) -> ()
+  %14 = alloc_stack $Foundation.Data
+  store %12 to [trivial] %14
+  apply %13<Foundation.Data>(%4, %14) : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, any Swift.Error>, @sil_sending @in $0_0) -> ()
+  dealloc_stack %14
+  destroy_value %9
+  br bb1
+}
+sil hidden [decl=#"M.ping(_:)"] [ossa] @$s1M4pingyySo4PObjCYaF : $@convention(thin) @async (@guaranteed Probe.PObj) -> () {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = enum $Swift.Optional<any _Concurrency.Actor>, #Swift.Optional.none!enumelt
+  hop_to_executor %1
+  %2 = objc_method %0, #Probe.PObj.ping!foreign : (Probe.PObj) -> () async -> (), $@convention(objc_method) (@guaranteed @convention(block) @Sendable () -> (), @guaranteed Probe.PObj) -> (), selector "pingWithCompletion:"
+  %3 = alloc_stack $()
+  %4 = get_async_continuation_addr $(), %3
+  %5 = struct $_Concurrency.UnsafeContinuation<(), Swift.Never> (%4)
+  %6 = alloc_stack $@block_storage _Concurrency.UnsafeContinuation<(), Swift.Never>
+  %7 = project_block_storage %6
+  store %5 to [trivial] %7
+  %8 = function_ref @$s1M4pingyySo4PObjCYaF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<(), Swift.Never>) -> ()
+  %9 = init_block_storage_header %6, invoke %8, type $@convention(block) @Sendable () -> ()
+  apply %2(%9, %0) : $@convention(objc_method) (@guaranteed @convention(block) @Sendable () -> (), @guaranteed Probe.PObj) -> ()
+  dealloc_stack %6
+  await_async_continuation %4, resume bb1
+
+bb1:
+  hop_to_executor %1
+  dealloc_stack %3
+  return
+}
+sil private [thunk] [ossa] @$s1M4pingyySo4PObjCYaF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<(), Swift.Never>) -> () {
+bb0(%0 : $*@block_storage _Concurrency.UnsafeContinuation<(), Swift.Never>):
+  %1 = project_block_storage %0
+  %2 = load [trivial] %1
+  %3 = function_ref @$ss25_resumeUnsafeContinuationyySccyxs5NeverOG_xntlF : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> ()
+  %4 = alloc_stack $()
+  apply %3<()>(%2, %4) : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> ()
+  dealloc_stack %4
+  br bb1
+
+bb1:
+  return
+}
+sil hidden [decl=#"M.ask(_:)"] [ossa] @$s1M3askySSSo4PObjCYaF : $@convention(thin) @async (@guaranteed Probe.PObj) -> @owned Swift.String {
+bb0(%0 : @guaranteed $Probe.PObj):
+  %1 = enum $Swift.Optional<any _Concurrency.Actor>, #Swift.Optional.none!enumelt
+  hop_to_executor %1
+  %2 = objc_method %0, #Probe.PObj.ask!foreign : (Probe.PObj) -> () async -> Swift.String, $@convention(objc_method) (@guaranteed @convention(block) @Sendable (@guaranteed Probe.NSString) -> (), @guaranteed Probe.PObj) -> (), selector "askWithCompletion:"
+  %3 = alloc_stack $Swift.String
+  %4 = get_async_continuation_addr $Swift.String, %3
+  %5 = struct $_Concurrency.UnsafeContinuation<Swift.String, Swift.Never> (%4)
+  %6 = alloc_stack $@block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>
+  %7 = project_block_storage %6
+  store %5 to [trivial] %7
+  %8 = function_ref @$s1M3askySSSo4PObjCYaF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, @guaranteed Probe.NSString) -> ()
+  %9 = init_block_storage_header %6, invoke %8, type $@convention(block) @Sendable (@guaranteed Probe.NSString) -> ()
+  apply %2(%9, %0) : $@convention(objc_method) (@guaranteed @convention(block) @Sendable (@guaranteed Probe.NSString) -> (), @guaranteed Probe.PObj) -> ()
+  dealloc_stack %6
+  await_async_continuation %4, resume bb1
+
+bb1:
+  hop_to_executor %1
+  %10 = load [take] %3
+  dealloc_stack %3
+  return %10
+}
+sil private [thunk] [ossa] @$s1M3askySSSo4PObjCYaF.handler.0 : $@convention(c) (@inout_aliasable @block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, @guaranteed Probe.NSString) -> () {
+bb0(%0 : $*@block_storage _Concurrency.UnsafeContinuation<Swift.String, Swift.Never>, %1 : @guaranteed $Probe.NSString):
+  %2 = project_block_storage %0
+  %3 = load [trivial] %2
+  %4 = copy_value %1
+  %5 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %4
+  %6 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  %7 = metatype $@thin Swift.String.Type
+  %8 = apply %6(%5, %7) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String
+  %9 = function_ref @$ss25_resumeUnsafeContinuationyySccyxs5NeverOG_xntlF : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> ()
+  %10 = alloc_stack $Swift.String
+  store %8 to [init] %10
+  apply %9<Swift.String>(%3, %10) : $@convention(thin) <$0_0> (_Concurrency.UnsafeContinuation<$0_0, Swift.Never>, @sil_sending @in $0_0) -> ()
+  dealloc_stack %10
+  destroy_value %5
+  br bb1
+
+bb1:
+  return
+}

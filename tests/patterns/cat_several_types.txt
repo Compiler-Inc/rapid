@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum NetError: Error { case offline, status(Int) }
+struct TextError: Error { var text: String }
+func fail(_ n: Int) throws {
+    if n == 0 { throw NetError.offline }
+    if n < 100 { throw TextError(text: "t\(n)") }
+    throw NetError.status(n)
+}
+//--- b.swift
+func attempt(_ n: Int) {
+    do { try fail(n) }
+    catch NetError.status(404), NetError.status(410) { print("gone") }
+    catch NetError.status(let s) { print("status", s) }
+    catch let e as TextError { print("text", e.text) }
+    catch is NetError { print("net") }
+    catch { print("other") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [0, 5, 404, 410, 500] { attempt(n) }
+    }
+}
+//=== expect
+net
+text t5
+gone
+gone
+status 500

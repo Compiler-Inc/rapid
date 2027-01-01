@@ -1,0 +1,7 @@
+let owner = Owner(tag: "root")
+let a = makeWrapper(42, owner: owner, present: true)
+let b: Wrapper<Int>? = makeWrapper(42, owner: owner, present: false)
+let c = makeWrapper("hello", owner: owner, present: true)
+print(a?.payload ?? -1, a?.owner.tag ?? "none")
+print(b?.payload ?? -1, b?.owner.tag ?? "none")
+print(c?.payload ?? "none", c?.owner.tag ?? "none")

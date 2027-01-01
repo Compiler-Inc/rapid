@@ -1,0 +1,68 @@
+//=== Main
+//--- a.swift
+enum Command { case set(String, Int), get(String), del([String]), list, help(topic: String?) }
+enum ParseError: Error { case empty, unknown(String), args(String, want: Int, got: Int), number(String) }
+//--- b.swift
+func parse(_ line: String) throws -> Command {
+    let w = line.split(separator: " ").map(String.init)
+    switch (w.first, w.count) {
+    case (nil, _): throw ParseError.empty
+    case ("set", 3):
+        guard let n = Int(w[2]) else { throw ParseError.number(w[2]) }
+        return .set(w[1], n)
+    case ("get", 2): return .get(w[1])
+    case ("del", 2...): return .del(Array(w.dropFirst()))
+    case ("list", 1): return .list
+    case ("help", 1...2): return .help(topic: w.count == 2 ? w[1] : nil)
+    case ("set", let n): throw ParseError.args("set", want: 2, got: n - 1)
+    case ("get", let n), ("list", let n): throw ParseError.args(w[0], want: w[0] == "get" ? 1 : 0, got: n - 1)
+    case let (cmd?, _): throw ParseError.unknown(cmd)
+    }
+}
+func exec(_ line: String, _ db: inout [String: Int]) -> String {
+    do {
+        switch try parse(line) {
+        case .set(let k, let v): db[k] = v; return "set"
+        case .get(let k): return db[k].map { "\($0)" } ?? "missing"
+        case .del(let ks):
+            var n = 0
+            for case _? in ks.map({ db.removeValue(forKey: $0) }) { n += 1 }
+            return "deleted \(n)"
+        case .list: return db.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+        case .help(topic: "set"?): return "set key value"
+        case .help(topic: let t?): return "no help for \(t)"
+        case .help(topic: nil): return "commands"
+        }
+    } catch ParseError.empty { return "empty"
+    } catch let ParseError.args(c, want, got) { return "\(c) wants \(want) got \(got)"
+    } catch ParseError.unknown(let c) { return "unknown \(c)"
+    } catch ParseError.number(let s) { return "not a number \(s)"
+    } catch { return "?" }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var db: [String: Int] = [:]
+        for l in ["set a 1", "set b 2", "set c", "set d x", "get a", "get z", "get", "list", "list all", "del a z b", "del", "", "help", "help set", "help me", "jump"] {
+            print(l, ":", exec(l, &db))
+        }
+    }
+}
+//=== expect
+set a 1 : set
+set b 2 : set
+set c : set wants 2 got 1
+set d x : not a number x
+get a : 1
+get z : missing
+get : get wants 1 got 0
+list : a=1 b=2
+list all : list wants 0 got 1
+del a z b : deleted 2
+del : unknown del
+ : empty
+help : commands
+help set : set key value
+help me : no help for me
+jump : unknown jump

@@ -1,0 +1,46 @@
+decls {
+func trace(_ text: String, _ value: Int) -> Int { }
+
+class Panel {
+    var width: Swift.Int = trace("width", 320)
+    let height: Int
+    var children: [String] = []
+
+    init(height: Int) { }
+
+    func configure() { }
+}
+}
+
+decls {
+class SidePanel: Panel {
+    var inset: Swift.Int = trace("inset", 16)
+    let side: String
+
+    init(side: String) { }
+
+    override func configure() { }
+}
+
+final class PinnedPanel: SidePanel {
+    let pin: Double
+
+    init(pin: Double) { }
+
+    override func configure() { }
+}
+
+func outline(_ panel: Panel) -> String { }
+}
+
+decls {
+let pinned: M.PinnedPanel = PinnedPanel(pin: -2.5)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:7 how=erase (call ty="Swift.String" loc=1:7 ref=@"M.outline(_:)"#"(M.Panel) -> Swift.String" func="(M.Panel) -> Swift.String" (call ty="M.Panel" loc=1:15 ref=@"M.Panel.init(height:)"#"(Swift.Int) -> M.Panel" allocating base=(type ty="M.Panel.Type" loc=1:15) func="(Swift.Int) -> M.Panel" (int ty="Swift.Int" loc=1:29 text="44" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (call ty="Swift.String" loc=2:7 ref=@"M.outline(_:)"#"(M.Panel) -> Swift.String" func="(M.Panel) -> Swift.String" (convert ty="M.Panel" loc=2:15 how=upcast (call ty="M.SidePanel" loc=2:15 ref=@"M.SidePanel.init(side:)"#"(Swift.String) -> M.SidePanel" allocating base=(type ty="M.SidePanel.Type" loc=2:15) func="(Swift.String) -> M.SidePanel" (string ty="Swift.String" loc=2:31 text="top" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=3:1 pat=(var ty="M.PinnedPanel" let @"M.pinned") init=(call ty="M.PinnedPanel" loc=3:14 ref=@"M.PinnedPanel.init(pin:)"#"(Swift.Double) -> M.PinnedPanel" allocating base=(type ty="M.PinnedPanel.Type" loc=3:14) func="(Swift.Double) -> M.PinnedPanel" (float ty="Swift.Double" loc=3:31 text="2.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.outline(_:)"#"(M.Panel) -> Swift.String" func="(M.Panel) -> Swift.String" (convert ty="M.Panel" loc=4:15 how=upcast (var ty="M.PinnedPanel" loc=4:15 ref=@"M.pinned"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:14 how=erase (member ty="Swift.String" loc=5:14 ref=@"M.SidePanel.side" base=(convert ty="M.SidePanel" loc=5:7 how=upcast (var ty="M.PinnedPanel" loc=5:7 ref=@"M.pinned")))) (convert ty="Any" loc=5:27 how=erase (load ty="Swift.Int" loc=5:27 (member ty="Swift.Int" lvalue loc=5:27 ref=@"M.SidePanel.inset" dispatch=class base=(convert ty="M.SidePanel" loc=5:20 how=upcast (var ty="M.PinnedPanel" loc=5:20 ref=@"M.pinned"))))) (convert ty="Any" loc=5:41 how=erase (member ty="Swift.Double" loc=5:41 ref=@"M.PinnedPanel.pin" base=(var ty="M.PinnedPanel" loc=5:34 ref=@"M.pinned")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

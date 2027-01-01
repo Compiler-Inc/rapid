@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+struct Eq { var n: Int }
+func ~= (p: Eq, v: Int) -> Bool { print("eq", p.n); return p.n == v }
+func yes(_ s: String) -> Bool { print("where", s); return true }
+//--- b.swift
+func run(_ a: Int, _ b: Int) -> String {
+    switch (a, b) {
+    case (Eq(n: 1), let y) where yes("first") && y > 5: return "A\(y)"
+    case (let x, Eq(n: 2)) where yes("second") && x > 5: return "B\(x)"
+    case (Eq(n: 1), Eq(n: 2)) where yes("third"): return "C"
+    default: return "D"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(1, 9))
+        print(run(9, 2))
+        print(run(1, 2))
+        print(run(3, 3))
+    }
+}
+//=== expect
+eq 1
+where first
+A9
+eq 1
+eq 2
+where second
+B9
+eq 1
+where first
+eq 2
+where second
+eq 1
+eq 2
+where third
+C
+eq 1
+eq 2
+eq 1
+D

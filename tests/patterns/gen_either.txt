@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum Either<L, R> { case left(L), right(R) }
+//--- b.swift
+func text(_ e: Either<Int, String>) -> String {
+    switch e {
+    case .left(let n): return "left \(n)"
+    case .right(let s): return "right \(s)"
+    }
+}
+func flip<L, R>(_ e: Either<L, R>) -> Either<R, L> {
+    switch e {
+    case .left(let l): return .right(l)
+    case .right(let r): return .left(r)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(text(.left(1)))
+        print(text(.right("r")))
+        print(text(flip(Either<String, Int>.left("was left"))))
+        print(text(flip(flip(.left(8)))))
+    }
+}
+//=== expect
+left 1
+right r
+right was left
+left 8

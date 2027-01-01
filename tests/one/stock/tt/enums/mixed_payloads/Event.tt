@@ -1,0 +1,28 @@
+decls {
+enum Event {
+    case tick
+    case key(UInt8)
+    case move(Double, Double)
+    case message(String)
+    case batch([Int])
+    case resize(Int32, Bool, Int)
+    case stop
+}
+
+func makeEvents() -> [Event] { }
+}
+
+decls {
+func text(_ event: Event) -> String { }
+
+func doubled(_ event: Event) -> Event { }
+}
+
+decls {
+var current: M.Event = Event.message("a message that does not fit in fifteen bytes")
+let old: M.Event = current
+}
+
+body @"M.makeEvents()"#"() -> Swift.Array<M.Event>" {
+  (return loc=12:5 (array ty="Swift.Array<M.Event>" loc=12:12 (case ty="M.Event" loc=13:10 ref=@"M.Event.key(_:)" func="(Swift.UInt8) -> M.Event" (int ty="Swift.UInt8" loc=13:14 text="201" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral")) (case ty="M.Event" loc=14:10 ref=@"M.Event.move(_:_:)" func="(Swift.Double, Swift.Double) -> M.Event" (float ty="Swift.Double" loc=14:15 text="1.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (float ty="Swift.Double" loc=14:21 text="640.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (case ty="M.Event" loc=15:10 ref=@"M.Event.tick" func="() -> M.Event") (case ty="M.Event" loc=16:10 ref=@"M.Event.message(_:)" func="(Swift.String) -> M.Event" (string ty="Swift.String" loc=16:18 text="saved" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (case ty="M.Event" loc=17:10 ref=@"M.Event.batch(_:)" func="(Swift.Array<Swift.Int>) -> M.Event" (array ty="Swift.Array<Swift.Int>" loc=17:16 (int ty="Swift.Int" loc=17:17 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=17:20 text="6" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=17:24 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (case ty="M.Event" loc=18:10 ref=@"M.Event.resize(_:_:_:)" func="(Swift.Int32, Swift.Bool, Swift.Int) -> M.Event" (int ty="Swift.Int32" loc=18:17 text="800" negative conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=18:23 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (call ty="Swift.Int" loc=18:31 ref=@"Swift.BinaryInteger.<<(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.Int, Swift.Int>" dispatch=witness conf="Swift.Int: Swift.BinaryInteger" base=(type ty="Swift.Int.Type" loc=18:31) func="(Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=18:29 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=18:34 text="40" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (case ty="M.Event" loc=19:10 ref=@"M.Event.stop" func="() -> M.Event") (case ty="M.Event" loc=20:10 ref=@"M.Event.message(_:)" func="(Swift.String) -> M.Event" (string ty="Swift.String" loc=20:18 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+}

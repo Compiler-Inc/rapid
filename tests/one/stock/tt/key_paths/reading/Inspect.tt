@@ -1,0 +1,60 @@
+decls {
+func read(_ path: KeyPath<Person, Int>, from people: [Person]) -> [Int] { }
+
+func texts(of person: Person) -> [String] { }
+
+func workCity(of person: Person) -> String { }
+
+func numberPath(first: Bool) -> KeyPath<Person, Int16> { }
+}
+
+decls {
+struct Address {
+    var number: Int16
+    var city: String
+}
+
+struct Person {
+    var active: Bool
+    var name: String
+    var age: Int
+    var home: Address
+    var work: Address?
+    var scores: [Int]
+
+    var initials: String { get { } }
+}
+}
+
+decls {
+let nora: M.Person = Person(
+    active: true, name: "nora", age: 52, home: Address(number: 9, city: "ulm"),
+    work: Address(number: 300, city: "bern"), scores: [4, 40])
+let otto: M.Person = Person(active: false, name: "otto", age: -1, home: Address(number: -2, city: "graz"), scores: [])
+}
+
+body @"M.read(_:from:)"#"(Swift.KeyPath<M.Person, Swift.Int>, Swift.Array<M.Person>) -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<Swift.Int>" var @"values") init=(array ty="Swift.Array<Swift.Int>" loc=2:25))
+  (for_in loc=3:5 pat=(var ty="M.Person" let @"person") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Person>>" loc=3:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Person>>" base=(var ty="Swift.Array<M.Person>" loc=3:19 ref=@"people") func="() -> Swift.IndexingIterator<Swift.Array<M.Person>>") hole=1 next=(call ty="Swift.Optional<M.Person>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Person>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Person>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Person>") do= {
+    (expr (call ty="()" loc=4:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=4:9 ref=@"values") func="(consuming Swift.Int) -> ()" (apply_keypath ty="Swift.Int" loc=4:29 (var ty="M.Person" loc=4:23 ref=@"person") (var ty="Swift.KeyPath<M.Person, Swift.Int>" loc=4:39 ref=@"path"))))
+  })
+  (return loc=6:5 (load ty="Swift.Array<Swift.Int>" loc=6:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=6:12 ref=@"values")))
+}
+body @"M.texts(of:)"#"(M.Person) -> Swift.Array<Swift.String>" {
+  (let_var loc=10:5 pat=(var ty="Swift.Array<Swift.KeyPath<M.Person, Swift.String>>" let @"paths") init=(array ty="Swift.Array<Swift.KeyPath<M.Person, Swift.String>>" loc=10:44 (open ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:45 hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>" loc=10:45 how=erase confs={ "Swift.KeyPath<M.Person, Swift.String>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:45 root="M.Person" value="Swift.String" (stored ty="Swift.String" ref=@"M.Person.name"))) body=(convert ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:45 how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>)" loc=10:45 hole=1))) (open ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:59 hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>" loc=10:59 how=erase confs={ "Swift.KeyPath<M.Person, Swift.String>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:59 root="M.Person" value="Swift.String" (stored ty="M.Address" ref=@"M.Person.home") (stored ty="Swift.String" ref=@"M.Address.city"))) body=(convert ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:59 how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>)" loc=10:59 hole=2))) (open ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:78 hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>" loc=10:78 how=erase confs={ "Swift.KeyPath<M.Person, Swift.String>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:78 root="M.Person" value="Swift.String" (computed ty="Swift.String" ref=@"M.Person.initials"))) body=(convert ty="Swift.KeyPath<M.Person, Swift.String>" loc=10:78 how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Person, Swift.String>)" loc=10:78 hole=3)))))
+  (return loc=11:5 (call ty="Swift.Array<Swift.String>" loc=11:18 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.KeyPath<M.Person, Swift.String>>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<Swift.KeyPath<M.Person, Swift.String>>" loc=11:12 ref=@"paths") func="(@noescape (Swift.KeyPath<M.Person, Swift.String>) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.KeyPath<M.Person, Swift.String>) -> Swift.String" loc=11:22 number=0 iso=none params={ (param @"$0" ty="Swift.KeyPath<M.Person, Swift.String>") } captures={ (value var=@"person" ty="M.Person") } {
+    (return (apply_keypath ty="Swift.String" loc=11:30 (var ty="M.Person" loc=11:24 ref=@"person") (var ty="Swift.KeyPath<M.Person, Swift.String>" loc=11:40 ref=@"$0")))
+  })))
+}
+body @"M.workCity(of:)"#"(M.Person) -> Swift.String" {
+  (let_var loc=15:5 pat=(var ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" let @"path") init=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" loc=15:16 how=erase confs={ "Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" loc=15:16 root="M.Person" value="Swift.Optional<Swift.String>" (stored ty="Swift.Optional<M.Address>" ref=@"M.Person.work") (chain ty="M.Address") (stored ty="Swift.String" ref=@"M.Address.city") (wrap ty="Swift.Optional<Swift.String>"))))
+  (return loc=16:5 (call ty="Swift.String" loc=16:34 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (apply_keypath ty="Swift.Optional<Swift.String>" loc=16:18 (var ty="M.Person" loc=16:12 ref=@"person") (open ty="Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" loc=16:28 hole=1 opened=1 value=(var ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" loc=16:28 ref=@"path") body=(convert ty="Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>" loc=16:28 how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Optional<Swift.String>>)" loc=16:28 hole=1)))) (closure ty="@noescape () throws -> Swift.String" loc=16:37 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=16:37 text="at home" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))
+}
+body @"M.numberPath(first:)"#"(Swift.Bool) -> Swift.KeyPath<M.Person, Swift.Int16>" {
+  (let_var loc=20:5 pat=(var ty="Swift.KeyPath<M.Person, M.Address>" let @"house") init=(open ty="Swift.KeyPath<M.Person, M.Address>" loc=20:43 hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, M.Address>" loc=20:43 how=erase confs={ "Swift.KeyPath<M.Person, M.Address>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, M.Address>" loc=20:43 root="M.Person" value="M.Address" (stored ty="M.Address" ref=@"M.Person.home"))) body=(convert ty="Swift.KeyPath<M.Person, M.Address>" loc=20:43 how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Person, M.Address>)" loc=20:43 hole=1))))
+  (let_var loc=21:5 pat=(var ty="Swift.KeyPath<M.Address, Swift.Int16>" let @"number") init=(open ty="Swift.KeyPath<M.Address, Swift.Int16>" loc=21:43 hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Address, Swift.Int16>" loc=21:43 how=erase confs={ "Swift.KeyPath<M.Address, Swift.Int16>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Address, Swift.Int16>" loc=21:43 root="M.Address" value="Swift.Int16" (stored ty="Swift.Int16" ref=@"M.Address.number"))) body=(convert ty="Swift.KeyPath<M.Address, Swift.Int16>" loc=21:43 how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Address, Swift.Int16>)" loc=21:43 hole=2))))
+  (if loc=22:5 cond=(var ty="Swift.Bool" loc=22:8 ref=@"first") then= {
+    (return loc=23:9 (call ty="Swift.KeyPath<M.Person, Swift.Int16>" loc=23:22 ref=@"Swift._AppendKeyPath.appending(path:)"#"(Swift.KeyPath<$1_1, $1_2>) -> Swift.KeyPath<$1_0, $1_2>" subs="<Swift.KeyPath<M.Person, M.Address>, M.Person, M.Address, Swift.Int16>" base=(var ty="Swift.KeyPath<M.Person, M.Address>" loc=23:16 ref=@"house") func="(Swift.KeyPath<M.Address, Swift.Int16>) -> Swift.KeyPath<M.Person, Swift.Int16>" (var ty="Swift.KeyPath<M.Address, Swift.Int16>" loc=23:38 ref=@"number")))
+  })
+  (return loc=25:5 (open ty="Swift.KeyPath<M.Person, Swift.Int16>" loc=25:12 hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Int16>" loc=25:12 how=erase confs={ "Swift.KeyPath<M.Person, Swift.Int16>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Person, Swift.Int16>" loc=25:12 root="M.Person" value="Swift.Int16" (stored ty="M.Address" ref=@"M.Person.home") (stored ty="Swift.Int16" ref=@"M.Address.number"))) body=(convert ty="Swift.KeyPath<M.Person, Swift.Int16>" loc=25:12 how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Person, Swift.Int16>)" loc=25:12 hole=3))))
+}

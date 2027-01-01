@@ -1,0 +1,70 @@
+decls {
+final class Journal {
+    private(set) var lines: [String] = []
+
+    func add(_ line: String) { }
+}
+
+@propertyWrapper
+struct Logged {
+    private var value: Int
+    private let name: String
+    private let journal: Journal
+
+    init(wrappedValue: Int, _ name: String, _ journal: Journal) { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+class Meter {
+    let unit: String
+    @Logged var reading: Int
+
+    init(unit: String, start: Int, journal: Journal) { }
+
+    func advance(_ n: Int) -> Int { }
+}
+
+final class DoubleMeter: Meter {
+    override func advance(_ n: Int) -> Int { }
+}
+
+func total(of values: [Int], journal: Journal) -> Int { }
+}
+
+decls {
+let journal: M.Journal = Journal()
+let meter: M.Meter = Meter(unit: "km", start: 7, journal: journal)
+let double: Meter = DoubleMeter(unit: "kg", start: -20, journal: journal)
+}
+
+body @"M.Meter.reading.get" {
+  (return (member ty="Swift.Int" ref=@"M.Logged.wrappedValue" base=(member ty="M.Logged" ref=@"M.Meter._reading" direct base=(var ty="M.Meter" ref=@"self"))))
+}
+body @"M.Meter.reading.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Logged.wrappedValue" base=(member ty="M.Logged" lvalue ref=@"M.Meter._reading" direct base=(var ty="M.Meter" ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Meter.init(unit:start:journal:)"#"(Swift.String, Swift.Int, M.Journal) -> M.Meter" {
+  (expr (assign ty="()" loc=6:19 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Meter.unit" direct base=(var ty="M.Meter" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:21 ref=@"unit")))
+  (expr (assign ty="()" loc=7:23 (member ty="M.Logged" lvalue loc=7:14 ref=@"M.Meter._reading" direct base=(var ty="M.Meter" loc=7:9 ref=@"self")) (call ty="M.Logged" loc=7:25 ref=@"M.Logged.init(wrappedValue:_:_:)"#"(Swift.Int, Swift.String, M.Journal) -> M.Logged" allocating base=(type ty="M.Logged.Type" loc=7:25) func="(Swift.Int, Swift.String, M.Journal) -> M.Logged" (var ty="Swift.Int" loc=7:46 ref=@"start") (var ty="Swift.String" loc=7:53 ref=@"unit") (var ty="M.Journal" loc=7:59 ref=@"journal"))))
+  (return)
+}
+body @"M.Meter.advance(_:)"#"(Swift.Int) -> Swift.Int" {
+  (expr (call ty="()" loc=11:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=11:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=11:9 (member ty="Swift.Int" lvalue loc=11:9 ref=@"M.Meter.reading" dispatch=class base=(var ty="M.Meter" loc=11:9 ref=@"self"))) (var ty="Swift.Int" loc=11:20 ref=@"n")))
+  (return loc=12:9 (load ty="Swift.Int" loc=12:16 (member ty="Swift.Int" lvalue loc=12:16 ref=@"M.Meter.reading" dispatch=class base=(var ty="M.Meter" loc=12:16 ref=@"self"))))
+}
+body @"M.Meter.deinit" { }
+body @"M.DoubleMeter.advance(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=18:9 (call ty="Swift.Int" loc=18:37 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=18:22 ref=@"M.Meter.advance(_:)"#"(Swift.Int) -> Swift.Int" dispatch=super base=(convert ty="M.Meter" loc=18:16 how=upcast (var ty="M.DoubleMeter" loc=18:16 ref=@"self")) func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=18:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=18:30 ref=@"n") (int ty="Swift.Int" loc=18:34 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (int ty="Swift.Int" loc=18:39 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.DoubleMeter.init(unit:start:journal:)"#"(Swift.String, Swift.Int, M.Journal) -> M.DoubleMeter" {
+  (expr (call ty="()" ref=@"M.Meter.init(unit:start:journal:)"#"(Swift.String, Swift.Int, M.Journal) -> M.Meter" base=(convert ty="M.Meter" how=upcast (var ty="M.DoubleMeter" ref=@"self")) func="(Swift.String, Swift.Int, M.Journal) -> M.Meter" (var ty="Swift.String" ref=@"unit") (var ty="Swift.Int" ref=@"start") (var ty="M.Journal" ref=@"journal")))
+  (return)
+}
+body @"M.DoubleMeter.deinit" { }
+body @"M.total(of:journal:)"#"(Swift.Array<Swift.Int>, M.Journal) -> Swift.Int" refused="a local variable with accessors" { }

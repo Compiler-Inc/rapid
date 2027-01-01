@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+enum Auth { case user(id: Int, name: String), anon }
+enum Page { case number(Int), last }
+//--- b.swift
+func open(_ a: Auth, _ p: Page) -> String {
+    guard case .user(let id, let name) = a, id > 0 else { return "login" }
+    guard case .number(let n) = p, 1...10 ~= n else { return "\(name) bad page" }
+    return "\(name) reads \(n)"
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(open(.anon, .last))
+        print(open(.user(id: 0, name: "zed"), .number(1)))
+        print(open(.user(id: 1, name: "amy"), .last))
+        print(open(.user(id: 1, name: "amy"), .number(11)))
+        print(open(.user(id: 1, name: "amy"), .number(10)))
+    }
+}
+//=== expect
+login
+login
+amy bad page
+amy bad page
+amy reads 10

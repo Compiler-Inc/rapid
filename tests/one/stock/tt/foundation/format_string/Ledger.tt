@@ -1,0 +1,36 @@
+decls {
+import Foundation
+
+func clockText(seconds total: Int) -> String { }
+
+func table(_ entries: [Entry]) -> String { }
+}
+
+decls {
+import Foundation
+
+struct Entry {
+    let code: Int
+    let title: String
+    let amount: Double
+    let flags: UInt32
+
+    var line: String { get { } }
+
+    var tag: String { get { } }
+}
+}
+
+decls {
+let entries: Swift.Array<M.Entry> = [
+    Entry(code: 7, title: "rent", amount: -812.5, flags: 255),
+    Entry(code: 12345, title: "gift", amount: 40.0625, flags: 0xdeadbeef),
+]
+}
+
+body @"M.Entry.line.get" {
+  (return loc=10:9 (call ty="Swift.String" loc=10:16 ref=@"Foundation.(Swift.String).init(format:_:)"#"(borrowing Swift.String, (any Swift.CVarArg)...) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=10:16) func="(borrowing Swift.String, (any Swift.CVarArg)...) -> Swift.String" (string ty="Swift.String" loc=10:31 text="%04ld %-6.1f| %8.3f %x" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") variadic=(array ty="Swift.Array<any Swift.CVarArg>" loc=10:57 (convert ty="any Swift.CVarArg" loc=10:57 how=erase confs={ "Swift.Int: Swift.CVarArg" } (member ty="Swift.Int" loc=10:57 ref=@"M.Entry.code" base=(var ty="M.Entry" loc=10:57 ref=@"self"))) (convert ty="any Swift.CVarArg" loc=10:63 how=erase confs={ "Swift.Double: Swift.CVarArg" } (member ty="Swift.Double" loc=10:63 ref=@"M.Entry.amount" base=(var ty="M.Entry" loc=10:63 ref=@"self"))) (convert ty="any Swift.CVarArg" loc=10:71 how=erase confs={ "Swift.Double: Swift.CVarArg" } (member ty="Swift.Double" loc=10:71 ref=@"M.Entry.amount" base=(var ty="M.Entry" loc=10:71 ref=@"self"))) (convert ty="any Swift.CVarArg" loc=10:79 how=erase confs={ "Swift.UInt32: Swift.CVarArg" } (member ty="Swift.UInt32" loc=10:79 ref=@"M.Entry.flags" base=(var ty="M.Entry" loc=10:79 ref=@"self"))))))
+}
+body @"M.Entry.tag.get" {
+  (return loc=14:9 (call ty="Swift.String" loc=14:16 ref=@"Foundation.(Swift.String).init(format:_:)"#"(borrowing Swift.String, (any Swift.CVarArg)...) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=14:16) func="(borrowing Swift.String, (any Swift.CVarArg)...) -> Swift.String" (string ty="Swift.String" loc=14:31 text="%@-%02ld" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") variadic=(array ty="Swift.Array<any Swift.CVarArg>" loc=14:43 (convert ty="any Swift.CVarArg" loc=14:43 how=erase confs={ "Swift.String: Swift.CVarArg" } (member ty="Swift.String" loc=14:43 ref=@"M.Entry.title" base=(var ty="M.Entry" loc=14:43 ref=@"self"))) (convert ty="any Swift.CVarArg" loc=14:50 how=erase confs={ "Swift.Int: Swift.CVarArg" } (member ty="Swift.Int" loc=14:50 ref=@"M.Entry.code" base=(var ty="M.Entry" loc=14:50 ref=@"self"))))))
+}

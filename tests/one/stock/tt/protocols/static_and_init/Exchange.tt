@@ -1,0 +1,67 @@
+decls {
+protocol Currency {
+    static var symbol: String { get }
+    static func rate(for count: Int) -> Int
+    var cents: Int { get }
+    init(cents: Int)
+}
+
+struct Copper: Currency {
+    static let symbol: Swift.String = "cu"
+    var shiny: Swift.Bool = true
+    var cents: Int
+
+    init(cents: Int) { }
+
+    static func rate(for count: Int) -> Int { }
+}
+
+final class Silver: Currency {
+    static var symbol: String { get { } }
+    let mint: String
+    let cents: Int
+
+    init(cents: Int) { }
+
+    static func rate(for count: Int) -> Int { }
+}
+}
+
+decls {
+func mint(_ kind: any Currency.Type, cents: Int) -> any Currency { }
+
+func quote(_ kind: any Currency.Type, count: Int) -> String { }
+
+func quote(_ coin: any Currency) -> String { }
+}
+
+decls {
+let kinds: [any Currency.Type] = [Silver.self, Copper.self, Silver.self]
+}
+
+body @"M.mint(_:cents:)"#"(any M.Currency.Type, Swift.Int) -> any M.Currency" {
+  (return loc=2:5 (open ty="any M.Currency" loc=2:17 hole=1 opened=1 value=(var ty="any M.Currency.Type" loc=2:12 ref=@"kind") body=(convert ty="any M.Currency" loc=2:17 how=erase confs={ "@opened(1, any M.Currency): M.Currency" } (call ty="@opened(1, any M.Currency)" loc=2:17 ref=@"M.Currency.init(cents:)"#"(Swift.Int) -> $0_0" subs="<@opened(1, any M.Currency)>" dispatch=witness conf="@opened(1, any M.Currency): M.Currency" allocating base=(placeholder ty="@opened(1, any M.Currency).Type" loc=2:12 hole=1) func="(Swift.Int) -> @opened(1, any M.Currency)" (var ty="Swift.Int" loc=2:29 ref=@"cents")))))
+}
+body @"M.quote(_:count:)"#"(any M.Currency.Type, Swift.Int) -> Swift.String" {
+  (return loc=6:5 (call ty="Swift.String" loc=6:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=6:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:14 ref=@"$interpolation") func="(Swift.String) -> ()" (open ty="Swift.String" loc=6:20 hole=1 opened=1 value=(var ty="any M.Currency.Type" loc=6:15 ref=@"kind") body=(var ty="Swift.String" loc=6:20 ref=@"M.Currency.symbol" subs="<@opened(1, any M.Currency)>" dispatch=witness conf="@opened(1, any M.Currency): M.Currency" base=(placeholder ty="@opened(1, any M.Currency).Type" loc=6:15 hole=1)))))
+    (expr (call ty="()" loc=6:27 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:27 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:27 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:29 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=6:35 hole=2 opened=2 value=(var ty="any M.Currency.Type" loc=6:30 ref=@"kind") body=(call ty="Swift.Int" loc=6:35 ref=@"M.Currency.rate(for:)"#"(Swift.Int) -> Swift.Int" subs="<@opened(2, any M.Currency)>" dispatch=witness conf="@opened(2, any M.Currency): M.Currency" base=(placeholder ty="@opened(2, any M.Currency).Type" loc=6:30 hole=2) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=6:45 ref=@"count")))))
+    (expr (call ty="()" loc=6:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.quote(_:)"#"(any M.Currency) -> Swift.String" {
+  (let_var loc=10:5 pat=(var ty="any M.Currency.Type" let @"kind") init=(type_of ty="any M.Currency.Type" loc=10:16 (var ty="any M.Currency" loc=10:25 ref=@"coin")))
+  (return loc=11:5 (call ty="Swift.String" loc=11:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=11:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:14 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=11:20 hole=1 opened=1 value=(var ty="any M.Currency" loc=11:15 ref=@"coin") body=(member ty="Swift.Int" loc=11:20 ref=@"M.Currency.cents" subs="<@opened(1, any M.Currency)>" dispatch=witness conf="@opened(1, any M.Currency): M.Currency" base=(placeholder ty="@opened(1, any M.Currency)" loc=11:15 hole=1)))))
+    (expr (call ty="()" loc=11:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:26 text=" in " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:31 ref=@"$interpolation") func="(Swift.String) -> ()" (open ty="Swift.String" loc=11:37 hole=2 opened=2 value=(var ty="any M.Currency.Type" loc=11:32 ref=@"kind") body=(var ty="Swift.String" loc=11:37 ref=@"M.Currency.symbol" subs="<@opened(2, any M.Currency)>" dispatch=witness conf="@opened(2, any M.Currency): M.Currency" base=(placeholder ty="@opened(2, any M.Currency).Type" loc=11:32 hole=2)))))
+    (expr (call ty="()" loc=11:44 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:44 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:44 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

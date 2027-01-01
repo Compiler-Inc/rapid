@@ -1,0 +1,19 @@
+// Closures that carry their actor.
+decls {
+  class Box {}
+  func take(_ f: @escaping @isolated(any) () async -> Int)
+  func zero() -> Int
+  func plain(_ n: Int, _ b: Box)
+  @globalActor actor A: GlobalActor { static let shared: A }
+  func main(_ n: Int)
+}
+body @"M.plain(_:_:)" {
+  (expr (call ty="()" ref=@"M.take(_:)" func="(@isolated(any) () async -> Swift.Int) -> ()"
+    (closure ty="@isolated(any) () async -> Swift.Int" number=0 iso=none params={} captures={(value var=@"n" ty="Swift.Int") (value var=@"b" ty="M.Box")} {
+      (return (var ty="Swift.Int" ref=@"n")) })))
+}
+body @"M.main(_:)" {
+  (expr (call ty="()" ref=@"M.take(_:)" func="(@isolated(any) () async -> Swift.Int) -> ()"
+    (closure ty="@isolated(any) () async -> Swift.Int" number=0 iso="M.A" params={} captures={(value var=@"n" ty="Swift.Int")} {
+      (return (var ty="Swift.Int" ref=@"n")) })))
+}

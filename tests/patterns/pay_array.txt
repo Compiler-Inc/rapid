@@ -1,0 +1,24 @@
+//=== Main
+//--- a.swift
+enum Data2 { case bytes([UInt8]), words([Int]), nested([[Int]]) }
+//--- b.swift
+func total(_ d: Data2) -> Int {
+    switch d {
+    case .bytes(let b): return b.reduce(0) { $0 + Int($1) }
+    case .words(let w): return w.reduce(0, +)
+    case .nested(let n): return n.reduce(0) { $0 + total(.words($1)) }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(total(.bytes([255, 255, 2])))
+        print(total(.words([1, -5, 10])))
+        print(total(.nested([[1, 2], [], [3]])))
+    }
+}
+//=== expect
+512
+6
+6

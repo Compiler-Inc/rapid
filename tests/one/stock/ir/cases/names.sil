@@ -1,0 +1,1820 @@
+sil_stage raw
+
+import Builtin
+import Swift
+import SwiftShims
+
+struct Outer {
+  struct Inner {
+    @_hasStorage var x: Int { get set }
+    init(x: Int)
+  }
+  init()
+}
+
+extension Outer.Inner {
+  protocol Part {
+    associatedtype Item
+    var item: Self.Item { get }
+  }
+  struct Deep : Outer.Inner.Part {
+    @_hasStorage var item: Int { get set }
+    typealias Item = Int
+    init(item: Int)
+  }
+}
+
+func usesPart<P>(_ p: P) -> P.Item where P : Outer.Inner.Part
+
+extension Outer {
+  protocol Q {
+    associatedtype Item
+    func q() -> Self.Item
+  }
+}
+
+func usesQ<P>(_ p: P) -> P.Item where P : Outer.Q
+
+func local() -> Int
+
+func local2() -> Int
+
+struct Set<T> {
+  @_hasStorage var only: T { get set }
+  init(only: T)
+}
+
+func own(_ s: Set<Int>, _ t: Set<Int>) -> Int
+
+struct `default` {
+  @_hasStorage var `class`: Int { get set }
+  init(class: Int)
+}
+
+func quoted(_ d: `default`) -> Int
+
+struct Größe {
+  @_hasStorage var höhe: Int { get set }
+  init(höhe: Int)
+}
+
+func umlaut(_ g: Größe) -> Int
+
+class Obs {
+  @_hasStorage @_hasInitialValue var level: Int { get set }
+  @MainActor @_hasStorage @_hasInitialValue var on: Int { get set }
+  @_hasStorage @_hasInitialValue private(set) nonisolated(unsafe) var u: Int { get set }
+  @_hasStorage unowned final let boss: @sil_unowned Obs { get }
+  @_hasStorage unowned(unsafe) var b2: @sil_unmanaged Obs { get set }
+  @_hasStorage @_hasInitialValue weak var w: @sil_weak Obs? { get set }
+  lazy var z: Int { get set }
+  @_hasStorage @_hasInitialValue final var $__lazy_storage_$_z: Int? { get set }
+  @available(iOS 18, *)
+  @_hasStorage @_hasInitialValue final var av: Int { get set }
+  init(_ o: Obs)
+  @objc deinit
+}
+
+@MainActor @_hasStorage @_hasInitialValue var top: Int { get set }
+
+@MainActor func bumpTop()
+
+struct NC : ~Copyable {
+  @_hasStorage var x: Int { get set }
+  mutating func up()
+  consuming func gone()
+  init(x: Int)
+}
+
+func captured() -> () -> ()
+
+enum Big {
+  case a(Int, String), b(x: () -> ()), c
+}
+
+func big(_ b: Big) -> Int
+
+@_hasStorage @_hasInitialValue let g1: Int { get }
+
+@_hasStorage @_hasInitialValue let g2: String { get }
+
+func both() -> String
+
+// one-time initialization token for top
+sil_global private @$s1M3top_Wz : $Builtin.Word
+
+// top
+sil_global @$s1M3topSivp : $Int
+
+// one-time initialization token for (g1, g2)
+sil_global private @$s1M2g1_2g2_Wz : $Builtin.Word
+
+// g1
+sil_global [let] @$s1M2g1Sivp : $Int
+
+// g2
+sil_global [let] @$s1M2g2SSvp : $String
+
+// Outer.Inner.x.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV1xSivg : $@convention(method) (Outer.Inner) -> Int {
+bb0(%0 : $Outer.Inner):
+  debug_value %0 : $Outer.Inner, let, name "self", argno 1
+  %2 = struct_extract %0 : $Outer.Inner, #Outer.Inner.x
+  return %2 : $Int
+} // end sil function '$s1M5OuterV5InnerV1xSivg'
+
+// Outer.Inner.x.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV1xSivs : $@convention(method) (Int, @inout Outer.Inner) -> () {
+bb0(%0 : $Int, %1 : $*Outer.Inner):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Outer.Inner, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Outer.Inner
+  %5 = struct_element_addr %4 : $*Outer.Inner, #Outer.Inner.x
+  assign %0 to %5 : $*Int
+  end_access %4 : $*Outer.Inner
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M5OuterV5InnerV1xSivs'
+
+// Outer.Inner.x.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV1xSivM : $@yield_once @convention(method) (@inout Outer.Inner) -> @yields @inout Int {
+bb0(%0 : $*Outer.Inner):
+  debug_value %0 : $*Outer.Inner, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*Outer.Inner
+  %3 = struct_element_addr %2 : $*Outer.Inner, #Outer.Inner.x
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*Outer.Inner
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*Outer.Inner
+  unwind 
+} // end sil function '$s1M5OuterV5InnerV1xSivM'
+
+// Outer.Inner.init(x:)
+// Isolation: unspecified
+sil [ossa] @$s1M5OuterV5InnerV1xAESi_tcfC : $@convention(method) (Int, @thin Outer.Inner.Type) -> Outer.Inner {
+bb0(%0 : $Int, %1 : $@thin Outer.Inner.Type):
+  %2 = struct $Outer.Inner (%0 : $Int)
+  return %2 : $Outer.Inner
+} // end sil function '$s1M5OuterV5InnerV1xAESi_tcfC'
+
+// Outer.init()
+// Isolation: unspecified
+sil [ossa] @$s1M5OuterVACycfC : $@convention(method) (@thin Outer.Type) -> Outer {
+bb0(%0 : $@thin Outer.Type):
+  %1 = alloc_box ${ var Outer }, var, name "self"
+  %2 = mark_uninitialized [rootself] %1 : ${ var Outer }
+  %3 = begin_borrow [var_decl] %2 : ${ var Outer }
+  %4 = project_box %3 : ${ var Outer }, 0
+  %5 = load [trivial] %4 : $*Outer
+  end_borrow %3 : ${ var Outer }
+  destroy_value %2 : ${ var Outer }
+  return %5 : $Outer
+} // end sil function '$s1M5OuterVACycfC'
+
+// Outer.Inner.Deep.item.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV4DeepV4itemSivg : $@convention(method) (Outer.Inner.Deep) -> Int {
+bb0(%0 : $Outer.Inner.Deep):
+  debug_value %0 : $Outer.Inner.Deep, let, name "self", argno 1
+  %2 = struct_extract %0 : $Outer.Inner.Deep, #Outer.Inner.Deep.item
+  return %2 : $Int
+} // end sil function '$s1M5OuterV5InnerV4DeepV4itemSivg'
+
+// Outer.Inner.Deep.item.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV4DeepV4itemSivs : $@convention(method) (Int, @inout Outer.Inner.Deep) -> () {
+bb0(%0 : $Int, %1 : $*Outer.Inner.Deep):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Outer.Inner.Deep, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Outer.Inner.Deep
+  %5 = struct_element_addr %4 : $*Outer.Inner.Deep, #Outer.Inner.Deep.item
+  assign %0 to %5 : $*Int
+  end_access %4 : $*Outer.Inner.Deep
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M5OuterV5InnerV4DeepV4itemSivs'
+
+// Outer.Inner.Deep.item.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M5OuterV5InnerV4DeepV4itemSivM : $@yield_once @convention(method) (@inout Outer.Inner.Deep) -> @yields @inout Int {
+bb0(%0 : $*Outer.Inner.Deep):
+  debug_value %0 : $*Outer.Inner.Deep, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*Outer.Inner.Deep
+  %3 = struct_element_addr %2 : $*Outer.Inner.Deep, #Outer.Inner.Deep.item
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*Outer.Inner.Deep
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*Outer.Inner.Deep
+  unwind 
+} // end sil function '$s1M5OuterV5InnerV4DeepV4itemSivM'
+
+// Outer.Inner.Deep.init(item:)
+// Isolation: unspecified
+sil [ossa] @$s1M5OuterV5InnerV4DeepV4itemAGSi_tcfC : $@convention(method) (Int, @thin Outer.Inner.Deep.Type) -> Outer.Inner.Deep {
+bb0(%0 : $Int, %1 : $@thin Outer.Inner.Deep.Type):
+  %2 = struct $Outer.Inner.Deep (%0 : $Int)
+  return %2 : $Outer.Inner.Deep
+} // end sil function '$s1M5OuterV5InnerV4DeepV4itemAGSi_tcfC'
+
+// protocol witness for Outer.Inner.Part.item.getter in conformance Outer.Inner.Deep
+// Isolation: unspecified
+sil shared [transparent] [serialized] [thunk] [ossa] @$s1M5OuterV5InnerV4DeepVAE4PartAaeHP4item4ItemQzvgTW : $@convention(witness_method: Part) (@in_guaranteed Outer.Inner.Deep) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Outer.Inner.Deep):
+  %2 = load [trivial] %1 : $*Outer.Inner.Deep
+  // function_ref Outer.Inner.Deep.item.getter
+  %3 = function_ref @$s1M5OuterV5InnerV4DeepV4itemSivg : $@convention(method) (Outer.Inner.Deep) -> Int
+  %4 = apply %3(%2) : $@convention(method) (Outer.Inner.Deep) -> Int
+  store %4 to [trivial] %0 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+} // end sil function '$s1M5OuterV5InnerV4DeepVAE4PartAaeHP4item4ItemQzvgTW'
+
+// usesPart<A>(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M8usesParty4ItemQzxAA5OuterV5InnerV0B0RzlF : $@convention(thin) <P where P : Outer.Inner.Part> (@in_guaranteed P) -> @out P.Item {
+bb0(%0 : $*P.Item, %1 : $*P):
+  debug_value %1 : $*P, let, name "p", argno 1, expr op_deref
+  %3 = witness_method $P, #Outer.Inner.Part.item!getter : <Self where Self : Outer.Inner.Part> (Self) -> () -> Self.Item : $@convention(witness_method: Part) <τ_0_0 where τ_0_0 : Outer.Inner.Part> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %4 = apply %3<P>(%0, %1) : $@convention(witness_method: Part) <τ_0_0 where τ_0_0 : Outer.Inner.Part> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M8usesParty4ItemQzxAA5OuterV5InnerV0B0RzlF'
+
+// usesQ<A>(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M5usesQy4ItemQzxAA5OuterV1QRzlF : $@convention(thin) <P where P : Outer.Q> (@in_guaranteed P) -> @out P.Item {
+bb0(%0 : $*P.Item, %1 : $*P):
+  debug_value %1 : $*P, let, name "p", argno 1, expr op_deref
+  %3 = witness_method $P, #Outer.Q.q : <Self where Self : Outer.Q> (Self) -> () -> Self.Item : $@convention(witness_method: Q) <τ_0_0 where τ_0_0 : Outer.Q> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %4 = apply %3<P>(%0, %1) : $@convention(witness_method: Q) <τ_0_0 where τ_0_0 : Outer.Q> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M5usesQy4ItemQzxAA5OuterV1QRzlF'
+
+// local()
+// Isolation: unspecified
+sil [ossa] @$s1M5localSiyF : $@convention(thin) () -> Int {
+bb0:
+  %0 = metatype $@thin Result.Type
+  %1 = integer_literal $Builtin.IntLiteral, 3
+  %2 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %3 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %4 = apply %3(%1, %2) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref init(n:) in Result #1 in local()
+  %5 = function_ref @$s1M5localSiyF6ResultL_V1nADSi_tcfC : $@convention(method) (Int, @thin Result.Type) -> Result
+  %6 = apply %5(%4, %0) : $@convention(method) (Int, @thin Result.Type) -> Result
+  %7 = move_value [var_decl] %6 : $Result
+  debug_value %7 : $Result, let, name "r"
+  %9 = struct_extract %7 : $Result, #<abstract function>Result.n
+  extend_lifetime %7 : $Result
+  return %9 : $Int
+} // end sil function '$s1M5localSiyF'
+
+// Int.init(_builtinIntegerLiteral:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+
+// init(n:) in Result #1 in local()
+// Isolation: unspecified
+sil private [ossa] @$s1M5localSiyF6ResultL_V1nADSi_tcfC : $@convention(method) (Int, @thin Result.Type) -> Result {
+bb0(%0 : $Int, %1 : $@thin Result.Type):
+  %2 = struct $Result (%0 : $Int)
+  return %2 : $Result
+} // end sil function '$s1M5localSiyF6ResultL_V1nADSi_tcfC'
+
+// local2()
+// Isolation: unspecified
+sil [ossa] @$s1M6local2SiyF : $@convention(thin) () -> Int {
+bb0:
+  %0 = metatype $@thin Mine.Type
+  %1 = integer_literal $Builtin.IntLiteral, 4
+  %2 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %3 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %4 = apply %3(%1, %2) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref init(n:) in Mine #1 in local2()
+  %5 = function_ref @$s1M6local2SiyF4MineL_V1nADSi_tcfC : $@convention(method) (Int, @thin Mine.Type) -> Mine
+  %6 = apply %5(%4, %0) : $@convention(method) (Int, @thin Mine.Type) -> Mine
+  %7 = struct_extract %6 : $Mine, #<abstract function>Mine.n
+  return %7 : $Int
+} // end sil function '$s1M6local2SiyF'
+
+// init(n:) in Mine #1 in local2()
+// Isolation: unspecified
+sil private [ossa] @$s1M6local2SiyF4MineL_V1nADSi_tcfC : $@convention(method) (Int, @thin Mine.Type) -> Mine {
+bb0(%0 : $Int, %1 : $@thin Mine.Type):
+  %2 = struct $Mine (%0 : $Int)
+  return %2 : $Mine
+} // end sil function '$s1M6local2SiyF4MineL_V1nADSi_tcfC'
+
+// Set.only.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3SetV4onlyxvg : $@convention(method) <T> (@in_guaranteed Set<T>) -> @out T {
+bb0(%0 : $*T, %1 : $*Set<T>):
+  debug_value %1 : $*Set<T>, let, name "self", argno 1, expr op_deref
+  %3 = struct_element_addr %1 : $*Set<T>, #Set.only
+  copy_addr %3 to [init] %0 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M3SetV4onlyxvg'
+
+// Set.only.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3SetV4onlyxvs : $@convention(method) <T> (@in T, @inout Set<T>) -> () {
+bb0(%0 : $*T, %1 : $*Set<T>):
+  debug_value %0 : $*T, let, name "value", argno 1, expr op_deref
+  debug_value %1 : $*Set<T>, var, name "self", argno 2, expr op_deref
+  %4 = alloc_stack $T
+  copy_addr %0 to [init] %4 : $*T
+  %6 = begin_access [modify] [unknown] %1 : $*Set<T>
+  %7 = struct_element_addr %6 : $*Set<T>, #Set.only
+  copy_addr [take] %4 to %7 : $*T
+  end_access %6 : $*Set<T>
+  dealloc_stack %4 : $*T
+  destroy_addr %0 : $*T
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3SetV4onlyxvs'
+
+// Set.only.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3SetV4onlyxvM : $@yield_once @convention(method) <T> (@inout Set<T>) -> @yields @inout T {
+bb0(%0 : $*Set<T>):
+  debug_value %0 : $*Set<T>, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*Set<T>
+  %3 = struct_element_addr %2 : $*Set<T>, #Set.only
+  yield %3 : $*T, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*Set<T>
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*Set<T>
+  unwind 
+} // end sil function '$s1M3SetV4onlyxvM'
+
+// Set.init(only:)
+// Isolation: unspecified
+sil [ossa] @$s1M3SetV4onlyACyxGx_tcfC : $@convention(method) <T> (@in T, @thin Set<T>.Type) -> @out Set<T> {
+bb0(%0 : $*Set<T>, %1 : $*T, %2 : $@thin Set<T>.Type):
+  %3 = struct_element_addr %0 : $*Set<T>, #Set.only
+  copy_addr [take] %1 to [init] %3 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M3SetV4onlyACyxGx_tcfC'
+
+// own(_:_:)
+// Isolation: unspecified
+sil [ossa] @$s1M3ownySiAA3SetVySiG_ShySiGtF : $@convention(thin) (Set<Int>, @guaranteed Set<Int>) -> Int {
+bb0(%0 : $Set<Int>, %1 : @guaranteed $Set<Int>):
+  debug_value %0 : $Set<Int>, let, name "s", argno 1
+  debug_value %1 : $Set<Int>, let, name "t", argno 2
+  %4 = metatype $@thin Int.Type
+  %5 = struct_extract %0 : $Set<Int>, #Set.only
+  // function_ref Set.count.getter
+  %6 = function_ref @$sSh5countSivg : $@convention(method) <τ_0_0 where τ_0_0 : Hashable> (@guaranteed Set<τ_0_0>) -> Int
+  %7 = apply %6<Int>(%1) : $@convention(method) <τ_0_0 where τ_0_0 : Hashable> (@guaranteed Set<τ_0_0>) -> Int
+  // function_ref static Int.+ infix(_:_:)
+  %8 = function_ref @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  %9 = apply %8(%5, %7, %4) : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  return %9 : $Int
+} // end sil function '$s1M3ownySiAA3SetVySiG_ShySiGtF'
+
+// Set.count.getter
+// Isolation: unspecified
+sil [serialized] @$sSh5countSivg : $@convention(method) <τ_0_0 where τ_0_0 : Hashable> (@guaranteed Set<τ_0_0>) -> Int
+
+// static Int.+ infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+
+// default.class.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M7defaultV5classSivg : $@convention(method) (`default`) -> Int {
+bb0(%0 : $`default`):
+  debug_value %0 : $`default`, let, name "self", argno 1
+  %2 = struct_extract %0 : $`default`, #default.class
+  return %2 : $Int
+} // end sil function '$s1M7defaultV5classSivg'
+
+// default.class.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M7defaultV5classSivs : $@convention(method) (Int, @inout `default`) -> () {
+bb0(%0 : $Int, %1 : $*`default`):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*`default`, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*`default`
+  %5 = struct_element_addr %4 : $*`default`, #default.class
+  assign %0 to %5 : $*Int
+  end_access %4 : $*`default`
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M7defaultV5classSivs'
+
+// default.class.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M7defaultV5classSivM : $@yield_once @convention(method) (@inout `default`) -> @yields @inout Int {
+bb0(%0 : $*`default`):
+  debug_value %0 : $*`default`, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*`default`
+  %3 = struct_element_addr %2 : $*`default`, #default.class
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*`default`
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*`default`
+  unwind 
+} // end sil function '$s1M7defaultV5classSivM'
+
+// default.init(class:)
+// Isolation: unspecified
+sil [ossa] @$s1M7defaultV5classACSi_tcfC : $@convention(method) (Int, @thin `default`.Type) -> `default` {
+bb0(%0 : $Int, %1 : $@thin `default`.Type):
+  %2 = struct $`default` (%0 : $Int)
+  return %2 : $`default`
+} // end sil function '$s1M7defaultV5classACSi_tcfC'
+
+// quoted(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M6quotedySiAA7defaultVF : $@convention(thin) (`default`) -> Int {
+bb0(%0 : $`default`):
+  debug_value %0 : $`default`, let, name "d", argno 1
+  %2 = struct_extract %0 : $`default`, #default.class
+  return %2 : $Int
+} // end sil function '$s1M6quotedySiAA7defaultVF'
+
+// Größe.höhe.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M009Gre_GkaIiV007hhe_snaSivg : $@convention(method) (Größe) -> Int {
+bb0(%0 : $Größe):
+  debug_value %0 : $Größe, let, name "self", argno 1
+  %2 = struct_extract %0 : $Größe, #Größe.höhe
+  return %2 : $Int
+} // end sil function '$s1M009Gre_GkaIiV007hhe_snaSivg'
+
+// Größe.höhe.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M009Gre_GkaIiV007hhe_snaSivs : $@convention(method) (Int, @inout Größe) -> () {
+bb0(%0 : $Int, %1 : $*Größe):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Größe, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Größe
+  %5 = struct_element_addr %4 : $*Größe, #Größe.höhe
+  assign %0 to %5 : $*Int
+  end_access %4 : $*Größe
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M009Gre_GkaIiV007hhe_snaSivs'
+
+// Größe.höhe.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M009Gre_GkaIiV007hhe_snaSivM : $@yield_once @convention(method) (@inout Größe) -> @yields @inout Int {
+bb0(%0 : $*Größe):
+  debug_value %0 : $*Größe, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*Größe
+  %3 = struct_element_addr %2 : $*Größe, #Größe.höhe
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*Größe
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*Größe
+  unwind 
+} // end sil function '$s1M009Gre_GkaIiV007hhe_snaSivM'
+
+// Größe.init(höhe:)
+// Isolation: unspecified
+sil [ossa] @$s1M009Gre_GkaIiV007hhe_snaACSi_tcfC : $@convention(method) (Int, @thin Größe.Type) -> Größe {
+bb0(%0 : $Int, %1 : $@thin Größe.Type):
+  %2 = struct $Größe (%0 : $Int)
+  return %2 : $Größe
+} // end sil function '$s1M009Gre_GkaIiV007hhe_snaACSi_tcfC'
+
+// umlaut(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M6umlautySiAA009Gre_GkaIiVF : $@convention(thin) (Größe) -> Int {
+bb0(%0 : $Größe):
+  debug_value %0 : $Größe, let, name "g", argno 1
+  %2 = struct_extract %0 : $Größe, #Größe.höhe
+  return %2 : $Int
+} // end sil function '$s1M6umlautySiAA009Gre_GkaIiVF'
+
+// variable initialization expression of Obs.level
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC5levelSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 0
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M3ObsC5levelSivpfi'
+
+// key path getter for Obs.level : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC5levelSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.level!getter : (Obs) -> () -> Int, $@convention(method) (@guaranteed Obs) -> Int
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> Int
+  end_borrow %5 : $Obs
+  store %7 to [trivial] %0 : $*Int
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC5levelSivpACTK'
+
+// key path setter for Obs.level : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC5levelSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = load [trivial] %0 : $*Int
+  %3 = alloc_stack $Obs
+  copy_addr %1 to [init] %3 : $*Obs
+  %5 = load [take] %3 : $*Obs
+  %6 = class_method %5 : $Obs, #Obs.level!setter : (Obs) -> (Int) -> (), $@convention(method) (Int, @guaranteed Obs) -> ()
+  %7 = apply %6(%2, %5) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  destroy_value %5 : $Obs
+  dealloc_stack %3 : $*Obs
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M3ObsC5levelSivpACTk'
+
+// Obs.level.didset
+// Isolation: unspecified
+sil private [ossa] @$s1M3ObsC5levelSivW : $@convention(method) (@guaranteed Obs) -> () {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = integer_literal $Builtin.Word, 1
+  // function_ref _allocateUninitializedArray<A>(_:)
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <τ_0_0> (Builtin.Word) -> (@owned Array<τ_0_0>, Builtin.RawPointer)
+  %4 = apply %3<Any>(%2) : $@convention(thin) <τ_0_0> (Builtin.Word) -> (@owned Array<τ_0_0>, Builtin.RawPointer)
+  (%5, %6) = destructure_tuple %4 : $(Array<Any>, Builtin.RawPointer)
+  %7 = begin_borrow %5 : $Array<Any>
+  %8 = struct_extract %7 : $Array<Any>, #Array._buffer
+  %9 = struct_extract %8 : $_ArrayBuffer<Any>, #_ArrayBuffer._storage
+  %10 = struct_extract %9 : $_BridgeStorage<__ContiguousArrayStorageBase>, #_BridgeStorage.rawValue
+  %11 = unchecked_ref_cast %10 : $Builtin.BridgeObject to $__ContiguousArrayStorageBase
+  %12 = ref_tail_addr %11 : $__ContiguousArrayStorageBase, $Any
+  %13 = ref_element_addr %0 : $Obs, #Obs.level
+  %14 = begin_access [read] [dynamic] %13 : $*Int
+  %15 = load [trivial] %14 : $*Int
+  end_access %14 : $*Int
+  %17 = init_existential_addr %12 : $*Any, $Int
+  store %15 to [trivial] %17 : $*Int
+  end_borrow %7 : $Array<Any>
+  // function_ref _finalizeUninitializedArray<A>(_:)
+  %20 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <τ_0_0> (@owned Array<τ_0_0>) -> @owned Array<τ_0_0>
+  %21 = apply %20<Any>(%5) : $@convention(thin) <τ_0_0> (@owned Array<τ_0_0>) -> @owned Array<τ_0_0>
+  // function_ref default argument 1 of print(_:separator:terminator:)
+  %22 = function_ref @$ss5print_9separator10terminatoryypd_S2StFfA0_ : $@convention(thin) () -> @owned String
+  %23 = apply %22() : $@convention(thin) () -> @owned String
+  // function_ref default argument 2 of print(_:separator:terminator:)
+  %24 = function_ref @$ss5print_9separator10terminatoryypd_S2StFfA1_ : $@convention(thin) () -> @owned String
+  %25 = apply %24() : $@convention(thin) () -> @owned String
+  // function_ref print(_:separator:terminator:)
+  %26 = function_ref @$ss5print_9separator10terminatoryypd_S2StF : $@convention(thin) (@guaranteed Array<Any>, @guaranteed String, @guaranteed String) -> ()
+  %27 = apply %26(%21, %23, %25) : $@convention(thin) (@guaranteed Array<Any>, @guaranteed String, @guaranteed String) -> ()
+  destroy_value %25 : $String
+  destroy_value %23 : $String
+  destroy_value %21 : $Array<Any>
+  %31 = tuple ()
+  return %31 : $()
+} // end sil function '$s1M3ObsC5levelSivW'
+
+// _allocateUninitializedArray<A>(_:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] [_semantics "array.uninitialized_intrinsic"] @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <τ_0_0> (Builtin.Word) -> (@owned Array<τ_0_0>, Builtin.RawPointer)
+
+// _finalizeUninitializedArray<A>(_:)
+// Isolation: unspecified
+sil hidden_external [serialized] [export_implementation] [readnone] [_semantics "array.finalize_intrinsic"] @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <τ_0_0> (@owned Array<τ_0_0>) -> @owned Array<τ_0_0> {
+[%0: escape! v** => %r.v**, escape! v**.c*.v** => %r.v**.c*.v**]
+} // end sil function '$ss27_finalizeUninitializedArrayySayxGABnlF'
+
+// default argument 1 of print(_:separator:terminator:)
+// Isolation: unspecified
+sil hidden_external [serialized] @$ss5print_9separator10terminatoryypd_S2StFfA0_ : $@convention(thin) () -> @owned String
+
+// default argument 2 of print(_:separator:terminator:)
+// Isolation: unspecified
+sil hidden_external [serialized] @$ss5print_9separator10terminatoryypd_S2StFfA1_ : $@convention(thin) () -> @owned String
+
+// print(_:separator:terminator:)
+// Isolation: unspecified
+sil @$ss5print_9separator10terminatoryypd_S2StF : $@convention(thin) (@guaranteed Array<Any>, @guaranteed String, @guaranteed String) -> ()
+
+// Obs.level.getter
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsC5levelSivg : $@convention(method) (@guaranteed Obs) -> Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.level
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M3ObsC5levelSivg'
+
+// Obs.level.setter
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsC5levelSivs : $@convention(method) (Int, @guaranteed Obs) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Obs):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Obs, #Obs.level
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  // function_ref Obs.level.didset
+  %8 = function_ref @$s1M3ObsC5levelSivW : $@convention(method) (@guaranteed Obs) -> ()
+  %9 = apply %8(%1) : $@convention(method) (@guaranteed Obs) -> ()
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M3ObsC5levelSivs'
+
+// Obs.level.modify
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsC5levelSivM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.level
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  // function_ref Obs.level.didset
+  %6 = function_ref @$s1M3ObsC5levelSivW : $@convention(method) (@guaranteed Obs) -> ()
+  %7 = apply %6(%0) : $@convention(method) (@guaranteed Obs) -> ()
+  %8 = tuple ()
+  return %8 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M3ObsC5levelSivM'
+
+// variable initialization expression of Obs.on
+// Isolation: global_actor. type: MainActor
+sil [transparent] [ossa] @$s1M3ObsC2onSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 1
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M3ObsC2onSivpfi'
+
+// key path getter for Obs.on : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC2onSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.on!getter : (Obs) -> () -> Int, $@convention(method) (@guaranteed Obs) -> Int
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> Int
+  end_borrow %5 : $Obs
+  store %7 to [trivial] %0 : $*Int
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC2onSivpACTK'
+
+// key path setter for Obs.on : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC2onSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = load [trivial] %0 : $*Int
+  %3 = alloc_stack $Obs
+  copy_addr %1 to [init] %3 : $*Obs
+  %5 = load [take] %3 : $*Obs
+  %6 = class_method %5 : $Obs, #Obs.on!setter : (Obs) -> (Int) -> (), $@convention(method) (Int, @guaranteed Obs) -> ()
+  %7 = apply %6(%2, %5) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  destroy_value %5 : $Obs
+  dealloc_stack %3 : $*Obs
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M3ObsC2onSivpACTk'
+
+// Obs.on.getter
+// Isolation: global_actor. type: MainActor
+sil [transparent] [ossa] @$s1M3ObsC2onSivg : $@convention(method) (@guaranteed Obs) -> Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.on
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M3ObsC2onSivg'
+
+// Obs.on.setter
+// Isolation: global_actor. type: MainActor
+sil [transparent] [ossa] @$s1M3ObsC2onSivs : $@convention(method) (Int, @guaranteed Obs) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Obs):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Obs, #Obs.on
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M3ObsC2onSivs'
+
+// Obs.on.modify
+// Isolation: global_actor. type: MainActor
+sil [transparent] [ossa] @$s1M3ObsC2onSivM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.on
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M3ObsC2onSivM'
+
+// variable initialization expression of Obs.u
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1uSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 1
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M3ObsC1uSivpfi'
+
+// key path getter for Obs.u : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1uSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.u!getter : (Obs) -> () -> Int, $@convention(method) (@guaranteed Obs) -> Int
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> Int
+  end_borrow %5 : $Obs
+  store %7 to [trivial] %0 : $*Int
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC1uSivpACTK'
+
+// key path setter for Obs.u : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1uSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = load [trivial] %0 : $*Int
+  %3 = alloc_stack $Obs
+  copy_addr %1 to [init] %3 : $*Obs
+  %5 = load [take] %3 : $*Obs
+  %6 = class_method %5 : $Obs, #Obs.u!setter : (Obs) -> (Int) -> (), $@convention(method) (Int, @guaranteed Obs) -> ()
+  %7 = apply %6(%2, %5) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  destroy_value %5 : $Obs
+  dealloc_stack %3 : $*Obs
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M3ObsC1uSivpACTk'
+
+// Obs.u.getter
+// Isolation: nonisolated_unsafe
+sil [transparent] [ossa] @$s1M3ObsC1uSivg : $@convention(method) (@guaranteed Obs) -> Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.u
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M3ObsC1uSivg'
+
+// Obs.u.setter
+// Isolation: nonisolated_unsafe
+sil hidden [transparent] [ossa] @$s1M3ObsC1uSivs : $@convention(method) (Int, @guaranteed Obs) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Obs):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Obs, #Obs.u
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M3ObsC1uSivs'
+
+// Obs.u.modify
+// Isolation: nonisolated_unsafe
+sil private [transparent] [ossa] @$s1M3ObsC1uSivM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.u
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M3ObsC1uSivM'
+
+// Obs.boss.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC4bossACvg : $@convention(method) (@guaranteed Obs) -> @owned Obs {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.boss
+  %3 = load_borrow %2 : $*@sil_unowned Obs
+  %4 = strong_copy_unowned_value %3 : $@sil_unowned Obs
+  end_borrow %3 : $@sil_unowned Obs
+  return %4 : $Obs
+} // end sil function '$s1M3ObsC4bossACvg'
+
+// key path getter for Obs.b2 : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC2b2ACvpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Obs {
+bb0(%0 : $*Obs, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.b2!getter : (Obs) -> () -> Obs, $@convention(method) (@guaranteed Obs) -> @owned Obs
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> @owned Obs
+  end_borrow %5 : $Obs
+  store %7 to [init] %0 : $*Obs
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC2b2ACvpACTK'
+
+// key path setter for Obs.b2 : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC2b2ACvpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Obs, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Obs, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %0 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = alloc_stack $Obs
+  copy_addr %1 to [init] %5 : $*Obs
+  %7 = load [take] %5 : $*Obs
+  %8 = class_method %7 : $Obs, #Obs.b2!setter : (Obs) -> (Obs) -> (), $@convention(method) (@owned Obs, @guaranteed Obs) -> ()
+  %9 = apply %8(%4, %7) : $@convention(method) (@owned Obs, @guaranteed Obs) -> ()
+  destroy_value %7 : $Obs
+  dealloc_stack %5 : $*Obs
+  dealloc_stack %2 : $*Obs
+  %13 = tuple ()
+  return %13 : $()
+} // end sil function '$s1M3ObsC2b2ACvpACTk'
+
+// Obs.b2.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC2b2ACvg : $@convention(method) (@guaranteed Obs) -> @owned Obs {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.b2
+  %3 = begin_access [read] [dynamic] %2 : $*@sil_unmanaged Obs
+  %4 = load [trivial] %3 : $*@sil_unmanaged Obs
+  %5 = strong_copy_unmanaged_value %4 : $@sil_unmanaged Obs
+  end_access %3 : $*@sil_unmanaged Obs
+  return %5 : $Obs
+} // end sil function '$s1M3ObsC2b2ACvg'
+
+// Obs.b2.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC2b2ACvs : $@convention(method) (@owned Obs, @guaranteed Obs) -> () {
+bb0(%0 : @owned $Obs, %1 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = begin_borrow %0 : $Obs
+  %5 = copy_value %4 : $Obs
+  %6 = ref_element_addr %1 : $Obs, #Obs.b2
+  %7 = begin_access [modify] [dynamic] %6 : $*@sil_unmanaged Obs
+  %8 = ref_to_unmanaged %5 : $Obs to $@sil_unmanaged Obs
+  assign %8 to %7 : $*@sil_unmanaged Obs
+  destroy_value %5 : $Obs
+  end_access %7 : $*@sil_unmanaged Obs
+  end_borrow %4 : $Obs
+  destroy_value %0 : $Obs
+  %14 = tuple ()
+  return %14 : $()
+} // end sil function '$s1M3ObsC2b2ACvs'
+
+// Obs.b2.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC2b2ACvM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Obs {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.b2
+  %3 = begin_access [modify] [dynamic] %2 : $*@sil_unmanaged Obs
+  %4 = alloc_stack $Obs
+  %5 = load [trivial] %3 : $*@sil_unmanaged Obs
+  %6 = strong_copy_unmanaged_value %5 : $@sil_unmanaged Obs
+  store %6 to [init] %4 : $*Obs
+  yield %4 : $*Obs, resume bb1, unwind bb2
+
+bb1:
+  %9 = load [take] %4 : $*Obs
+  %10 = ref_to_unmanaged %9 : $Obs to $@sil_unmanaged Obs
+  assign %10 to %3 : $*@sil_unmanaged Obs
+  destroy_value %9 : $Obs
+  end_access %3 : $*@sil_unmanaged Obs
+  dealloc_stack %4 : $*Obs
+  %15 = tuple ()
+  return %15 : $()
+
+bb2:
+  %17 = load [copy] %4 : $*Obs
+  %18 = ref_to_unmanaged %17 : $Obs to $@sil_unmanaged Obs
+  assign %18 to %3 : $*@sil_unmanaged Obs
+  destroy_value %17 : $Obs
+  destroy_addr %4 : $*Obs
+  dealloc_stack %4 : $*Obs
+  end_access %3 : $*@sil_unmanaged Obs
+  unwind 
+} // end sil function '$s1M3ObsC2b2ACvM'
+
+// variable initialization expression of Obs.w
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1wACSgvpfi : $@convention(thin) () -> @owned Optional<Obs> {
+bb0:
+  %0 = enum $Optional<Obs>, #Optional.none!enumelt // ownership: none
+  return %0 : $Optional<Obs>
+} // end sil function '$s1M3ObsC1wACSgvpfi'
+
+// key path getter for Obs.w : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1wACSgvpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Optional<Obs> {
+bb0(%0 : $*Optional<Obs>, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.w!getter : (Obs) -> () -> Obs?, $@convention(method) (@guaranteed Obs) -> @owned Optional<Obs>
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> @owned Optional<Obs>
+  end_borrow %5 : $Obs
+  store %7 to [init] %0 : $*Optional<Obs>
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC1wACSgvpACTK'
+
+// key path setter for Obs.w : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1wACSgvpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Optional<Obs>, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Optional<Obs>, %1 : $*Obs):
+  %2 = alloc_stack $Optional<Obs>
+  copy_addr %0 to [init] %2 : $*Optional<Obs>
+  %4 = load [take] %2 : $*Optional<Obs>
+  %5 = alloc_stack $Obs
+  copy_addr %1 to [init] %5 : $*Obs
+  %7 = load [take] %5 : $*Obs
+  %8 = class_method %7 : $Obs, #Obs.w!setter : (Obs) -> (Obs?) -> (), $@convention(method) (@owned Optional<Obs>, @guaranteed Obs) -> ()
+  %9 = apply %8(%4, %7) : $@convention(method) (@owned Optional<Obs>, @guaranteed Obs) -> ()
+  destroy_value %7 : $Obs
+  dealloc_stack %5 : $*Obs
+  dealloc_stack %2 : $*Optional<Obs>
+  %13 = tuple ()
+  return %13 : $()
+} // end sil function '$s1M3ObsC1wACSgvpACTk'
+
+// Obs.w.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1wACSgvg : $@convention(method) (@guaranteed Obs) -> @owned Optional<Obs> {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.w
+  %3 = begin_access [read] [dynamic] %2 : $*@sil_weak Optional<Obs>
+  %4 = load_weak %3 : $*@sil_weak Optional<Obs>
+  end_access %3 : $*@sil_weak Optional<Obs>
+  return %4 : $Optional<Obs>
+} // end sil function '$s1M3ObsC1wACSgvg'
+
+// Obs.w.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1wACSgvs : $@convention(method) (@owned Optional<Obs>, @guaranteed Obs) -> () {
+bb0(%0 : @owned $Optional<Obs>, %1 : @guaranteed $Obs):
+  debug_value %0 : $Optional<Obs>, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = begin_borrow %0 : $Optional<Obs>
+  %5 = copy_value %4 : $Optional<Obs>
+  %6 = ref_element_addr %1 : $Obs, #Obs.w
+  %7 = begin_access [modify] [dynamic] %6 : $*@sil_weak Optional<Obs>
+  store_weak %5 to %7 : $*@sil_weak Optional<Obs>
+  destroy_value %5 : $Optional<Obs>
+  end_access %7 : $*@sil_weak Optional<Obs>
+  end_borrow %4 : $Optional<Obs>
+  destroy_value %0 : $Optional<Obs>
+  %13 = tuple ()
+  return %13 : $()
+} // end sil function '$s1M3ObsC1wACSgvs'
+
+// Obs.w.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1wACSgvM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Optional<Obs> {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.w
+  %3 = begin_access [modify] [dynamic] %2 : $*@sil_weak Optional<Obs>
+  %4 = alloc_stack $Optional<Obs>
+  %5 = load_weak %3 : $*@sil_weak Optional<Obs>
+  store %5 to [init] %4 : $*Optional<Obs>
+  yield %4 : $*Optional<Obs>, resume bb1, unwind bb2
+
+bb1:
+  %8 = load [take] %4 : $*Optional<Obs>
+  store_weak %8 to %3 : $*@sil_weak Optional<Obs>
+  destroy_value %8 : $Optional<Obs>
+  end_access %3 : $*@sil_weak Optional<Obs>
+  dealloc_stack %4 : $*Optional<Obs>
+  %13 = tuple ()
+  return %13 : $()
+
+bb2:
+  %15 = load [copy] %4 : $*Optional<Obs>
+  store_weak %15 to %3 : $*@sil_weak Optional<Obs>
+  destroy_value %15 : $Optional<Obs>
+  destroy_addr %4 : $*Optional<Obs>
+  dealloc_stack %4 : $*Optional<Obs>
+  end_access %3 : $*@sil_weak Optional<Obs>
+  unwind 
+} // end sil function '$s1M3ObsC1wACSgvM'
+
+// key path getter for Obs.z : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1zSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = alloc_stack $Obs
+  copy_addr %1 to [init] %2 : $*Obs
+  %4 = load [take] %2 : $*Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = class_method %5 : $Obs, #Obs.z!getter : (Obs) -> () -> Int, $@convention(method) (@guaranteed Obs) -> Int
+  %7 = apply %6(%5) : $@convention(method) (@guaranteed Obs) -> Int
+  end_borrow %5 : $Obs
+  store %7 to [trivial] %0 : $*Int
+  destroy_value %4 : $Obs
+  dealloc_stack %2 : $*Obs
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3ObsC1zSivpACTK'
+
+// key path setter for Obs.z : Obs
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M3ObsC1zSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> () {
+bb0(%0 : $*Int, %1 : $*Obs):
+  %2 = load [trivial] %0 : $*Int
+  %3 = alloc_stack $Obs
+  copy_addr %1 to [init] %3 : $*Obs
+  %5 = load [take] %3 : $*Obs
+  %6 = class_method %5 : $Obs, #Obs.z!setter : (Obs) -> (Int) -> (), $@convention(method) (Int, @guaranteed Obs) -> ()
+  %7 = apply %6(%2, %5) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  destroy_value %5 : $Obs
+  dealloc_stack %3 : $*Obs
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M3ObsC1zSivpACTk'
+
+// Obs.z.getter
+// Isolation: unspecified
+sil [lazy_getter] [noinline] [ossa] @$s1M3ObsC1zSivg : $@convention(method) (@guaranteed Obs) -> Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.$__lazy_storage_$_z
+  %3 = begin_access [read] [dynamic] %2 : $*Optional<Int>
+  %4 = load [trivial] %3 : $*Optional<Int>
+  end_access %3 : $*Optional<Int>
+  switch_enum %4 : $Optional<Int>, case #Optional.some!enumelt: bb1, case #Optional.none!enumelt: bb2
+
+bb1(%7 : $Int):
+  %8 = move_value [var_decl] %7 : $Int
+  extend_lifetime %8 : $Int
+  br bb3(%8 : $Int)
+
+bb2:
+  %11 = integer_literal $Builtin.IntLiteral, 3
+  %12 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %13 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %14 = apply %13(%11, %12) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %15 = move_value [var_decl] %14 : $Int
+  %16 = enum $Optional<Int>, #Optional.some!enumelt, %15 : $Int
+  %17 = ref_element_addr %0 : $Obs, #Obs.$__lazy_storage_$_z
+  %18 = begin_access [modify] [dynamic] %17 : $*Optional<Int>
+  assign %16 to %18 : $*Optional<Int>
+  end_access %18 : $*Optional<Int>
+  extend_lifetime %15 : $Int
+  br bb3(%15 : $Int)
+
+bb3(%23 : $Int):
+  return %23 : $Int
+} // end sil function '$s1M3ObsC1zSivg'
+
+// Obs.z.setter
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsC1zSivs : $@convention(method) (Int, @guaranteed Obs) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Obs):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = enum $Optional<Int>, #Optional.some!enumelt, %0 : $Int
+  %5 = ref_element_addr %1 : $Obs, #Obs.$__lazy_storage_$_z
+  %6 = begin_access [modify] [dynamic] %5 : $*Optional<Int>
+  assign %4 to %6 : $*Optional<Int>
+  end_access %6 : $*Optional<Int>
+  %9 = tuple ()
+  return %9 : $()
+} // end sil function '$s1M3ObsC1zSivs'
+
+// Obs.z.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC1zSivM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = alloc_stack $Int
+  // function_ref Obs.z.getter
+  %3 = function_ref @$s1M3ObsC1zSivg : $@convention(method) (@guaranteed Obs) -> Int
+  %4 = apply %3(%0) : $@convention(method) (@guaranteed Obs) -> Int
+  store %4 to [trivial] %2 : $*Int
+  yield %2 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  %7 = load [trivial] %2 : $*Int
+  // function_ref Obs.z.setter
+  %8 = function_ref @$s1M3ObsC1zSivs : $@convention(method) (Int, @guaranteed Obs) -> ()
+  %9 = apply %8(%7, %0) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  dealloc_stack %2 : $*Int
+  %11 = tuple ()
+  return %11 : $()
+
+bb2:
+  %13 = load [trivial] %2 : $*Int
+  // function_ref Obs.z.setter
+  %14 = function_ref @$s1M3ObsC1zSivs : $@convention(method) (Int, @guaranteed Obs) -> ()
+  %15 = apply %14(%13, %0) : $@convention(method) (Int, @guaranteed Obs) -> ()
+  dealloc_stack %2 : $*Int
+  unwind 
+} // end sil function '$s1M3ObsC1zSivM'
+
+// variable initialization expression of Obs.$__lazy_storage_$_z
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3ObsC19$__lazy_storage_$_z33_E93796722126C7DA6118455A6C263C99LLSiSgvpfi : $@convention(thin) () -> Optional<Int> {
+bb0:
+  %0 = enum $Optional<Int>, #Optional.none!enumelt
+  return %0 : $Optional<Int>
+} // end sil function '$s1M3ObsC19$__lazy_storage_$_z33_E93796722126C7DA6118455A6C263C99LLSiSgvpfi'
+
+// variable initialization expression of Obs.av
+// Isolation: unspecified
+sil [transparent] [available 18] [ossa] @$s1M3ObsC2avSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 0
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M3ObsC2avSivpfi'
+
+// Obs.av.getter
+// Isolation: unspecified
+sil [transparent] [available 18] [ossa] @$s1M3ObsC2avSivg : $@convention(method) (@guaranteed Obs) -> Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.av
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M3ObsC2avSivg'
+
+// Obs.av.setter
+// Isolation: unspecified
+sil [transparent] [available 18] [ossa] @$s1M3ObsC2avSivs : $@convention(method) (Int, @guaranteed Obs) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Obs):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Obs, #Obs.av
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M3ObsC2avSivs'
+
+// Obs.av.modify
+// Isolation: unspecified
+sil [transparent] [available 18] [ossa] @$s1M3ObsC2avSivM : $@yield_once @convention(method) (@guaranteed Obs) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.av
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M3ObsC2avSivM'
+
+// Obs.__allocating_init(_:)
+// Isolation: unspecified
+sil [serialized] [exact_self_class] [ossa] @$s1M3ObsCyA2CcfC : $@convention(method) (@owned Obs, @thick Obs.Type) -> @owned Obs {
+bb0(%0 : @owned $Obs, %1 : $@thick Obs.Type):
+  %2 = alloc_ref $Obs
+  // function_ref Obs.init(_:)
+  %3 = function_ref @$s1M3ObsCyA2Ccfc : $@convention(method) (@owned Obs, @owned Obs) -> @owned Obs
+  %4 = apply %3(%0, %2) : $@convention(method) (@owned Obs, @owned Obs) -> @owned Obs
+  return %4 : $Obs
+} // end sil function '$s1M3ObsCyA2CcfC'
+
+// Obs.init(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsCyA2Ccfc : $@convention(method) (@owned Obs, @owned Obs) -> @owned Obs {
+bb0(%0 : @owned $Obs, %1 : @owned $Obs):
+  debug_value %0 : $Obs, let, name "o", argno 1
+  debug_value %1 : $Obs, let, name "self", argno 2
+  %4 = mark_uninitialized [rootself] %1 : $Obs
+  %5 = begin_borrow %4 : $Obs
+  %6 = ref_element_addr %5 : $Obs, #Obs.level
+  // function_ref variable initialization expression of Obs.level
+  %7 = function_ref @$s1M3ObsC5levelSivpfi : $@convention(thin) () -> Int
+  %8 = apply %7() : $@convention(thin) () -> Int
+  store %8 to [trivial] %6 : $*Int
+  end_borrow %5 : $Obs
+  %11 = begin_borrow %4 : $Obs
+  %12 = ref_element_addr %11 : $Obs, #Obs.on
+  // function_ref variable initialization expression of Obs.on
+  %13 = function_ref @$s1M3ObsC2onSivpfi : $@convention(thin) () -> Int
+  %14 = apply %13() : $@convention(thin) () -> Int
+  store %14 to [trivial] %12 : $*Int
+  end_borrow %11 : $Obs
+  %17 = begin_borrow %4 : $Obs
+  %18 = ref_element_addr %17 : $Obs, #Obs.u
+  // function_ref variable initialization expression of Obs.u
+  %19 = function_ref @$s1M3ObsC1uSivpfi : $@convention(thin) () -> Int
+  %20 = apply %19() : $@convention(thin) () -> Int
+  store %20 to [trivial] %18 : $*Int
+  end_borrow %17 : $Obs
+  %23 = begin_borrow %4 : $Obs
+  %24 = ref_element_addr %23 : $Obs, #Obs.w
+  // function_ref variable initialization expression of Obs.w
+  %25 = function_ref @$s1M3ObsC1wACSgvpfi : $@convention(thin) () -> @owned Optional<Obs>
+  %26 = apply %25() : $@convention(thin) () -> @owned Optional<Obs>
+  store_weak %26 to [init] %24 : $*@sil_weak Optional<Obs>
+  destroy_value %26 : $Optional<Obs>
+  end_borrow %23 : $Obs
+  %30 = begin_borrow %4 : $Obs
+  %31 = ref_element_addr %30 : $Obs, #Obs.$__lazy_storage_$_z
+  // function_ref variable initialization expression of Obs.$__lazy_storage_$_z
+  %32 = function_ref @$s1M3ObsC19$__lazy_storage_$_z33_E93796722126C7DA6118455A6C263C99LLSiSgvpfi : $@convention(thin) () -> Optional<Int>
+  %33 = apply %32() : $@convention(thin) () -> Optional<Int>
+  store %33 to [trivial] %31 : $*Optional<Int>
+  end_borrow %30 : $Obs
+  %36 = begin_borrow %4 : $Obs
+  %37 = ref_element_addr %36 : $Obs, #Obs.av
+  // function_ref variable initialization expression of Obs.av
+  %38 = function_ref @$s1M3ObsC2avSivpfi : $@convention(thin) () -> Int
+  %39 = apply %38() : $@convention(thin) () -> Int
+  store %39 to [trivial] %37 : $*Int
+  end_borrow %36 : $Obs
+  %42 = begin_borrow %4 : $Obs
+  %43 = begin_borrow %0 : $Obs
+  %44 = copy_value %43 : $Obs
+  %45 = ref_element_addr %42 : $Obs, #Obs.boss
+  %46 = ref_to_unowned %44 : $Obs to $@sil_unowned Obs
+  %47 = copy_value %46 : $@sil_unowned Obs
+  assign %47 to %45 : $*@sil_unowned Obs
+  destroy_value %44 : $Obs
+  end_borrow %43 : $Obs
+  end_borrow %42 : $Obs
+  %52 = begin_borrow %4 : $Obs
+  %53 = begin_borrow %0 : $Obs
+  %54 = copy_value %53 : $Obs
+  %55 = ref_element_addr %52 : $Obs, #Obs.b2
+  %56 = begin_access [modify] [dynamic] %55 : $*@sil_unmanaged Obs
+  %57 = ref_to_unmanaged %54 : $Obs to $@sil_unmanaged Obs
+  assign %57 to %56 : $*@sil_unmanaged Obs
+  destroy_value %54 : $Obs
+  end_access %56 : $*@sil_unmanaged Obs
+  end_borrow %53 : $Obs
+  end_borrow %52 : $Obs
+  %63 = copy_value %4 : $Obs
+  destroy_value %4 : $Obs
+  destroy_value %0 : $Obs
+  return %63 : $Obs
+} // end sil function '$s1M3ObsCyA2Ccfc'
+
+// Obs.deinit
+// Isolation: unspecified
+sil [ossa] @$s1M3ObsCfd : $@convention(method) (@guaranteed Obs) -> @owned Builtin.NativeObject {
+bb0(%0 : @guaranteed $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Obs, #Obs.boss
+  %3 = begin_access [deinit] [static] %2 : $*@sil_unowned Obs
+  destroy_addr %3 : $*@sil_unowned Obs
+  end_access %3 : $*@sil_unowned Obs
+  %6 = ref_element_addr %0 : $Obs, #Obs.w
+  %7 = begin_access [deinit] [static] %6 : $*@sil_weak Optional<Obs>
+  destroy_addr %7 : $*@sil_weak Optional<Obs>
+  end_access %7 : $*@sil_weak Optional<Obs>
+  %10 = unchecked_ref_cast %0 : $Obs to $Builtin.NativeObject
+  %11 = unchecked_ownership_conversion %10 : $Builtin.NativeObject, @guaranteed to @owned
+  return %11 : $Builtin.NativeObject
+} // end sil function '$s1M3ObsCfd'
+
+// Obs.__deallocating_deinit
+// Isolation: nonisolated
+sil [ossa] @$s1M3ObsCfD : $@convention(method) (@owned Obs) -> () {
+bb0(%0 : @owned $Obs):
+  debug_value %0 : $Obs, let, name "self", argno 1
+  // function_ref Obs.deinit
+  %2 = function_ref @$s1M3ObsCfd : $@convention(method) (@guaranteed Obs) -> @owned Builtin.NativeObject
+  %3 = begin_borrow %0 : $Obs
+  %4 = apply %2(%3) : $@convention(method) (@guaranteed Obs) -> @owned Builtin.NativeObject
+  end_borrow %3 : $Obs
+  end_lifetime %0 : $Obs
+  %7 = unchecked_ref_cast %4 : $Builtin.NativeObject to $Obs
+  dealloc_ref %7 : $Obs
+  %9 = tuple ()
+  return %9 : $()
+} // end sil function '$s1M3ObsCfD'
+
+// one-time initialization function for top
+// Isolation: unspecified
+sil private [global_init_once_fn] [ossa] @$s1M3top_WZ : $@convention(c) (Builtin.RawPointer) -> () {
+bb0(%0 : $Builtin.RawPointer):
+  alloc_global @$s1M3topSivp
+  %2 = global_addr @$s1M3topSivp : $*Int
+  %3 = integer_literal $Builtin.IntLiteral, 1
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %6 to [trivial] %2 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M3top_WZ'
+
+// top.unsafeMutableAddressor
+// Isolation: unspecified
+sil [global_init] [ossa] @$s1M3topSivau : $@convention(thin) () -> Builtin.RawPointer {
+bb0:
+  %0 = global_addr @$s1M3top_Wz : $*Builtin.Word
+  %1 = address_to_pointer %0 : $*Builtin.Word to $Builtin.RawPointer
+  // function_ref one-time initialization function for top
+  %2 = function_ref @$s1M3top_WZ : $@convention(c) (Builtin.RawPointer) -> ()
+  %3 = builtin "once"(%1 : $Builtin.RawPointer, %2 : $@convention(c) (Builtin.RawPointer) -> ()) : $Builtin.SILToken
+  %4 = global_addr @$s1M3topSivp : $*Int depends_on %3
+  %5 = address_to_pointer %4 : $*Int to $Builtin.RawPointer
+  return %5 : $Builtin.RawPointer
+} // end sil function '$s1M3topSivau'
+
+// bumpTop()
+// Isolation: global_actor. type: MainActor
+sil [ossa] @$s1M7bumpTopyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = metatype $@thin Int.Type
+  // function_ref top.unsafeMutableAddressor
+  %1 = function_ref @$s1M3topSivau : $@convention(thin) () -> Builtin.RawPointer
+  %2 = apply %1() : $@convention(thin) () -> Builtin.RawPointer
+  %3 = pointer_to_address %2 : $Builtin.RawPointer to [strict] $*Int
+  %4 = integer_literal $Builtin.IntLiteral, 1
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = begin_access [modify] [dynamic] %3 : $*Int
+  // function_ref static Int.+= infix(_:_:)
+  %9 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %10 = apply %9(%8, %7, %0) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  end_access %8 : $*Int
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M7bumpTopyyF'
+
+// static Int.+= infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+
+// NC.x.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M2NCV1xSivg : $@convention(method) (@guaranteed NC) -> Int {
+bb0(%0 : @guaranteed $NC):
+  %1 = copy_value %0 : $NC
+  %2 = mark_unresolved_non_copyable_value [no_consume_or_assign] %1 : $NC
+  debug_value %2 : $NC, let, name "self", argno 1
+  %4 = begin_borrow %2 : $NC
+  %5 = struct_extract %4 : $NC, #NC.x
+  end_borrow %4 : $NC
+  destroy_value %2 : $NC
+  return %5 : $Int
+} // end sil function '$s1M2NCV1xSivg'
+
+// NC.x.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M2NCV1xSivs : $@convention(method) (Int, @inout NC) -> () {
+bb0(%0 : $Int, %1 : $*NC):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*NC, var, name "self", argno 2, expr op_deref
+  %4 = mark_unresolved_non_copyable_value [consumable_and_assignable] %1 : $*NC
+  %5 = begin_access [modify] [unknown] %4 : $*NC
+  %6 = struct_element_addr %5 : $*NC, #NC.x
+  assign %0 to %6 : $*Int
+  end_access %5 : $*NC
+  %9 = tuple ()
+  return %9 : $()
+} // end sil function '$s1M2NCV1xSivs'
+
+// NC.x.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M2NCV1xSivM : $@yield_once @convention(method) (@inout NC) -> @yields @inout Int {
+bb0(%0 : $*NC):
+  debug_value %0 : $*NC, var, name "self", argno 1, expr op_deref
+  %2 = mark_unresolved_non_copyable_value [consumable_and_assignable] %0 : $*NC
+  %3 = begin_access [modify] [unknown] %2 : $*NC
+  %4 = struct_element_addr %3 : $*NC, #NC.x
+  yield %4 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*NC
+  %7 = tuple ()
+  return %7 : $()
+
+bb2:
+  end_access %3 : $*NC
+  unwind 
+} // end sil function '$s1M2NCV1xSivM'
+
+// NC.up()
+// Isolation: unspecified
+sil [ossa] @$s1M2NCV2upyyF : $@convention(method) (@inout NC) -> () {
+bb0(%0 : $*NC):
+  debug_value %0 : $*NC, var, name "self", argno 1, expr op_deref
+  %2 = mark_unresolved_non_copyable_value [consumable_and_assignable] %0 : $*NC
+  %3 = metatype $@thin Int.Type
+  %4 = integer_literal $Builtin.IntLiteral, 1
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = begin_access [modify] [unknown] %2 : $*NC
+  %9 = struct_element_addr %8 : $*NC, #NC.x
+  // function_ref static Int.+= infix(_:_:)
+  %10 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %11 = apply %10(%9, %7, %3) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  end_access %8 : $*NC
+  %13 = tuple ()
+  return %13 : $()
+} // end sil function '$s1M2NCV2upyyF'
+
+// NC.gone()
+// Isolation: unspecified
+sil [ossa] @$s1M2NCV4goneyyF : $@convention(method) (@owned NC) -> () {
+bb0(%0 : @owned $NC):
+  %1 = alloc_box ${ var NC }, var, name "self"
+  %2 = begin_borrow [lexical] [var_decl] %1 : ${ var NC }
+  %3 = project_box %2 : ${ var NC }, 0
+  store %0 to [init] %3 : $*NC
+  end_borrow %2 : ${ var NC }
+  destroy_value %1 : ${ var NC }
+  %7 = tuple ()
+  return %7 : $()
+} // end sil function '$s1M2NCV4goneyyF'
+
+// NC.init(x:)
+// Isolation: unspecified
+sil [ossa] @$s1M2NCV1xACSi_tcfC : $@convention(method) (Int, @thin NC.Type) -> @owned NC {
+bb0(%0 : $Int, %1 : $@thin NC.Type):
+  %2 = struct $NC (%0 : $Int), forwarding: @owned
+  return %2 : $NC
+} // end sil function '$s1M2NCV1xACSi_tcfC'
+
+// captured()
+// Isolation: unspecified
+sil [ossa] @$s1M8capturedyycyF : $@convention(thin) () -> @owned @callee_guaranteed () -> () {
+bb0:
+  %0 = alloc_box ${ var NC }, var, name "n"
+  %1 = begin_borrow [lexical] [var_decl] %0 : ${ var NC }
+  %2 = project_box %1 : ${ var NC }, 0
+  %3 = metatype $@thin NC.Type
+  %4 = integer_literal $Builtin.IntLiteral, 1
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref NC.init(x:)
+  %8 = function_ref @$s1M2NCV1xACSi_tcfC : $@convention(method) (Int, @thin NC.Type) -> @owned NC
+  %9 = apply %8(%7, %3) : $@convention(method) (Int, @thin NC.Type) -> @owned NC
+  store %9 to [init] %2 : $*NC
+  // function_ref closure #1 in captured()
+  %11 = function_ref @$s1M8capturedyycyFyycfU_ : $@convention(thin) (@guaranteed { var NC }) -> ()
+  %12 = copy_value %1 : ${ var NC }
+  mark_function_escape %2 : $*NC
+  %14 = partial_apply [callee_guaranteed] %11(%12) : $@convention(thin) (@guaranteed { var NC }) -> ()
+  end_borrow %1 : ${ var NC }
+  destroy_value %0 : ${ var NC }
+  return %14 : $@callee_guaranteed () -> ()
+} // end sil function '$s1M8capturedyycyF'
+
+// closure #1 in captured()
+// Isolation: nonisolated
+sil private [ossa] @$s1M8capturedyycyFyycfU_ : $@convention(thin) (@guaranteed { var NC }) -> () {
+bb0(%0 : @closureCapture @guaranteed ${ var NC }):
+  %1 = project_box %0 : ${ var NC }, 0
+  debug_value %1 : $*NC, var, name "n", argno 1, expr op_deref
+  %3 = begin_access [modify] [unknown] %1 : $*NC
+  %4 = mark_unresolved_non_copyable_value [assignable_but_not_consumable] %3 : $*NC
+  // function_ref NC.up()
+  %5 = function_ref @$s1M2NCV2upyyF : $@convention(method) (@inout NC) -> ()
+  %6 = apply %5(%4) : $@convention(method) (@inout NC) -> ()
+  end_access %3 : $*NC
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M8capturedyycyFyycfU_'
+
+// big(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M3bigySiAA3BigOF : $@convention(thin) (@guaranteed Big) -> Int {
+bb0(%0 : @guaranteed $Big):
+  debug_value %0 : $Big, let, name "b", argno 1
+  switch_enum %0 : $Big, case #Big.a!enumelt: bb1, case #Big.b!enumelt: bb2, case #Big.c!enumelt: bb3
+
+bb1(%3 : @guaranteed $(Int, String)):
+  (%4, %5) = destructure_tuple %3 : $(Int, String)
+  %6 = move_value [var_decl] %4 : $Int
+  debug_value %6 : $Int, let, name "i"
+  extend_lifetime %6 : $Int
+  br bb4(%6 : $Int)
+
+bb2(%10 : @guaranteed $(x: @callee_guaranteed () -> ())):
+  %11 = destructure_tuple %10 : $(x: @callee_guaranteed () -> ())
+  %12 = copy_value %11 : $@callee_guaranteed () -> ()
+  %13 = move_value [lexical] [var_decl] %12 : $@callee_guaranteed () -> ()
+  debug_value %13 : $@callee_guaranteed () -> (), let, name "f"
+  %15 = begin_borrow %13 : $@callee_guaranteed () -> ()
+  %16 = copy_value %15 : $@callee_guaranteed () -> ()
+  %17 = begin_borrow %16 : $@callee_guaranteed () -> ()
+  %18 = apply %17() : $@callee_guaranteed () -> ()
+  end_borrow %17 : $@callee_guaranteed () -> ()
+  destroy_value %16 : $@callee_guaranteed () -> ()
+  end_borrow %15 : $@callee_guaranteed () -> ()
+  %22 = integer_literal $Builtin.IntLiteral, 0
+  %23 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %24 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %25 = apply %24(%22, %23) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  destroy_value %13 : $@callee_guaranteed () -> ()
+  br bb4(%25 : $Int)
+
+bb3:
+  %28 = integer_literal $Builtin.IntLiteral, 1
+  %29 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %30 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %31 = apply %30(%28, %29) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  br bb4(%31 : $Int)
+
+bb4(%33 : $Int):
+  return %33 : $Int
+} // end sil function '$s1M3bigySiAA3BigOF'
+
+// one-time initialization function for (g1, g2)
+// Isolation: unspecified
+sil private [global_init_once_fn] [ossa] @$s1M2g1_2g2_WZ : $@convention(c) (Builtin.RawPointer) -> () {
+bb0(%0 : $Builtin.RawPointer):
+  alloc_global @$s1M2g1Sivp
+  %2 = global_addr @$s1M2g1Sivp : $*Int
+  alloc_global @$s1M2g2SSvp
+  %4 = global_addr @$s1M2g2SSvp : $*String
+  %5 = integer_literal $Builtin.IntLiteral, 1
+  %6 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %7 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = apply %7(%5, %6) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %8 to [trivial] %2 : $*Int
+  %10 = string_literal utf8 "two"
+  %11 = integer_literal $Builtin.Word, 3
+  %12 = integer_literal $Builtin.Int1, -1
+  %13 = metatype $@thin String.Type
+  // function_ref String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)
+  %14 = function_ref @$sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC : $@convention(method) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, @thin String.Type) -> @owned String
+  %15 = apply %14(%10, %11, %12, %13) : $@convention(method) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, @thin String.Type) -> @owned String
+  store %15 to [init] %4 : $*String
+  %17 = tuple ()
+  return %17 : $()
+} // end sil function '$s1M2g1_2g2_WZ'
+
+// String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] [readonly] [_semantics "string.makeUTF8"] @$sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC : $@convention(method) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, @thin String.Type) -> @owned String
+
+// g1.unsafeMutableAddressor
+// Isolation: unspecified
+sil [global_init] [ossa] @$s1M2g1Sivau : $@convention(thin) () -> Builtin.RawPointer {
+bb0:
+  %0 = global_addr @$s1M2g1_2g2_Wz : $*Builtin.Word
+  %1 = address_to_pointer %0 : $*Builtin.Word to $Builtin.RawPointer
+  // function_ref one-time initialization function for (g1, g2)
+  %2 = function_ref @$s1M2g1_2g2_WZ : $@convention(c) (Builtin.RawPointer) -> ()
+  %3 = builtin "once"(%1 : $Builtin.RawPointer, %2 : $@convention(c) (Builtin.RawPointer) -> ()) : $Builtin.SILToken
+  %4 = global_addr @$s1M2g1Sivp : $*Int depends_on %3
+  %5 = address_to_pointer %4 : $*Int to $Builtin.RawPointer
+  return %5 : $Builtin.RawPointer
+} // end sil function '$s1M2g1Sivau'
+
+// g2.unsafeMutableAddressor
+// Isolation: unspecified
+sil [global_init] [ossa] @$s1M2g2SSvau : $@convention(thin) () -> Builtin.RawPointer {
+bb0:
+  %0 = global_addr @$s1M2g1_2g2_Wz : $*Builtin.Word
+  %1 = address_to_pointer %0 : $*Builtin.Word to $Builtin.RawPointer
+  // function_ref one-time initialization function for (g1, g2)
+  %2 = function_ref @$s1M2g1_2g2_WZ : $@convention(c) (Builtin.RawPointer) -> ()
+  %3 = builtin "once"(%1 : $Builtin.RawPointer, %2 : $@convention(c) (Builtin.RawPointer) -> ()) : $Builtin.SILToken
+  %4 = global_addr @$s1M2g2SSvp : $*String depends_on %3
+  %5 = address_to_pointer %4 : $*String to $Builtin.RawPointer
+  return %5 : $Builtin.RawPointer
+} // end sil function '$s1M2g2SSvau'
+
+// both()
+// Isolation: unspecified
+sil [ossa] @$s1M4bothSSyF : $@convention(thin) () -> @owned String {
+bb0:
+  %0 = metatype $@thin String.Type
+  // function_ref g2.unsafeMutableAddressor
+  %1 = function_ref @$s1M2g2SSvau : $@convention(thin) () -> Builtin.RawPointer
+  %2 = apply %1() : $@convention(thin) () -> Builtin.RawPointer
+  %3 = pointer_to_address %2 : $Builtin.RawPointer to [strict] $*String
+  %4 = load [copy] %3 : $*String
+  %5 = metatype $@thin String.Type
+  // function_ref g1.unsafeMutableAddressor
+  %6 = function_ref @$s1M2g1Sivau : $@convention(thin) () -> Builtin.RawPointer
+  %7 = apply %6() : $@convention(thin) () -> Builtin.RawPointer
+  %8 = pointer_to_address %7 : $Builtin.RawPointer to [strict] $*Int
+  %9 = load [trivial] %8 : $*Int
+  %10 = alloc_stack $Int
+  store %9 to [trivial] %10 : $*Int
+  // function_ref String.init<A>(_:)
+  %12 = function_ref @$sSSySSxcs25LosslessStringConvertibleRzlufC : $@convention(method) <τ_0_0 where τ_0_0 : LosslessStringConvertible> (@in τ_0_0, @thin String.Type) -> @owned String
+  %13 = apply %12<Int>(%10, %5) : $@convention(method) <τ_0_0 where τ_0_0 : LosslessStringConvertible> (@in τ_0_0, @thin String.Type) -> @owned String
+  dealloc_stack %10 : $*Int
+  // function_ref static String.+ infix(_:_:)
+  %15 = function_ref @$sSS1poiyS2S_SStFZ : $@convention(method) (@guaranteed String, @guaranteed String, @thin String.Type) -> @owned String
+  %16 = apply %15(%4, %13, %0) : $@convention(method) (@guaranteed String, @guaranteed String, @thin String.Type) -> @owned String
+  destroy_value %13 : $String
+  destroy_value %4 : $String
+  return %16 : $String
+} // end sil function '$s1M4bothSSyF'
+
+// String.init<A>(_:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] @$sSSySSxcs25LosslessStringConvertibleRzlufC : $@convention(method) <τ_0_0 where τ_0_0 : LosslessStringConvertible> (@in τ_0_0, @thin String.Type) -> @owned String
+
+// static String.+ infix(_:_:)
+// Isolation: unspecified
+sil [serialized] [readonly] [_semantics "string.concat"] @$sSS1poiyS2S_SStFZ : $@convention(method) (@guaranteed String, @guaranteed String, @thin String.Type) -> @owned String
+
+// n.getter in Result #1 in local()
+// Isolation: unspecified
+sil private [transparent] [ossa] @$s1M5localSiyF6ResultL_V1nSivg : $@convention(method) (Result) -> Int {
+bb0(%0 : $Result):
+  debug_value %0 : $Result, let, name "self", argno 1
+  %2 = struct_extract %0 : $Result, #<abstract function>Result.n
+  return %2 : $Int
+} // end sil function '$s1M5localSiyF6ResultL_V1nSivg'
+
+// n.setter in Result #1 in local()
+// Isolation: unspecified
+sil private [transparent] [ossa] @$s1M5localSiyF6ResultL_V1nSivs : $@convention(method) (Int, @inout Result) -> () {
+bb0(%0 : $Int, %1 : $*Result):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Result, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Result
+  %5 = struct_element_addr %4 : $*Result, #<abstract function>Result.n
+  assign %0 to %5 : $*Int
+  end_access %4 : $*Result
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M5localSiyF6ResultL_V1nSivs'
+
+// n.getter in Mine #1 in local2()
+// Isolation: unspecified
+sil private [transparent] [ossa] @$s1M6local2SiyF4MineL_V1nSivg : $@convention(method) (Mine) -> Int {
+bb0(%0 : $Mine):
+  debug_value %0 : $Mine, let, name "self", argno 1
+  %2 = struct_extract %0 : $Mine, #<abstract function>Mine.n
+  return %2 : $Int
+} // end sil function '$s1M6local2SiyF4MineL_V1nSivg'
+
+// n.setter in Mine #1 in local2()
+// Isolation: unspecified
+sil private [transparent] [ossa] @$s1M6local2SiyF4MineL_V1nSivs : $@convention(method) (Int, @inout Mine) -> () {
+bb0(%0 : $Int, %1 : $*Mine):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Mine, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Mine
+  %5 = struct_element_addr %4 : $*Mine, #<abstract function>Mine.n
+  assign %0 to %5 : $*Int
+  end_access %4 : $*Mine
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M6local2SiyF4MineL_V1nSivs'
+
+sil_vtable [serialized] Obs {
+  #Obs.level!getter: (Obs) -> () -> Int : @$s1M3ObsC5levelSivg	// Obs.level.getter
+  #Obs.level!setter: (Obs) -> (Int) -> () : @$s1M3ObsC5levelSivs	// Obs.level.setter
+  #Obs.level!modify: (Obs) -> () -> () : @$s1M3ObsC5levelSivM	// Obs.level.modify
+  #Obs.on!getter: (Obs) -> () -> Int : @$s1M3ObsC2onSivg	// Obs.on.getter
+  #Obs.on!setter: (Obs) -> (Int) -> () : @$s1M3ObsC2onSivs	// Obs.on.setter
+  #Obs.on!modify: (Obs) -> () -> () : @$s1M3ObsC2onSivM	// Obs.on.modify
+  #Obs.u!getter: (Obs) -> () -> Int : @$s1M3ObsC1uSivg	// Obs.u.getter
+  #Obs.u!setter: (Obs) -> (Int) -> () : @$s1M3ObsC1uSivs	// Obs.u.setter
+  #Obs.u!modify: (Obs) -> () -> () : @$s1M3ObsC1uSivM	// Obs.u.modify
+  #Obs.b2!getter: (Obs) -> () -> Obs : @$s1M3ObsC2b2ACvg	// Obs.b2.getter
+  #Obs.b2!setter: (Obs) -> (Obs) -> () : @$s1M3ObsC2b2ACvs	// Obs.b2.setter
+  #Obs.b2!modify: (Obs) -> () -> () : @$s1M3ObsC2b2ACvM	// Obs.b2.modify
+  #Obs.w!getter: (Obs) -> () -> Obs? : @$s1M3ObsC1wACSgvg	// Obs.w.getter
+  #Obs.w!setter: (Obs) -> (Obs?) -> () : @$s1M3ObsC1wACSgvs	// Obs.w.setter
+  #Obs.w!modify: (Obs) -> () -> () : @$s1M3ObsC1wACSgvM	// Obs.w.modify
+  #Obs.z!getter: (Obs) -> () -> Int : @$s1M3ObsC1zSivg	// Obs.z.getter
+  #Obs.z!setter: (Obs) -> (Int) -> () : @$s1M3ObsC1zSivs	// Obs.z.setter
+  #Obs.z!modify: (Obs) -> () -> () : @$s1M3ObsC1zSivM	// Obs.z.modify
+  #Obs.init!allocator: (Obs.Type) -> (Obs) -> Obs : @$s1M3ObsCyA2CcfC	// Obs.__allocating_init(_:)
+  #Obs.deinit!deallocator: @$s1M3ObsCfD	// Obs.__deallocating_deinit
+}
+
+sil_witness_table [serialized] Outer.Inner.Deep: Part module M {
+  associated_type Item: Int
+  method #Outer.Inner.Part.item!getter: <Self where Self : Outer.Inner.Part> (Self) -> () -> Self.Item : @$s1M5OuterV5InnerV4DeepVAE4PartAaeHP4item4ItemQzvgTW	// protocol witness for Outer.Inner.Part.item.getter in conformance Outer.Inner.Deep
+}
+
+sil_property #Outer.Inner.x ()
+sil_property #Outer.Inner.Deep.item ()
+sil_property #Set.only<τ_0_0> ()
+sil_property #default.`class` ()
+sil_property #Größe.höhe ()
+sil_property #Obs.level (settable_property $Int,  id #Obs.level!getter : (Obs) -> () -> Int, getter @$s1M3ObsC5levelSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int, setter @$s1M3ObsC5levelSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> ())
+sil_property #Obs.on (settable_property $Int,  id #Obs.on!getter : (Obs) -> () -> Int, getter @$s1M3ObsC2onSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int, setter @$s1M3ObsC2onSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> ())
+sil_property #Obs.u (settable_property $Int,  id #Obs.u!getter : (Obs) -> () -> Int, getter @$s1M3ObsC1uSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int, setter @$s1M3ObsC1uSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> ())
+sil_property #Obs.boss ()
+sil_property #Obs.b2 (settable_property $Obs,  id #Obs.b2!getter : (Obs) -> () -> Obs, getter @$s1M3ObsC2b2ACvpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Obs, setter @$s1M3ObsC2b2ACvpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Obs, @in_guaranteed Obs) -> ())
+sil_property #Obs.w (settable_property $Optional<Obs>,  id #Obs.w!getter : (Obs) -> () -> Obs?, getter @$s1M3ObsC1wACSgvpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Optional<Obs>, setter @$s1M3ObsC1wACSgvpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Optional<Obs>, @in_guaranteed Obs) -> ())
+sil_property #Obs.z (settable_property $Int,  id #Obs.z!getter : (Obs) -> () -> Int, getter @$s1M3ObsC1zSivpACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Obs) -> @out Int, setter @$s1M3ObsC1zSivpACTk : $@convention(keypath_accessor_setter) (@in_guaranteed Int, @in_guaranteed Obs) -> ())
+sil_property #Obs.av ()
+
+
+// Mappings from '#fileID' to '#filePath':
+//   'M/names.swift' => 'tests/one/stock/ir/cases/names.swift'
+
+

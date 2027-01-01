@@ -1,0 +1,7 @@
+let screen = Screen(title: "list")
+print(render(screen))
+print(screen.show("header"))
+print(await loadRows(into: screen, count: 3))
+print(render(screen))
+screen.select(40)
+print(render(screen))

@@ -1,0 +1,279 @@
+=== right_overloads
+func f(_ a: Int) {}
+func f(_ a: String) {}
+func f(a: Int) {}
+func f(_ a: Int) -> String { "" }
+func f(_ a: Int...) {}
+func f(_ a: inout Int) {}
+func f<T>(_ a: T) {}
+func f<T: Equatable>(_ a: T) {}
+func g() {}
+func g() async {}
+=== right_static_and_member
+struct S {
+  var a = 1
+  static var a = 2
+  func b() {}
+  static func b() {}
+  var c: Int { 1 }
+  func c(_ x: Int) {}
+  init() {}
+  init?(a: Int) { nil }
+  subscript(i: Int) -> Int { 1 }
+  subscript(i i: Int) -> Int { 1 }
+  subscript(i: String) -> Int { 1 }
+}
+---6 a.swift:3 shared_mutable_state_decl
+=== right_constrained_extensions
+struct G<T> {}
+extension G where T == Int { func f() {}; var a: Int { 1 } }
+extension G where T == String { func f() {}; var a: Int { 1 } }
+extension G { func h() {} }
+extension G where T: Equatable { func h() {} }
+=== right_protocol_default
+protocol P { func a(); var b: Int { get } }
+extension P { func a() {}; var b: Int { 1 } }
+extension P where Self: AnyObject { func a() {} }
+=== right_private_files/a.swift
+private func f() {}
+private struct S {}
+fileprivate let k = 1
+=== right_private_files/b.swift
+private func f() {}
+private struct S {}
+fileprivate let k = 1
+=== right_cases
+enum E { case a(Int), a(x: Int), b; static func c() {}; func b(_ x: Int) {} }
+enum F: Int { case a = 1, b, c = 5, d }
+enum H: String { case a, b = "x", c }
+enum I: Int { case a = -1, b, c }
+=== right_shadowing
+func f(x: Int) {
+  let x = x + 1
+  do { let x = 2; _ = x }
+  if true { let x = 3; _ = x }
+  _ = { let x = 4; _ = x }
+  _ = x
+}
+struct T { var a: Int; init(a: Int) { let a = a; self.a = a } }
+=== right_nested_types
+struct A { struct X {} }
+struct B { struct X {} }
+struct X {}
+=== right_operators
+struct V: Equatable { var a = 1; static func == (l: V, r: V) -> Bool { true } }
+func + (l: V, r: V) -> V { l }
+func + (l: V, r: Int) -> V { l }
+prefix func - (l: V) -> V { l }
+func - (l: V, r: V) -> V { l }
+=== function
+func f() {}
+func f() {}
+--- a.swift:2 invalid_redecl
+=== function_label
+func f(a: Int, _ b: String) -> Int { 1 }
+func f(a: Int, _ b: String) -> Int { 2 }
+--- a.swift:2 invalid_redecl
+=== function_name_only
+func f(a x: Int) {}
+func f(a y: Int) {}
+--- a.swift:2 invalid_redecl
+=== function_throws
+func f() throws {}
+func f() {}
+--- a.swift:2 invalid_redecl
+=== function_and_variable
+func f() {}
+let f = 1
+--- a.swift:2 invalid_redecl
+=== function_and_variable_arguments
+func f(_ a: Int) {}
+let f = 1
+=== function_and_type
+struct F {}
+func F() {}
+--- a.swift:2 invalid_redecl
+=== variable_types
+let a = 1
+let a = ""
+--- a.swift:2 invalid_redecl
+=== function_arguments_and_type
+struct F {}
+func F(_ x: Int) {}
+--- a.swift:2 invalid_redecl
+=== variable_and_type
+struct a {}
+let a = 1
+--- a.swift:2 invalid_redecl
+=== generic_functions
+func f<T>(_ a: T) {}
+func f<U>(_ b: U) {}
+--- a.swift:2 invalid_redecl
+=== member_function
+struct S {
+  func f() {}
+  func f() {}
+}
+--- a.swift:3 invalid_redecl
+=== member_extension
+struct S { func f() {}; var a = 1 }
+extension S {
+  func f() {}
+  var a: Int { 2 }
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:4 invalid_redecl
+=== member_extension_file/a.swift
+struct S { func f() {} }
+=== member_extension_file/b.swift
+extension S { func f() {} }
+--- a.swift:1 invalid_redecl
+=== member_init
+struct S {
+  init(a: Int) {}
+  init(a: Int) {}
+  init?(a: Int) { nil }
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:4 invalid_redecl
+=== member_static
+struct S { static let a = 1; static func a() {} }
+--- a.swift:1 invalid_redecl
+=== member_subscript
+struct S {
+  subscript(a: Int) -> Int { 1 }
+  subscript(b: Int) -> Int { 1 }
+}
+--- a.swift:3 invalid_redecl
+=== member_types
+struct S {
+  struct A {}
+  enum A {}
+  typealias A = Int
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:4 invalid_redecl
+=== member_protocol
+protocol P {
+  func a()
+  func a()
+  var b: Int { get }
+  var b: String { get }
+  associatedtype C
+  associatedtype C
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:5 invalid_redecl
+--- a.swift:7 invalid_redecl
+=== extension_twice
+protocol P {}
+extension P { func a() {} }
+extension P { func a() {} }
+--- a.swift:3 invalid_redecl
+=== extension_same_condition
+struct G<T> {}
+extension G where T == Int { func f() {} }
+extension G where T == Int { func f() {} }
+--- a.swift:3 invalid_redecl
+=== extension_library
+extension Int { func f() {} }
+extension Int { func f() {} }
+--- a.swift:2 invalid_redecl
+=== case_twice
+enum E {
+  case a
+  case b, a
+  case c(Int)
+  case c(String)
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:5 invalid_redecl
+=== case_and_member
+enum E {
+  case a
+  static let a = 1
+  static func b() {}
+  case b
+}
+--- a.swift:3 invalid_redecl
+=== case_and_type
+enum E {
+  case A
+  struct A {}
+}
+--- a.swift:3 invalid_redecl
+=== type_files/a.swift
+struct S {}
+=== type_files/b.swift
+class S {}
+--- a.swift:1 invalid_redecl
+=== function_files/a.swift
+func f() {}
+=== function_files/b.swift
+func f() {}
+=== function_files/c.swift
+func f() {}
+--- a.swift:1 invalid_redecl
+--- b.swift:1 invalid_redecl
+=== parameters
+func f(a x: Int, b x: Int) {}
+func g(a: Int, a: Int) {}
+struct S { init(b: Int, b: String) {} }
+--- a.swift:1 invalid_redecl
+--- a.swift:2 invalid_redecl
+--- a.swift:3 invalid_redecl
+=== generic_parameters
+func f<T, T>(_ a: T) {}
+struct S<A, B, A> {}
+--- a.swift:1 invalid_redecl
+--- a.swift:2 invalid_redecl
+=== local_variables
+func f() {
+  let a = 1
+  let a = 2
+  if a == 1 {
+    var b = 1, b = 2
+    b = 1
+  }
+  let (c, c) = (1, 2)
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:5 invalid_redecl
+--- a.swift:8 invalid_redecl
+=== local_variables_closure
+let g = {
+  let a = 1
+  let a = 2
+}
+--- a.swift:3 invalid_redecl
+---6 a.swift:1 shared_immutable_state_decl
+=== local_types
+func f() {
+  struct A {}
+  struct A {}
+}
+--- a.swift:3 invalid_redecl
+=== local_switch
+func f(_ x: Int) {
+  switch x {
+  case 1:
+    let a = 1
+    let a = 2
+  default:
+    let a = 3
+  }
+}
+--- a.swift:5 invalid_redecl
+=== raw_values
+enum A: Int { case a = 1, b = 1 }
+enum B: Int { case a = 2, b = 1, c }
+enum C: String { case a = "x", b = "x" }
+enum D: String { case a = "b", b }
+enum E: Int { case a = 0x10, b = 1_6 }
+enum F: Int { case a = -1, b, c = 0 }
+--- a.swift:1 enum_raw_value_not_unique
+--- a.swift:2 enum_raw_value_not_unique
+--- a.swift:3 enum_raw_value_not_unique
+--- a.swift:4 enum_raw_value_not_unique
+--- a.swift:5 enum_raw_value_not_unique
+--- a.swift:6 enum_raw_value_not_unique

@@ -1,0 +1,39 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+indirect enum Chain { case link(Obj, Chain), tail }
+//--- b.swift
+func build(_ n: Int) -> Chain {
+    n == 0 ? .tail : .link(Obj(n), build(n - 1))
+}
+func depth(_ c: Chain) -> Int {
+    var d = 0
+    var cur = c
+    while case .link(_, let next) = cur {
+        d += 1
+        cur = next
+    }
+    return d
+}
+func run() {
+    let c = build(3)
+    print("depth", depth(c))
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run()
+        print("end")
+    }
+}
+//=== expect
+depth 3
+deinit 3
+deinit 2
+deinit 1
+end

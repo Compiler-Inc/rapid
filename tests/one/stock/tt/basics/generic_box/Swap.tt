@@ -1,0 +1,18 @@
+decls {
+struct Pair<First, Second> {
+    var first: First
+    var second: Second
+}
+}
+
+decls {
+func swapped(_ pair: Pair<Int, String>) -> Pair<String, Int> { }
+}
+
+decls {
+let pair: M.Pair<Swift.String, Swift.Int> = swapped(Pair(first: 62, second: "north"))
+}
+
+body @"M.swapped(_:)"#"(M.Pair<Swift.Int, Swift.String>) -> M.Pair<Swift.String, Swift.Int>" {
+  (return loc=2:5 (call ty="M.Pair<Swift.String, Swift.Int>" loc=2:12 ref=@"M.Pair.init(first:second:)"#"($0_0, $0_1) -> M.Pair<$0_0, $0_1>" subs="<Swift.String, Swift.Int>" allocating base=(type ty="M.Pair<Swift.String, Swift.Int>.Type" loc=2:12) func="(Swift.String, Swift.Int) -> M.Pair<Swift.String, Swift.Int>" (member ty="Swift.String" loc=2:29 ref=@"M.Pair.second" subs="<Swift.Int, Swift.String>" base=(var ty="M.Pair<Swift.Int, Swift.String>" loc=2:24 ref=@"pair")) (member ty="Swift.Int" loc=2:50 ref=@"M.Pair.first" subs="<Swift.Int, Swift.String>" base=(var ty="M.Pair<Swift.Int, Swift.String>" loc=2:45 ref=@"pair"))))
+}

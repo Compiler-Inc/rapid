@@ -1,0 +1,62 @@
+decls {
+struct Cell: Hashable {
+    var row: Int
+    var column: Int
+}
+
+enum MazeError: Error {
+    case noStart
+    case unevenRow(Int, width: Int)
+}
+
+struct Maze {
+    let rows: [[Character]]
+    let start: Cell
+
+    init(_ drawing: String) throws { }
+
+    subscript(cell: Cell) -> Character? { get { } }
+}
+}
+
+decls {
+func shortestPath(in maze: Maze) -> [Cell]? { }
+
+func solve(_ drawing: String) -> String { }
+}
+
+decls {
+}
+
+body @"M.Cell.__derived_struct_equals(_:_:)"#"(M.Cell, M.Cell) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Cell.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Cell.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Cell>" func="(borrowing M.Cell) -> Swift.Int" (var ty="M.Cell" ref=@"self")))
+}
+body @"M.Maze.init(_:)"#"(Swift.String) throws -> M.Maze" {
+  (let_var loc=16:9 pat=(var ty="Swift.Array<Swift.Array<Swift.Character>>" let @"rows") init=(call ty="Swift.Array<Swift.Array<Swift.Character>>" loc=16:51 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.Substring>, Swift.Array<Swift.Character>, Swift.Never>" base=(call ty="Swift.Array<Swift.Substring>" loc=16:28 ref=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" subs="<Swift.String>" base=(var ty="Swift.String" loc=16:20 ref=@"drawing") func="(Swift.Character, Swift.Int, Swift.Bool) -> Swift.Array<Swift.Substring>" (string ty="Swift.Character" loc=16:45 text="\x0a" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (default_arg ty="Swift.Int" loc=16:33 func=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" param=1 subs="<Swift.String>") (default_arg ty="Swift.Bool" loc=16:33 func=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" param=2 subs="<Swift.String>")) func="(@noescape (Swift.Substring) -> Swift.Array<Swift.Character>) -> Swift.Array<Swift.Array<Swift.Character>>" (closure ty="@noescape (Swift.Substring) -> Swift.Array<Swift.Character>" loc=16:55 number=0 iso=none params={ (param @"$0" ty="Swift.Substring") } {
+    (return (call ty="Swift.Array<Swift.Character>" loc=16:57 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<Swift.Character, Swift.Substring>" allocating base=(type ty="Swift.Array<Swift.Character>.Type" loc=16:57) func="(Swift.Substring) -> Swift.Array<Swift.Character>" (var ty="Swift.Substring" loc=16:63 ref=@"$0")))
+  })))
+  (let_var loc=17:9 pat=(var ty="Swift.Int" let @"width") init=(call ty="Swift.Int" loc=17:39 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (opt_scope ty="Swift.Optional<Swift.Int>" loc=17:33 (convert ty="Swift.Optional<Swift.Int>" how=wrap (member ty="Swift.Int" loc=17:33 ref=@"Swift.Array.count" subs="<Swift.Character>" base=(opt_bind ty="Swift.Array<Swift.Character>" loc=17:31 (member ty="Swift.Optional<Swift.Array<Swift.Character>>" loc=17:26 ref=@"Swift.Collection.first" subs="<Swift.Array<Swift.Array<Swift.Character>>>" base=(var ty="Swift.Array<Swift.Array<Swift.Character>>" loc=17:21 ref=@"rows")))))) (closure ty="@noescape () throws -> Swift.Int" loc=17:42 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=17:42 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+  (let_var loc=18:9 pat=(var ty="Swift.Optional<M.Cell>" var @"start") init=(nil ty="Swift.Optional<M.Cell>" loc=18:28))
+  (for_in loc=19:9 pat=(tuple ty="(offset: Swift.Int, element: Swift.Array<Swift.Character>)" (var ty="Swift.Int" let @"r") (var ty="Swift.Array<Swift.Character>" let @"row")) iterator=(call ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.Array<Swift.Character>>>" loc=19:25 ref=@"Swift.EnumeratedSequence.makeIterator()"#"() -> Swift.EnumeratedSequence.Iterator<$0_0>" subs="<Swift.Array<Swift.Array<Swift.Character>>>" base=(call ty="Swift.EnumeratedSequence<Swift.Array<Swift.Array<Swift.Character>>>" loc=19:30 ref=@"Swift.Sequence.enumerated()"#"() -> Swift.EnumeratedSequence<$0_0>" subs="<Swift.Array<Swift.Array<Swift.Character>>>" base=(var ty="Swift.Array<Swift.Array<Swift.Character>>" loc=19:25 ref=@"rows") func="() -> Swift.EnumeratedSequence<Swift.Array<Swift.Array<Swift.Character>>>") func="() -> Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.Array<Swift.Character>>>") hole=1 next=(call ty="Swift.Optional<(offset: Swift.Int, element: Swift.Array<Swift.Character>)>" loc=19:9 ref=@"Swift.EnumeratedSequence.Iterator.next()"#"() -> Swift.Optional<(offset: Swift.Int, element: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<Swift.Array<Swift.Character>>>" base=(placeholder ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.Array<Swift.Character>>>" lvalue loc=19:9 hole=1) func="() -> Swift.Optional<(offset: Swift.Int, element: Swift.Array<Swift.Character>)>") do= {
+    (guard loc=20:13 cond=(call ty="Swift.Bool" loc=20:29 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=20:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=20:23 ref=@"Swift.Array.count" subs="<Swift.Character>" base=(var ty="Swift.Array<Swift.Character>" loc=20:19 ref=@"row")) (var ty="Swift.Int" loc=20:32 ref=@"width")) else= {
+      (throw loc=20:45 (convert ty="any Swift.Error" loc=20:61 how=erase confs={ "M.MazeError: Swift.Error" } (case ty="M.MazeError" loc=20:61 ref=@"M.MazeError.unevenRow(_:width:)" func="(Swift.Int, Swift.Int) -> M.MazeError" (var ty="Swift.Int" loc=20:71 ref=@"r") (member ty="Swift.Int" loc=20:85 ref=@"Swift.Array.count" subs="<Swift.Character>" base=(var ty="Swift.Array<Swift.Character>" loc=20:81 ref=@"row")))))
+    })
+    (if loc=21:13 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"c")) (call ty="Swift.Optional<Swift.Int>" loc=21:28 ref=@"Swift.Collection.firstIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<Swift.Character>>" base=(var ty="Swift.Array<Swift.Character>" loc=21:24 ref=@"row") func="(Swift.Character) -> Swift.Optional<Swift.Int>" (string ty="Swift.Character" loc=21:43 text="S" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer"))) then= {
+      (expr (assign ty="()" loc=22:23 (var ty="Swift.Optional<M.Cell>" lvalue loc=22:17 ref=@"start") (convert ty="Swift.Optional<M.Cell>" how=wrap (call ty="M.Cell" loc=22:25 ref=@"M.Cell.init(row:column:)"#"(Swift.Int, Swift.Int) -> M.Cell" allocating base=(type ty="M.Cell.Type" loc=22:25) func="(Swift.Int, Swift.Int) -> M.Cell" (var ty="Swift.Int" loc=22:35 ref=@"r") (var ty="Swift.Int" loc=22:46 ref=@"c")))))
+    })
+  })
+  (guard loc=25:9 cond=(match pat=(some ty="Swift.Optional<M.Cell>" (var ty="M.Cell" let @"found")) (load ty="Swift.Optional<M.Cell>" loc=25:27 (var ty="Swift.Optional<M.Cell>" lvalue loc=25:27 ref=@"start"))) else= {
+    (throw loc=25:40 (convert ty="any Swift.Error" loc=25:56 how=erase confs={ "M.MazeError: Swift.Error" } (case ty="M.MazeError" loc=25:56 ref=@"M.MazeError.noStart" func="() -> M.MazeError")))
+  })
+  (expr (assign ty="()" loc=26:19 (member ty="Swift.Array<Swift.Array<Swift.Character>>" lvalue loc=26:14 ref=@"M.Maze.rows" direct base=(var ty="M.Maze" lvalue loc=26:9 ref=@"self")) (var ty="Swift.Array<Swift.Array<Swift.Character>>" loc=26:21 ref=@"rows")))
+  (expr (assign ty="()" loc=27:20 (member ty="M.Cell" lvalue loc=27:14 ref=@"M.Maze.start" direct base=(var ty="M.Maze" lvalue loc=27:9 ref=@"self")) (var ty="M.Cell" loc=27:22 ref=@"found")))
+  (return)
+}
+body @"M.Maze.subscript(_:).get"#"(M.Cell) -> Swift.Optional<Swift.Character>" {
+  (guard loc=31:9 cond=(call ty="Swift.Bool" loc=31:28 ref=@"Swift.Range.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(member ty="Swift.Range<Swift.Int>" loc=31:20 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<Swift.Array<Swift.Character>>>" base=(member ty="Swift.Array<Swift.Array<Swift.Character>>" loc=31:15 ref=@"M.Maze.rows" base=(var ty="M.Maze" loc=31:15 ref=@"self"))) func="(Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=31:42 ref=@"M.Cell.row" base=(var ty="M.Cell" loc=31:37 ref=@"cell"))) cond=(call ty="Swift.Bool" loc=31:71 ref=@"Swift.Range.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(member ty="Swift.Range<Swift.Int>" loc=31:63 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<Swift.Character>>" base=(subscript ty="Swift.Array<Swift.Character>" loc=31:52 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Character>>" base=(member ty="Swift.Array<Swift.Array<Swift.Character>>" loc=31:48 ref=@"M.Maze.rows" base=(var ty="M.Maze" loc=31:48 ref=@"self")) func="(Swift.Int) -> Swift.Array<Swift.Character>" (member ty="Swift.Int" loc=31:58 ref=@"M.Cell.row" base=(var ty="M.Cell" loc=31:53 ref=@"cell")))) func="(Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=31:85 ref=@"M.Cell.column" base=(var ty="M.Cell" loc=31:80 ref=@"cell"))) else= {
+    (return loc=32:13 (nil ty="Swift.Optional<Swift.Character>" loc=32:20))
+  })
+  (return loc=34:9 (convert ty="Swift.Optional<Swift.Character>" how=wrap (subscript ty="Swift.Character" loc=34:30 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Character>" base=(subscript ty="Swift.Array<Swift.Character>" loc=34:20 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Character>>" base=(member ty="Swift.Array<Swift.Array<Swift.Character>>" loc=34:16 ref=@"M.Maze.rows" base=(var ty="M.Maze" loc=34:16 ref=@"self")) func="(Swift.Int) -> Swift.Array<Swift.Character>" (member ty="Swift.Int" loc=34:26 ref=@"M.Cell.row" base=(var ty="M.Cell" loc=34:21 ref=@"cell"))) func="(Swift.Int) -> Swift.Character" (member ty="Swift.Int" loc=34:36 ref=@"M.Cell.column" base=(var ty="M.Cell" loc=34:31 ref=@"cell")))))
+}

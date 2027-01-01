@@ -1,0 +1,22 @@
+// A closure that throws and captures, given to a generic function of the library with a typed throw.
+decls {
+  struct Bad: Error {}
+  func test(_ a: Array<Int>, _ limit: Int) throws -> Array<String>
+}
+body @"M.test(_:_:)"#"(Swift.Array<Swift.Int>, Swift.Int) throws -> Swift.Array<Swift.String>" {
+  (return (try ty="Swift.Array<Swift.String>"
+    (call ty="Swift.Array<Swift.String>"
+          ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>"
+          subs="<Swift.Array<Swift.Int>, Swift.String, any Swift.Error>" base=(var ty="Swift.Array<Swift.Int>" ref=@"a")
+          func="(@noescape (Swift.Int) throws -> Swift.String) throws -> Swift.Array<Swift.String>" throws
+      (closure ty="@noescape (Swift.Int) throws -> Swift.String" number=0 params={(param @"x" ty="Swift.Int")}
+               captures={(value var=@"limit" ty="Swift.Int")} {
+        (if cond=(call ty="Swift.Bool" ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool"
+                       base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool"
+                       (var ty="Swift.Int" ref=@"x") (var ty="Swift.Int" ref=@"limit"))
+            then={ (throw (convert ty="any Swift.Error" how=error confs={"M.Bad: Swift.Error"}
+                     (call ty="M.Bad" ref=@"M.Bad.init()"#"() -> M.Bad" allocating base=(type ty="M.Bad.Type") func="() -> M.Bad"))) })
+        (return (member ty="Swift.String" ref=@"Swift.BinaryInteger.description" subs="<Swift.Int>"
+                        base=(var ty="Swift.Int" ref=@"x")))
+      }))))
+}

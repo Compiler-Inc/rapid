@@ -1,0 +1,42 @@
+//=== Main
+//--- a.swift
+enum Door {
+    case open(Int)
+    case closed
+    case locked(String)
+    mutating func push() {
+        switch self {
+        case .open(let n) where n < 2: self = .open(n + 1)
+        case .open: self = .closed
+        case .closed: self = .locked("key")
+        case .locked(let k): self = .open(k.count)
+        }
+    }
+}
+//--- b.swift
+func text(_ d: Door) -> String {
+    switch d {
+    case .open(let n): return "open \(n)"
+    case .closed: return "closed"
+    case .locked(let k): return "locked \(k)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var d = Door.open(0)
+        for _ in 0..<7 {
+            d.push()
+            print(text(d))
+        }
+    }
+}
+//=== expect
+open 1
+open 2
+closed
+locked key
+open 3
+closed
+locked key

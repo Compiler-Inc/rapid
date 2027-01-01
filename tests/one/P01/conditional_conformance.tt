@@ -1,0 +1,26 @@
+// A conformance that holds only under a condition: Box<Item> is Sized because Item is.
+decls {
+  protocol Sized { func size() -> Int }
+  struct Item: Sized { func size() -> Int }
+  struct Box<T> { var value: T }
+  extension Box: Sized where T: Sized { func size() -> Int }
+  func measure<S: Sized>(_ s: S) -> Int
+  func test(_ b: Box<Item>) -> Int
+}
+body @"M.Item.size()"#"() -> Swift.Int" {
+  (return (int ty="Swift.Int" text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral"
+               init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+body @"M.Box.size()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.Sized.size()"#"() -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.Sized"
+                base=(member ty="$0_0" ref=@"M.Box.value" subs="<$0_0>" direct base=(var ty="M.Box<$0_0>" ref=@"self"))
+                func="() -> Swift.Int"))
+}
+body @"M.measure(_:)"#"($0_0) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.Sized.size()"#"() -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.Sized"
+                base=(var ty="$0_0" ref=@"s") func="() -> Swift.Int"))
+}
+body @"M.test(_:)"#"(M.Box<M.Item>) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.measure(_:)"#"($0_0) -> Swift.Int" subs="<M.Box<M.Item>>"
+                func="(M.Box<M.Item>) -> Swift.Int" (var ty="M.Box<M.Item>" ref=@"b")))
+}

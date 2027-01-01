@@ -1,0 +1,53 @@
+decls {
+struct Row {
+    var cells: [Int]
+    var label: String
+}
+
+@resultBuilder
+enum RowBuilder {
+    static func buildExpression(_ row: Row) -> [Row] { }
+
+    static func buildBlock(_ parts: [Row]...) -> [Row] { }
+
+    static func buildArray(_ parts: [[Row]]) -> [Row] { }
+}
+
+struct Grid {
+    let rows: [Row]
+
+    init(@RowBuilder rows: () -> [Row]) { }
+
+    var sum: Int { get { } }
+}
+}
+
+decls {
+func table(size: Int) -> Grid { }
+
+func pairs(_ names: [String]) -> Grid { }
+}
+
+decls {
+let times: M.Grid = table(size: 3)
+let mixed: M.Grid = pairs(["ab", "cde", "f"])
+}
+
+body @"M.RowBuilder.buildExpression(_:)"#"(M.Row) -> Swift.Array<M.Row>" {
+  (return loc=9:9 (array ty="Swift.Array<M.Row>" loc=9:16 (var ty="M.Row" loc=9:17 ref=@"row")))
+}
+body @"M.RowBuilder.buildBlock(_:)"#"(Swift.Array<M.Row>...) -> Swift.Array<M.Row>" {
+  (return loc=13:9 (call ty="Swift.Array<M.Row>" loc=13:16 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<M.Row, Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>>" allocating base=(type ty="Swift.Array<M.Row>.Type" loc=13:16) func="(Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>) -> Swift.Array<M.Row>" (call ty="Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>" loc=13:28 ref=@"Swift.Sequence.joined()"#"() -> Swift.FlattenSequence<$0_0>" subs="<Swift.Array<Swift.Array<M.Row>>>" base=(var ty="Swift.Array<Swift.Array<M.Row>>" loc=13:22 ref=@"parts") func="() -> Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>")))
+}
+body @"M.RowBuilder.buildArray(_:)"#"(Swift.Array<Swift.Array<M.Row>>) -> Swift.Array<M.Row>" {
+  (return loc=17:9 (call ty="Swift.Array<M.Row>" loc=17:16 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<M.Row, Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>>" allocating base=(type ty="Swift.Array<M.Row>.Type" loc=17:16) func="(Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>) -> Swift.Array<M.Row>" (call ty="Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>" loc=17:28 ref=@"Swift.Sequence.joined()"#"() -> Swift.FlattenSequence<$0_0>" subs="<Swift.Array<Swift.Array<M.Row>>>" base=(var ty="Swift.Array<Swift.Array<M.Row>>" loc=17:22 ref=@"parts") func="() -> Swift.FlattenSequence<Swift.Array<Swift.Array<M.Row>>>")))
+}
+body @"M.Grid.init(rows:)"#"(@noescape () -> Swift.Array<M.Row>) -> M.Grid" {
+  (expr (assign ty="()" loc=25:19 (member ty="Swift.Array<M.Row>" lvalue loc=25:14 ref=@"M.Grid.rows" direct base=(var ty="M.Grid" lvalue loc=25:9 ref=@"self")) (call ty="Swift.Array<M.Row>" loc=25:21 value=(var ty="@noescape () -> Swift.Array<M.Row>" loc=25:21 ref=@"rows") func="@noescape () -> Swift.Array<M.Row>")))
+  (return)
+}
+body @"M.Grid.sum.get" {
+  (return loc=29:9 (call ty="Swift.Int" loc=29:21 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<M.Row>, Swift.Int>" base=(member ty="Swift.Array<M.Row>" loc=29:16 ref=@"M.Grid.rows" base=(var ty="M.Grid" loc=29:16 ref=@"self")) func="(Swift.Int, @noescape (Swift.Int, M.Row) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=29:28 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, M.Row) throws -> Swift.Int" loc=29:31 how=func (closure ty="@noescape (Swift.Int, M.Row) -> Swift.Int" loc=29:31 number=0 iso=none params={ (param @"$0" ty="Swift.Int") (param @"$1" ty="M.Row") } {
+    (return (call ty="Swift.Int" loc=29:36 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:36) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=29:33 ref=@"$0") (call ty="Swift.Int" loc=29:47 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<Swift.Int>, Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=29:41 ref=@"M.Row.cells" base=(var ty="M.Row" loc=29:38 ref=@"$1")) func="(Swift.Int, @noescape (Swift.Int, Swift.Int) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=29:54 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, Swift.Int) throws -> Swift.Int" loc=29:57 how=func (closure ty="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" loc=29:57 number=0 auto iso=none params={ (param @"lhs" ty="Swift.Int") (param @"rhs" ty="Swift.Int") } { (return (call ty="Swift.Int" loc=29:57 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:57) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"lhs") (var ty="Swift.Int" ref=@"rhs"))) })))))
+  }))))
+}

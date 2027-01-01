@@ -1,0 +1,17 @@
+//=== native Main/a.swift Main/b.swift
+//=== Main
+//--- a.swift
+private func plain(_ n: Int) -> Int { return n + 1 }
+private func other(_ n: Int) -> Int { return n * 2 }
+func one() -> Int { return plain(1) * 10 + other(3) }
+//--- b.swift
+fileprivate func plain(_ n: Int) -> Int { return n + 7 }
+private func other(_ s: String) -> Int { return 4 }
+func two() -> Int { return plain(1) * 10 + other("x") }
+//--- c.swift
+func plain(text s: String) -> Int { return 60 }
+func three() -> Int { return plain(text: "x") }
+//--- main.swift
+print(one(), two(), three())
+//=== expect
+26 84 60

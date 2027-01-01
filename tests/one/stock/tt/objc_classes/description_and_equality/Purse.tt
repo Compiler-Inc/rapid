@@ -1,0 +1,63 @@
+decls {
+import Foundation
+
+final class Coin: NSObject {
+    let cents: Int
+    let mint: String
+
+    init(cents: Int, mint: String) { }
+
+    override var description: String { get { } }
+
+    override func isEqual(_ object: Any?) -> Bool { }
+
+    override var hash: Int { get { } }
+}
+}
+
+decls {
+import Foundation
+
+struct Purse {
+    var coins: [Coin]
+
+    var distinct: Int { get { } }
+
+    func position(of coin: Coin) -> Int? { }
+
+    func listed() -> String { }
+
+    func countOccurrences(of coin: Coin) -> Int { }
+}
+}
+
+decls {
+import Foundation
+
+let first: M.Coin = Coin(cents: 25, mint: "west")
+let twin: M.Coin = Coin(cents: 25, mint: "west")
+let other: M.Coin = Coin(cents: 25, mint: "north")
+let purse: M.Purse = Purse(coins: [other, first, Coin(cents: -5, mint: ""), twin])
+}
+
+body @"M.Purse.distinct.get" {
+  (return loc=7:9 (member ty="Swift.Int" loc=7:27 ref=@"Swift.Set.count" subs="<M.Coin>" base=(call ty="Swift.Set<M.Coin>" loc=7:16 ref=@"Swift.Set.init(_:)"#"(consuming $1_0) -> Swift.Set<$0_0>" subs="<M.Coin, Swift.Array<M.Coin>>" allocating base=(type ty="Swift.Set<M.Coin>.Type" loc=7:16) func="(consuming Swift.Array<M.Coin>) -> Swift.Set<M.Coin>" (member ty="Swift.Array<M.Coin>" loc=7:20 ref=@"M.Purse.coins" base=(var ty="M.Purse" loc=7:20 ref=@"self")))))
+}
+body @"M.Purse.position(of:)"#"(M.Coin) -> Swift.Optional<Swift.Int>" {
+  (return loc=11:9 (call ty="Swift.Optional<Swift.Int>" loc=11:22 ref=@"Swift.Collection.firstIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<M.Coin>>" base=(member ty="Swift.Array<M.Coin>" loc=11:16 ref=@"M.Purse.coins" base=(var ty="M.Purse" loc=11:16 ref=@"self")) func="(M.Coin) -> Swift.Optional<Swift.Int>" (var ty="M.Coin" loc=11:37 ref=@"coin")))
+}
+body @"M.Purse.listed()"#"() -> Swift.String" {
+  (return loc=15:9 (call ty="Swift.String" loc=15:38 ref=@"Swift.BidirectionalCollection.joined(separator:)"#"(Swift.String) -> Swift.String" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=15:22 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Coin>, Swift.String, Swift.Never>" base=(member ty="Swift.Array<M.Coin>" loc=15:16 ref=@"M.Purse.coins" base=(var ty="M.Purse" loc=15:16 ref=@"self")) func="(@noescape (M.Coin) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Coin) -> Swift.String" loc=15:26 number=0 iso=none params={ (param @"$0" ty="M.Coin") } {
+    (return (call ty="Swift.String" loc=15:28 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=15:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:29 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:28 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=15:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<M.Coin>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:30 ref=@"$interpolation") func="(M.Coin) -> ()" (var ty="M.Coin" loc=15:31 ref=@"$0")))
+      (expr (call ty="()" loc=15:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:34 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))))
+  })) func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=15:56 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Purse.countOccurrences(of:)"#"(M.Coin) -> Swift.Int" {
+  (let_var loc=19:9 pat=(var ty="__C.NSCountedSet" let @"bag") init=(call ty="__C.NSCountedSet" loc=19:19 ref=@"Foundation.NSCountedSet.init(array:)"#"(Swift.Array<Any>) -> __C.NSCountedSet" dispatch=objc allocating base=(type ty="__C.NSCountedSet.Type" loc=19:19) func="(Swift.Array<Any>) -> __C.NSCountedSet" (convert ty="Swift.Array<Any>" loc=19:39 how=collection hole=1 inner=(convert ty="Any" loc=19:39 how=erase (placeholder ty="M.Coin" loc=19:39 hole=1)) (member ty="Swift.Array<M.Coin>" loc=19:39 ref=@"M.Purse.coins" base=(var ty="M.Purse" loc=19:39 ref=@"self")))))
+  (return loc=20:9 (call ty="Swift.Int" loc=20:20 ref=@"Foundation.NSCountedSet.count(for:)"#"(Any) -> Swift.Int" dispatch=objc base=(var ty="__C.NSCountedSet" loc=20:16 ref=@"bag") func="(Any) -> Swift.Int" (convert ty="Any" loc=20:31 how=erase (var ty="M.Coin" loc=20:31 ref=@"coin"))))
+}

@@ -1,0 +1,54 @@
+//=== Main
+//--- a.swift
+enum Chunk { case bytes([UInt8]), end(code: UInt8), gap(Int) }
+struct Reader {
+    var chunks: [Chunk]
+    var at = 0
+    mutating func next() -> Chunk? {
+        guard at < chunks.count else { return nil }
+        defer { at += 1 }
+        return chunks[at]
+    }
+}
+//--- b.swift
+enum Status { case complete([UInt8]), cut(at: Int), code(UInt8) }
+func read(_ r: inout Reader) -> Status {
+    var all: [UInt8] = []
+    while let c = r.next() {
+        switch c {
+        case .bytes(let b) where b.first == 0xFF: return .cut(at: r.at)
+        case .bytes(let b): all += b
+        case .gap(0): break
+        case .gap(let n): all += [UInt8](repeating: 0, count: n)
+        case .end(code: 0): return .complete(all)
+        case .end(let code): return .code(code)
+        }
+    }
+    return .cut(at: -1)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let inputs: [[Chunk]] = [
+            [.bytes([1, 2]), .gap(2), .gap(0), .bytes([3]), .end(code: 0), .bytes([9])],
+            [.bytes([1]), .bytes([0xFF, 1])],
+            [.end(code: 7)],
+            [.gap(1)],
+        ]
+        for i in inputs {
+            var r = Reader(chunks: i)
+            switch read(&r) {
+            case .complete(let b): print("complete", b, r.at)
+            case .cut(at: -1): print("ran out")
+            case .cut(let a): print("cut", a)
+            case .code(let c): print("code", c)
+            }
+        }
+    }
+}
+//=== expect
+complete [1, 2, 0, 0, 3] 5
+cut 2
+code 7
+ran out

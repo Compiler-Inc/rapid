@@ -1,0 +1,64 @@
+decls {
+import Foundation
+
+final class Board: @unchecked Sendable {
+    private let center: NotificationCenter
+    private var tokens: [any NSObjectProtocol] = []
+    private(set) var lines: [String] = []
+
+    init(center: NotificationCenter) { }
+
+    func watch(_ station: Station?) { }
+
+    func stop() { }
+}
+}
+
+decls {
+import Foundation
+
+extension Notification.Name {
+    static let trainArrived = Notification.Name("trainArrived")
+    static let trainLeft = Notification.Name("trainLeft")
+}
+
+final class Station {
+    let name: String
+    let center: NotificationCenter
+
+    init(name: String, center: NotificationCenter) { }
+
+    func arrive(number: Int, late: Double) { }
+
+    func leave() { }
+}
+}
+
+decls {
+import Foundation
+
+let center = NotificationCenter()
+let north: M.Station = Station(name: "north", center: center)
+let south: M.Station = Station(name: "south", center: center)
+let everything: M.Board = Board(center: center)
+let southOnly: M.Board = Board(center: center)
+}
+
+global pat=(var ty="__C.NSNotificationName" let @"M.(__C.NSNotificationName).trainArrived") {
+  (return (call ty="__C.NSNotificationName" loc=4:44 ref=@"Foundation.(__C.NSNotificationName).init(_:)"#"(Swift.String) -> __C.NSNotificationName" allocating base=(type ty="__C.NSNotificationName.Type" loc=4:31) func="(Swift.String) -> __C.NSNotificationName" (string ty="Swift.String" loc=4:49 text="trainArrived" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+global pat=(var ty="__C.NSNotificationName" let @"M.(__C.NSNotificationName).trainLeft") {
+  (return (call ty="__C.NSNotificationName" loc=5:41 ref=@"Foundation.(__C.NSNotificationName).init(_:)"#"(Swift.String) -> __C.NSNotificationName" allocating base=(type ty="__C.NSNotificationName.Type" loc=5:28) func="(Swift.String) -> __C.NSNotificationName" (string ty="Swift.String" loc=5:46 text="trainLeft" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Station.init(name:center:)"#"(Swift.String, __C.NSNotificationCenter) -> M.Station" {
+  (expr (assign ty="()" loc=13:19 (member ty="Swift.String" lvalue loc=13:14 ref=@"M.Station.name" direct base=(var ty="M.Station" loc=13:9 ref=@"self")) (var ty="Swift.String" loc=13:21 ref=@"name")))
+  (expr (assign ty="()" loc=14:21 (member ty="__C.NSNotificationCenter" lvalue loc=14:14 ref=@"M.Station.center" direct base=(var ty="M.Station" loc=14:9 ref=@"self")) (var ty="__C.NSNotificationCenter" loc=14:23 ref=@"center")))
+  (return)
+}
+body @"M.Station.arrive(number:late:)"#"(Swift.Int, Swift.Double) -> ()" {
+  (expr (call ty="()" loc=18:16 ref=@"Foundation.NotificationCenter.post(name:object:userInfo:)"#"(__C.NSNotificationName, Swift.Optional<Any>, Swift.Optional<Swift.Dictionary<Swift.AnyHashable, Any>>) -> ()" dispatch=objc base=(member ty="__C.NSNotificationCenter" loc=18:9 ref=@"M.Station.center" base=(var ty="M.Station" loc=18:9 ref=@"self")) func="(__C.NSNotificationName, Swift.Optional<Any>, Swift.Optional<Swift.Dictionary<Swift.AnyHashable, Any>>) -> ()" (var ty="__C.NSNotificationName" loc=18:28 ref=@"M.(__C.NSNotificationName).trainArrived" base=(type ty="__C.NSNotificationName.Type" loc=18:27)) (convert ty="Swift.Optional<Any>" how=wrap (convert ty="Any" loc=18:50 how=erase (var ty="M.Station" loc=18:50 ref=@"self"))) (convert ty="Swift.Optional<Swift.Dictionary<Swift.AnyHashable, Any>>" how=wrap (dict ty="Swift.Dictionary<Swift.AnyHashable, Any>" loc=18:66 (convert ty="Swift.AnyHashable" loc=18:67 how=hashable confs={ "Swift.String: Swift.Hashable" } (string ty="Swift.String" loc=18:67 text="number" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=18:77 how=erase (var ty="Swift.Int" loc=18:77 ref=@"number")) (convert ty="Swift.AnyHashable" loc=18:85 how=hashable confs={ "Swift.String: Swift.Hashable" } (string ty="Swift.String" loc=18:85 text="late" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=18:93 how=erase (var ty="Swift.Double" loc=18:93 ref=@"late")) (convert ty="Swift.AnyHashable" loc=18:99 how=hashable confs={ "Swift.String: Swift.Hashable" } (string ty="Swift.String" loc=18:99 text="station" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=18:110 how=erase (member ty="Swift.String" loc=18:110 ref=@"M.Station.name" base=(var ty="M.Station" loc=18:110 ref=@"self")))))))
+}
+body @"M.Station.leave()"#"() -> ()" {
+  (expr (call ty="()" loc=22:16 ref=@"Foundation.NotificationCenter.post(name:object:)"#"(__C.NSNotificationName, Swift.Optional<Any>) -> ()" dispatch=objc base=(member ty="__C.NSNotificationCenter" loc=22:9 ref=@"M.Station.center" base=(var ty="M.Station" loc=22:9 ref=@"self")) func="(__C.NSNotificationName, Swift.Optional<Any>) -> ()" (var ty="__C.NSNotificationName" loc=22:28 ref=@"M.(__C.NSNotificationName).trainLeft" base=(type ty="__C.NSNotificationName.Type" loc=22:27)) (convert ty="Swift.Optional<Any>" how=wrap (convert ty="Any" loc=22:47 how=erase (var ty="M.Station" loc=22:47 ref=@"self")))))
+}
+body @"M.Station.deinit" { }

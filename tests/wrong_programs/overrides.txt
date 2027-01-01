@@ -1,0 +1,60 @@
+=== ovr_missing
+class A { func a() {} }
+class B: A { func a() {} }
+--- a.swift:2 missing_override
+=== ovr_nothing
+class A {}
+class B: A { override func a() {} }
+--- a.swift:2 method_does_not_override
+=== ovr_signature
+class A { func a(_ x: Int) {} }
+class B: A { override func a(_ x: String) {} }
+--- a.swift:2 method_does_not_override
+=== ovr_return
+class A { func a() -> Int { 1 } }
+class B: A { override func a() -> String { "" } }
+--- a.swift:2 method_does_not_override
+=== ovr_final
+class A { final func a() {} }
+class B: A { override func a() {} }
+--- a.swift:2 override_final
+=== ovr_static
+class A { static func a() {} }
+class B: A { override static func a() {} }
+--- a.swift:2 override_static
+=== ovr_property_type
+class A { var a: Int { 1 } }
+class B: A { override var a: String { "" } }
+--- a.swift:2 override_property_type_mismatch
+=== ovr_stored
+class A { var a = 1 }
+class B: A { override var a = 2 }
+--- a.swift:2 override_with_stored_property
+=== ovr_getonly
+class A { var a = 1 }
+class B: A { override var a: Int { 2 } }
+--- a.swift:2 override_mutable_with_readonly_property
+=== ovr_extension
+class A {}
+extension A { func a() {} }
+class B: A { override func a() {} }
+--- a.swift:3 override_decl_extension
+=== ovr_struct
+struct A { override func a() {} }
+--- a.swift:1 override_nonclass_decl
+=== ovr_init
+class A { init(x: Int) {} }
+class B: A { init(x: Int) { super.init(x: x) } }
+--- a.swift:2 missing_override
+=== ovr_required
+class A { required init(x: Int) {} }
+class B: A { init() { super.init(x: 1) } }
+--- a.swift:3 required_initializer_missing
+=== ovr_access
+open class A { public init() {}; open func a() {} }
+open class B: A { override func a() {} }
+--- a.swift:2 override_not_accessible
+=== ovr_objc
+import Foundation
+class D: NSObject { func isEqual(_ o: Any?) -> Bool { true } }
+--- a.swift:2 missing_override

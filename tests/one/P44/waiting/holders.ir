@@ -1,0 +1,299 @@
+sil hidden [decl=#M.Holder.show] [ossa] @$s1M6HolderV4showyyF : $@convention(method) <each $0_0> (@in_guaranteed M.Holder<Pack{repeat each $0_0}>) -> () {
+bb0(%0 : $*M.Holder<Pack{repeat each $0_0}>):
+  %1 = alloc_pack $Pack{repeat each $0_0}
+  %2 = alloc_stack $(repeat each $0_0)
+  %3 = struct_element_addr %0, #M.Holder.all
+  %4 = integer_literal $Builtin.Word, 0
+  %5 = pack_length $Pack{repeat each $0_0}
+  br bb1(%4)
+
+bb1(%6 : $Builtin.Word):
+  %7 = builtin "cmp_eq_Word"(%6, %5) : $Builtin.Int1
+  cond_br %7, bb2, bb3
+
+bb2:
+  %8 = function_ref @$s1M4takeyyxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  apply %8<Pack{repeat each $0_0}>(%1) : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  %9 = pack_length $Pack{repeat each $0_0}
+  %10 = integer_literal $Builtin.Word, 0
+  br bb4(%9)
+
+bb3:
+  open_pack_element %6 of $each $0_0, id 0
+  %11 = tuple_pack_element_addr %6 of %3 as $*@element(0, each $0_0)
+  %12 = tuple_pack_element_addr %6 of %2 as $*@element(0, each $0_0)
+  copy_addr %11 to [init] %12
+  pack_element_set %12 into %6 of %1
+  %13 = integer_literal $Builtin.Word, 1
+  %14 = builtin "add_Word"(%6, %13) : $Builtin.Word
+  br bb1(%14)
+
+bb4(%15 : $Builtin.Word):
+  %16 = builtin "cmp_eq_Word"(%15, %10) : $Builtin.Int1
+  cond_br %16, bb5, bb6
+
+bb5:
+  dealloc_stack %2
+  dealloc_pack %1
+  return
+
+bb6:
+  %17 = integer_literal $Builtin.Word, 1
+  %18 = builtin "sub_Word"(%15, %17) : $Builtin.Word
+  open_pack_element %18 of $each $0_0, id 2
+  %19 = tuple_pack_element_addr %18 of %2 as $*@element(2, each $0_0)
+  destroy_addr %19
+  br bb4(%18)
+}
+sil hidden [decl=#"M.build(_:)"] [ossa] @$s1M5buildyAA6HolderVyxxQp_QPGxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> @out M.Holder<Pack{repeat each $0_0}> {
+bb0(%0 : $*M.Holder<Pack{repeat each $0_0}>, %1 : $*Pack{repeat each $0_0}):
+  %2 = metatype $@thin M.Holder<Pack{repeat each $0_0}>.Type
+  %3 = alloc_pack $Pack{repeat each $0_0}
+  %4 = alloc_stack $(repeat each $0_0)
+  %5 = integer_literal $Builtin.Word, 0
+  %6 = pack_length $Pack{repeat each $0_0}
+  br bb1(%5)
+
+bb1(%7 : $Builtin.Word):
+  %8 = builtin "cmp_eq_Word"(%7, %6) : $Builtin.Int1
+  cond_br %8, bb2, bb3
+
+bb2:
+  %9 = function_ref @$s1M6HolderVyACyxxQp_QPGxxQpcfC : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  apply %9<Pack{repeat each $0_0}>(%0, %3, %2) : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  dealloc_stack %4
+  dealloc_pack %3
+  return
+
+bb3:
+  open_pack_element %7 of $each $0_0, id 0
+  %10 = pack_element_get %7 of %1 as $*@element(0, each $0_0)
+  %11 = tuple_pack_element_addr %7 of %4 as $*@element(0, each $0_0)
+  copy_addr %10 to [init] %11
+  pack_element_set %11 into %7 of %3
+  %12 = integer_literal $Builtin.Word, 1
+  %13 = builtin "add_Word"(%7, %12) : $Builtin.Word
+  br bb1(%13)
+}
+sil hidden [decl=#"M.buildOne(_:_:)"] [ossa] @$s1M8buildOneyAA6HolderVySi_SSQPGSi_SStF : $@convention(thin) (Swift.Int, @guaranteed Swift.String) -> @owned M.Holder<Pack{Swift.Int, Swift.String}> {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $Swift.String):
+  %2 = metatype $@thin M.Holder<Pack{Swift.Int, Swift.String}>.Type
+  %3 = alloc_pack $Pack{Swift.Int, Swift.String}
+  %4 = alloc_stack $Swift.Int
+  store %0 to [trivial] %4
+  %5 = integer_literal $Builtin.Word, 0
+  pack_element_set %4 into %5 of %3
+  %6 = alloc_stack $Swift.String
+  %7 = copy_value %1
+  store %7 to [init] %6
+  %8 = integer_literal $Builtin.Word, 1
+  pack_element_set %6 into %8 of %3
+  %9 = function_ref @$s1M6HolderVyACyxxQp_QPGxxQpcfC : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  %10 = alloc_stack $M.Holder<Pack{Swift.Int, Swift.String}>
+  apply %9<Pack{Swift.Int, Swift.String}>(%10, %3, %2) : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  %11 = load [take] %10
+  dealloc_stack %10
+  dealloc_stack %6
+  dealloc_stack %4
+  dealloc_pack %3
+  return %11
+}
+sil hidden [decl=#"M.fill(_:)"] [ossa] @$s1M4fillyAA6HolderVyAA4WrapVyxGxQp_QPGxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> @out M.Holder<Pack{repeat M.Wrap<each $0_0>}> {
+bb0(%0 : $*M.Holder<Pack{repeat M.Wrap<each $0_0>}>, %1 : $*Pack{repeat each $0_0}):
+  %2 = metatype $@thin M.Holder<Pack{repeat M.Wrap<each $0_0>}>.Type
+  %3 = alloc_pack $Pack{repeat M.Wrap<each $0_0>}
+  %4 = alloc_stack $(repeat M.Wrap<each $0_0>)
+  %5 = integer_literal $Builtin.Word, 0
+  %6 = pack_length $Pack{repeat each $0_0}
+  br bb1(%5)
+
+bb1(%7 : $Builtin.Word):
+  %8 = builtin "cmp_eq_Word"(%7, %6) : $Builtin.Int1
+  cond_br %8, bb2, bb3
+
+bb2:
+  %9 = function_ref @$s1M6HolderVyACyxxQp_QPGxxQpcfC : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  apply %9<Pack{repeat M.Wrap<each $0_0>}>(%0, %3, %2) : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  dealloc_stack %4
+  dealloc_pack %3
+  return
+
+bb3:
+  open_pack_element %7 of $each $0_0, id 0
+  %10 = pack_element_get %7 of %1 as $*@element(0, each $0_0)
+  %11 = tuple_pack_element_addr %7 of %4 as $*M.Wrap<@element(0, each $0_0)>
+  %12 = metatype $@thin M.Wrap<@element(0, each $0_0)>.Type
+  %13 = alloc_stack $@element(0, each $0_0)
+  copy_addr %10 to [init] %13
+  %14 = function_ref @$s1M4WrapVyACyxGxcfC : $@convention(method) <$0_0> (@in $0_0, @thin M.Wrap<$0_0>.Type) -> @out M.Wrap<$0_0>
+  apply %14<@element(0, each $0_0)>(%11, %13, %12) : $@convention(method) <$0_0> (@in $0_0, @thin M.Wrap<$0_0>.Type) -> @out M.Wrap<$0_0>
+  dealloc_stack %13
+  pack_element_set %11 into %7 of %3
+  %15 = integer_literal $Builtin.Word, 1
+  %16 = builtin "add_Word"(%7, %15) : $Builtin.Word
+  br bb1(%16)
+}
+sil hidden [decl=#"M.open(_:)"] [ossa] @$s1M4openyyAA6HolderVyxxQp_QPGRvzlF : $@convention(thin) <each $0_0> (@in_guaranteed M.Holder<Pack{repeat each $0_0}>) -> () {
+bb0(%0 : $*M.Holder<Pack{repeat each $0_0}>):
+  %1 = alloc_pack $Pack{repeat each $0_0}
+  %2 = alloc_stack $(repeat each $0_0)
+  %3 = struct_element_addr %0, #M.Holder.all
+  %4 = integer_literal $Builtin.Word, 0
+  %5 = pack_length $Pack{repeat each $0_0}
+  br bb1(%4)
+
+bb1(%6 : $Builtin.Word):
+  %7 = builtin "cmp_eq_Word"(%6, %5) : $Builtin.Int1
+  cond_br %7, bb2, bb3
+
+bb2:
+  %8 = function_ref @$s1M4takeyyxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  apply %8<Pack{repeat each $0_0}>(%1) : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  %9 = pack_length $Pack{repeat each $0_0}
+  %10 = integer_literal $Builtin.Word, 0
+  br bb4(%9)
+
+bb3:
+  open_pack_element %6 of $each $0_0, id 0
+  %11 = tuple_pack_element_addr %6 of %3 as $*@element(0, each $0_0)
+  %12 = tuple_pack_element_addr %6 of %2 as $*@element(0, each $0_0)
+  copy_addr %11 to [init] %12
+  pack_element_set %12 into %6 of %1
+  %13 = integer_literal $Builtin.Word, 1
+  %14 = builtin "add_Word"(%6, %13) : $Builtin.Word
+  br bb1(%14)
+
+bb4(%15 : $Builtin.Word):
+  %16 = builtin "cmp_eq_Word"(%15, %10) : $Builtin.Int1
+  cond_br %16, bb5, bb6
+
+bb5:
+  dealloc_stack %2
+  dealloc_pack %1
+  return
+
+bb6:
+  %17 = integer_literal $Builtin.Word, 1
+  %18 = builtin "sub_Word"(%15, %17) : $Builtin.Word
+  open_pack_element %18 of $each $0_0, id 6
+  %19 = tuple_pack_element_addr %18 of %2 as $*@element(6, each $0_0)
+  destroy_addr %19
+  br bb4(%18)
+}
+sil hidden [decl=#"M.size(_:)"] [ossa] @$s1M4sizeySiAA6HolderVyxxQp_QPGRvzlF : $@convention(thin) <each $0_0> (@in_guaranteed M.Holder<Pack{repeat each $0_0}>) -> Swift.Int {
+bb0(%0 : $*M.Holder<Pack{repeat each $0_0}>):
+  %1 = function_ref @$s1M6HolderV5countSiyF : $@convention(method) <each $0_0> (@in_guaranteed M.Holder<Pack{repeat each $0_0}>) -> Swift.Int
+  %2 = apply %1<Pack{repeat each $0_0}>(%0) : $@convention(method) <each $0_0> (@in_guaranteed M.Holder<Pack{repeat each $0_0}>) -> Swift.Int
+  return %2
+}
+sil hidden [decl=#"M.nested(_:)"] [ossa] @$s1M6nestedyyxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> () {
+bb0(%0 : $*Pack{repeat each $0_0}):
+  %1 = alloc_pack $Pack{M.Holder<Pack{repeat each $0_0}>, @thick Swift.Int.Type}
+  %2 = alloc_stack $M.Holder<Pack{repeat each $0_0}>
+  %3 = metatype $@thin M.Holder<Pack{repeat each $0_0}>.Type
+  %4 = alloc_pack $Pack{repeat each $0_0}
+  %5 = alloc_stack $(repeat each $0_0)
+  %6 = integer_literal $Builtin.Word, 0
+  %7 = pack_length $Pack{repeat each $0_0}
+  br bb1(%6)
+
+bb1(%8 : $Builtin.Word):
+  %9 = builtin "cmp_eq_Word"(%8, %7) : $Builtin.Int1
+  cond_br %9, bb2, bb3
+
+bb2:
+  %10 = function_ref @$s1M6HolderVyACyxxQp_QPGxxQpcfC : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  apply %10<Pack{repeat each $0_0}>(%2, %4, %3) : $@convention(method) <each $0_0> (@pack_owned Pack{repeat each $0_0}, @thin M.Holder<Pack{repeat each $0_0}>.Type) -> @out M.Holder<Pack{repeat each $0_0}>
+  dealloc_stack %5
+  dealloc_pack %4
+  %11 = integer_literal $Builtin.Word, 0
+  pack_element_set %2 into %11 of %1
+  %12 = alloc_stack $@thick Swift.Int.Type
+  %13 = metatype $@thick Swift.Int.Type
+  store %13 to [trivial] %12
+  %14 = integer_literal $Builtin.Word, 1
+  pack_element_set %12 into %14 of %1
+  %15 = function_ref @$s1M4takeyyxxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  apply %15<Pack{M.Holder<Pack{repeat each $0_0}>, Swift.Int.Type}>(%1) : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+  dealloc_stack %12
+  destroy_addr %2
+  dealloc_stack %2
+  dealloc_pack %1
+  return
+
+bb3:
+  open_pack_element %8 of $each $0_0, id 0
+  %16 = pack_element_get %8 of %0 as $*@element(0, each $0_0)
+  %17 = tuple_pack_element_addr %8 of %5 as $*@element(0, each $0_0)
+  copy_addr %16 to [init] %17
+  pack_element_set %17 into %8 of %4
+  %18 = integer_literal $Builtin.Word, 1
+  %19 = builtin "add_Word"(%8, %18) : $Builtin.Word
+  br bb1(%19)
+}
+sil hidden [decl=#"M.wrapAll(_:)"] [ossa] @$s1M7wrapAllyAA4WrapVyxGxQp_txxQpRvzlF : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> @pack_out Pack{repeat M.Wrap<each $0_0>} {
+bb0(%0 : $*Pack{repeat M.Wrap<each $0_0>}, %1 : $*Pack{repeat each $0_0}):
+  %2 = alloc_stack $(repeat M.Wrap<each $0_0>)
+  %3 = integer_literal $Builtin.Word, 0
+  %4 = pack_length $Pack{repeat each $0_0}
+  br bb1(%3)
+
+bb1(%5 : $Builtin.Word):
+  %6 = builtin "cmp_eq_Word"(%5, %4) : $Builtin.Int1
+  cond_br %6, bb2, bb3
+
+bb2:
+  %7 = alloc_pack $Pack{repeat M.Wrap<each $0_0>}
+  %8 = integer_literal $Builtin.Word, 0
+  %9 = pack_length $Pack{repeat each $0_0}
+  br bb4(%8)
+
+bb3:
+  open_pack_element %5 of $each $0_0, id 0
+  %10 = pack_element_get %5 of %1 as $*@element(0, each $0_0)
+  %11 = tuple_pack_element_addr %5 of %2 as $*M.Wrap<@element(0, each $0_0)>
+  %12 = metatype $@thin M.Wrap<@element(0, each $0_0)>.Type
+  %13 = alloc_stack $@element(0, each $0_0)
+  copy_addr %10 to [init] %13
+  %14 = function_ref @$s1M4WrapVyACyxGxcfC : $@convention(method) <$0_0> (@in $0_0, @thin M.Wrap<$0_0>.Type) -> @out M.Wrap<$0_0>
+  apply %14<@element(0, each $0_0)>(%11, %13, %12) : $@convention(method) <$0_0> (@in $0_0, @thin M.Wrap<$0_0>.Type) -> @out M.Wrap<$0_0>
+  dealloc_stack %13
+  %15 = integer_literal $Builtin.Word, 1
+  %16 = builtin "add_Word"(%5, %15) : $Builtin.Word
+  br bb1(%16)
+
+bb4(%17 : $Builtin.Word):
+  %18 = builtin "cmp_eq_Word"(%17, %9) : $Builtin.Int1
+  cond_br %18, bb5, bb6
+
+bb5:
+  %19 = integer_literal $Builtin.Word, 0
+  %20 = pack_length $Pack{repeat each $0_0}
+  br bb7(%19)
+
+bb6:
+  open_pack_element %17 of $each $0_0, id 9
+  %21 = tuple_pack_element_addr %17 of %2 as $*M.Wrap<@element(9, each $0_0)>
+  pack_element_set %21 into %17 of %7
+  %22 = integer_literal $Builtin.Word, 1
+  %23 = builtin "add_Word"(%17, %22) : $Builtin.Word
+  br bb4(%23)
+
+bb7(%24 : $Builtin.Word):
+  %25 = builtin "cmp_eq_Word"(%24, %20) : $Builtin.Int1
+  cond_br %25, bb8, bb9
+
+bb8:
+  dealloc_pack %7
+  dealloc_stack %2
+  return
+
+bb9:
+  open_pack_element %24 of $each $0_0, id 11
+  %26 = pack_element_get %24 of %7 as $*M.Wrap<@element(11, each $0_0)>
+  %27 = pack_element_get %24 of %0 as $*M.Wrap<@element(11, each $0_0)>
+  copy_addr [take] %26 to [init] %27
+  %28 = integer_literal $Builtin.Word, 1
+  %29 = builtin "add_Word"(%24, %28) : $Builtin.Word
+  br bb7(%29)
+}

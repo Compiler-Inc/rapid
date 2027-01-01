@@ -1,0 +1,44 @@
+decls {
+struct Box {
+    var width: Double
+    var height: Double
+    var tag: Int8
+
+    var area: Double { get { } }
+
+    var isSquare: Bool { get { } }
+
+    var title: String { get { } }
+
+    var turned: Box { get { } }
+}
+}
+
+decls {
+struct BoxPair {
+    var first: Box
+    var second: Box
+
+    var totalArea: Double { get { } }
+
+    var larger: Box { get { } }
+}
+
+func titles(_ pair: BoxPair) -> [String] { }
+}
+
+decls {
+let wide: M.Box = Box(width: 6, height: 2.5, tag: 11)
+let square: M.Box = Box(width: 3, height: 3, tag: -5)
+var pair: M.BoxPair = BoxPair(first: square, second: wide)
+}
+
+body @"M.BoxPair.totalArea.get" {
+  (return (call ty="Swift.Double" loc=5:40 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=5:40) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=5:35 ref=@"M.Box.area" base=(member ty="M.Box" loc=5:29 ref=@"M.BoxPair.first" base=(var ty="M.BoxPair" loc=5:29 ref=@"self"))) (member ty="Swift.Double" loc=5:49 ref=@"M.Box.area" base=(member ty="M.Box" loc=5:42 ref=@"M.BoxPair.second" base=(var ty="M.BoxPair" loc=5:42 ref=@"self")))))
+}
+body @"M.BoxPair.larger.get" {
+  (return loc=8:9 (ternary ty="M.Box" loc=8:42 (call ty="Swift.Bool" loc=8:27 ref=@"Swift.Comparable.>=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=8:27) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=8:22 ref=@"M.Box.area" base=(member ty="M.Box" loc=8:16 ref=@"M.BoxPair.first" base=(var ty="M.BoxPair" loc=8:16 ref=@"self"))) (member ty="Swift.Double" loc=8:37 ref=@"M.Box.area" base=(member ty="M.Box" loc=8:30 ref=@"M.BoxPair.second" base=(var ty="M.BoxPair" loc=8:30 ref=@"self")))) (member ty="M.Box" loc=8:44 ref=@"M.BoxPair.first" base=(var ty="M.BoxPair" loc=8:44 ref=@"self")) (member ty="M.Box" loc=8:52 ref=@"M.BoxPair.second" base=(var ty="M.BoxPair" loc=8:52 ref=@"self"))))
+}
+body @"M.titles(_:)"#"(M.BoxPair) -> Swift.Array<Swift.String>" {
+  (return loc=13:5 (array ty="Swift.Array<Swift.String>" loc=13:12 (member ty="Swift.String" loc=13:24 ref=@"M.Box.title" base=(member ty="M.Box" loc=13:18 ref=@"M.BoxPair.first" base=(var ty="M.BoxPair" loc=13:13 ref=@"pair"))) (member ty="Swift.String" loc=13:43 ref=@"M.Box.title" base=(member ty="M.Box" loc=13:36 ref=@"M.BoxPair.second" base=(var ty="M.BoxPair" loc=13:31 ref=@"pair"))) (member ty="Swift.String" loc=13:69 ref=@"M.Box.title" base=(member ty="M.Box" loc=13:62 ref=@"M.Box.turned" base=(member ty="M.Box" loc=13:55 ref=@"M.BoxPair.larger" base=(var ty="M.BoxPair" loc=13:50 ref=@"pair"))))))
+}

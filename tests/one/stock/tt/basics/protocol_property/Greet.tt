@@ -1,0 +1,20 @@
+decls {
+func greeting(_ named: any Named) -> String { }
+}
+
+decls {
+protocol Named {
+    var name: String { get }
+}
+
+struct City: Named {
+    var name: String
+}
+}
+
+decls {
+}
+
+body @"M.greeting(_:)"#"(any M.Named) -> Swift.String" {
+  (return loc=2:5 (call ty="Swift.String" loc=2:21 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=2:21) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=2:12 text="hello " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (open ty="Swift.String" loc=2:29 hole=1 opened=1 value=(var ty="any M.Named" loc=2:23 ref=@"named") body=(member ty="Swift.String" loc=2:29 ref=@"M.Named.name" subs="<@opened(1, any M.Named)>" dispatch=witness conf="@opened(1, any M.Named): M.Named" base=(placeholder ty="@opened(1, any M.Named)" loc=2:23 hole=1)))))
+}

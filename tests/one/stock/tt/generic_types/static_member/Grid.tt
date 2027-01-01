@@ -1,0 +1,59 @@
+decls {
+func checkers(size: Int) -> Grid<Bool> { }
+
+func names() -> Grid<String> { }
+
+func strides() -> [Int] { }
+}
+
+decls {
+struct Grid<Cell> {
+    let columns: Int
+    var cells: [Cell]
+
+    static var bytesPerCell: Int { get { } }
+
+    static func filled(with cell: Cell, columns: Int, rows: Int) -> Grid<Cell> { }
+
+    static func + (top: Grid, bottom: Grid) -> Grid { }
+
+    subscript(column: Int, row: Int) -> Cell {
+        get { }
+        set { }
+    }
+}
+
+extension Grid where Cell == Bool {
+    static var tiny: Grid { get { } }
+
+    var lit: Int { get { } }
+}
+}
+
+decls {
+let board: M.Grid<Swift.Bool> = checkers(size: 5)
+}
+
+body @"M.Grid.bytesPerCell.get" {
+  (return loc=6:9 (var ty="Swift.Int" loc=6:35 ref=@"Swift.MemoryLayout.stride" subs="<$0_0>" base=(type ty="Swift.MemoryLayout<$0_0>.Type" loc=6:16)))
+}
+body @"M.Grid.filled(with:columns:rows:)"#"($0_0, Swift.Int, Swift.Int) -> M.Grid<$0_0>" {
+  (return loc=10:9 (call ty="M.Grid<$0_0>" loc=10:16 ref=@"M.Grid.init(columns:cells:)"#"(Swift.Int, Swift.Array<$0_0>) -> M.Grid<$0_0>" subs="<$0_0>" allocating base=(type ty="M.Grid<$0_0>.Type" loc=10:16) func="(Swift.Int, Swift.Array<$0_0>) -> M.Grid<$0_0>" (var ty="Swift.Int" loc=10:30 ref=@"columns") (call ty="Swift.Array<$0_0>" loc=10:46 ref=@"Swift.Array.init(repeating:count:)"#"($0_0, Swift.Int) -> Swift.Array<$0_0>" subs="<$0_0>" allocating base=(type ty="Swift.Array<$0_0>.Type" loc=10:46) func="($0_0, Swift.Int) -> Swift.Array<$0_0>" (var ty="$0_0" loc=10:63 ref=@"cell") (call ty="Swift.Int" loc=10:84 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:84) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:76 ref=@"columns") (var ty="Swift.Int" loc=10:86 ref=@"rows")))))
+}
+body @"M.Grid.+(_:_:)"#"(M.Grid<$0_0>, M.Grid<$0_0>) -> M.Grid<$0_0>" {
+  (return loc=14:9 (call ty="M.Grid<$0_0>" loc=14:16 ref=@"M.Grid.init(columns:cells:)"#"(Swift.Int, Swift.Array<$0_0>) -> M.Grid<$0_0>" subs="<$0_0>" allocating base=(type ty="M.Grid<$0_0>.Type" loc=14:16) func="(Swift.Int, Swift.Array<$0_0>) -> M.Grid<$0_0>" (member ty="Swift.Int" loc=14:34 ref=@"M.Grid.columns" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" loc=14:30 ref=@"top")) (call ty="Swift.Array<$0_0>" loc=14:60 ref=@"Swift.Array.+(_:_:)"#"(Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" subs="<$0_0>" base=(type ty="Swift.Array<$0_0>.Type" loc=14:60) func="@Sendable (Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" (member ty="Swift.Array<$0_0>" loc=14:54 ref=@"M.Grid.cells" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" loc=14:50 ref=@"top")) (member ty="Swift.Array<$0_0>" loc=14:69 ref=@"M.Grid.cells" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" loc=14:62 ref=@"bottom")))))
+}
+body @"M.Grid.subscript(_:_:).get"#"(Swift.Int, Swift.Int) -> $0_0" {
+  (return loc=18:15 (subscript ty="$0_0" loc=18:27 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" loc=18:22 ref=@"M.Grid.cells" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" loc=18:22 ref=@"self")) func="(Swift.Int) -> $0_0" (call ty="Swift.Int" loc=18:42 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:42) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=18:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=18:28 ref=@"row") (member ty="Swift.Int" loc=18:34 ref=@"M.Grid.columns" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" loc=18:34 ref=@"self"))) (var ty="Swift.Int" loc=18:44 ref=@"column"))))
+}
+body @"M.Grid.subscript(_:_:).set"#"(Swift.Int, Swift.Int) -> $0_0" {
+  (expr (assign ty="()" loc=19:45 (subscript ty="$0_0" lvalue loc=19:20 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=19:15 ref=@"M.Grid.cells" subs="<$0_0>" base=(var ty="M.Grid<$0_0>" lvalue loc=19:15 ref=@"self")) func="(Swift.Int) -> $0_0" (call ty="Swift.Int" loc=19:35 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=19:35) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=19:25 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=19:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:21 ref=@"row") (member ty="Swift.Int" loc=19:27 ref=@"M.Grid.columns" subs="<$0_0>" base=(load ty="M.Grid<$0_0>" loc=19:27 (var ty="M.Grid<$0_0>" lvalue loc=19:27 ref=@"self")))) (var ty="Swift.Int" loc=19:37 ref=@"column"))) (var ty="$0_0" loc=19:47 ref=@"newValue")))
+}
+body @"M.Grid.tiny.get" {
+  (return loc=25:9 (call ty="M.Grid<Swift.Bool>" loc=25:16 ref=@"M.Grid.init(columns:cells:)"#"(Swift.Int, Swift.Array<$0_0>) -> M.Grid<$0_0>" subs="<Swift.Bool>" allocating base=(type ty="M.Grid<Swift.Bool>.Type" loc=25:16) func="(Swift.Int, Swift.Array<Swift.Bool>) -> M.Grid<Swift.Bool>" (int ty="Swift.Int" loc=25:30 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (array ty="Swift.Array<Swift.Bool>" loc=25:40 (bool ty="Swift.Bool" loc=25:41 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))))
+}
+body @"M.Grid.lit.get" {
+  (return loc=29:9 (member ty="Swift.Int" loc=29:36 ref=@"Swift.Array.count" subs="<Swift.Bool>" base=(call ty="Swift.Array<Swift.Bool>" loc=29:22 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Bool>, Swift.Never>" base=(member ty="Swift.Array<Swift.Bool>" loc=29:16 ref=@"M.Grid.cells" subs="<Swift.Bool>" base=(var ty="M.Grid<Swift.Bool>" loc=29:16 ref=@"self")) func="(@noescape (Swift.Bool) -> Swift.Bool) -> Swift.Array<Swift.Bool>" (closure ty="@noescape (Swift.Bool) -> Swift.Bool" loc=29:29 number=0 iso=none params={ (param @"$0" ty="Swift.Bool") } {
+    (return (var ty="Swift.Bool" loc=29:31 ref=@"$0"))
+  }))))
+}

@@ -1,0 +1,18 @@
+//=== Main
+//--- a.swift
+private struct P { var s: String; var n: Int }
+struct S { private var p: P; var k: Int; init(_ n: Int) { p = P(s: "a long text that does not fit inline " + String(n), n: n); k = n }
+    func show() -> String { return p.s + " " + String(p.n) } }
+private enum Kind { case on(String); case off }
+struct T { private var kind: Kind; init(_ s: String) { kind = Kind.on(s) }
+    func text() -> String { switch kind { case .on(let s): return s; case .off: return "off" } } }
+//--- b.swift
+func keep(_ s: S) -> S { let k = s; return k }
+func keep(t: T) -> T { let k = t; return k }
+struct Both { var s: S; var t: T }
+func both(_ n: Int) -> Both { return Both(s: S(n), t: T("another text that does not fit inline")) }
+//--- main.swift
+for i in 1..<3 { let b = both(i); let c = b; print(keep(c.s).show(), keep(t: c.t).text()) }
+//=== expect
+a long text that does not fit inline 1 1 another text that does not fit inline
+a long text that does not fit inline 2 2 another text that does not fit inline

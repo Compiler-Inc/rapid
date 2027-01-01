@@ -1,0 +1,40 @@
+decls {
+enum Status: String {
+    case active
+    case onHold = "on-hold"
+    case archived
+    case waitingForReview = "waiting for a second review"
+    case unknown = ""
+}
+
+enum Flag: Character {
+    case yes = "y"
+    case no = "n"
+}
+
+func parse(_ words: [String]) -> [Status] { }
+}
+
+decls {
+func label(_ status: Status) -> String { }
+
+func isYes(_ character: Character) -> Bool? { }
+}
+
+decls {
+let found: Swift.Array<M.Status> = parse(["active", "onHold", "on-hold", "", "Archived", "archived", "waiting for a second review"])
+}
+
+body @"M.Status.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Status>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Status.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Flag.init(rawValue:)"#"(Swift.Character) -> Swift.Optional<M.Flag>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Flag.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.parse(_:)"#"(Swift.Array<Swift.String>) -> Swift.Array<M.Status>" {
+  (let_var loc=15:5 pat=(var ty="Swift.Array<M.Status>" var @"result") init=(array ty="Swift.Array<M.Status>" loc=15:28))
+  (for_in loc=16:5 pat=(var ty="Swift.String" let @"word") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=16:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=16:17 ref=@"words") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=16:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=16:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (if loc=17:9 cond=(match pat=(some ty="Swift.Optional<M.Status>" (var ty="M.Status" let @"status")) (call ty="Swift.Optional<M.Status>" loc=17:25 ref=@"M.Status.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Status>" allocating base=(type ty="M.Status.Type" loc=17:25) func="(Swift.String) -> Swift.Optional<M.Status>" (var ty="Swift.String" loc=17:42 ref=@"word"))) then= {
+      (expr (call ty="()" loc=18:20 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Status>" base=(var ty="Swift.Array<M.Status>" lvalue loc=18:13 ref=@"result") func="(consuming M.Status) -> ()" (var ty="M.Status" loc=18:27 ref=@"status")))
+    })
+  })
+  (return loc=21:5 (load ty="Swift.Array<M.Status>" loc=21:12 (var ty="Swift.Array<M.Status>" lvalue loc=21:12 ref=@"result")))
+}

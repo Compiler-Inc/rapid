@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+enum Inner { case a, b(Int) }
+enum Outer { case one(Inner), two(Inner, Inner), none }
+//--- b.swift
+func walk(_ o: Outer) -> String {
+    switch o {
+    case .one(.a): return "one a"
+    case .one(.b(let n)): return "one b \(n)"
+    case .two(.a, .a): return "two a a"
+    case .two(.b(let n), .a), .two(.a, .b(let n)): return "two mixed \(n)"
+    case .two(.b(let n), .b(let m)): return "two b \(n) \(m)"
+    case .none: return "none"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(walk(.one(.a)))
+        print(walk(.one(.b(5))))
+        print(walk(.two(.a, .a)))
+        print(walk(.two(.b(1), .a)))
+        print(walk(.two(.a, .b(2))))
+        print(walk(.two(.b(3), .b(4))))
+        print(walk(Outer.none))
+    }
+}
+//=== expect
+one a
+one b 5
+two a a
+two mixed 1
+two mixed 2
+two b 3 4
+none

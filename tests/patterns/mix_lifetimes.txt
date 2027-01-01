@@ -1,0 +1,59 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Bag { case empty, one(Obj), many([Obj]), tagged(String, Obj?) }
+//--- b.swift
+func merge(_ a: Bag, _ b: Bag) -> Bag {
+    switch (a, b) {
+    case (.empty, let x), (let x, .empty): return x
+    case (.one(let p), .one(let q)): return .many([p, q])
+    case (.many(let ps), .one(let q)): return .many(ps + [q])
+    case (.one(let p), .many(let qs)): return .many([p] + qs)
+    case (.many(let ps), .many(let qs)): return .many(ps + qs)
+    case (.tagged(_, let o?), let rest), (let rest, .tagged(_, let o?)): return merge(.one(o), rest)
+    case (.tagged(_, nil), let rest), (let rest, .tagged(_, nil)): return rest
+    }
+}
+func ids(_ b: Bag) -> [Int] {
+    switch b {
+    case .empty: return []
+    case .one(let o), .tagged(_, let o?): return [o.id]
+    case .many(let os): return os.map(\.id)
+    case .tagged(_, nil): return []
+    }
+}
+func run(_ n: Int) {
+    var acc = Bag.empty
+    for i in 0..<n {
+        let next: Bag = i % 3 == 2 ? .tagged("t\(i)", Obj(i)) : .one(Obj(i))
+        acc = merge(acc, next)
+        acc = merge(acc, .tagged("nothing", nil))
+    }
+    print("ids", ids(acc))
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run(0)
+        run(1)
+        print("-")
+        run(4)
+        print("end")
+    }
+}
+//=== expect
+ids []
+ids [0]
+deinit 0
+-
+ids [2, 0, 1, 3]
+deinit 2
+deinit 0
+deinit 1
+deinit 3
+end

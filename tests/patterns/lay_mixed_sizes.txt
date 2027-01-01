@@ -1,0 +1,43 @@
+//=== Main
+//--- a.swift
+enum Any5 {
+    case byte(UInt8)
+    case half(Int16, Bool)
+    case word(Int32)
+    case long(Int, UInt8)
+    case text(String)
+    case void
+    case stop
+}
+//--- b.swift
+func t(_ a: Any5) -> String {
+    switch a {
+    case .byte(let b): return "byte \(b)"
+    case .half(let h, true): return "half+ \(h)"
+    case .half(let h, false): return "half- \(h)"
+    case .word(let w): return "word \(w)"
+    case .long(let l, let u): return "long \(l) \(u)"
+    case .text(let s): return "text \(s)"
+    case .void: return "void"
+    case .stop: return "stop"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let list: [Any5] = [.byte(9), .half(-300, true), .half(300, false), .word(.min), .long(.max, 3), .text("x"), .void, .stop]
+        for a in list { print(t(a)) }
+        print(MemoryLayout<Any5>.size)
+    }
+}
+//=== expect
+byte 9
+half+ -300
+half- 300
+word -2147483648
+long 9223372036854775807 3
+text x
+void
+stop
+17

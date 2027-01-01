@@ -1,0 +1,17 @@
+let numbers = UnsafeMutablePointer<Int>.allocate(capacity: 3)
+numbers.initialize(repeating: 2, count: 3)
+raise(numbers, 3)
+print(numbers[0], numbers[1], numbers[2])
+shift(numbers, 1)
+print(numbers[0], numbers[1])
+numbers.deallocate()
+
+let rows = UnsafeMutablePointer<Row>.allocate(capacity: 2)
+rows.initialize(repeating: Row(number: 1, text: "b"), count: 2)
+print(change(rows), rows[0], rows[1])
+shift(rows, Row(number: 9, text: "new"))
+print(rows[0], rows[1])
+rows.deinitialize(count: 2)
+rows.deallocate()
+
+print(sumOfFirst(5), rawBytes(16), large(["a": 1, "b": 2, "c": 3]))

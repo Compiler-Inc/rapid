@@ -1,0 +1,12 @@
+//=== native Main/a.swift Main/b.swift
+//=== Main
+//--- a.swift
+func total() -> Int { let xs = [3, 4, 5]; var t = 0; for x in xs { t += x }; return t }
+func strs() -> Int { let ys = ["a", "bb"]; return ys.count }
+//--- b.swift
+struct P { var x: Int; static let k = 5; func f() -> Int { x + P.k } }
+extension P { func g() -> Int { x * 2 } }
+//--- m.swift
+@main struct M { static func main() async { print(total(), strs(), P(x: 3).f(), P(x: 4).g(), P.k) } }
+//=== expect
+12 2 8 8 5

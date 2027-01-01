@@ -1,0 +1,71 @@
+decls {
+enum Direction: Hashable {
+    case north, south, east, west
+}
+
+enum Command: Hashable {
+    case stop
+    case move(Direction, steps: Int)
+    case say(String)
+    case wait(seconds: Double)
+    case repeated([Command])
+    case resume
+}
+}
+
+decls {
+func countEqual(_ commands: [Command], to wanted: Command) -> Int { }
+
+func opposite(_ a: Direction, _ b: Direction) -> Bool { }
+
+func withoutRepeats(_ commands: [Command]) -> [Command] { }
+}
+
+decls {
+let script: [Command] = [
+    .stop, .move(.east, steps: 4), .say("hello there"), .move(.east, steps: 4),
+    .move(.west, steps: 4), .move(.east, steps: -4), .wait(seconds: 0.5), .resume,
+    .repeated([.stop, .say("x")]), .stop, .repeated([.stop, .say("y")]), .say("hello there"),
+]
+}
+
+body @"M.Direction.__derived_enum_equals(_:_:)"#"(M.Direction, M.Direction) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Direction" ref=@"a")
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.north") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.south") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.east") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.west") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Direction" ref=@"b")
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.north") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.south") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.east") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Direction" ref=@"M.Direction.west") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Direction.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Direction.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Direction>" func="(borrowing M.Direction) -> Swift.Int" (var ty="M.Direction" ref=@"self")))
+}
+body @"M.Command.__derived_enum_equals(_:_:)"#"(M.Command, M.Command) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Command.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Command.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Command>" func="(borrowing M.Command) -> Swift.Int" (var ty="M.Command" ref=@"self")))
+}

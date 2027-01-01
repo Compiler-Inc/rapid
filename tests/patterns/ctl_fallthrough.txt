@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Rank: Int { case low, mid, high, top }
+//--- b.swift
+func perks(_ r: Rank) {
+    switch r {
+    case .top:
+        print("crown")
+        fallthrough
+    case .high:
+        print("car")
+        fallthrough
+    case .mid:
+        print("desk")
+    case .low:
+        print("chair")
+    }
+    print("--")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for i in 0..<4 { if let r = Rank(rawValue: i) { perks(r) } }
+    }
+}
+//=== expect
+chair
+--
+desk
+--
+car
+desk
+--
+crown
+car
+desk
+--

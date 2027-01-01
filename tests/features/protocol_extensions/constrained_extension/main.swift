@@ -1,0 +1,6 @@
+let numbers = NumberBin(title: "counts", items: [14, -3, 29])
+let words = WordBin(locked: true, items: ["plum", "kiwi", "lime"])
+print(audit(numbers, words))
+print(audit(NumberBin(title: "", items: []), WordBin(locked: false, items: [])))
+print(BlankBin(items: [Blank(width: 2.5), Blank(width: 4)]).summary)
+print(numbers.smallest(or: -50), words.smallest(or: "apple"), numbers.total)

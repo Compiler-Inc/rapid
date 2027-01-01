@@ -1,0 +1,141 @@
+sil hidden [decl=#"M.finalize(_:)"] [ossa] @$s1M8finalizeySaySiGACF : $@convention(thin) (@guaranteed Swift.Array<Swift.Int>) -> @owned Swift.Array<Swift.Int> {
+bb0(%0 : @guaranteed $Swift.Array<Swift.Int>):
+  %1 = copy_value %0
+  %2 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %3 = apply %2<Swift.Int>(%1) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %3
+}
+sil shared [decl=#"Swift._finalizeUninitializedArray(_:)"] [ossa] @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0> {
+bb0(%0 : @owned $Swift.Array<$0_0>):
+  %1 = alloc_stack $Swift.Array<$0_0>, var, name "mutableArray"
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = begin_access [modify] %1
+  %4 = function_ref @$sSa12_endMutationyyF : $@convention(method) <$0_0> (@inout Swift.Array<$0_0>) -> ()
+  apply %4<$0_0>(%3) : $@convention(method) <$0_0> (@inout Swift.Array<$0_0>) -> ()
+  end_access %3
+  %5 = begin_access [read] %1
+  %6 = load [copy] %5
+  end_access %5
+  destroy_addr %1
+  dealloc_stack %1
+  destroy_value %0
+  return %6
+}
+sil hidden [decl=#"M.nested(_:)"] [ossa] @$s1M6nestedyAA3GenCyADyAA1CCGGAHF : $@convention(thin) (@guaranteed M.Gen<M.Gen<M.C>>) -> @owned M.Gen<M.Gen<M.C>> {
+bb0(%0 : @guaranteed $M.Gen<M.Gen<M.C>>):
+  %1 = copy_value %0
+  %2 = function_ref @$ss6_chainyxxnlF : $@convention(thin) <$0_0> (@in $0_0) -> @out $0_0
+  %3 = alloc_stack $M.Gen<M.Gen<M.C>>
+  %4 = alloc_stack $M.Gen<M.Gen<M.C>>
+  store %1 to [init] %4
+  apply %2<M.Gen<M.Gen<M.C>>>(%3, %4) : $@convention(thin) <$0_0> (@in $0_0) -> @out $0_0
+  %5 = load [take] %3
+  dealloc_stack %4
+  dealloc_stack %3
+  return %5
+}
+sil shared [decl=#"Swift._chain(_:)"] [ossa] @$ss6_chainyxxnlF : $@convention(thin) <$0_0> (@in $0_0) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $*$0_0):
+  %2 = alloc_stack $$0_0
+  copy_addr %1 to [init] %2
+  %3 = function_ref @$ss6_chainyxxnlF : $@convention(thin) <$0_0> (@in $0_0) -> @out $0_0
+  apply %3<$0_0>(%0, %2) : $@convention(thin) <$0_0> (@in $0_0) -> @out $0_0
+  dealloc_stack %2
+  destroy_addr %1
+  return
+}
+sil hidden [decl=#"M.others(_:)"] [ossa] @$s1M6othersyyBi1_F : $@convention(thin) (Builtin.Int1) -> () {
+bb0(%0 : $Builtin.Int1):
+  %1 = function_ref @$ss5_pingyyF : $@convention(thin) () -> ()
+  apply %1() : $@convention(thin) () -> ()
+  %2 = function_ref @$ss5_pongyyF : $@convention(thin) () -> ()
+  apply %2() : $@convention(thin) () -> ()
+  %3 = function_ref @$ss10_hasSymbolyyF : $@convention(thin) () -> ()
+  apply %3() : $@convention(thin) () -> ()
+  return
+}
+sil shared [decl=#"Swift._ping()"] [ossa] @$ss5_pingyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$ss5_pongyyF : $@convention(thin) () -> ()
+  apply %0() : $@convention(thin) () -> ()
+  return
+}
+sil shared [decl=#"Swift._pong()"] [ossa] @$ss5_pongyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$ss5_pingyyF : $@convention(thin) () -> ()
+  apply %0() : $@convention(thin) () -> ()
+  return
+}
+sil hidden [decl=#"M.broken()"] [ossa] @$s1M6brokenyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$ss13_callsMissingyyF : $@convention(thin) () -> ()
+  apply %0() : $@convention(thin) () -> ()
+  return
+}
+sil shared [decl=#"Swift._callsMissing()"] [ossa] @$ss13_callsMissingyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$ss8_missingyyF : $@convention(thin) () -> ()
+  apply %0() : $@convention(thin) () -> ()
+  return
+}
+sil hidden [decl=#"M.members(_:)"] [ossa] @$s1M7membersyAA1CCADF : $@convention(thin) (@guaranteed M.C) -> @owned M.C {
+bb0(%0 : @guaranteed $M.C):
+  %1 = metatype $@thin Swift._Pair<M.C>.Type
+  %2 = copy_value %0
+  %3 = function_ref @$ss5_PairV5twiceAByxGx_tcfC : $@convention(method) <$0_0> (@in $0_0, @thin Swift._Pair<$0_0>.Type) -> @out Swift._Pair<$0_0>
+  %4 = alloc_stack $Swift._Pair<M.C>
+  %5 = alloc_stack $M.C
+  store %2 to [init] %5
+  apply %3<M.C>(%4, %5, %1) : $@convention(method) <$0_0> (@in $0_0, @thin Swift._Pair<$0_0>.Type) -> @out Swift._Pair<$0_0>
+  %6 = load [take] %4
+  dealloc_stack %5
+  dealloc_stack %4
+  %7 = function_ref @$ss5_PairV5againxvg : $@convention(method) <$0_0> (@in_guaranteed Swift._Pair<$0_0>) -> @out $0_0
+  %8 = alloc_stack $M.C
+  %9 = alloc_stack $Swift._Pair<M.C>
+  %10 = copy_value %6
+  store %10 to [init] %9
+  apply %7<M.C>(%8, %9) : $@convention(method) <$0_0> (@in_guaranteed Swift._Pair<$0_0>) -> @out $0_0
+  %11 = load [take] %8
+  destroy_addr %9
+  dealloc_stack %9
+  dealloc_stack %8
+  destroy_value %6
+  return %11
+}
+sil shared [decl=#"Swift._Pair.init(twice:)"] [ossa] @$ss5_PairV5twiceAByxGx_tcfC : $@convention(method) <$0_0> (@in $0_0, @thin Swift._Pair<$0_0>.Type) -> @out Swift._Pair<$0_0> {
+bb0(%0 : $*Swift._Pair<$0_0>, %1 : $*$0_0, %2 : $@thin Swift._Pair<$0_0>.Type):
+  %3 = alloc_stack $Swift._Pair<$0_0>, var, name "self", argno self
+  %4 = alloc_stack $Swift._Pair<$0_0>
+  %5 = alloc_stack $$0_0
+  copy_addr %1 to [init] %5
+  %6 = metatype $@thin Swift._Pair<$0_0>.Type
+  %7 = function_ref @$ss5_PairV1aAByxGx_tcfC : $@convention(method) <$0_0> (@in $0_0, @thin Swift._Pair<$0_0>.Type) -> @out Swift._Pair<$0_0>
+  apply %7<$0_0>(%4, %5, %6) : $@convention(method) <$0_0> (@in $0_0, @thin Swift._Pair<$0_0>.Type) -> @out Swift._Pair<$0_0>
+  dealloc_stack %5
+  copy_addr [take] %4 to [init] %3
+  dealloc_stack %4
+  br bb1
+
+bb1:
+  copy_addr %3 to [init] %0
+  destroy_addr %3
+  dealloc_stack %3
+  destroy_addr %1
+  return
+}
+sil shared [decl=#Swift._Pair.again!getter] [ossa] @$ss5_PairV5againxvg : $@convention(method) <$0_0> (@in_guaranteed Swift._Pair<$0_0>) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $*Swift._Pair<$0_0>):
+  %2 = struct_element_addr %1, #Swift._Pair.a
+  copy_addr %2 to [init] %0
+  return
+}
+sil shared [decl=#Swift.Array._endMutation] [ossa] @$sSa12_endMutationyyF : $@convention(method) <$0_0> (@inout Swift.Array<$0_0>) -> () {
+bb0(%0 : $*Swift.Array<$0_0>):
+  %1 = begin_access [modify] %0
+  end_access %1
+  return
+}
+// refused: todo, base: the test has no tree for it
+// refused: todo, client-bodies: library body Swift._missing()

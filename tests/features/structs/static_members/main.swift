@@ -1,0 +1,6 @@
+print(Distance.zero.meters, Distance.lap.meters, Distance.marathon.meters)
+print(Distance.laps(3).meters, Distance.limit)
+print(Race.standard.length.meters, Race.standard.runners, Race.standard.category)
+print(category(of: .zero), category(of: .marathon))
+print(Distance.longest(.lap, .laps(2)).meters)
+print(Distance.names)

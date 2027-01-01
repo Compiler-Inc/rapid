@@ -1,0 +1,68 @@
+decls {
+final class AlarmClock: Clock {
+    var alarm: Int
+
+    init(hours: Int, alarm: Int) { }
+
+    override init(hours: Int, minutes: Int, label: String) { }
+
+    convenience init(copying clock: Clock) { }
+}
+
+func face(_ clock: Clock) -> String { }
+
+func morning() -> Clock { }
+}
+
+decls {
+class Clock {
+    let hours: Int
+    let minutes: Int
+    var label: String
+
+    init(hours: Int, minutes: Int, label: String) { }
+
+    convenience init(totalMinutes: Int) { }
+
+    convenience init() { }
+}
+}
+
+decls {
+let alarm: M.AlarmClock = AlarmClock(hours: 6, alarm: 630)
+let copied: M.AlarmClock = AlarmClock(copying: morning())
+let inherited: M.AlarmClock = AlarmClock(totalMinutes: 135)
+}
+
+body @"M.Clock.init(hours:minutes:label:)"#"(Swift.Int, Swift.Int, Swift.String) -> M.Clock" {
+  (expr (assign ty="()" loc=7:20 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Clock.hours" direct base=(var ty="M.Clock" loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:22 ref=@"hours")))
+  (expr (assign ty="()" loc=8:22 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Clock.minutes" direct base=(var ty="M.Clock" loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:24 ref=@"minutes")))
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.String" lvalue loc=9:14 ref=@"M.Clock.label" direct base=(var ty="M.Clock" loc=9:9 ref=@"self")) (var ty="Swift.String" loc=9:22 ref=@"label")))
+  (expr (call ty="()" loc=10:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:15 (convert ty="Any" loc=10:15 how=erase (call ty="Swift.String" loc=10:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=10:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:15 text="designated " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:28 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:28 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=10:29 ref=@"hours")))
+    (expr (call ty="()" loc=10:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:35 text=":" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:37 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=10:38 ref=@"minutes")))
+    (expr (call ty="()" loc=10:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=10:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (return)
+}
+body @"M.Clock.init(totalMinutes:)"#"(Swift.Int) -> M.Clock" {
+  (expr (call ty="()" loc=14:14 ref=@"M.Clock.init(hours:minutes:label:)"#"(Swift.Int, Swift.Int, Swift.String) -> M.Clock" dispatch=class base=(convert ty="M.Clock" loc=14:9 how=upcast (var ty="@dynamic_self M.Clock" loc=14:9 ref=@"self")) func="(Swift.Int, Swift.Int, Swift.String) -> M.Clock" (call ty="Swift.Int" loc=14:39 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:39) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:26 ref=@"totalMinutes") (int ty="Swift.Int" loc=14:41 text="60" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Int" loc=14:67 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:67) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:54 ref=@"totalMinutes") (int ty="Swift.Int" loc=14:69 text="60" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (string ty="Swift.String" loc=14:80 text="total" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=15:15 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=15:15) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=15:9 (member ty="Swift.String" lvalue loc=15:9 ref=@"M.Clock.label" direct base=(convert ty="M.Clock" loc=15:9 how=upcast (var ty="@dynamic_self M.Clock" loc=15:9 ref=@"self")))) (call ty="Swift.String" loc=15:18 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:19 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:19 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:18 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:21 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:21 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=15:22 ref=@"totalMinutes")))
+    (expr (call ty="()" loc=15:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:35 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+  (return)
+}
+body @"M.Clock.init()"#"() -> M.Clock" {
+  (expr (call ty="()" loc=19:14 ref=@"M.Clock.init(totalMinutes:)"#"(Swift.Int) -> M.Clock" dispatch=class base=(convert ty="M.Clock" loc=19:9 how=upcast (var ty="@dynamic_self M.Clock" loc=19:9 ref=@"self")) func="(Swift.Int) -> M.Clock" (int ty="Swift.Int" loc=19:33 text="754" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=20:15 (member ty="Swift.String" lvalue loc=20:9 ref=@"M.Clock.label" direct base=(convert ty="M.Clock" loc=20:9 how=upcast (var ty="@dynamic_self M.Clock" loc=20:9 ref=@"self"))) (string ty="Swift.String" loc=20:17 text="noon-ish" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (return)
+}
+body @"M.Clock.deinit" { }

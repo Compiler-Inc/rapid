@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+class Base { var id = 1 }
+final class Left: Base { var l = 10 }
+final class Right: Base { var r = 20 }
+//--- b.swift
+func sum(_ xs: [Base]) -> Int {
+    var t = 0
+    for case let x as Left in xs { t += x.l }
+    for x in xs {
+        if case let r as Right = x { t += r.r * 100 }
+    }
+    return t
+}
+func first(_ xs: [Base]) -> String {
+    guard let f = xs.first, case is Left = f else { return "no left first" }
+    return "left first"
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(sum([Left(), Right(), Base(), Left()]))
+        print(first([Left()]), first([Right()]), first([]))
+    }
+}
+//=== expect
+2020
+left first no left first no left first

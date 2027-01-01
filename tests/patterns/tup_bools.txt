@@ -1,0 +1,28 @@
+//=== Main
+//--- a.swift
+func bits(_ n: Int) -> (Bool, Bool, Bool) { (n & 4 != 0, n & 2 != 0, n & 1 != 0) }
+//--- b.swift
+func count(_ n: Int) -> Int {
+    switch bits(n) {
+    case (false, false, false): return 0
+    case (true, false, false), (false, true, false), (false, false, true): return 1
+    case (true, true, false), (true, false, true), (false, true, true): return 2
+    case (true, true, true): return 3
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 0..<8 { print(n, count(n)) }
+    }
+}
+//=== expect
+0 0
+1 1
+2 1
+3 2
+4 1
+5 2
+6 2
+7 3

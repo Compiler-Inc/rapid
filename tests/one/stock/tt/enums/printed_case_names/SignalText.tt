@@ -1,0 +1,36 @@
+decls {
+enum Signal {
+    case red
+    case amber
+    case flashing(times: Int)
+    case custom(String, Bool)
+}
+
+func signals() -> [Signal] { }
+}
+
+decls {
+func name(_ signal: Signal) -> String { }
+
+func names(_ signals: [Signal]) -> [String] { }
+}
+
+decls {
+}
+
+body @"M.name(_:)"#"(M.Signal) -> Swift.String" {
+  (return loc=2:5 (call ty="Swift.String" loc=2:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=2:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=2:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=2:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<M.Signal>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:14 ref=@"$interpolation") func="(M.Signal) -> ()" (var ty="M.Signal" loc=2:15 ref=@"signal")))
+    (expr (call ty="()" loc=2:22 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:22 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=2:22 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.names(_:)"#"(Swift.Array<M.Signal>) -> Swift.Array<Swift.String>" {
+  (let_var loc=6:5 pat=(var ty="Swift.Array<Swift.String>" var @"result") init=(array ty="Swift.Array<Swift.String>" loc=6:28))
+  (for_in loc=7:5 pat=(var ty="M.Signal" let @"signal") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Signal>>" loc=7:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Signal>>" base=(var ty="Swift.Array<M.Signal>" loc=7:19 ref=@"signals") func="() -> Swift.IndexingIterator<Swift.Array<M.Signal>>") hole=1 next=(call ty="Swift.Optional<M.Signal>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Signal>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Signal>>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<M.Signal>") do= {
+    (expr (call ty="()" loc=8:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=8:9 ref=@"result") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=8:23 ref=@"M.name(_:)"#"(M.Signal) -> Swift.String" func="(M.Signal) -> Swift.String" (var ty="M.Signal" loc=8:28 ref=@"signal"))))
+  })
+  (return loc=10:5 (load ty="Swift.Array<Swift.String>" loc=10:12 (var ty="Swift.Array<Swift.String>" lvalue loc=10:12 ref=@"result")))
+}

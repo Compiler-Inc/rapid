@@ -1,0 +1,6 @@
+useText()
+useNumber()
+useSpot()
+showCrate()
+useSingle()
+print(show(8), show("main"))

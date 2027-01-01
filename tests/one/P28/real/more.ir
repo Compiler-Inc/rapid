@@ -1,0 +1,238 @@
+// Values that cannot be copied: the deinit runs exactly once, also for a value without bits.
+sil [ossa] @destroyHandle : $@convention(thin) (@inout M.Handle, @inout M.Handle) -> Swift.Int {
+bb0(%0 : $*M.Handle, %1 : $*M.Handle):
+  destroy_addr %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @consumeHandle : $@convention(thin) (@inout M.Handle, @inout M.Handle) -> Swift.Int {
+bb0(%0 : $*M.Handle, %1 : $*M.Handle):
+  %2 = load [take] %1
+  destroy_value %2
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @discardHandle : $@convention(thin) (@inout M.Handle, @inout M.Handle) -> Swift.Int {
+bb0(%0 : $*M.Handle, %1 : $*M.Handle):
+  %2 = load [take] %1
+  %3 = drop_deinit %2
+  destroy_value %3
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @moveHandle : $@convention(thin) (@inout M.Handle, @inout M.Handle) -> Swift.Int {
+bb0(%0 : $*M.Handle, %1 : $*M.Handle):
+  copy_addr [take] %1 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @replaceHandle : $@convention(thin) (@inout M.Handle, @inout M.Handle) -> Swift.Int {
+bb0(%0 : $*M.Handle, %1 : $*M.Handle):
+  copy_addr [take] %1 to %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @destroyBare : $@convention(thin) (@inout M.Bare, @inout M.Bare) -> Swift.Int {
+bb0(%0 : $*M.Bare, %1 : $*M.Bare):
+  destroy_addr %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @consumeBare : $@convention(thin) (@inout M.Bare, @inout M.Bare) -> Swift.Int {
+bb0(%0 : $*M.Bare, %1 : $*M.Bare):
+  %2 = load [take] %1
+  destroy_value %2
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @discardBare : $@convention(thin) (@inout M.Bare, @inout M.Bare) -> Swift.Int {
+bb0(%0 : $*M.Bare, %1 : $*M.Bare):
+  %2 = load [take] %1
+  %3 = drop_deinit %2
+  destroy_value %3
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @destroyHolder : $@convention(thin) (@inout M.Holder, @inout M.Holder) -> Swift.Int {
+bb0(%0 : $*M.Holder, %1 : $*M.Holder):
+  destroy_addr %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @consumeHolder : $@convention(thin) (@inout M.Holder, @inout M.Holder) -> Swift.Int {
+bb0(%0 : $*M.Holder, %1 : $*M.Holder):
+  %2 = load [take] %1
+  destroy_value %2
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @destroyLock : $@convention(thin) (@inout M.Lock, @inout M.Lock) -> Swift.Int {
+bb0(%0 : $*M.Lock, %1 : $*M.Lock):
+  destroy_addr %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @consumeLock : $@convention(thin) (@inout M.Lock, @inout M.Lock) -> Swift.Int {
+bb0(%0 : $*M.Lock, %1 : $*M.Lock):
+  %2 = load [take] %1
+  destroy_value %2
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+// References as other things.
+sil [ossa] @throughUnowned : $@convention(thin) (@inout M.Cls, @inout M.Cls) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Cls):
+  %2 = load [copy] %1
+  %3 = ref_to_unowned %2 to $@sil_unowned M.Cls
+  %4 = copy_value %3
+  destroy_value %2
+  %5 = strong_copy_unowned_value %4
+  destroy_value %4
+  store %5 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @countBy1 : $@convention(thin) (@inout M.Refs, @inout M.Refs) -> Swift.Int {
+bb0(%0 : $*M.Refs, %1 : $*M.Refs):
+  %2 = load [copy] %1
+  retain_value %2
+  release_value %2
+  store %2 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @retainRefs : $@convention(thin) (@inout M.Refs, @inout M.Refs) -> Swift.Int {
+bb0(%0 : $*M.Refs, %1 : $*M.Refs):
+  %2 = load [take] %1
+  retain_value %2
+  store %2 to [init] %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @releaseRefs : $@convention(thin) (@inout M.Refs, @inout M.Refs) -> Swift.Int {
+bb0(%0 : $*M.Refs, %1 : $*M.Refs):
+  %2 = load [take] %1
+  release_value %2
+  store %2 to [init] %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @autoreleaseCls : $@convention(thin) (@inout M.Cls, @inout M.Cls) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Cls):
+  %2 = load [take] %1
+  autorelease_value %2
+  store %2 to [init] %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @autoreleaseOptional : $@convention(thin) (@inout Swift.Optional<M.Cls>, @inout Swift.Optional<M.Cls>) -> Swift.Int {
+bb0(%0 : $*Swift.Optional<M.Cls>, %1 : $*Swift.Optional<M.Cls>):
+  %2 = load [take] %1
+  autorelease_value %2
+  store %2 to [init] %1
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @valueCast : $@convention(thin) (@inout Swift.Optional<M.Sub>, @inout Swift.Optional<M.Cls>) -> Swift.Int {
+bb0(%0 : $*Swift.Optional<M.Sub>, %1 : $*Swift.Optional<M.Cls>):
+  %2 = load [copy] %1
+  %3 = unchecked_value_cast %2 to $Swift.Optional<M.Sub>
+  store %3 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @upcast : $@convention(thin) (@inout M.Cls, @inout M.Sub) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Sub):
+  %2 = load [copy] %1
+  %3 = upcast %2 to $M.Cls
+  store %3 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @downcast : $@convention(thin) (@inout M.Sub, @inout M.Cls) -> Swift.Int {
+bb0(%0 : $*M.Sub, %1 : $*M.Cls):
+  %2 = load [copy] %1
+  %3 = unchecked_ref_cast %2 to $M.Sub
+  store %3 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @addressCast : $@convention(thin) (@inout M.Cls, @inout M.Sub) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Sub):
+  %2 = unchecked_addr_cast %1 to $*M.Cls
+  copy_addr %2 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @throughPointer : $@convention(thin) (@inout M.Cls, @inout M.Cls) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Cls):
+  %2 = load_borrow %1
+  %3 = ref_to_raw_pointer %2
+  %4 = raw_pointer_to_ref %3 to $M.Cls
+  %5 = copy_value %4
+  end_borrow %2
+  store %5 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @throughUnmanaged : $@convention(thin) (@inout M.Cls, @inout M.Cls) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Cls):
+  %2 = load_borrow %1
+  %3 = ref_to_unmanaged %2 to $@sil_unmanaged M.Cls
+  %4 = unmanaged_to_ref %3 to $M.Cls
+  %5 = copy_value %4
+  end_borrow %2
+  store %5 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @throughAddress : $@convention(thin) (@inout M.Wide, @inout M.Wide) -> Swift.Int {
+bb0(%0 : $*M.Wide, %1 : $*M.Wide):
+  %2 = address_to_pointer %1 to $Builtin.RawPointer
+  %3 = pointer_to_address %2 to $*M.Wide
+  copy_addr %3 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+// The payload where it lies.
+sil [ossa] @lookInt : $@convention(thin) (@inout Swift.Int, @inout Swift.Optional<Swift.Int>) -> Swift.Int {
+bb0(%0 : $*Swift.Int, %1 : $*Swift.Optional<Swift.Int>):
+  %2 = unchecked_inplace_enum_data_addr %1, #Swift.Optional.some!enumelt
+  copy_addr %2 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @lookString : $@convention(thin) (@inout Swift.String, @inout Swift.Optional<Swift.String>) -> Swift.Int {
+bb0(%0 : $*Swift.String, %1 : $*Swift.Optional<Swift.String>):
+  %2 = unchecked_inplace_enum_data_addr %1, #Swift.Optional.some!enumelt
+  copy_addr %2 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}

@@ -1,0 +1,7 @@
+let sample = Reading(number: 4)
+print(sample.shadowed(), sample.throughClosure(), Reading.value)
+print(Source().get(), AnotherSource().get())
+print(capture(8), capture("ok"))
+print(ordered())
+let next = counter(30)
+print(next(), next())

@@ -1,0 +1,83 @@
+decls {
+func readings(_ items: [Reading]) -> AsyncStream<Reading> { }
+
+func drain(_ stream: AsyncStream<Reading>, into tally: Tally) async -> Double { }
+
+func runPipeline(_ items: [Reading], waitingFor target: Int) async -> [String] { }
+}
+
+decls {
+enum Reading: Sendable {
+    case amount(Int, source: String)
+    case correction(Double)
+    case stop
+}
+
+actor Tally {
+    private var total: Swift.Int = 0
+    private var bySource: [String: Int] = [:]
+    private var waiters: [(target: Int, continuation: CheckedContinuation<Int, Never>)] = []
+
+    func add(_ amount: Int, from source: String) { }
+
+    func reached(_ target: Int) async -> Int { }
+
+    func lines() -> [String] { }
+}
+}
+
+decls {
+let items: [Reading] = [
+    .amount(30, source: "west"),
+    .correction(0.5),
+    .amount(12, source: "east"),
+    .amount(-5, source: "west"),
+    .correction(3),
+    .amount(100, source: "north"),
+]
+}
+
+body @"M.readings(_:)"#"(Swift.Array<M.Reading>) -> _Concurrency.AsyncStream<M.Reading>" {
+  (return loc=2:5 (call ty="_Concurrency.AsyncStream<M.Reading>" loc=2:12 ref=@"_Concurrency.AsyncStream.init(_:bufferingPolicy:_:)"#"($0_0.Type, _Concurrency.AsyncStream.Continuation.BufferingPolicy<$0_0>, @noescape (_Concurrency.AsyncStream.Continuation<$0_0>) -> ()) -> _Concurrency.AsyncStream<$0_0>" subs="<M.Reading>" allocating base=(type ty="_Concurrency.AsyncStream<M.Reading>.Type" loc=2:12) func="(M.Reading.Type, _Concurrency.AsyncStream.Continuation.BufferingPolicy<M.Reading>, @noescape (_Concurrency.AsyncStream.Continuation<M.Reading>) -> ()) -> _Concurrency.AsyncStream<M.Reading>" order="2 0 1" (default_arg ty="M.Reading.Type" loc=2:24 func=@"_Concurrency.AsyncStream.init(_:bufferingPolicy:_:)"#"($0_0.Type, _Concurrency.AsyncStream.Continuation.BufferingPolicy<$0_0>, @noescape (_Concurrency.AsyncStream.Continuation<$0_0>) -> ()) -> _Concurrency.AsyncStream<$0_0>" param=0 subs="<M.Reading>") (default_arg ty="_Concurrency.AsyncStream.Continuation.BufferingPolicy<M.Reading>" loc=2:24 func=@"_Concurrency.AsyncStream.init(_:bufferingPolicy:_:)"#"($0_0.Type, _Concurrency.AsyncStream.Continuation.BufferingPolicy<$0_0>, @noescape (_Concurrency.AsyncStream.Continuation<$0_0>) -> ()) -> _Concurrency.AsyncStream<$0_0>" param=1 subs="<M.Reading>") (closure ty="@noescape (_Concurrency.AsyncStream.Continuation<M.Reading>) -> ()" loc=2:24 number=0 iso=none params={ (param @"continuation" ty="_Concurrency.AsyncStream.Continuation<M.Reading>") } captures={ (value var=@"items" ty="Swift.Array<M.Reading>") } {
+    (for_in loc=3:9 pat=(var ty="M.Reading" let @"item") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Reading>>" loc=3:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Reading>>" base=(var ty="Swift.Array<M.Reading>" loc=3:21 ref=@"items") func="() -> Swift.IndexingIterator<Swift.Array<M.Reading>>") hole=1 next=(call ty="Swift.Optional<M.Reading>" loc=3:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Reading>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Reading>>" lvalue loc=3:9 hole=1) func="() -> Swift.Optional<M.Reading>") do= {
+      (expr (call ty="_Concurrency.AsyncStream.Continuation.YieldResult<M.Reading>" loc=4:26 ref=@"_Concurrency.AsyncStream.Continuation.yield(_:)"#"(consuming $0_0) -> _Concurrency.AsyncStream.Continuation.YieldResult<$0_0>" subs="<M.Reading>" base=(var ty="_Concurrency.AsyncStream.Continuation<M.Reading>" loc=4:13 ref=@"continuation") func="(sending consuming M.Reading) -> _Concurrency.AsyncStream.Continuation.YieldResult<M.Reading>" (var ty="M.Reading" loc=4:32 ref=@"item")))
+    })
+    (expr (call ty="()" loc=6:22 ref=@"_Concurrency.AsyncStream.Continuation.finish()"#"() -> ()" subs="<M.Reading>" base=(var ty="_Concurrency.AsyncStream.Continuation<M.Reading>" loc=6:9 ref=@"continuation") func="() -> ()"))
+  })))
+}
+body @"M.drain(_:into:)"#"(_Concurrency.AsyncStream<M.Reading>, M.Tally) async -> Swift.Double" {
+  (let_var loc=11:5 pat=(var ty="Swift.Double" var @"correction") init=(float ty="Swift.Double" loc=11:22 text="1.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=12:5 id=1 async pat=(var ty="M.Reading" let @"reading") iterator=(call ty="_Concurrency.AsyncStream.Iterator<M.Reading>" loc=12:26 ref=@"_Concurrency.AsyncStream.makeAsyncIterator()"#"() -> _Concurrency.AsyncStream.Iterator<$0_0>" subs="<M.Reading>" base=(var ty="_Concurrency.AsyncStream<M.Reading>" loc=12:26 ref=@"stream") func="() -> _Concurrency.AsyncStream.Iterator<M.Reading>") hole=1 next=(call ty="Swift.Optional<M.Reading>" loc=12:5 ref=@"_Concurrency.AsyncStream.Iterator.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<$0_0>" subs="<M.Reading>" base=(placeholder ty="_Concurrency.AsyncStream.Iterator<M.Reading>" lvalue loc=12:5 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<M.Reading>" async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=12:5)) do= {
+    (switch loc=13:9 subject=(var ty="M.Reading" loc=13:16 ref=@"reading")
+      (clause loc=14:9 pat=(case ty="M.Reading" ref=@"M.Reading.amount(_:source:)" (var ty="Swift.Int" let @"amount") (var ty="Swift.String" let @"source")) do= {
+        (expr (await ty="()" loc=15:13 (call ty="()" loc=15:25 ref=@"M.Tally.add(_:from:)"#"(Swift.Int, Swift.String) -> ()" dispatch=class base=(var ty="M.Tally" loc=15:19 ref=@"tally") func="(Swift.Int, Swift.String) -> ()" hop=self actor=(var ty="M.Tally" loc=15:19 ref=@"tally") (var ty="Swift.Int" loc=15:29 ref=@"amount") (var ty="Swift.String" loc=15:43 ref=@"source"))))
+      })
+      (clause loc=16:9 pat=(case ty="M.Reading" ref=@"M.Reading.correction(_:)" (var ty="Swift.Double" let @"factor")) do= {
+        (expr (call ty="()" loc=17:24 ref=@"Swift.Double.*=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=17:24) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=17:13 (var ty="Swift.Double" lvalue loc=17:13 ref=@"correction")) (var ty="Swift.Double" loc=17:27 ref=@"factor")))
+        (continue loc=18:13 to=1)
+      })
+      (clause loc=19:9 pat=(case ty="M.Reading" ref=@"M.Reading.stop") do= {
+        (return loc=20:13 (call ty="Swift.Double" loc=20:20 ref=@"Swift.Double.-(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=20:20) func="@Sendable (Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=20:21 (var ty="Swift.Double" lvalue loc=20:21 ref=@"correction"))))
+      }))
+  })
+  (return loc=23:5 (load ty="Swift.Double" loc=23:12 (var ty="Swift.Double" lvalue loc=23:12 ref=@"correction")))
+}
+body @"M.runPipeline(_:waitingFor:)"#"(Swift.Array<M.Reading>, Swift.Int) async -> Swift.Array<Swift.String>" {
+  (let_var loc=27:5 pat=(var ty="M.Tally" let @"tally") init=(call ty="M.Tally" loc=27:17 ref=@"M.Tally.init()"#"() -> M.Tally" allocating base=(type ty="M.Tally.Type" loc=27:17) func="() -> M.Tally"))
+  (async_let loc=28:11 pat=(var ty="Swift.Int" let @"signal") init=(closure ty="() async -> Swift.Int" loc=28:24 number=0 auto iso=none params={ } captures={ (value var=@"tally" ty="M.Tally") (value var=@"target" ty="Swift.Int") } { (return (call ty="Swift.Int" loc=28:30 ref=@"M.Tally.reached(_:)"#"(Swift.Int) async -> Swift.Int" dispatch=class base=(var ty="M.Tally" loc=28:24 ref=@"tally") func="(Swift.Int) async -> Swift.Int" async hop=self actor=(var ty="M.Tally" loc=28:24 ref=@"tally") (var ty="Swift.Int" loc=28:38 ref=@"target"))) }))
+  (async_let loc=29:11 pat=(var ty="Swift.Double" let @"correction") init=(closure ty="() async -> Swift.Double" loc=29:28 number=1 auto iso=none params={ } captures={ (value var=@"items" ty="Swift.Array<M.Reading>") (value var=@"tally" ty="M.Tally") } { (return (call ty="Swift.Double" loc=29:28 ref=@"M.drain(_:into:)"#"(_Concurrency.AsyncStream<M.Reading>, M.Tally) async -> Swift.Double" func="(_Concurrency.AsyncStream<M.Reading>, M.Tally) async -> Swift.Double" async (call ty="_Concurrency.AsyncStream<M.Reading>" loc=29:34 ref=@"M.readings(_:)"#"(Swift.Array<M.Reading>) -> _Concurrency.AsyncStream<M.Reading>" func="(Swift.Array<M.Reading>) -> _Concurrency.AsyncStream<M.Reading>" (var ty="Swift.Array<M.Reading>" loc=29:43 ref=@"items")) (var ty="M.Tally" loc=29:57 ref=@"tally"))) }))
+  (let_var loc=30:5 pat=(var ty="(Swift.Int, Swift.Double)" let @"parts") init=(await ty="(Swift.Int, Swift.Double)" loc=30:17 (tuple ty="(Swift.Int, Swift.Double)" loc=30:23 (load ty="Swift.Int" loc=30:24 async (var ty="Swift.Int" loc=30:24 ref=@"signal")) (load ty="Swift.Double" loc=30:32 async (var ty="Swift.Double" loc=30:32 ref=@"correction")))))
+  (return loc=31:5 (await ty="Swift.Array<Swift.String>" loc=31:12 (call ty="Swift.Array<Swift.String>" loc=31:32 ref=@"Swift.Array.+(_:_:)"#"(Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" subs="<Swift.String>" base=(type ty="Swift.Array<Swift.String>.Type" loc=31:32) func="@Sendable (Swift.Array<Swift.String>, Swift.Array<Swift.String>) -> Swift.Array<Swift.String>" (call ty="Swift.Array<Swift.String>" loc=31:24 ref=@"M.Tally.lines()"#"() -> Swift.Array<Swift.String>" dispatch=class base=(var ty="M.Tally" loc=31:18 ref=@"tally") func="() -> Swift.Array<Swift.String>" hop=self actor=(var ty="M.Tally" loc=31:18 ref=@"tally")) (array ty="Swift.Array<Swift.String>" loc=31:34 (call ty="Swift.String" loc=31:35 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=31:36 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:36 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:35 text="signal " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=31:44 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:44 ref=@"$interpolation") func="(Swift.Int) -> ()" (elem ty="Swift.Int" loc=31:51 index=0 (var ty="(Swift.Int, Swift.Double)" loc=31:45 ref=@"parts"))))
+    (expr (call ty="()" loc=31:53 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:53 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:53 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))) (call ty="Swift.String" loc=31:56 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=31:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:57 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:56 text="correction " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=31:69 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:69 ref=@"$interpolation~2") func="(Swift.Double) -> ()" (elem ty="Swift.Double" loc=31:76 index=1 (var ty="(Swift.Int, Swift.Double)" loc=31:70 ref=@"parts"))))
+    (expr (call ty="()" loc=31:78 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=31:78 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=31:78 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+  })))))))
+}

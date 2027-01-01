@@ -1,0 +1,5 @@
+let countdown = Countdown(title: "egg", from: 11)
+print(countdown.tick(by: 1), countdown.value)
+let lines = drive(countdown)
+print(lines)
+print(countdown.delegate == nil, countdown.tick(by: 50), countdown.value)

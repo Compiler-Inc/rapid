@@ -1,0 +1,65 @@
+decls {
+func triple(_ value: Int) -> Int { }
+
+struct Offset {
+    let amount: Int
+
+    func apply(_ value: Int) -> Int { }
+
+    static func negate(_ value: Int) -> Int { }
+}
+
+class Tally {
+    var total: Int
+
+    init(total: Int) { }
+
+    func add(_ value: Int) -> Int { }
+}
+
+final class DoubleTally: Tally {
+    override func add(_ value: Int) -> Int { }
+}
+}
+
+decls {
+func transform(_ values: [Int], _ change: (Int) -> Int) -> [Int] { }
+
+func changes(for tally: Tally) -> [(Int) -> Int] { }
+
+func addTwice(_ tally: Tally, _ value: Int) -> Int { }
+
+func buildAll(_ make: (Int) -> Offset, _ amounts: [Int]) -> Int { }
+}
+
+decls {
+let tally: M.Tally = Tally(total: 50)
+let twice: M.DoubleTally = DoubleTally(total: 1)
+}
+
+body @"M.triple(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=2:5 (call ty="Swift.Int" loc=2:18 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=2:12 ref=@"value") (int ty="Swift.Int" loc=2:20 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Offset.apply(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=9:9 (call ty="Swift.Int" loc=9:22 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=9:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=9:16 ref=@"value") (member ty="Swift.Int" loc=9:24 ref=@"M.Offset.amount" base=(var ty="M.Offset" loc=9:24 ref=@"self"))))
+}
+body @"M.Offset.negate(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=13:9 (call ty="Swift.Int" loc=13:16 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=13:16) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=13:17 ref=@"value")))
+}
+body @"M.Tally.init(total:)"#"(Swift.Int) -> M.Tally" {
+  (expr (assign ty="()" loc=21:20 (member ty="Swift.Int" lvalue loc=21:14 ref=@"M.Tally.total" direct base=(var ty="M.Tally" loc=21:9 ref=@"self")) (var ty="Swift.Int" loc=21:22 ref=@"total")))
+  (return)
+}
+body @"M.Tally.add(_:)"#"(Swift.Int) -> Swift.Int" {
+  (expr (call ty="()" loc=25:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:9 (member ty="Swift.Int" lvalue loc=25:9 ref=@"M.Tally.total" dispatch=class base=(var ty="M.Tally" loc=25:9 ref=@"self"))) (var ty="Swift.Int" loc=25:18 ref=@"value")))
+  (return loc=26:9 (load ty="Swift.Int" loc=26:16 (member ty="Swift.Int" lvalue loc=26:16 ref=@"M.Tally.total" dispatch=class base=(var ty="M.Tally" loc=26:16 ref=@"self"))))
+}
+body @"M.Tally.deinit" { }
+body @"M.DoubleTally.add(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=32:9 (call ty="Swift.Int" loc=32:22 ref=@"M.Tally.add(_:)"#"(Swift.Int) -> Swift.Int" dispatch=super base=(convert ty="M.Tally" loc=32:16 how=upcast (var ty="M.DoubleTally" loc=32:16 ref=@"self")) func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=32:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=32:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=32:26 ref=@"value") (int ty="Swift.Int" loc=32:34 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.DoubleTally.init(total:)"#"(Swift.Int) -> M.DoubleTally" {
+  (expr (call ty="()" ref=@"M.Tally.init(total:)"#"(Swift.Int) -> M.Tally" base=(convert ty="M.Tally" how=upcast (var ty="M.DoubleTally" ref=@"self")) func="(Swift.Int) -> M.Tally" (var ty="Swift.Int" ref=@"total")))
+  (return)
+}
+body @"M.DoubleTally.deinit" { }

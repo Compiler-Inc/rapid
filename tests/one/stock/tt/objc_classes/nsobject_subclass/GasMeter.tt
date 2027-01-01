@@ -1,0 +1,92 @@
+decls {
+import Foundation
+
+final class GasMeter: Meter {
+    var pressure: Double?
+    var valves: [String]
+
+    init(serial: Int, valves: [String]) { }
+
+    override func advance() { }
+
+    override func report() -> String { }
+
+    deinit { }
+}
+
+func run(_ meters: [Meter], times: Int) -> [String] { }
+}
+
+decls {
+import Foundation
+
+class Meter: NSObject {
+    let serial: Int
+    var label: String
+    private(set) var reading: Double
+    var step: Int8 = 3
+
+    init(serial: Int, label: String, reading: Double) { }
+
+    override convenience init() { }
+
+    func advance() { }
+
+    func report() -> String { }
+
+    deinit { }
+}
+}
+
+decls {
+import Foundation
+
+var plain: Meter? = Meter(serial: 12, label: "water", reading: 7.25)
+var gas: GasMeter? = GasMeter(serial: 40, valves: ["a", "b"])
+var blank: Meter? = Meter()
+}
+
+body @"M.GasMeter.init(serial:valves:)"#"(Swift.Int, Swift.Array<Swift.String>) -> M.GasMeter" {
+  (expr (assign ty="()" loc=8:21 (member ty="Swift.Array<Swift.String>" lvalue loc=8:14 ref=@"M.GasMeter.valves" direct base=(var ty="M.GasMeter" loc=8:9 ref=@"self")) (var ty="Swift.Array<Swift.String>" loc=8:23 ref=@"valves")))
+  (expr (call ty="()" loc=9:15 ref=@"M.Meter.init(serial:label:reading:)"#"(Swift.Int, Swift.String, Swift.Double) -> M.Meter" base=(convert ty="M.Meter" loc=9:9 how=upcast (var ty="M.GasMeter" loc=9:9 ref=@"self")) func="(Swift.Int, Swift.String, Swift.Double) -> M.Meter" (var ty="Swift.Int" loc=9:28 ref=@"serial") (string ty="Swift.String" loc=9:43 text="gas" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Double" loc=9:59 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=10:14 (member ty="Swift.Int8" lvalue loc=10:9 ref=@"M.Meter.step" dispatch=class base=(convert ty="M.Meter" loc=10:9 how=upcast (var ty="M.GasMeter" loc=10:9 ref=@"self"))) (int ty="Swift.Int8" loc=10:16 text="20" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.GasMeter.advance()"#"() -> ()" {
+  (expr (call ty="()" loc=14:15 ref=@"M.Meter.advance()"#"() -> ()" dispatch=super base=(convert ty="M.Meter" loc=14:9 how=upcast (var ty="M.GasMeter" loc=14:9 ref=@"self")) func="() -> ()"))
+  (expr (assign ty="()" loc=15:18 (member ty="Swift.Optional<Swift.Double>" lvalue loc=15:9 ref=@"M.GasMeter.pressure" base=(var ty="M.GasMeter" loc=15:9 ref=@"self")) (convert ty="Swift.Optional<Swift.Double>" how=wrap (call ty="Swift.Double" loc=15:36 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:36) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=15:30 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Double>" func="(consuming Swift.Optional<Swift.Double>, @autoclosure @noescape () throws -> Swift.Double) throws -> Swift.Double" (load ty="Swift.Optional<Swift.Double>" loc=15:21 (member ty="Swift.Optional<Swift.Double>" lvalue loc=15:21 ref=@"M.GasMeter.pressure" base=(var ty="M.GasMeter" loc=15:21 ref=@"self"))) (closure ty="@noescape () throws -> Swift.Double" loc=15:33 number=0 auto iso=none params={ } { (return (int ty="Swift.Double" loc=15:33 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) })) (float ty="Swift.Double" loc=15:38 text="1.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))))
+}
+body @"M.GasMeter.report()"#"() -> Swift.String" {
+  (return loc=19:9 (call ty="Swift.String" loc=19:31 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=19:31) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=19:22 ref=@"M.Meter.report()"#"() -> Swift.String" dispatch=super base=(convert ty="M.Meter" loc=19:16 how=upcast (var ty="M.GasMeter" loc=19:16 ref=@"self")) func="() -> Swift.String") (call ty="Swift.String" loc=19:33 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=19:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:33 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=19:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:36 ref=@"$interpolation") func="(Swift.Double) -> ()" (call ty="Swift.Double" loc=19:46 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Double>" func="(consuming Swift.Optional<Swift.Double>, @autoclosure @noescape () throws -> Swift.Double) throws -> Swift.Double" (load ty="Swift.Optional<Swift.Double>" loc=19:37 (member ty="Swift.Optional<Swift.Double>" lvalue loc=19:37 ref=@"M.GasMeter.pressure" base=(var ty="M.GasMeter" loc=19:37 ref=@"self"))) (closure ty="@noescape () throws -> Swift.Double" loc=19:49 number=0 auto iso=none params={ } { (return (int ty="Swift.Double" loc=19:49 text="1" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) }))))
+    (expr (call ty="()" loc=19:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:52 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=19:54 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:54 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=19:62 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=19:55 (member ty="Swift.Array<Swift.String>" lvalue loc=19:55 ref=@"M.GasMeter.valves" base=(var ty="M.GasMeter" loc=19:55 ref=@"self"))))))
+    (expr (call ty="()" loc=19:68 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:68 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:68 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+}
+body @"M.GasMeter.deinit" {
+  (expr (call ty="()" loc=23:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=23:15 (convert ty="Any" loc=23:15 how=erase (call ty="Swift.String" loc=23:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=23:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:15 text="gas " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:21 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:21 ref=@"$interpolation") func="(Swift.String) -> ()" (call ty="Swift.String" loc=23:29 ref=@"Swift.BidirectionalCollection.joined(separator:)"#"(Swift.String) -> Swift.String" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=23:22 (member ty="Swift.Array<Swift.String>" lvalue loc=23:22 ref=@"M.GasMeter.valves" direct base=(var ty="M.GasMeter" loc=23:22 ref=@"self"))) func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=23:47 text="+" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+    (expr (call ty="()" loc=23:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=23:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=23:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.GasMeter.init(serial:label:reading:)"#"(Swift.Int, Swift.String, Swift.Double) -> M.GasMeter" {
+  (expr (call ty="Swift.Never" loc=3:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=3:13 text="M.GasMeter" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=3:13 text="init(serial:label:reading:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=3:13 text="M/GasMeter.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=3:13 text="3" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=3:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.run(_:times:)"#"(Swift.Array<M.Meter>, Swift.Int) -> Swift.Array<Swift.String>" {
+  (for_in loc=28:5 pat=(var ty="M.Meter" let @"meter") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Meter>>" loc=28:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Meter>>" base=(var ty="Swift.Array<M.Meter>" loc=28:18 ref=@"meters") func="() -> Swift.IndexingIterator<Swift.Array<M.Meter>>") hole=1 next=(call ty="Swift.Optional<M.Meter>" loc=28:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Meter>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Meter>>" lvalue loc=28:5 hole=1) func="() -> Swift.Optional<M.Meter>") do= {
+    (for_in loc=29:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=29:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=29:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=29:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=29:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=29:22 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=2 next=(call ty="Swift.Optional<Swift.Int>" loc=29:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=29:9 hole=2) func="() -> Swift.Optional<Swift.Int>") do= {
+      (expr (call ty="()" loc=29:36 ref=@"M.Meter.advance()"#"() -> ()" dispatch=class base=(var ty="M.Meter" loc=29:30 ref=@"meter") func="() -> ()"))
+    })
+  })
+  (return loc=31:5 (call ty="Swift.Array<Swift.String>" loc=31:19 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Meter>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<M.Meter>" loc=31:12 ref=@"meters") func="(@noescape (M.Meter) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Meter) -> Swift.String" loc=31:23 number=0 iso=none params={ (param @"$0" ty="M.Meter") } {
+    (return (call ty="Swift.String" loc=31:28 ref=@"M.Meter.report()"#"() -> Swift.String" dispatch=class base=(var ty="M.Meter" loc=31:25 ref=@"$0") func="() -> Swift.String"))
+  })))
+}

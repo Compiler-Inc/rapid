@@ -1,0 +1,27 @@
+decls {
+func feed(_ meter: Meter, times: Int) { }
+}
+
+decls {
+final class Meter {
+    var total: Int
+
+    init(total: Int) { }
+
+    func add(_ n: Int) { }
+}
+}
+
+decls {
+let meter: M.Meter = Meter(total: -20)
+let alias: M.Meter = meter
+}
+
+body @"M.Meter.init(total:)"#"(Swift.Int) -> M.Meter" {
+  (expr (assign ty="()" loc=5:20 (member ty="Swift.Int" lvalue loc=5:14 ref=@"M.Meter.total" direct base=(var ty="M.Meter" loc=5:9 ref=@"self")) (var ty="Swift.Int" loc=5:22 ref=@"total")))
+  (return)
+}
+body @"M.Meter.add(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" loc=9:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=9:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=9:9 (member ty="Swift.Int" lvalue loc=9:9 ref=@"M.Meter.total" base=(var ty="M.Meter" loc=9:9 ref=@"self"))) (var ty="Swift.Int" loc=9:18 ref=@"n")))
+}
+body @"M.Meter.deinit" { }

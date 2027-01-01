@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Action { case deposit(Int), withdraw(Int), close }
+//--- b.swift
+struct Account {
+    var balance = 0
+    var open = true
+    mutating func apply(_ a: Action) -> Bool {
+        switch a {
+        case _ where !open: return false
+        case .deposit(let n): balance += n
+        case .withdraw(let n) where n <= balance: balance -= n
+        case .withdraw: return false
+        case .close: open = false
+        }
+        return true
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var acc = Account()
+        for a in [Action.deposit(50), .withdraw(20), .withdraw(40), .close, .deposit(1)] {
+            print(acc.apply(a), acc.balance, acc.open)
+        }
+    }
+}
+//=== expect
+true 50 true
+true 30 true
+false 30 true
+true 30 false
+false 30 false

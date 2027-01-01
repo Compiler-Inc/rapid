@@ -1,0 +1,52 @@
+decls {
+struct Record {
+    var a: Int
+    var b: Double
+    var small: Int8
+    var name: String
+    var c: Int
+    var d: Double
+    var ok: Bool
+    var e: Int64
+}
+
+struct Block {
+    var p: Swift.Int = 11
+    var q: Swift.Int = 22
+    var r: Swift.Int = 33
+    var s: Swift.Int = 44
+    var t: Swift.Int = 55
+    var u: Swift.Int = -66
+}
+
+func makeRecord(seed: Int, name: String) -> Record { }
+
+func makeBlock(plus n: Int) -> Block { }
+}
+
+decls {
+func describe(_ record: Record, before: Int, after: Double) -> String { }
+
+func merge(_ left: Record, _ right: Record) -> Record { }
+
+func sum(_ block: Block, scale: Int) -> Int { }
+
+func rotated(_ block: Block) -> Block { }
+}
+
+decls {
+let one: M.Record = makeRecord(seed: 4, name: "one")
+let two: M.Record = makeRecord(seed: 9, name: "two")
+let block: M.Block = makeBlock(plus: 5)
+let turned: M.Block = rotated(rotated(block))
+}
+
+body @"M.Block.init()"#"() -> M.Block" {
+  (return)
+}
+body @"M.makeRecord(seed:name:)"#"(Swift.Int, Swift.String) -> M.Record" {
+  (return loc=22:5 (call ty="M.Record" loc=22:12 ref=@"M.Record.init(a:b:small:name:c:d:ok:e:)"#"(Swift.Int, Swift.Double, Swift.Int8, Swift.String, Swift.Int, Swift.Double, Swift.Bool, Swift.Int64) -> M.Record" allocating base=(type ty="M.Record.Type" loc=22:12) func="(Swift.Int, Swift.Double, Swift.Int8, Swift.String, Swift.Int, Swift.Double, Swift.Bool, Swift.Int64) -> M.Record" (var ty="Swift.Int" loc=23:12 ref=@"seed") (call ty="Swift.Double" loc=23:34 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=23:34) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=23:21 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=23:21) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=23:28 ref=@"seed")) (float ty="Swift.Double" loc=23:36 text="0.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (int ty="Swift.Int8" loc=23:49 text="3" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (var ty="Swift.String" loc=23:59 ref=@"name") (call ty="Swift.Int" loc=24:17 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:17) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=24:12 ref=@"seed") (int ty="Swift.Int" loc=24:19 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Double" loc=24:38 ref=@"Swift.Double.-(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=24:38) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=24:25 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=24:25) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=24:32 ref=@"seed")) (float ty="Swift.Double" loc=24:40 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (call ty="Swift.Bool" loc=24:54 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=24:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=24:49 ref=@"seed") (int ty="Swift.Int" loc=24:56 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Int64" loc=24:74 ref=@"Swift.Int64.*(_:_:)"#"(Swift.Int64, Swift.Int64) -> Swift.Int64" base=(type ty="Swift.Int64.Type" loc=24:74) func="@Sendable (Swift.Int64, Swift.Int64) -> Swift.Int64" (call ty="Swift.Int64" loc=24:62 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int64, Swift.Int>" allocating base=(type ty="Swift.Int64.Type" loc=24:62) func="(Swift.Int) -> Swift.Int64" (var ty="Swift.Int" loc=24:68 ref=@"seed")) (int ty="Swift.Int64" loc=24:76 text="7" negative conf="Swift.Int64: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int64.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int64" raw="Builtin.IntLiteral"))))
+}
+body @"M.makeBlock(plus:)"#"(Swift.Int) -> M.Block" {
+  (return loc=29:5 (call ty="M.Block" loc=29:12 ref=@"M.Block.init(p:q:r:s:t:u:)"#"(Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int) -> M.Block" allocating base=(type ty="M.Block.Type" loc=29:12) func="(Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int) -> M.Block" order="0 1 5 2 3 4" (call ty="Swift.Int" loc=29:24 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=29:21 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=29:26 ref=@"n")) (call ty="Swift.Int" loc=29:35 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:35) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=29:32 text="22" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=29:37 ref=@"n")) (default_arg ty="Swift.Int" loc=29:17 func=@"M.Block.init(p:q:r:s:t:u:)"#"(Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int) -> M.Block" param=2) (default_arg ty="Swift.Int" loc=29:17 func=@"M.Block.init(p:q:r:s:t:u:)"#"(Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int) -> M.Block" param=3) (default_arg ty="Swift.Int" loc=29:17 func=@"M.Block.init(p:q:r:s:t:u:)"#"(Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int, Swift.Int) -> M.Block" param=4) (call ty="Swift.Int" loc=29:47 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=29:43 text="66" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=29:49 ref=@"n"))))
+}

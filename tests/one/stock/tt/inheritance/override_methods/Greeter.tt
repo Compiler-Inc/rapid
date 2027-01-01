@@ -1,0 +1,78 @@
+decls {
+class Greeter {
+    func greet(_ name: String) -> String { }
+
+    func repeatCount() -> Int { }
+
+    func volume(_ base: Double) -> Double { }
+
+    func run(for name: String) -> String { }
+}
+
+class LoudGreeter: Greeter {
+    override func greet(_ name: String) -> String { }
+
+    override func volume(_ base: Double) -> Double { }
+}
+}
+
+decls {
+final class PatientGreeter: Greeter {
+    override func repeatCount() -> Int { }
+
+    func pause() -> Int { }
+}
+
+func perform(_ greeter: Greeter, for name: String) -> String { }
+
+func makeGreeter(loud: Bool) -> Greeter { }
+}
+
+decls {
+let first: M.Greeter = makeGreeter(loud: true)
+let second: M.Greeter = makeGreeter(loud: false)
+}
+
+body @"M.Greeter.greet(_:)"#"(Swift.String) -> Swift.String" {
+  (return loc=3:9 (call ty="Swift.String" loc=3:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=3:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=3:16 text="hello " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=3:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:24 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=3:25 ref=@"name")))
+    (expr (call ty="()" loc=3:30 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:30 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=3:30 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Greeter.repeatCount()"#"() -> Swift.Int" {
+  (return loc=7:9 (int ty="Swift.Int" loc=7:16 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Greeter.volume(_:)"#"(Swift.Double) -> Swift.Double" {
+  (return loc=11:9 (var ty="Swift.Double" loc=11:16 ref=@"base"))
+}
+body @"M.Greeter.run(for:)"#"(Swift.String) -> Swift.String" {
+  (let_var loc=15:9 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=15:20 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=16:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=16:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=16:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=16:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=16:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=16:22 ref=@"M.Greeter.repeatCount()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Greeter" loc=16:22 ref=@"self") func="() -> Swift.Int")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=16:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=16:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=17:18 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=17:18) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=17:13 (var ty="Swift.String" lvalue loc=17:13 ref=@"text")) (call ty="Swift.String" loc=17:33 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=17:33) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=17:21 ref=@"M.Greeter.greet(_:)"#"(Swift.String) -> Swift.String" dispatch=class base=(var ty="M.Greeter" loc=17:21 ref=@"self") func="(Swift.String) -> Swift.String" (var ty="Swift.String" loc=17:27 ref=@"name")) (string ty="Swift.String" loc=17:35 text=";" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  })
+  (return loc=19:9 (load ty="Swift.String" loc=19:16 (var ty="Swift.String" lvalue loc=19:16 ref=@"text")))
+}
+body @"M.Greeter.deinit" { }
+body @"M.Greeter.init()"#"() -> M.Greeter" {
+  (return)
+}
+body @"M.LoudGreeter.greet(_:)"#"(Swift.String) -> Swift.String" {
+  (return loc=25:9 (call ty="Swift.String" loc=25:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=25:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:16 text="HEY " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=25:22 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:22 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=25:23 ref=@"name")))
+    (expr (call ty="()" loc=25:28 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:28 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:28 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.LoudGreeter.volume(_:)"#"(Swift.Double) -> Swift.Double" {
+  (return loc=29:9 (call ty="Swift.Double" loc=29:21 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=29:21) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=29:16 ref=@"base") (int ty="Swift.Double" loc=29:23 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.LoudGreeter.init()"#"() -> M.LoudGreeter" {
+  (expr (call ty="()" ref=@"M.Greeter.init()"#"() -> M.Greeter" base=(convert ty="M.Greeter" how=upcast (var ty="M.LoudGreeter" ref=@"self")) func="() -> M.Greeter"))
+  (return)
+}
+body @"M.LoudGreeter.deinit" { }

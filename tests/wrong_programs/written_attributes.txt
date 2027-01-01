@@ -1,0 +1,171 @@
+=== type_attributes
+func a(_ x: @escaping Int) {}
+func b(_ x: @autoclosure Int) {}
+func c(_ x: @Sendable Int) {}
+func d(_ x: @autoclosure (Int) -> Int) {}
+struct S { var e: @escaping () -> Void }
+func f(_ x: @convention(foo) () -> Void) {}
+struct Foo {}
+func g(_ x: @Foo () -> Void) {}
+func h(_ x: @escaping (() -> Void)?) {}
+func i() -> @escaping () -> Void { {} }
+--- a.swift:1 type_attr_requires_function_type
+--- a.swift:2 autoclosure_function_type
+--- a.swift:3 type_attr_requires_function_type
+--- a.swift:4 autoclosure_function_input_nonunit
+--- a.swift:5 escaping_non_function_parameter
+--- a.swift:6 unsupported_convention
+--- a.swift:8 unknown_attr_name
+--- a.swift:9 escaping_optional_type_argument
+--- a.swift:10 escaping_non_function_parameter
+=== type_attributes_async
+func a(_ x: @concurrent () -> Void) {}
+func b(_ x: nonisolated(nonsending) () -> Void) {}
+--- a.swift:1 execution_behavior_type_attr_only_on_async
+--- a.swift:2 nonisolated_nonsending_only_on_async
+=== inout_places
+func a() -> inout Int { fatalError() }
+struct S { var b: inout Int }
+func c(_ x: [inout Int]) {}
+func d(_ x: inout Int = 3) {}
+func e(_ x: inout Int...) {}
+--- a.swift:1 attr_only_on_parameters
+--- a.swift:2 attr_only_on_parameters
+--- a.swift:3 attr_only_on_parameters
+--- a.swift:4 cannot_provide_default_value_inout
+--- a.swift:5 attr_not_on_variadic_parameters
+=== right_type_attributes
+typealias F = () -> Void
+func a(_ x: @escaping F) {}
+func b(_ x: @autoclosure () -> Int) {}
+func c(_ x: @escaping @Sendable () async -> Void) {}
+func d(_ x: @convention(block) () -> Void) {}
+func e(_ x: @MainActor () -> Void) {}
+func f(_ x: @autoclosure @escaping () -> Int) {}
+struct S { var g: @Sendable () -> Void; var h: @convention(c) (Int) -> Void }
+=== thrown_types
+func a() -> (() throws(Int) -> Void)? { nil }
+func b(_ f: (Int, () throws(String) -> Void)) {}
+func c() throws(Int) {}
+func d(_ f: [() throws(Double) -> Void]) {}
+--- a.swift:1 thrown_type_not_error
+--- a.swift:2 thrown_type_not_error
+--- a.swift:3 thrown_type_not_error
+--- a.swift:4 thrown_type_not_error
+=== tuple_labels
+func a(_ t: (a: Int, a: Int)) {}
+func b(_ t: (a: Int)) {}
+let c: [(a: Int)] = []
+--- a.swift:1 tuple_duplicate_label
+--- a.swift:2 tuple_single_element
+--- a.swift:3 tuple_single_element
+=== self_places
+class C { func f(_ x: Self) {}; var v: Self? { nil }; var s: Self? = nil; func g() -> [Self] { [] } }
+struct S { func f(_ x: Self) {} }
+let p: Int.Protocol? = nil
+---6 a.swift:1 dynamic_self_stored_property_init
+--- a.swift:3 dot_protocol_on_non_existential
+---5 a.swift:1 dynamic_self_invalid
+=== iuo_places
+func a(_ x: [Int!]) {}
+func b(_ x: (Int!) -> Void) {}
+func c(_ x: (Int!, Int)) {}
+typealias D = Int!
+enum E { case a(Int!) }
+var f: [String: Int!] = [:]
+func g(_ x: Int!) -> Int! { x }
+--- a.swift:1 iuo_invalid_here
+--- a.swift:2 iuo_invalid_here
+--- a.swift:3 iuo_invalid_here
+--- a.swift:4 iuo_invalid_here
+--- a.swift:6 iuo_invalid_here
+=== builders
+@resultBuilder struct Lines { static func buildBlock(_ x: Int...) -> Int { 1 } }
+@resultBuilder struct Star { static func buildBlock(_ x: Int...) -> Int { 1 } }
+@Lines @Star func a() -> Int { 1 }
+@Lines(1) func b() -> Int { 1 }
+func c(@Lines _ x: Int) {}
+@Lines let d = 1
+--- a.swift:3 result_builder_multiple
+--- a.swift:4 result_builder_arguments
+--- a.swift:5 result_builder_parameter_not_of_function_type
+--- a.swift:6 result_builder_attribute_on_storage_without_getter
+=== right_builders
+@resultBuilder struct Lines { static func buildBlock(_ x: Int...) -> Int { 1 } }
+@Lines func a() -> Int { 1 }
+func b(@Lines _ x: () -> Int) {}
+@Lines var c: Int { 1; 2 }
+struct S { @Lines var d: () -> Int }
+=== callable
+@dynamicCallable struct D {}
+@dynamicCallable struct E { func dynamicallyCall(withArguments a: [Int]) -> Int { 1 } }
+@dynamicCallable struct F { func dynamicallyCall(withKeywordArguments a: KeyValuePairs<String, Int>) {} }
+@dynamicCallable struct G { func dynamicallyCall(withArguments a: Int) {} }
+--- a.swift:1 invalid_dynamic_callable_type
+--- a.swift:4 invalid_dynamic_callable_type
+=== lazy_places
+@MainActor lazy var g = 1
+struct S { lazy var a = 1; lazy let b = 2; static lazy var c = 3; lazy var d: Int { 1 } }
+--- a.swift:1 lazy_on_already_lazy_global
+--- a.swift:2 lazy_not_on_let
+=== some_places
+protocol P {}
+func a(_ g: (some P) -> Void) {}
+func b() -> (some P) -> Void { fatalError() }
+var c: some P
+typealias D = some P
+--- a.swift:2 opaque_type_in_parameter
+--- a.swift:3 opaque_type_in_parameter
+---6 a.swift:4 shared_mutable_state_decl
+--- a.swift:5 unsupported_opaque_type
+---5 a.swift:4 opaque_type_var_no_init
+=== annotations
+struct S { var a, b: Int = 3 }
+struct T { var (a, b), c: (Int, Int) }
+struct U { var a, b: Int }
+--- a.swift:1 cannot_infer_type_for_pattern
+--- a.swift:2 cannot_infer_type_for_pattern
+=== macros
+macro x()
+@freestanding(expression) macro y() -> Int = #externalMacro(module: "M", type: "T")
+func f() { @freestanding(expression) macro z() -> Int = #externalMacro(module: "M", type: "T") }
+--- a.swift:1 macro_without_role
+--- a.swift:3 macro_in_nested
+=== nonsendable_words
+class C { nonisolated var a = 1; nonisolated(unsafe) let b = 1 }
+actor A { nonisolated var c = 1; static nonisolated let d = 1 }
+--- a.swift:2 nonisolated_mutable_storage
+=== object_words
+struct S { weak var a: Int?; unowned var b: String; required init() {}; convenience init(x: Int) {}; override func f() {} }
+class C { mutating func f() {}; dynamic static func g() {}; final init() {}; open class func h() {} }
+--- a.swift:1 invalid_ownership_type
+--- a.swift:2 mutating_invalid_classes
+=== availability_lists
+@available(macOS 12, macOS 13, *) func a() {}
+@available(foo 12, *) func b() {}
+@available(macOS 12) func c() {}
+@available(*) func d() {}
+@available(*, deprecated, renamed: "x") func e() {}
+@available(macOS, introduced: 12, introduced: 13) func f() {}
+func g() { if #available(macOS 12) {}; if #unavailable(macOS 12, *) {}; if #available(macOS 12, macOS 13, *) {} }
+--- a.swift:4 attr_expected_comma
+--- a.swift:1 availability_query_already_specified
+--- a.swift:3 availability_query_wildcard_required
+--- a.swift:7 availability_query_wildcard_required
+=== used_newer
+@available(macOS 99, *) func new() {}
+@available(macOS 99, *) struct New {}
+@available(*, unavailable) func gone() {}
+func a() { new() }
+func b(_ x: New) {}
+func c() { gone() }
+func d() { if #available(macOS 99, *) { new() } }
+@available(macOS 99, *) func e() { new() }
+struct S { var n: New? }
+let g = New()
+func h() { guard #available(macOS 99, *) else { return }; new() }
+--- a.swift:5 availability_decl_only_in
+--- a.swift:9 availability_decl_only_in
+--- a.swift:10 availability_decl_only_in
+--- a.swift:4 availability_decl_only_in
+--- a.swift:6 availability_decl_unavailable

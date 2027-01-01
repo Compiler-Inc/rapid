@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+struct Point { var x: Int; var y: Int }
+struct Line { var from: Point; var to: Point; var name: String }
+enum Draw { case point(Point), line(Line), clear }
+//--- b.swift
+func text(_ d: Draw) -> String {
+    switch d {
+    case .point(let p): return "(\(p.x),\(p.y))"
+    case .line(let l): return l.name + text(.point(l.from)) + text(.point(l.to))
+    case .clear: return "clear"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let p = Point(x: 1, y: 2)
+        print(text(.point(p)))
+        print(text(.line(Line(from: p, to: Point(x: 3, y: 4), name: "l"))))
+        print(text(.clear))
+    }
+}
+//=== expect
+(1,2)
+l(1,2)(3,4)
+clear

@@ -1,0 +1,7 @@
+print(names(1, "a", 2.5), names())
+print(less((1, "b"), (1, "c")), less((2, "b"), (1, "c")), equal((1, "a"), (1, "a")), equal((1, "a"), (1, "b")))
+print(firstInt("a", 4, 5) as Any, firstInt("a", -1, 5) as Any, firstInt() as Any)
+print(together(1, "a") as Any, together(1, nil as String?) as Any)
+var shelf = Shelf()
+shelf.add(Int.self, String.self)
+print(shelf.count, shelf[1, "abc", 2.5], shelf[], [1].total(with: [2, 3], "ab"))

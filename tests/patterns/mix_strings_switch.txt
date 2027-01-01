@@ -1,0 +1,46 @@
+//=== Main
+//--- a.swift
+enum Greeting { case hello(String), bye(String), other(words: Int, last: Character?) }
+func read(_ s: String) -> Greeting {
+    let w = s.split(separator: " ")
+    switch (w.first, w.dropFirst().first) {
+    case ("hello"?, let n?), ("hi"?, let n?): return .hello(String(n))
+    case ("bye"?, let n): return .bye(n.map(String.init) ?? "all")
+    default: return .other(words: w.count, last: s.last)
+    }
+}
+//--- b.swift
+func answer(_ s: String) -> String {
+    switch read(s) {
+    case .hello("world"): return "the world says hello"
+    case .hello(let n) where n.count > 8: return "hello, long name"
+    case .hello(let n): return "hello \(n)"
+    case .bye("all"): return "bye everyone"
+    case .bye(let n): return "bye \(n)"
+    case .other(words: 0, last: nil): return "silence"
+    case .other(words: 0, last: _): return "blank"
+    case .other(let n, last: "?"): return "a question of \(n)"
+    case .other(let n, last: ("a"..."m")?): return "\(n) early"
+    case .other(let n, last: let c?): return "\(n) ends \(c)"
+    case .other(let n, last: nil): return "\(n)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["hello world", "hi bob", "hello maximilian", "hello", "bye", "bye ann", "", "  ", "how are you ?", "a b c", "x y z"] { print(answer(s)) }
+    }
+}
+//=== expect
+the world says hello
+hello bob
+hello, long name
+1 ends o
+bye everyone
+bye ann
+silence
+blank
+a question of 4
+3 early
+3 ends z

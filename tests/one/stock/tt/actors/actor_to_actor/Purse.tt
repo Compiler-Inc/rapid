@@ -1,0 +1,78 @@
+decls {
+actor Ledger {
+    private var lines: [String] = []
+
+    func write(_ line: String) -> Int { }
+
+    func all() -> [String] { }
+}
+}
+
+decls {
+enum PurseError: Error {
+    case short(Int)
+}
+
+actor Purse {
+    nonisolated let owner: String
+    private var coins: Int
+    private let ledger: Ledger
+
+    init(owner: String, coins: Int, ledger: Ledger) { }
+
+    var balance: Int { get { } }
+
+    func receive(_ amount: Int, from other: String) async { }
+
+    func give(_ amount: Int, to other: Purse) async throws -> Int { }
+}
+}
+
+decls {
+func trade(_ amounts: [Int], from giver: Purse, to taker: Purse) async -> [String] { }
+}
+
+decls {
+let ledger: M.Ledger = Ledger()
+let rosa: M.Purse = Purse(owner: "rosa", coins: 90, ledger: ledger)
+let finn: M.Purse = Purse(owner: "finn", coins: 5, ledger: ledger)
+}
+
+body @"M.Purse.init(owner:coins:ledger:)"#"(Swift.String, Swift.Int, M.Ledger) -> M.Purse" {
+  (expr (assign ty="()" loc=11:20 (member ty="Swift.String" lvalue loc=11:14 ref=@"M.Purse.owner" direct base=(var ty="M.Purse" loc=11:9 ref=@"self")) (var ty="Swift.String" loc=11:22 ref=@"owner")))
+  (expr (assign ty="()" loc=12:20 (member ty="Swift.Int" lvalue loc=12:14 ref=@"M.Purse.coins" direct base=(var ty="M.Purse" loc=12:9 ref=@"self")) (var ty="Swift.Int" loc=12:22 ref=@"coins")))
+  (expr (assign ty="()" loc=13:21 (member ty="M.Ledger" lvalue loc=13:14 ref=@"M.Purse.ledger" direct base=(var ty="M.Purse" loc=13:9 ref=@"self")) (var ty="M.Ledger" loc=13:23 ref=@"ledger")))
+  (return)
+}
+body @"M.Purse.balance.get" {
+  (return (load ty="Swift.Int" loc=16:24 (member ty="Swift.Int" lvalue loc=16:24 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=16:24 ref=@"self"))))
+}
+body @"M.Purse.receive(_:from:)"#"(Swift.Int, Swift.String) async -> ()" {
+  (expr (call ty="()" loc=19:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:9 (member ty="Swift.Int" lvalue loc=19:9 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=19:9 ref=@"self"))) (var ty="Swift.Int" loc=19:18 ref=@"amount")))
+  (let_var loc=20:9 pat=(var ty="Swift.Int" let @"number") init=(await ty="Swift.Int" loc=20:22 (let ty="Swift.Int" loc=20:35 hole=1 value=(member ty="M.Ledger" loc=20:28 ref=@"M.Purse.ledger" base=(var ty="M.Purse" loc=20:28 ref=@"self")) body=(call ty="Swift.Int" loc=20:35 ref=@"M.Ledger.write(_:)"#"(Swift.String) -> Swift.Int" dispatch=class base=(placeholder ty="M.Ledger" loc=20:28 hole=1) func="(Swift.String) -> Swift.Int" hop=self actor=(placeholder ty="M.Ledger" loc=20:28 hole=1) (call ty="Swift.String" loc=20:41 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=20:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:41 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:43 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:43 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=20:44 ref=@"M.Purse.owner" base=(var ty="M.Purse" loc=20:44 ref=@"self"))))
+    (expr (call ty="()" loc=20:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:50 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:50 text=" got " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:56 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:56 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=20:57 ref=@"amount")))
+    (expr (call ty="()" loc=20:64 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:64 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:64 text=" from " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:71 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:71 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=20:72 ref=@"other")))
+    (expr (call ty="()" loc=20:78 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:78 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:78 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))))
+  (if loc=21:9 cond=(call ty="Swift.Bool" loc=21:23 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=21:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=21:19 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=21:19) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=21:12 ref=@"number") (int ty="Swift.Int" loc=21:21 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=21:26 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (expr (call ty="()" loc=22:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=22:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=22:13 (member ty="Swift.Int" lvalue loc=22:13 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=22:13 ref=@"self"))) (int ty="Swift.Int" loc=22:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+}
+body @"M.Purse.give(_:to:)"#"(Swift.Int, M.Purse) async throws -> Swift.Int" {
+  (guard loc=27:9 cond=(call ty="Swift.Bool" loc=27:22 ref=@"Swift.Int.<=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=27:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=27:15 ref=@"amount") (load ty="Swift.Int" loc=27:25 (member ty="Swift.Int" lvalue loc=27:25 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=27:25 ref=@"self")))) else= {
+    (throw loc=27:38 (convert ty="any Swift.Error" loc=27:55 how=erase confs={ "M.PurseError: Swift.Error" } (case ty="M.PurseError" loc=27:55 ref=@"M.PurseError.short(_:)" func="(Swift.Int) -> M.PurseError" (call ty="Swift.Int" loc=27:68 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=27:68) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=27:61 ref=@"amount") (load ty="Swift.Int" loc=27:70 (member ty="Swift.Int" lvalue loc=27:70 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=27:70 ref=@"self")))))))
+  })
+  (expr (call ty="()" loc=28:15 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=28:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=28:9 (member ty="Swift.Int" lvalue loc=28:9 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=28:9 ref=@"self"))) (var ty="Swift.Int" loc=28:18 ref=@"amount")))
+  (expr (await ty="()" loc=29:9 (call ty="()" loc=29:21 ref=@"M.Purse.receive(_:from:)"#"(Swift.Int, Swift.String) async -> ()" dispatch=class base=(var ty="M.Purse" loc=29:15 ref=@"other") func="(Swift.Int, Swift.String) async -> ()" async hop=self actor=(var ty="M.Purse" loc=29:15 ref=@"other") (var ty="Swift.Int" loc=29:29 ref=@"amount") (member ty="Swift.String" loc=29:43 ref=@"M.Purse.owner" base=(var ty="M.Purse" loc=29:43 ref=@"self")))))
+  (return loc=30:9 (load ty="Swift.Int" loc=30:16 (member ty="Swift.Int" lvalue loc=30:16 ref=@"M.Purse.coins" dispatch=class base=(var ty="M.Purse" loc=30:16 ref=@"self"))))
+}
+body @"M.Purse.deinit" { }
+body @"M.Purse.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.Purse>" (var ty="M.Purse" ref=@"self"))))
+}

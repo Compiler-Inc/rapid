@@ -1,0 +1,33 @@
+End-to-end programs for pattern matching. Each .txt file is one complete program.
+
+File format
+  //=== Main          module line
+  //--- a.swift       start of a source file; at least three per program:
+  //--- b.swift       types, functions that match on them,
+  //--- drv.swift     and a plain @main struct that calls them
+  //=== expect        last section: the exact standard output, up to the end of the file
+
+Every program exits 0, prints the same at -Onone and -O, compiles without warnings in Swift 5 mode and
+type-checks without warnings in Swift 6 mode. The expect section is the output of the stock compiler, never
+written by hand. Build with -parse-as-library, and compile file by file so that enums cross object files.
+
+Names are family_topic.txt
+  sw    switch statement                     swx   switch as an expression
+  ifc   if case                              grd   guard case
+  whl   while case                           for   for case
+  cat   catch                                nest  in closures, methods and local functions
+  ctl   break, continue, labels, fallthrough, return, throw and defer inside a switch
+  bind  names bound with var, whole values   rc    lifetime of payload objects (deinit prints)
+  pay   kinds of payload                     ind   indirect enums
+  gen   generic enums                        opt   Optional, nested Optional
+  tup   tuples                               rng   ranges
+  ops   custom ~= that prints its calls      whr   where clauses that print their calls
+  str   String, Character, Substring         int, dbl   number widths
+  cast  is and as                            res, err   Result and errors
+  unk   enums that may grow                  big   60 cases
+  lay   enum layouts and their sizes         mix   many features in one program
+
+The ops and whr programs fix the order of evaluation: an operator or where clause must run at most once per
+match, in source order, and not at all after an earlier part of the pattern failed.
+The rc programs release objects at the end of a call or on an assignment, so the place of each deinit line
+is part of the result.

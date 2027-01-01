@@ -1,0 +1,23 @@
+=== init_super_missing
+class A { init(x: Int) {} }
+class B: A { var y: Int; init(y: Int) { self.y = y } }
+--- a.swift:2 superselfinit_not_called_before_return
+=== init_convenience_nodelegate
+class A { init() {}; convenience init(x: Int) { } }
+--- a.swift:1 superselfinit_not_called_before_return
+=== init_designated_delegates
+class A { init() {}; init(x: Int) { self.init() } }
+--- a.swift:1 delegating_designated_init
+=== init_super_convenience
+class A { init() {}; convenience init(x: Int) { self.init() } }
+class B: A { init(z: Int) { super.init(x: 1) } }
+--- a.swift:2 chain_convenience_init
+=== init_let_twice
+struct S { let a: Int; init() { a = 1; a = 2 } }
+--- a.swift:1 immutable_property_already_initialized
+=== init_self_use
+struct S { var a: Int; init() { g(); a = 1 }; func g() {} }
+--- a.swift:1 use_of_self_before_fully_init
+=== init_failable_delegation
+struct S { init?(x: Int) { nil }; init() { self.init(x: 1) } }
+--- a.swift:1 delegate_chain_nonoptional_to_optional

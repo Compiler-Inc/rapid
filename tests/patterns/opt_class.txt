@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+final class Node {
+    let v: Int
+    var next: Node?
+    init(_ v: Int, _ next: Node?) { self.v = v; self.next = next }
+}
+//--- b.swift
+func walk(_ start: Node?) -> [Int] {
+    var out: [Int] = []
+    var cur = start
+    while case let n? = cur {
+        out.append(n.v)
+        cur = n.next
+    }
+    return out
+}
+func kind(_ n: Node?) -> String {
+    switch (n, n?.next) {
+    case (nil, _): return "empty"
+    case (_?, nil): return "single"
+    case (let a?, let b?): return "starts \(a.v) \(b.v)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let l = Node(1, Node(2, Node(3, nil)))
+        print(walk(l), walk(nil))
+        print(kind(nil), kind(Node(9, nil)), kind(l))
+    }
+}
+//=== expect
+[1, 2, 3] []
+empty single starts 1 2

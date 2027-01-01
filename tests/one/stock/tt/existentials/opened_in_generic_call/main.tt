@@ -1,0 +1,36 @@
+decls {
+protocol Instrument {
+    associatedtype Note
+    var notes: [Note] { get }
+    func pitch(of note: Note) -> Int
+}
+
+struct Drum: Instrument {
+    let notes: [Bool]
+
+    func pitch(of note: Bool) -> Int { }
+}
+
+struct Flute: Instrument {
+    let breath: Double
+    let notes: [String]
+
+    func pitch(of note: String) -> Int { }
+}
+}
+
+decls {
+func melody<I: Instrument>(of instrument: I) -> [Int] { }
+
+func slots<I: Instrument>(_ instrument: I, doubled: Bool) -> Int { }
+
+func perform(_ band: [any Instrument]) -> [String] { }
+}
+
+decls {
+let drum: M.Drum = Drum(notes: [true, false, true])
+let flute: M.Flute = Flute(breath: 7.9, notes: ["a", "sharp", ""])
+let solo: any Instrument = flute
+}
+
+main refused="a collection conversion whose element has another type than the collection" { }

@@ -1,0 +1,121 @@
+// if, guard, return
+in @"M.pick(_:_:_:_:)"
+body @"M.pick(_:_:_:_:)"
+expr 2 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 2 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 2 "b" type="Swift.Bool" keeps (ref @"b" direct)
+expr 2 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 3 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 3 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 4 "x" type="Swift.Int" keeps (ref @"x" direct)
+// jumps to labels and to the innermost loop
+in @"M.loops(_:_:)"
+body @"M.loops(_:_:)"
+expr 7 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 9 "b" type="Swift.Bool" keeps (ref @"b" direct)
+expr 10 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 12 "b" type="Swift.Bool" keeps (ref @"b" direct)
+// for-in with a condition
+in @"M.sum(_:_:)"
+body @"M.sum(_:_:)"
+let 16 "total" type="Swift.Int"
+pattern 16 "total" type="Swift.Int" var=@"total" var
+expr 16 "skip" type="Swift.Int" keeps (ref @"skip" direct)
+expr 17 "list" type="Swift.Array<Swift.Int>" keeps (ref @"list" direct)
+pattern 17 "n" type="Swift.Int" var=@"n" let
+for 17 (for_in sequence="Swift.Array<Swift.Int>: Swift.Sequence" type="Swift.Array<Swift.Int>" iterator="Swift.IndexingIterator<Swift.Array<Swift.Int>>"
+  element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+expr 17 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 17 "skip" type="Swift.Int" keeps (ref @"skip" direct)
+expr 17 "n == skip" type="Swift.Bool" (call (ref @"Swift.Int.==(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Bool")
+expr 18 "total = total + n" type="()"
+expr 18 "total" type="Swift.Int" keeps (ref @"total" direct)
+expr 18 "total" nth=2 type="Swift.Int" keeps (ref @"total" direct)
+expr 18 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 18 "total + n" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+expr 20 "total" type="Swift.Int" keeps (ref @"total" direct)
+// optional bindings, a variable that starts as nil
+in @"M.binding(_:_:)"
+body @"M.binding(_:_:)"
+pattern 23 "a" type="Swift.Int" var=@"a~2" let
+pattern 23 "c" type="Swift.Int" var=@"c" let
+expr 23 "a" type="Swift.Optional<Swift.Int>" keeps (ref @"a" direct)
+expr 23 "b" type="Swift.Optional<Swift.Int>" keeps (ref @"b" direct)
+expr 23 "a" nth=2 type="Swift.Int" (ref @"a~2" direct)
+expr 23 "c" type="Swift.Int" keeps (ref @"c" direct)
+expr 23 "a + c" type="Swift.Int" want="Swift.Optional<Swift.Int>" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+pattern 24 "d" type="Swift.Int" var=@"d" let
+expr 24 "a" type="Swift.Optional<Swift.Int>" keeps (ref @"a" direct)
+expr 24 "d" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"d" direct)
+let 25 "later" type="Swift.Optional<Swift.Int>"
+pattern 25 "later" type="Swift.Optional<Swift.Int>" var=@"later" var
+expr 26 "later = a" type="()"
+expr 26 "later" type="Swift.Optional<Swift.Int>" keeps (ref @"later" direct)
+expr 26 "a" type="Swift.Optional<Swift.Int>" keeps (ref @"a" direct)
+expr 27 "later" type="Swift.Optional<Swift.Int>" keeps (ref @"later" direct)
+// `if` as a value
+in @"M.value(_:_:_:)"
+body @"M.value(_:_:_:)"
+let 30 "v" type="Swift.Int"
+pattern 30 "v" type="Swift.Int" var=@"v" let
+expr 30 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 30 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 30 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 30 "if a {\x0a    x\x0a} else {\x0a    y\x0a}" type="Swift.Int"
+expr 31 "v" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"v" direct)
+in @"M.keep(_:)"
+body @"M.keep(_:)"
+in @"M.risky(_:)"
+body @"M.risky(_:)"
+expr 35 "x" type="Swift.Int" keeps (ref @"x" direct)
+// the clauses of a `do` that throws nothing stay
+in @"M.catches(_:)"
+body @"M.catches(_:)"
+expr 37 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 37 "x" nth=2 type="Swift.Int" keeps (ref @"x" direct)
+expr 37 "try risky(x)" type="Swift.Int"
+expr 37 "risky(x)" type="Swift.Int" (call (ref @"M.risky(_:)" direct) func="(Swift.Int) throws -> Swift.Int" throws)
+do 37 thrown="any Swift.Error"
+do 36 thrown=none
+expr 37 "error" type="any Swift.Error"
+expr 37 "keep(error)" type="()" (call (ref @"M.keep(_:)" direct) func="(any Swift.Error) -> ()")
+in @"M.plain(_:)"
+body @"M.plain(_:)"
+expr 40 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 40 "x" nth=2 type="Swift.Int" keeps (ref @"x" direct)
+expr 40 "try risky(x)" type="Swift.Int"
+expr 40 "risky(x)" type="Swift.Int" (call (ref @"M.risky(_:)" direct) func="(Swift.Int) throws -> Swift.Int" throws)
+do 40 thrown="any Swift.Error"
+in @"M.hands(_:)"
+body @"M.hands(_:)"
+expr 42 "e" type="M.E" want="any Swift.Error" keeps (ref @"e" direct)
+throw 42 thrown="any Swift.Error"
+in @"M.defers(_:_:)"
+body @"M.defers(_:_:)"
+expr 43 "e" type="M.E" want="any Swift.Error" keeps (ref @"e" direct)
+expr 43 "keep(e)" type="()" (call (ref @"M.keep(_:)" direct) func="(any Swift.Error) -> ()")
+expr 43 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.F.init(_:_:)"
+body @"M.F.init(_:_:)"
+expr 47 "a" type="Swift.Bool" keeps (ref @"a" direct)
+expr 48 "self" type="M.F" (ref @"self" direct)
+expr 48 "self.n = x" type="()"
+expr 48 "self.n" type="Swift.Int" lvalue (ref @"M.F.n" expr of="M.F" direct)
+expr 48 "x" type="Swift.Int" keeps (ref @"x" direct)
+// versions; a platform nobody knows is refused
+in @"M.system(_:_:)"
+body @"M.system(_:_:)"
+expr 52 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 53 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 54 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 55 "y" type="Swift.Int" keeps (ref @"y" direct)
+in @"M.implicit(_:)"
+body @"M.implicit(_:)" implicit_return
+expr 57 "x" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"x" direct)
+in @"M.dropped(_:)"
+body @"M.dropped(_:)" drops_value
+expr 58 "e" type="M.E" want="any Swift.Error" keeps (ref @"e" direct)
+expr 58 "keep(e)" type="()" (call (ref @"M.keep(_:)" direct) func="(any Swift.Error) -> ()")
+in @"M.lost(_:)"
+body @"M.lost(_:)"
+expr 59 "a" type="Swift.Bool" keeps (ref @"a" direct)

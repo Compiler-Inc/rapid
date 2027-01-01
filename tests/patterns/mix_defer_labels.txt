@@ -1,0 +1,74 @@
+//=== Main
+//--- a.swift
+enum Work { case sleep(Int), nested([Work]), cancel, retry(Int) }
+//--- b.swift
+func run(_ ws: [Work], depth: Int) -> Bool {
+    defer { print("leave", depth) }
+    print("enter", depth)
+    var budget = 3
+    items: for (i, w) in ws.enumerated() {
+        defer { print("item", depth, i) }
+        switch w {
+        case .sleep(let n) where n > 10:
+            continue items
+        case .sleep(let n):
+            for t in 0..<n {
+                if t == 2 { break }
+                print("sleep", t)
+            }
+        case .nested(let inner):
+            defer { print("nested done") }
+            if !run(inner, depth: depth + 1) { break items }
+        case .retry(var n):
+            again: while true {
+                switch (n, budget) {
+                case (0, _): break again
+                case (_, 0): return false
+                default:
+                    n -= 1
+                    budget -= 1
+                }
+            }
+            print("budget", budget)
+        case .cancel:
+            return false
+        }
+        print("ok", i)
+    }
+    return true
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run([.sleep(1), .sleep(11), .retry(2), .nested([.sleep(5), .cancel, .sleep(1)]), .sleep(1)], depth: 0))
+        print(run([.retry(2), .retry(2), .sleep(1)], depth: 0))
+    }
+}
+//=== expect
+enter 0
+sleep 0
+ok 0
+item 0 0
+item 0 1
+budget 1
+ok 2
+item 0 2
+enter 1
+sleep 0
+sleep 1
+ok 0
+item 1 0
+item 1 1
+leave 1
+nested done
+item 0 3
+leave 0
+true
+enter 0
+budget 1
+ok 0
+item 0 0
+item 0 1
+leave 0
+false

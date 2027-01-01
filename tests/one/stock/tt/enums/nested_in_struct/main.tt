@@ -1,0 +1,52 @@
+decls {
+func line(_ ticket: Ticket) -> String { }
+
+func assign(_ ticket: Ticket, to name: String) -> Ticket { }
+
+func count(_ kind: Ticket.Kind, in tickets: [Ticket]) -> Int { }
+}
+
+decls {
+struct Ticket {
+    enum Kind: String {
+        case bug, feature, chore
+    }
+
+    enum State {
+        case open
+        case assigned(to: String)
+        case closed(after: Int, reason: Reason)
+
+        enum Reason {
+            case fixed, duplicate
+        }
+    }
+
+    var id: Int16
+    var kind: Kind
+    var state: State = .open
+    var points: Double
+
+    mutating func close(after days: Int, _ reason: State.Reason) { }
+}
+}
+
+decls {
+let first: M.Ticket = Ticket(id: -321, kind: .bug, points: 3)
+var second: M.Ticket = Ticket(id: 77, kind: .chore, state: .assigned(to: "lin"), points: 1.25)
+let third: M.Ticket = assign(first, to: "somebody with a long name")
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Ticket" let @"M.first") init=(call ty="M.Ticket" loc=1:13 ref=@"M.Ticket.init(id:kind:state:points:)"#"(Swift.Int16, M.Ticket.Kind, M.Ticket.State, Swift.Double) -> M.Ticket" allocating base=(type ty="M.Ticket.Type" loc=1:13) func="(Swift.Int16, M.Ticket.Kind, M.Ticket.State, Swift.Double) -> M.Ticket" order="0 1 3 2" (int ty="Swift.Int16" loc=1:24 text="321" negative conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral") (case ty="M.Ticket.Kind" loc=1:37 ref=@"M.Ticket.Kind.bug" func="() -> M.Ticket.Kind") (default_arg ty="M.Ticket.State" loc=1:19 func=@"M.Ticket.init(id:kind:state:points:)"#"(Swift.Int16, M.Ticket.Kind, M.Ticket.State, Swift.Double) -> M.Ticket" param=2) (int ty="Swift.Double" loc=1:50 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Ticket" var @"M.second") init=(call ty="M.Ticket" loc=2:14 ref=@"M.Ticket.init(id:kind:state:points:)"#"(Swift.Int16, M.Ticket.Kind, M.Ticket.State, Swift.Double) -> M.Ticket" allocating base=(type ty="M.Ticket.Type" loc=2:14) func="(Swift.Int16, M.Ticket.Kind, M.Ticket.State, Swift.Double) -> M.Ticket" (int ty="Swift.Int16" loc=2:25 text="77" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral") (case ty="M.Ticket.Kind" loc=2:36 ref=@"M.Ticket.Kind.chore" func="() -> M.Ticket.Kind") (case ty="M.Ticket.State" loc=2:51 ref=@"M.Ticket.State.assigned(to:)" func="(Swift.String) -> M.Ticket.State" (string ty="Swift.String" loc=2:64 text="lin" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (float ty="Swift.Double" loc=2:80 text="1.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (let_var loc=3:1 pat=(var ty="M.Ticket" let @"M.third") init=(call ty="M.Ticket" loc=3:13 ref=@"M.assign(_:to:)"#"(M.Ticket, Swift.String) -> M.Ticket" func="(M.Ticket, Swift.String) -> M.Ticket" (var ty="M.Ticket" loc=3:20 ref=@"M.first") (string ty="Swift.String" loc=3:31 text="somebody with a long name" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.line(_:)"#"(M.Ticket) -> Swift.String" func="(M.Ticket) -> Swift.String" (var ty="M.Ticket" loc=4:12 ref=@"M.first")))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.String" loc=5:7 ref=@"M.line(_:)"#"(M.Ticket) -> Swift.String" func="(M.Ticket) -> Swift.String" (load ty="M.Ticket" loc=5:12 (var ty="M.Ticket" lvalue loc=5:12 ref=@"M.second"))))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.String" loc=6:7 ref=@"M.line(_:)"#"(M.Ticket) -> Swift.String" func="(M.Ticket) -> Swift.String" (var ty="M.Ticket" loc=6:12 ref=@"M.third")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:8 ref=@"M.Ticket.close(after:_:)"#"(Swift.Int, M.Ticket.State.Reason) -> ()" base=(var ty="M.Ticket" lvalue loc=7:1 ref=@"M.second") func="(Swift.Int, M.Ticket.State.Reason) -> ()" (int ty="Swift.Int" loc=7:21 text="14" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (case ty="M.Ticket.State.Reason" loc=7:26 ref=@"M.Ticket.State.Reason.duplicate" func="() -> M.Ticket.State.Reason")))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (call ty="Swift.String" loc=8:7 ref=@"M.line(_:)"#"(M.Ticket) -> Swift.String" func="(M.Ticket) -> Swift.String" (load ty="M.Ticket" loc=8:12 (var ty="M.Ticket" lvalue loc=8:12 ref=@"M.second"))))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=9:8 ref=@"M.Ticket.close(after:_:)"#"(Swift.Int, M.Ticket.State.Reason) -> ()" base=(var ty="M.Ticket" lvalue loc=9:1 ref=@"M.second") func="(Swift.Int, M.Ticket.State.Reason) -> ()" (int ty="Swift.Int" loc=9:21 text="2" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (case ty="M.Ticket.State.Reason" loc=9:26 ref=@"M.Ticket.State.Reason.fixed" func="() -> M.Ticket.State.Reason")))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:7 how=erase (call ty="Swift.String" loc=10:7 ref=@"M.line(_:)"#"(M.Ticket) -> Swift.String" func="(M.Ticket) -> Swift.String" (load ty="M.Ticket" loc=10:12 (var ty="M.Ticket" lvalue loc=10:12 ref=@"M.second"))))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:7 how=erase (call ty="Swift.Int" loc=11:7 ref=@"M.count(_:in:)"#"(M.Ticket.Kind, Swift.Array<M.Ticket>) -> Swift.Int" func="(M.Ticket.Kind, Swift.Array<M.Ticket>) -> Swift.Int" (case ty="M.Ticket.Kind" loc=11:14 ref=@"M.Ticket.Kind.bug" func="() -> M.Ticket.Kind") (array ty="Swift.Array<M.Ticket>" loc=11:23 (var ty="M.Ticket" loc=11:24 ref=@"M.first") (load ty="M.Ticket" loc=11:31 (var ty="M.Ticket" lvalue loc=11:31 ref=@"M.second")) (var ty="M.Ticket" loc=11:39 ref=@"M.third")))) (convert ty="Any" loc=11:48 how=erase (call ty="Swift.Int" loc=11:48 ref=@"M.count(_:in:)"#"(M.Ticket.Kind, Swift.Array<M.Ticket>) -> Swift.Int" func="(M.Ticket.Kind, Swift.Array<M.Ticket>) -> Swift.Int" (case ty="M.Ticket.Kind" loc=11:55 ref=@"M.Ticket.Kind.feature" func="() -> M.Ticket.Kind") (array ty="Swift.Array<M.Ticket>" loc=11:68 (var ty="M.Ticket" loc=11:69 ref=@"M.first"))))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

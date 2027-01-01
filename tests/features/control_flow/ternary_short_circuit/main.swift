@@ -1,0 +1,10 @@
+let probe = Probe()
+print(bothSides(probe), probe.drain())
+print(eitherSide(probe), probe.drain())
+print(mixed(probe), probe.drain())
+print(choose(probe, true), probe.drain())
+print(choose(probe, false), probe.drain())
+print(firstPresent(probe), probe.drain())
+print(size(9), size(10), size(99), size(100))
+let values = [5, 0, -6]
+print(inBounds(values, -1), inBounds(values, 0), inBounds(values, 1), inBounds(values, 2), inBounds(values, 3))

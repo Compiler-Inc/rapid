@@ -1,0 +1,118 @@
+=== right_inits
+class A { init() {}; convenience init(y: Int) { self.init() }; convenience init?(z: Int) { if z > 1 { return nil }; self.init(y: z) } }
+class B: A { override init() { super.init() }; init(b: Int) { super.init() }; init(c: Int) {}; convenience init(d: Int) { self.init(b: d) } }
+class C: A { let v: Int; init(v: Int) { self.v = v }; required init(coder: Int) { fatalError() } }
+class N { init(n: Int) {}; init?(m: Int) { return nil } }
+class M: N { init() { super.init(n: 1) }; override init?(m: Int) { super.init(m: m) }; init(k: Int) { fatalError("no") }; init(j: Int) { super.init(m: j)! } }
+struct S { init?(x: Int) { nil }; init!(w: Int) { nil }; init() { self.init(x: 1)! }; init(q: Int) { self.init(w: q) }; init?(p: Int) { self.init(x: p) } }
+enum E { case a; init() { self = .a }; init(x: Int) { self.init() } }
+actor K { init() {}; init(x: Int) { self.init() } }
+protocol P { init() }
+func f<T: P>(_ t: T.Type) -> T { T() }
+func g(_ t: any P.Type) -> any P { t.init() }
+extension P { init(x: Int) { self.init() } }
+=== implied_super
+class A { init() {}; init(x: Int) {} }
+class B: A { init(b: Int) {} }
+class C: A { init(c: Int) { super.init() } }
+class D { init(x: Int = 0) {} }
+class E: D { init(b: Int) {} }
+class F: B { init(z: Int) {} }
+class G { init() {}; convenience init(x: Int) { self.init() } }
+class H: G { init(c: Int) {} }
+class I: H { }
+class J: I { init(j: Int) { if j > 1 { return } } }
+--- a.swift:2 superselfinit_not_called_before_return
+--- a.swift:6 superselfinit_not_called_before_return
+--- a.swift:10 superselfinit_not_called_before_return
+=== indirect_without_payload
+enum U { indirect case a(U), b }
+enum V { indirect case a }
+indirect enum W { case a, b(W) }
+--- a.swift:1 indirect_case_without_payload
+--- a.swift:2 indirect_case_without_payload
+=== wrong_inits
+class A { init(x: Int) {}; convenience init(y: Int) { self.init(x: y) } }
+class C: A { init(c: Int) { super.init(y: c) } }
+class D: A { init(d: Int) { self.init(e: d) }; init(e: Int) { super.init(x: e) } }
+class N { init?(m: Int) { return nil } }
+class M: N { init(j: Int) { super.init(m: j) } }
+protocol P { init() }
+func g() {
+  _ = P()
+  _ = P.init()
+}
+--- a.swift:2 chain_convenience_init
+--- a.swift:3 delegating_designated_init
+--- a.swift:5 delegate_chain_nonoptional_to_optional
+--- a.swift:8 construct_protocol_by_name
+--- a.swift:9 construct_protocol_by_name
+=== right_annotations
+struct S { var a, b: Int; let c = 1, d: Int; var e: Int { 1 }; static let (f, g) = (1, 2) }
+class C { lazy var h = 1; var i = 1 { didSet {} }; weak var j: C? }
+protocol P { associatedtype V: C; associatedtype W: C, Q; var a: V { get } }
+protocol Q {}
+extension S { var z: Int { 1 } }
+=== annotations
+struct S { var a; var b { 1 }; let c }
+class C {
+  var d
+  init() { d = 1 }
+}
+var e
+protocol P { var f { get } }
+--- a.swift:1 computed_property_missing_type
+--- a.swift:7 computed_property_missing_type
+--- a.swift:3 cannot_infer_type_for_pattern
+--- a.swift:6 cannot_infer_type_for_pattern
+=== right_enums
+import Foundation
+enum A: Int { case a, b = 5 }
+enum B: String { case a, b = "x" }
+enum C: Character { case a = "a" }
+enum D: Double { case a = 1.5 }
+struct R: ExpressibleByIntegerLiteral, Equatable { var v: Int; init(integerLiteral v: Int) { self.v = v } }
+enum E: R { case a = 1 }
+indirect enum T { case a(T), b }
+enum U { indirect case a(U); case b }
+enum V { case a([V]), b(() -> V), c(Box), d([String: V]) }
+final class Box { var v: V = .a([]) }
+enum W { case a(X) }
+struct X { var w: [W] }
+enum N {}
+enum G: CGFloat { case a = 1 }
+=== wrong_enums
+struct S {}
+enum A: S { case a }
+enum B: Int { case a(Int) }
+enum C: Int {}
+enum D { case a(D?) }
+enum E { case a((Int, E)), b }
+enum F { case a(G) }
+enum G { case a(F) }
+enum H { case a(I) }
+struct I { var h: H }
+enum J: Int { case a, b(x: Int), c }
+enum K: [Int] { case a }
+--- a.swift:2 raw_type_not_literal_convertible
+--- a.swift:3 enum_with_raw_type_case_with_argument
+--- a.swift:4 empty_enum_raw_type
+--- a.swift:5 recursive_enum_not_indirect
+--- a.swift:6 recursive_enum_not_indirect
+--- a.swift:7 recursive_enum_not_indirect
+--- a.swift:8 recursive_enum_not_indirect
+--- a.swift:9 recursive_enum_not_indirect
+--- a.swift:10 unsupported_recursive_struct
+--- a.swift:11 enum_with_raw_type_case_with_argument
+--- a.swift:12 raw_type_not_literal_convertible
+=== implied_super_wants_arguments
+class A { init(x: Int) {}; convenience init(y: Int) { self.init(x: y) } }
+class B: A { init() {} }
+class N { init?(m: Int) { return nil } }
+class O: N {
+  init() {
+    print("o")
+  }
+}
+--- a.swift:2 superselfinit_not_called_before_return
+--- a.swift:7 superselfinit_not_called_before_return

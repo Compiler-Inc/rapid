@@ -1,0 +1,160 @@
+=== right_conformances
+protocol P { associatedtype A; func a(_ x: A) -> A; var b: Int { get }; init(c: Int); static func d(); subscript(i: Int) -> A { get } }
+struct S: P { func a(_ x: String) -> String { x }; var b = 1; init(c: Int) {}; static func d() {}; subscript(i: Int) -> String { "" } }
+final class C: P { func a(_ x: Int) -> Int { x }; let b = 1; init(c: Int) {}; class func d() {}; subscript(i: Int) -> Int { get { 1 } set {} } }
+class D: P { func a(_ x: Int) -> Int { x }; let b = 1; required init(c: Int) {}; class func d() {}; subscript(i: Int) -> Int { 1 } }
+class E: D {}
+protocol Q { func q(); var r: Int { get } }
+extension Q { func q() {}; var r: Int { 1 } }
+struct T: Q {}
+struct U { func q() {} }
+extension U: Q {}
+enum F: Q { case a }
+protocol V { static var one: Self { get }; static func two(_ x: Int) -> Self }
+enum W: V { case one, two(Int) }
+=== right_defaults_elsewhere
+protocol P { func a() }
+protocol Q { func b() }
+extension Q { func a() {} }
+struct S: P, Q { func b() {} }
+extension P where Self: Q { func b() {} }
+class A { func a() {} }
+class B: A, P {}
+=== right_looser
+protocol P { func a() throws; func b() async; func c(_ f: () -> Void); init?(d: Int); var e: Int { get async throws } }
+struct S: P { func a() {}; func b() {}; func c(_ f: () throws -> Void) {}; init(d: Int) {}; var e: Int { 1 } }
+--- a.swift:2 type_does_not_conform
+=== right_derived
+struct S: Hashable, Codable, Identifiable { var id = 1; var a = "" }
+enum E: String, CaseIterable, Codable { case a, b }
+struct G<T>: Equatable where T: Equatable { var a: T }
+enum F: Error, Comparable { case a, b }
+=== right_access
+public protocol P { func a() }
+struct S: P { func a() {} }
+public struct T: P { public func a() {} }
+protocol I { func a() }
+public struct U: I { func a() {} }
+private protocol J { func a() }
+struct V: J { fileprivate func a() {} }
+=== right_optional
+import Foundation
+@objc protocol P { @objc optional func a(); func b() }
+class C: NSObject, P { func b() {} }
+=== missing
+protocol P {
+  func a()
+  var b: Int { get }
+  static func c()
+  init(d: Int)
+  subscript(e: Int) -> Int { get }
+}
+struct S: P {}
+enum E {}
+extension E: P {}
+class C {}
+
+extension C: P {
+}
+--- a.swift:8 type_does_not_conform
+--- a.swift:10 type_does_not_conform
+--- a.swift:13 type_does_not_conform
+=== missing_one
+protocol P { func a(); func b() }
+struct S: P {
+  func a() {}
+}
+--- a.swift:2 type_does_not_conform
+=== missing_type
+protocol P { associatedtype A }
+struct S: P {}
+--- a.swift:2 type_does_not_conform
+=== missing_inherited
+protocol P { func a() }
+protocol Q: P { func b() }
+struct S: Q { func b() {} }
+struct T: P, Q { func b() {} }
+--- a.swift:3 type_does_not_conform
+--- a.swift:4 type_does_not_conform
+=== missing_two_protocols
+protocol P { func a() }
+protocol Q { func b() }
+struct S: P, Q {}
+--- a.swift:3 type_does_not_conform
+=== missing_two_files/a.swift
+protocol P { func a() }
+=== missing_two_files/b.swift
+struct S: P {}
+struct T { func a() {} }
+extension T: P {}
+--- b.swift:1 type_does_not_conform
+=== not_required
+protocol P { init() }
+class C: P {
+  init() {}
+}
+class D { init() {} }
+extension D: P {}
+--- a.swift:3 witness_initializer_not_required
+--- a.swift:6 witness_initializer_not_required
+=== too_hidden
+public protocol P { func a(); var b: Int { get }; init() }
+public struct S: P {
+  func a() {}
+  var b = 1
+  init() {}
+}
+protocol Q { func a() }
+struct T: Q {
+  private func a() {}
+  fileprivate struct N: Q { private func a() {} }
+}
+public struct U: Q { func a() {} }
+--- a.swift:3 witness_not_accessible_proto
+--- a.swift:4 witness_not_accessible_proto
+--- a.swift:5 witness_not_accessible_proto
+--- a.swift:10 witness_not_accessible_type
+--- a.swift:9 witness_not_accessible_proto
+=== settable
+protocol P { var a: Int { get set }; var b: Int { get set } }
+struct S: P {
+  let a = 1
+  var b: Int { 1 }
+}
+--- a.swift:2 type_does_not_conform
+=== other_type
+protocol P { func a(_ x: Int); var b: Int { get } }
+struct S: P {
+  func a(_ x: String) {}
+  var b = ""
+}
+--- a.swift:2 type_does_not_conform
+=== other_labels
+protocol P { func a(x: Int) }
+struct S: P { func a(y: Int) {} }
+--- a.swift:2 witness_argument_name_mismatch
+=== other_static
+protocol P { static func a() }
+struct S: P { func a() {} }
+--- a.swift:2 type_does_not_conform
+=== mutating_witness
+protocol P { func a() }
+struct S: P { mutating func a() {} }
+--- a.swift:2 type_does_not_conform
+=== derived_missing
+class C: Equatable {}
+class D: Codable { var a: Int; init() { a = 1 } }
+struct S: Equatable { var f: () -> Void }
+struct T: Hashable { var c: C2 }
+class C2 {}
+struct U: Comparable {}
+enum E: CaseIterable { case a(Int) }
+struct V: Error, CaseIterable {}
+struct W: Codable { var c: C2 }
+--- a.swift:1 type_does_not_conform
+--- a.swift:3 type_does_not_conform
+--- a.swift:4 type_does_not_conform
+--- a.swift:6 type_does_not_conform
+--- a.swift:7 type_does_not_conform
+--- a.swift:8 type_does_not_conform
+--- a.swift:9 type_does_not_conform

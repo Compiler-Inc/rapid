@@ -1,0 +1,56 @@
+decls {
+final class Person {
+    var name: String
+    var age: Int
+    var manager: Person?
+    var desk: Desk?
+
+    init(name: String, age: Int, manager: Person? = nil) { }
+
+    func greeting(_ word: String) -> String? { }
+}
+
+struct Desk {
+    var floor: Int
+    var items: [String]
+    var lamp: Lamp?
+
+    struct Lamp {
+        var watts: Double
+    }
+
+    mutating func add(_ item: String) { }
+}
+}
+
+decls {
+func topManagerName(_ person: Person?) -> String? { }
+
+func lampPower(_ person: Person?) -> Double? { }
+
+func firstItemLength(_ person: Person) -> Int? { }
+
+func moveUp(_ person: Person) -> Bool { }
+
+func managerGreeting(_ person: Person) -> String? { }
+}
+
+decls {
+let boss: M.Person = Person(name: "ines", age: 61)
+let lead: M.Person = Person(name: "omar", age: 29, manager: boss)
+let dev: M.Person = Person(name: "petra", age: 34, manager: lead)
+}
+
+body @"M.Person.init(name:age:manager:)"#"(Swift.String, Swift.Int, Swift.Optional<M.Person>) -> M.Person" {
+  (expr (assign ty="()" loc=8:19 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.Person.name" direct base=(var ty="M.Person" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:21 ref=@"name")))
+  (expr (assign ty="()" loc=9:18 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.Person.age" direct base=(var ty="M.Person" loc=9:9 ref=@"self")) (var ty="Swift.Int" loc=9:20 ref=@"age")))
+  (expr (assign ty="()" loc=10:22 (member ty="Swift.Optional<M.Person>" lvalue loc=10:14 ref=@"M.Person.manager" direct base=(var ty="M.Person" loc=10:9 ref=@"self")) (var ty="Swift.Optional<M.Person>" loc=10:24 ref=@"manager")))
+  (return)
+}
+body @"M.Person.greeting(_:)"#"(Swift.String) -> Swift.Optional<Swift.String>" {
+  (return loc=14:9 (ternary ty="Swift.Optional<Swift.String>" loc=14:25 (call ty="Swift.Bool" loc=14:20 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:20) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=14:16 (member ty="Swift.Int" lvalue loc=14:16 ref=@"M.Person.age" base=(var ty="M.Person" loc=14:16 ref=@"self"))) (int ty="Swift.Int" loc=14:22 text="30" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (convert ty="Swift.Optional<Swift.String>" how=wrap (call ty="Swift.String" loc=14:38 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:38) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=14:32 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:32) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=14:27 ref=@"word") (string ty="Swift.String" loc=14:34 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (load ty="Swift.String" loc=14:40 (member ty="Swift.String" lvalue loc=14:40 ref=@"M.Person.name" base=(var ty="M.Person" loc=14:40 ref=@"self"))))) (nil ty="Swift.Optional<Swift.String>" loc=14:47)))
+}
+body @"M.Person.deinit" { }
+body @"M.Desk.add(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" loc=28:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=28:9 ref=@"M.Desk.items" base=(var ty="M.Desk" lvalue loc=28:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=28:22 ref=@"item")))
+}

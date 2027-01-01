@@ -1,0 +1,59 @@
+decls {
+enum Shade: Int {
+    case dark = 3
+    case light = 90
+
+    static subscript(name: String) -> Shade? { get { } }
+}
+
+final class Palette {
+    private var names: [String: Int32] = [:]
+    var misses: Swift.Int = 0
+
+    subscript(name: String, default fallback: Int32 = -1) -> Int32 {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func store(_ palette: Palette) { }
+
+func shadeValue(_ name: String) -> Int { }
+
+func read(_ palette: Palette, _ names: [String]) -> [Int32] { }
+}
+
+decls {
+let palette: M.Palette = Palette()
+}
+
+body @"M.Shade.subscript(_:).get"#"(Swift.String) -> Swift.Optional<M.Shade>" {
+  (switch loc=6:9 subject=(var ty="Swift.String" loc=6:16 ref=@"name")
+    (clause loc=7:9 pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" loc=7:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=7:14 text="dark" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=7:14 hole=1))) do= {
+      (return loc=7:22 (convert ty="Swift.Optional<M.Shade>" how=wrap (case ty="M.Shade" loc=7:30 ref=@"M.Shade.dark" func="() -> M.Shade")))
+    })
+    (clause loc=8:9 pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" loc=8:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=8:14 text="light" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=8:14 hole=2))) do= {
+      (return loc=8:23 (convert ty="Swift.Optional<M.Shade>" how=wrap (case ty="M.Shade" loc=8:31 ref=@"M.Shade.light" func="() -> M.Shade")))
+    })
+    (clause loc=9:9 default do= {
+      (return loc=9:18 (nil ty="Swift.Optional<M.Shade>" loc=9:25))
+    }))
+}
+body @"M.Shade.init(rawValue:)"#"(Swift.Int) -> Swift.Optional<M.Shade>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Shade.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Palette.subscript(_:default:).get"#"(Swift.String, Swift.Int32) -> Swift.Int32" {
+  (if loc=20:13 cond=(match pat=(some ty="Swift.Optional<Swift.Int32>" (var ty="Swift.Int32" let @"value")) (load ty="Swift.Optional<Swift.Int32>" loc=20:33 (subscript ty="Swift.Optional<Swift.Int32>" lvalue loc=20:33 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int32>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int32>" lvalue loc=20:28 ref=@"M.Palette.names" base=(var ty="M.Palette" loc=20:28 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int32>" (var ty="Swift.String" loc=20:34 ref=@"name")))) then= {
+    (return loc=21:17 (var ty="Swift.Int32" loc=21:24 ref=@"value"))
+  })
+  (expr (call ty="()" loc=23:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=23:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=23:13 (member ty="Swift.Int" lvalue loc=23:13 ref=@"M.Palette.misses" base=(var ty="M.Palette" loc=23:13 ref=@"self"))) (int ty="Swift.Int" loc=23:23 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=24:13 (var ty="Swift.Int32" loc=24:20 ref=@"fallback"))
+}
+body @"M.Palette.subscript(_:default:).set"#"(Swift.String, Swift.Int32) -> Swift.Int32" {
+  (expr (assign ty="()" loc=27:25 (subscript ty="Swift.Optional<Swift.Int32>" lvalue loc=27:18 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Int32>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int32>" lvalue loc=27:13 ref=@"M.Palette.names" base=(var ty="M.Palette" loc=27:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int32>" (var ty="Swift.String" loc=27:19 ref=@"name")) (convert ty="Swift.Optional<Swift.Int32>" how=wrap (var ty="Swift.Int32" loc=27:27 ref=@"newValue"))))
+}
+body @"M.Palette.deinit" { }
+body @"M.Palette.init()"#"() -> M.Palette" {
+  (return)
+}

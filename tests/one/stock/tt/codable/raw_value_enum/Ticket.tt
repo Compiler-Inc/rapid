@@ -1,0 +1,139 @@
+decls {
+enum Status: String, Codable {
+    case open
+    case inProgress = "in_progress"
+    case closed = "done"
+}
+
+enum Priority: Int, Codable {
+    case low = 10
+    case normal = 20
+    case high = -5
+}
+
+struct Ticket: Codable {
+    let number: Int
+    var status: Status
+    var priority: Priority
+    var previous: Status?
+}
+}
+
+decls {
+import Foundation
+
+func ticketText(_ ticket: Ticket) throws -> String { }
+
+func ticket(from text: String) -> Ticket? { }
+
+func advanced(_ ticket: Ticket) -> Ticket { }
+}
+
+decls {
+var item: M.Ticket = Ticket(number: 55, status: .open, priority: .normal, previous: nil)
+}
+
+body @"M.Status.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Status>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Status.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Priority.init(rawValue:)"#"(Swift.Int) -> Swift.Optional<M.Priority>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Priority.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Ticket.CodingKeys>" {
+  (switch subject=(var ty="Swift.String" ref=@"stringValue")
+    (clause pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="number" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=1))) do= {
+      (expr (assign ty="()" (var ty="M.Ticket.CodingKeys" lvalue ref=@"self") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number" func="() -> M.Ticket.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="status" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=2))) do= {
+      (expr (assign ty="()" (var ty="M.Ticket.CodingKeys" lvalue ref=@"self") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status" func="() -> M.Ticket.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="priority" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=3))) do= {
+      (expr (assign ty="()" (var ty="M.Ticket.CodingKeys" lvalue ref=@"self") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority" func="() -> M.Ticket.CodingKeys")))
+    })
+    (clause pat=(expr ty="Swift.String" hole=4 (call ty="Swift.Bool" ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" text="previous" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" hole=4))) do= {
+      (expr (assign ty="()" (var ty="M.Ticket.CodingKeys" lvalue ref=@"self") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous" func="() -> M.Ticket.CodingKeys")))
+    })
+    (clause default do= {
+      (return (nil ty="Swift.Optional<M.Ticket.CodingKeys>"))
+    }))
+  (return)
+}
+body @"M.Ticket.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Ticket.CodingKeys>" {
+  (return (nil ty="Swift.Optional<M.Ticket.CodingKeys>"))
+}
+body @"M.Ticket.CodingKeys.__derived_enum_equals(_:_:)"#"(M.Ticket.CodingKeys, M.Ticket.CodingKeys) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Ticket.CodingKeys" ref=@"a")
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Ticket.CodingKeys" ref=@"b")
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Ticket.CodingKeys.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"discriminator"))
+  (switch subject=(var ty="M.Ticket.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"discriminator") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (expr (call ty="()" ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue ref=@"hasher") func="(borrowing Swift.Int) -> ()" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"discriminator"))))
+}
+body @"M.Ticket.CodingKeys.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Ticket.CodingKeys>" func="(borrowing M.Ticket.CodingKeys) -> Swift.Int" (var ty="M.Ticket.CodingKeys" ref=@"self")))
+}
+body @"M.Ticket.CodingKeys.intValue.get" {
+  (return (nil ty="Swift.Optional<Swift.Int>"))
+}
+body @"M.Ticket.CodingKeys.stringValue.get" {
+  (switch subject=(var ty="M.Ticket.CodingKeys" ref=@"self")
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number") do= {
+      (return (string ty="Swift.String" text="number" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status") do= {
+      (return (string ty="Swift.String" text="status" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority") do= {
+      (return (string ty="Swift.String" text="priority" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    })
+    (clause pat=(case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous") do= {
+      (return (string ty="Swift.String" text="previous" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.Ticket.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.init(from:)"#"(any Swift.Decoder) throws -> M.Ticket" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Ticket.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.Ticket.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" throws (type ty="M.Ticket.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Ticket.number" direct base=(var ty="M.Ticket" lvalue ref=@"self")) (try ty="Swift.Int" (call ty="Swift.Int" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Int" subs="<M.Ticket.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.Ticket.CodingKeys) throws -> Swift.Int" throws (type ty="Swift.Int.Type") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.number" func="() -> M.Ticket.CodingKeys")))))
+  (expr (assign ty="()" (member ty="M.Status" lvalue ref=@"M.Ticket.status" direct base=(var ty="M.Ticket" lvalue ref=@"self")) (try ty="M.Status" (call ty="M.Status" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Ticket.CodingKeys, M.Status>" base=(var ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" ref=@"container") func="(M.Status.Type, M.Ticket.CodingKeys) throws -> M.Status" throws (type ty="M.Status.Type") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.status" func="() -> M.Ticket.CodingKeys")))))
+  (expr (assign ty="()" (member ty="M.Priority" lvalue ref=@"M.Ticket.priority" direct base=(var ty="M.Ticket" lvalue ref=@"self")) (try ty="M.Priority" (call ty="M.Priority" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.Ticket.CodingKeys, M.Priority>" base=(var ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" ref=@"container") func="(M.Priority.Type, M.Ticket.CodingKeys) throws -> M.Priority" throws (type ty="M.Priority.Type") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.priority" func="() -> M.Ticket.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<M.Status>" lvalue ref=@"M.Ticket.previous" direct base=(var ty="M.Ticket" lvalue ref=@"self")) (try ty="Swift.Optional<M.Status>" (call ty="Swift.Optional<M.Status>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"($1_0.Type, $0_0) throws -> Swift.Optional<$1_0>" subs="<M.Ticket.CodingKeys, M.Status>" base=(var ty="Swift.KeyedDecodingContainer<M.Ticket.CodingKeys>" ref=@"container") func="(M.Status.Type, M.Ticket.CodingKeys) throws -> Swift.Optional<M.Status>" throws (type ty="M.Status.Type") (case ty="M.Ticket.CodingKeys" ref=@"M.Ticket.CodingKeys.previous" func="() -> M.Ticket.CodingKeys")))))
+  (return)
+}

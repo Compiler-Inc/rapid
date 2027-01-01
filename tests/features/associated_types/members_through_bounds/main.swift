@@ -1,0 +1,5 @@
+let a = Town(payload: "a"), b = Town(payload: "b")
+let map = Map(links: [Road(from: a, to: b), Road(from: b, to: a)])
+let net = Net(links: [Arrow(from: Spot(payload: 1), to: Spot(payload: 2)), Arrow(from: Spot(payload: 3), to: Spot(payload: 4))].dropFirst())
+print(map.ends(), net.ends(), map.first!.payload, net.first!.payload, map.middle, net.middle)
+print(starts(map), starts(net), size(map), size(net))

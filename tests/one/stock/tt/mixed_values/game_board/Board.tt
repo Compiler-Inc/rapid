@@ -1,0 +1,85 @@
+decls {
+struct Position {
+    var row: Int
+    var column: Int
+
+    static func + (left: Position, right: (Int, Int)) -> Position { }
+}
+
+enum Piece: Character {
+    case cross = "x"
+    case circle = "o"
+
+    var other: Piece { get { } }
+}
+
+struct Board {
+    static let size: Swift.Int = 3
+    private var cells: [Piece?] = Array(repeating: nil, count: Board.size * Board.size)
+    private(set) var moves: Swift.Int = 0
+
+    subscript(position: Position) -> Piece? {
+        get { }
+        set { }
+    }
+
+    static func contains(_ position: Position) -> Bool { }
+}
+}
+
+decls {
+enum Outcome {
+    case playing(next: Piece)
+    case won(by: Piece, from: Position)
+    case draw
+}
+
+struct Game {
+    private(set) var board: M.Board = Board()
+    private(set) var outcome: M.Outcome = Outcome.playing(next: .cross)
+
+    mutating func play(_ row: Int, _ column: Int) -> Bool { }
+
+    private func winningStart(for piece: Piece) -> Position? { }
+}
+
+func drawing(_ board: Board) -> [String] { }
+
+func text(_ outcome: Outcome) -> String { }
+}
+
+decls {
+var game: M.Game = Game()
+var full: M.Game = Game()
+}
+
+global pat=(var ty="Swift.Int" let @"M.Board.size") {
+  (return (int ty="Swift.Int" loc=18:23 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Position.+(_:_:)"#"(M.Position, (Swift.Int, Swift.Int)) -> M.Position" {
+  (return loc=6:9 (call ty="M.Position" loc=6:16 ref=@"M.Position.init(row:column:)"#"(Swift.Int, Swift.Int) -> M.Position" allocating base=(type ty="M.Position.Type" loc=6:16) func="(Swift.Int, Swift.Int) -> M.Position" (call ty="Swift.Int" loc=6:39 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:39) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=6:35 ref=@"M.Position.row" base=(var ty="M.Position" loc=6:30 ref=@"left")) (elem ty="Swift.Int" loc=6:47 index=0 (var ty="(Swift.Int, Swift.Int)" loc=6:41 ref=@"right"))) (call ty="Swift.Int" loc=6:70 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:70) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=6:63 ref=@"M.Position.column" base=(var ty="M.Position" loc=6:58 ref=@"left")) (elem ty="Swift.Int" loc=6:78 index=1 (var ty="(Swift.Int, Swift.Int)" loc=6:72 ref=@"right")))))
+}
+body @"M.Piece.other.get" {
+  (return (ternary ty="M.Piece" loc=14:39 (call ty="Swift.Bool" loc=14:29 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Piece>" dispatch=witness conf="M.Piece: Swift.Equatable" base=(type ty="M.Piece.Type" loc=14:29) func="(borrowing M.Piece, borrowing M.Piece) -> Swift.Bool" (var ty="M.Piece" loc=14:24 ref=@"self") (case ty="M.Piece" loc=14:33 ref=@"M.Piece.cross" func="() -> M.Piece")) (case ty="M.Piece" loc=14:42 ref=@"M.Piece.circle" func="() -> M.Piece") (case ty="M.Piece" loc=14:52 ref=@"M.Piece.cross" func="() -> M.Piece")))
+}
+body @"M.Piece.init(rawValue:)"#"(Swift.Character) -> Swift.Optional<M.Piece>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Piece.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Board.subscript(_:).get"#"(M.Position) -> Swift.Optional<M.Piece>" {
+  (guard loc=24:13 cond=(call ty="Swift.Bool" loc=24:25 ref=@"M.Board.contains(_:)"#"(M.Position) -> Swift.Bool" base=(type ty="M.Board.Type" loc=24:19) func="(M.Position) -> Swift.Bool" (var ty="M.Position" loc=24:34 ref=@"position")) else= {
+    (return loc=24:51 (nil ty="Swift.Optional<M.Piece>" loc=24:58))
+  })
+  (return loc=25:13 (subscript ty="Swift.Optional<M.Piece>" loc=25:25 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Optional<M.Piece>>" base=(member ty="Swift.Array<Swift.Optional<M.Piece>>" loc=25:20 ref=@"M.Board.cells" base=(var ty="M.Board" loc=25:20 ref=@"self")) func="(Swift.Int) -> Swift.Optional<M.Piece>" (call ty="Swift.Int" loc=25:52 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:52) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=25:39 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:39) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=25:35 ref=@"M.Position.row" base=(var ty="M.Position" loc=25:26 ref=@"position")) (var ty="Swift.Int" loc=25:47 ref=@"M.Board.size" base=(type ty="M.Board.Type" loc=25:41))) (member ty="Swift.Int" loc=25:63 ref=@"M.Position.column" base=(var ty="M.Position" loc=25:54 ref=@"position")))))
+}
+body @"M.Board.subscript(_:).set"#"(M.Position) -> Swift.Optional<M.Piece>" {
+  (guard loc=28:13 cond=(call ty="Swift.Bool" loc=28:25 ref=@"M.Board.contains(_:)"#"(M.Position) -> Swift.Bool" base=(type ty="M.Board.Type" loc=28:19) func="(M.Position) -> Swift.Bool" (var ty="M.Position" loc=28:34 ref=@"position")) else= {
+    (return loc=28:51)
+  })
+  (expr (assign ty="()" loc=29:64 (subscript ty="Swift.Optional<M.Piece>" lvalue loc=29:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Optional<M.Piece>>" base=(member ty="Swift.Array<Swift.Optional<M.Piece>>" lvalue loc=29:13 ref=@"M.Board.cells" base=(var ty="M.Board" lvalue loc=29:13 ref=@"self")) func="(Swift.Int) -> Swift.Optional<M.Piece>" (call ty="Swift.Int" loc=29:45 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:45) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=29:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=29:28 ref=@"M.Position.row" base=(var ty="M.Position" loc=29:19 ref=@"position")) (var ty="Swift.Int" loc=29:40 ref=@"M.Board.size" base=(type ty="M.Board.Type" loc=29:34))) (member ty="Swift.Int" loc=29:56 ref=@"M.Position.column" base=(var ty="M.Position" loc=29:47 ref=@"position")))) (var ty="Swift.Optional<M.Piece>" loc=29:66 ref=@"newValue")))
+  (expr (call ty="()" loc=30:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=30:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=30:13 (member ty="Swift.Int" lvalue loc=30:13 ref=@"M.Board.moves" base=(var ty="M.Board" lvalue loc=30:13 ref=@"self"))) (ternary ty="Swift.Int" loc=30:38 (call ty="Swift.Bool" loc=30:31 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<M.Piece>" base=(type ty="Swift.Optional<M.Piece>.Type" loc=30:31) func="(Swift.Optional<M.Piece>, Swift.Optional<M.Piece>) -> Swift.Bool" (var ty="Swift.Optional<M.Piece>" loc=30:22 ref=@"newValue") (nil ty="Swift.Optional<M.Piece>" loc=30:34)) (int ty="Swift.Int" loc=30:40 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=30:45 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Board.contains(_:)"#"(M.Position) -> Swift.Bool" {
+  (return loc=35:9 (call ty="Swift.Bool" loc=35:50 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=35:50) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=35:27 ref=@"Swift.Range.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(call ty="Swift.Range<Swift.Int>" loc=35:18 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=35:18) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=35:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=35:21 ref=@"M.Board.size" base=(var ty="M.Board.Type" loc=35:21 ref=@"self"))) func="(Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=35:45 ref=@"M.Position.row" base=(var ty="M.Position" loc=35:36 ref=@"position"))) (closure ty="@noescape () throws -> Swift.Bool" loc=35:53 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.Board.Type") (value var=@"position" ty="M.Position") } { (return (call ty="Swift.Bool" loc=35:64 ref=@"Swift.Range.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(call ty="Swift.Range<Swift.Int>" loc=35:55 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=35:55) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=35:54 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=35:58 ref=@"M.Board.size" base=(var ty="M.Board.Type" loc=35:58 ref=@"self"))) func="(Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=35:82 ref=@"M.Position.column" base=(var ty="M.Position" loc=35:73 ref=@"position")))) })))
+}
+body @"M.Board.init()"#"() -> M.Board" {
+  (return)
+}

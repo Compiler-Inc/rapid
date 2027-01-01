@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum Bid { case offer(Int, String), pass }
+//--- b.swift
+func judge(_ bids: [Bid], limit: Int) -> [String] {
+    var best = 0
+    return bids.map { b in
+        switch b {
+        case .offer(let n, let who) where n > best && n <= limit:
+            best = n
+            return "\(who) leads \(n)"
+        case .offer(let n, _) where n > limit: return "over \(n)"
+        case .offer(_, let who): return "\(who) low"
+        case .pass: return "pass"
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in judge([.offer(5, "x"), .pass, .offer(4, "y"), .offer(90, "z"), .offer(8, "y")], limit: 50) { print(s) }
+    }
+}
+//=== expect
+x leads 5
+pass
+y low
+over 90
+y leads 8

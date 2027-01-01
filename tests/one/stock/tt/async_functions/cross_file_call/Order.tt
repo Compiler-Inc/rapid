@@ -1,0 +1,33 @@
+decls {
+struct Line {
+    var text: String
+    var amount: Int
+    var rush: Bool
+}
+
+func makeLine(item: Int, quantity: Int8, rush: Bool) async -> Line { }
+
+func scaled(_ line: Line) async -> [Double] { }
+}
+
+decls {
+func unitPrice(of item: Int) async -> Int { }
+
+func label(for item: Int, urgent: Bool) async -> String { }
+
+func store(_ value: Double, into values: [Double]) async -> [Double] { }
+}
+
+decls {
+let line: M.Line = await makeLine(item: 5, quantity: 3, rush: true)
+let other: M.Line = await makeLine(item: 11, quantity: -2, rush: false)
+}
+
+body @"M.makeLine(item:quantity:rush:)"#"(Swift.Int, Swift.Int8, Swift.Bool) async -> M.Line" {
+  (let_var loc=8:5 pat=(var ty="Swift.Int" let @"price") init=(await ty="Swift.Int" loc=8:17 (call ty="Swift.Int" loc=8:23 ref=@"M.unitPrice(of:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (var ty="Swift.Int" loc=8:37 ref=@"item"))))
+  (let_var loc=9:5 pat=(var ty="Swift.String" let @"text") init=(await ty="Swift.String" loc=9:16 (call ty="Swift.String" loc=9:22 ref=@"M.label(for:urgent:)"#"(Swift.Int, Swift.Bool) async -> Swift.String" func="(Swift.Int, Swift.Bool) async -> Swift.String" async (var ty="Swift.Int" loc=9:33 ref=@"item") (var ty="Swift.Bool" loc=9:47 ref=@"rush"))))
+  (return loc=10:5 (call ty="M.Line" loc=10:12 ref=@"M.Line.init(text:amount:rush:)"#"(Swift.String, Swift.Int, Swift.Bool) -> M.Line" allocating base=(type ty="M.Line.Type" loc=10:12) func="(Swift.String, Swift.Int, Swift.Bool) -> M.Line" (var ty="Swift.String" loc=10:23 ref=@"text") (call ty="Swift.Int" loc=10:43 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:37 ref=@"price") (call ty="Swift.Int" loc=10:45 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=10:45) func="(Swift.Int8) -> Swift.Int" (var ty="Swift.Int8" loc=10:49 ref=@"quantity"))) (var ty="Swift.Bool" loc=10:66 ref=@"rush")))
+}
+body @"M.scaled(_:)"#"(M.Line) async -> Swift.Array<Swift.Double>" {
+  (return loc=14:5 (await ty="Swift.Array<Swift.Double>" loc=14:12 (call ty="Swift.Array<Swift.Double>" loc=14:18 ref=@"M.store(_:into:)"#"(Swift.Double, Swift.Array<Swift.Double>) async -> Swift.Array<Swift.Double>" func="(Swift.Double, Swift.Array<Swift.Double>) async -> Swift.Array<Swift.Double>" async (call ty="Swift.Double" loc=14:44 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:44) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=14:24 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=14:24) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=14:36 ref=@"M.Line.amount" base=(var ty="M.Line" loc=14:31 ref=@"line"))) (int ty="Swift.Double" loc=14:46 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (array ty="Swift.Array<Swift.Double>" loc=14:55 (float ty="Swift.Double" loc=14:56 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Double" loc=14:61 text="1" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+}

@@ -1,0 +1,75 @@
+in @"M.Base.init(_:)"
+body @"M.Base.init(_:)"
+expr 4 "v = x" type="()" keeps
+expr 4 "v" type="Swift.Int" lvalue keeps (ref @"M.Base.v" self of="M.Base" self=@"self")
+expr 4 "x" type="Swift.Int" keeps (ref @"x")
+in @"M.Base.init()"
+body @"M.Base.init()"
+expr 5 "self.init(1)" type="()" keeps (call (ref @"M.Base.init(_:)" expr of="M.Base") func="(Swift.Int) -> M.Base")
+expr 5 "self" type="@dynamic_self M.Base" keeps (ref @"self")
+expr 5 "1" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Base.make()"
+body @"M.Base.make()"
+expr 6 "2" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Derived.init(own:)"
+body @"M.Derived.init(own:)"
+expr 10 "self.own = own" type="()" keeps
+expr 10 "self.own" type="Swift.Int" lvalue keeps (ref @"M.Derived.own" expr of="M.Derived")
+expr 10 "self" type="M.Derived" keeps (ref @"self")
+expr 10 "own" type="Swift.Int" keeps (ref @"own")
+expr 10 "super.init(own)" type="()" keeps (call (ref @"M.Base.init(_:)" super of="M.Base") func="(Swift.Int) -> M.Base")
+expr 10 "super" type="M.Base" keeps (ref @"self")
+expr 10 "own" nth=2 type="Swift.Int" keeps (ref @"own")
+in @"M.S.run(_:)"
+body @"M.S.run(_:)"
+expr 13 "n" type="Swift.Int" keeps (ref @"M.S.n" self of="M.S" self=@"self")
+in @"M.S.callAsFunction(_:)"
+body @"M.S.callAsFunction(_:)"
+expr 13 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.new(_:)"
+body @"M.new(_:)"
+expr 15 "Base(x)" type="M.Base" keeps (call (ref @"M.Base.init(_:)" type of="M.Base.Type") func="(Swift.Int) -> M.Base")
+expr 15 "Base" type="M.Base.Type" keeps (ref @"M.Base")
+expr 15 "x" type="Swift.Int" keeps (ref @"x")
+in @"M.meta()"
+body @"M.meta()"
+expr 16 "Base.self" type="M.Base.Type" keeps
+expr 16 "Base" type="M.Base.Type" keeps (ref @"M.Base")
+in @"M.dynamic(_:)"
+body @"M.dynamic(_:)"
+expr 17 "t.make()" type="Swift.Int" keeps (call (ref @"M.Base.make()" expr of="M.Base.Type") func="() -> Swift.Int")
+expr 17 "t" type="M.Base.Type" keeps (ref @"t")
+in @"M.generic(_:)"
+body @"M.generic(_:)"
+expr 18 "T.make()" type="$0_0" keeps (call (ref @"M.Maker.make()" type of="$0_0.Type" subs="<$0_0>") func="() -> $0_0")
+expr 18 "T" type="$0_0.Type" keeps
+in @"M.made(_:)"
+body @"M.made(_:)"
+expr 19 "t.init()" type="$0_0" keeps (call (ref @"M.Maker.init()" expr of="$0_0.Type" subs="<$0_0>") func="() -> $0_0")
+expr 19 "t" type="$0_0.Type" keeps (ref @"t")
+in @"M.unbound()"
+body @"M.unbound()"
+expr 20 "S.run" type="(M.S) -> (Swift.Int) -> Swift.Int" keeps (ref @"M.S.run(_:)" type of="M.S.Type" unbound)
+expr 20 "S" type="M.S.Type" keeps (ref @"M.S")
+in @"M.bound(_:)"
+body @"M.bound(_:)"
+expr 21 "s.run" type="(Swift.Int) -> Swift.Int" keeps (ref @"M.S.run(_:)" expr of="M.S")
+expr 21 "s" type="M.S" keeps (ref @"s")
+in @"M.called(_:)"
+body @"M.called(_:)"
+expr 22 "s(3)" type="Swift.Int" keeps (call (ref @"M.S.callAsFunction(_:)" expr of="M.S") func="(Swift.Int) -> Swift.Int")
+expr 22 "s" type="M.S" keeps (ref @"s")
+expr 22 "3" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.maker()"
+body @"M.maker()"
+expr 23 "E.holds" type="(Swift.Int) -> M.E" keeps (ref @"M.E.holds(_:)" type of="M.E.Type")
+expr 23 "E" type="M.E.Type" keeps (ref @"M.E")
+in @"M.compare(_:_:)"
+body @"M.compare(_:_:)"
+expr 24 "a == b" type="Swift.Bool" keeps
+  (call (ref @"Swift.Equatable.==(_:_:)" type of="$0_0.Type" subs="<$0_0>") func="($0_0, $0_0) -> Swift.Bool")
+expr 24 "a" type="$0_0" keeps (ref @"a")
+expr 24 "b" type="$0_0" keeps (ref @"b")

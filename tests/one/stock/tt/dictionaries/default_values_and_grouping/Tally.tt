@@ -1,0 +1,32 @@
+decls {
+func mostCommon(_ text: String, _ n: Int) -> [String] { }
+
+func describe(_ groups: [Int: [String]]) -> [String] { }
+
+func bySign(_ values: [Int]) -> [String: [Int]] { }
+}
+
+decls {
+func letterCounts(_ text: String) -> [Character: Int] { }
+
+func byLength(_ words: [String]) -> [Int: [String]] { }
+}
+
+decls {
+let signs: Swift.Dictionary<Swift.String, Swift.Array<Swift.Int>> = bySign([5, -3, 0, 12, -44, 7])
+}
+
+body @"M.letterCounts(_:)"#"(Swift.String) -> Swift.Dictionary<Swift.Character, Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Dictionary<Swift.Character, Swift.Int>" var @"counts") init=(dict ty="Swift.Dictionary<Swift.Character, Swift.Int>" loc=2:36))
+  (for_in loc=3:5 pat=(var ty="Swift.Character" let @"letter") iterator=(call ty="Swift.String.Iterator" loc=3:19 ref=@"Swift.String.makeIterator()"#"() -> Swift.String.Iterator" base=(var ty="Swift.String" loc=3:19 ref=@"text") func="() -> Swift.String.Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Character>" loc=3:5 ref=@"Swift.String.Iterator.next()"#"() -> Swift.Optional<Swift.Character>" base=(placeholder ty="Swift.String.Iterator" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.Character>") where=(call ty="Swift.Bool" loc=3:37 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Character>" base=(type ty="Swift.Character.Type" loc=3:37) func="(borrowing Swift.Character, borrowing Swift.Character) -> Swift.Bool" (var ty="Swift.Character" loc=3:30 ref=@"letter") (string ty="Swift.Character" loc=3:40 text=" " conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer")) do= {
+    (expr (call ty="()" loc=4:36 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:36) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:9 (subscript ty="Swift.Int" lvalue loc=4:15 ref=@"Swift.Dictionary.subscript(_:default:)"#"($0_0, @autoclosure @noescape () -> $0_1) -> $0_1" subs="<Swift.Character, Swift.Int>" base=(var ty="Swift.Dictionary<Swift.Character, Swift.Int>" lvalue loc=4:9 ref=@"counts") func="(Swift.Character, @autoclosure @noescape () -> Swift.Int) -> Swift.Int" (var ty="Swift.Character" loc=4:16 ref=@"letter") (closure ty="@noescape () -> Swift.Int" loc=4:33 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=4:33 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))) (int ty="Swift.Int" loc=4:39 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=6:5 (load ty="Swift.Dictionary<Swift.Character, Swift.Int>" loc=6:12 (var ty="Swift.Dictionary<Swift.Character, Swift.Int>" lvalue loc=6:12 ref=@"counts")))
+}
+body @"M.byLength(_:)"#"(Swift.Array<Swift.String>) -> Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" {
+  (let_var loc=10:5 pat=(var ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" var @"groups") init=(dict ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" loc=10:35))
+  (for_in loc=11:5 pat=(var ty="Swift.String" let @"word") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=11:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=11:17 ref=@"words") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=11:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=11:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=12:41 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(subscript ty="Swift.Array<Swift.String>" lvalue loc=12:15 ref=@"Swift.Dictionary.subscript(_:default:)"#"($0_0, @autoclosure @noescape () -> $0_1) -> $0_1" subs="<Swift.Int, Swift.Array<Swift.String>>" base=(var ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" lvalue loc=12:9 ref=@"groups") func="(Swift.Int, @autoclosure @noescape () -> Swift.Array<Swift.String>) -> Swift.Array<Swift.String>" (member ty="Swift.Int" loc=12:21 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=12:16 ref=@"word")) (closure ty="@noescape () -> Swift.Array<Swift.String>" loc=12:37 number=0 auto iso=none params={ } { (return (array ty="Swift.Array<Swift.String>" loc=12:37)) })) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=12:48 ref=@"word")))
+  })
+  (return loc=14:5 (load ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" loc=14:12 (var ty="Swift.Dictionary<Swift.Int, Swift.Array<Swift.String>>" lvalue loc=14:12 ref=@"groups")))
+}

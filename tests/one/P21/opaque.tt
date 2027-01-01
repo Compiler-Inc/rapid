@@ -1,0 +1,19 @@
+// Values that become `some P`, and are seen as what they are where that is known.
+decls {
+  protocol P {}
+  class C {}
+  struct S: P { var c: C }
+  func hidden(_ s: S) -> some P
+  func hiddenGeneric<T: P>(_ t: T) -> some P
+  func seen(_ s: S) -> S
+}
+opaque @"M.hidden(_:)" { "M.S" }
+opaque @"M.hiddenGeneric(_:)" { "$0_0" }
+body @"M.hidden(_:)" { (return (convert ty="@opaque(M.hidden(_:), 0)" how=to_opaque confs={"M.S: M.P"} (var ty="M.S" ref=@"s"))) }
+body @"M.hiddenGeneric(_:)" {
+  (return (convert ty="@opaque(M.hiddenGeneric(_:), 0, <$0_0>)" how=to_opaque confs={"$0_0: M.P"} (var ty="$0_0" ref=@"t")))
+}
+body @"M.seen(_:)" {
+  (return (convert ty="M.S" how=from_opaque
+    (call ty="@opaque(M.hidden(_:), 0)" ref=@"M.hidden(_:)" func="(M.S) -> @opaque(M.hidden(_:), 0)" (var ty="M.S" ref=@"s"))))
+}

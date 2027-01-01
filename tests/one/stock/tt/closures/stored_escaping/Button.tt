@@ -1,0 +1,56 @@
+decls {
+final class Button {
+    let title: String
+    var onTap: ((Int) -> Void)?
+    private var observers: [(String) -> Void] = []
+    private(set) var taps: Swift.Int = 0
+
+    init(title: String, onTap: ((Int) -> Void)? = nil) { }
+
+    func observe(_ observer: @escaping (String) -> Void) { }
+
+    func tap() { }
+}
+}
+
+decls {
+final class ButtonLog {
+    private(set) var lines: [String] = []
+    var sum: Swift.Int = 0
+
+    func attach(to button: Button, prefix: String) { }
+
+    func countTaps(of button: Button) { }
+}
+}
+
+decls {
+let log: M.ButtonLog = ButtonLog()
+let save: M.Button = Button(title: "save") { print("tapped", $0) }
+let quiet: M.Button = Button(title: "quiet")
+}
+
+body @"M.Button.init(title:onTap:)"#"(Swift.String, Swift.Optional<(Swift.Int) -> ()>) -> M.Button" {
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.Button.title" direct base=(var ty="M.Button" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:22 ref=@"title")))
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.Optional<(Swift.Int) -> ()>" lvalue loc=9:14 ref=@"M.Button.onTap" direct base=(var ty="M.Button" loc=9:9 ref=@"self")) (var ty="Swift.Optional<(Swift.Int) -> ()>" loc=9:22 ref=@"onTap")))
+  (return)
+}
+body @"M.Button.observe(_:)"#"((Swift.String) -> ()) -> ()" {
+  (expr (call ty="()" loc=13:19 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<(Swift.String) -> ()>" base=(member ty="Swift.Array<(Swift.String) -> ()>" lvalue loc=13:9 ref=@"M.Button.observers" base=(var ty="M.Button" loc=13:9 ref=@"self")) func="(consuming (Swift.String) -> ()) -> ()" (var ty="(Swift.String) -> ()" loc=13:26 ref=@"observer")))
+}
+body @"M.Button.tap()"#"() -> ()" {
+  (expr (call ty="()" loc=17:14 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=17:14) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=17:9 (member ty="Swift.Int" lvalue loc=17:9 ref=@"M.Button.taps" base=(var ty="M.Button" loc=17:9 ref=@"self"))) (int ty="Swift.Int" loc=17:17 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (opt_scope ty="Swift.Optional<()>" loc=18:14 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=18:14 value=(load ty="(Swift.Int) -> ()" loc=18:14 (opt_bind ty="(Swift.Int) -> ()" lvalue loc=18:14 (member ty="Swift.Optional<(Swift.Int) -> ()>" lvalue loc=18:9 ref=@"M.Button.onTap" base=(var ty="M.Button" loc=18:9 ref=@"self")))) func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=18:21 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=18:16 (member ty="Swift.Int" lvalue loc=18:16 ref=@"M.Button.taps" base=(var ty="M.Button" loc=18:16 ref=@"self"))) (int ty="Swift.Int" loc=18:23 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))))
+  (for_in loc=19:9 pat=(var ty="(Swift.String) -> ()" let @"observer") iterator=(call ty="Swift.IndexingIterator<Swift.Array<(Swift.String) -> ()>>" loc=19:25 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<(Swift.String) -> ()>>" base=(load ty="Swift.Array<(Swift.String) -> ()>" loc=19:25 (member ty="Swift.Array<(Swift.String) -> ()>" lvalue loc=19:25 ref=@"M.Button.observers" base=(var ty="M.Button" loc=19:25 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.Array<(Swift.String) -> ()>>") hole=1 next=(call ty="Swift.Optional<(Swift.String) -> ()>" loc=19:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<(Swift.String) -> ()>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<(Swift.String) -> ()>>" lvalue loc=19:9 hole=1) func="() -> Swift.Optional<(Swift.String) -> ()>") do= {
+    (expr (call ty="()" loc=20:13 value=(var ty="(Swift.String) -> ()" loc=20:13 ref=@"observer") func="(Swift.String) -> ()" (call ty="Swift.String" loc=20:22 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=20:23 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:23 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:22 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=20:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:24 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=20:25 ref=@"M.Button.title" base=(var ty="M.Button" loc=20:25 ref=@"self"))))
+      (expr (call ty="()" loc=20:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:31 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=20:33 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:33 ref=@"$interpolation") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=20:34 (member ty="Swift.Int" lvalue loc=20:34 ref=@"M.Button.taps" base=(var ty="M.Button" loc=20:34 ref=@"self")))))
+      (expr (call ty="()" loc=20:39 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:39 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:39 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })
+}
+body @"M.Button.deinit" { }

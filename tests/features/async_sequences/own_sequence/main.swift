@@ -1,0 +1,5 @@
+print(await numbers(from: 17, by: 5))
+print(await numbers(from: -1, by: 5))
+print(await read(["red", "green", "blue"]))
+print(await read(["red", "green", "", "blue"]))
+print(await byHand())

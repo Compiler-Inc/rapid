@@ -1,0 +1,11 @@
+import Foundation
+print(array(nil), array([1, 2]), array(["a"]))
+print(dictionary(nil), dictionary(["a": 4]), dictionary([1: 2]))
+print(set(nil), set(["b", "a"]), set([1]))
+print(date(nil), date(NSDate(timeIntervalSince1970: 60)))
+print(toArray(nil), toArray([3]), toDictionary(nil), toDictionary(["a": 1]), toSet(nil), toSet(["a", "b"]))
+print(toDate(nil), toDate(Date(timeIntervalSince1970: 5)))
+print(failure(nil), failure(Failure.low), failure(Failure.high(3)), failure(NSError(domain: "d", code: 7)))
+print(fromError(nil), fromError(Failure.high(2) as NSError), fromError(NSError(domain: "d", code: 7)))
+print(isObject(nil), isObject([]))
+print(any(nil), any([1]), any(NSArray(object: "a")), any(NSDate(timeIntervalSince1970: 9)), any(NSArray(object: 1)))

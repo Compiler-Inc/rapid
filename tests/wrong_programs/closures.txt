@@ -1,0 +1,394 @@
+=== right_implied_self
+import Foundation
+import SwiftUI
+func now(_ f: () -> Void) { f() }
+func later(_ f: @escaping () -> Void) { f() }
+func maybe(_ f: (() -> Void)?) { f?() }
+func auto(_ f: @autoclosure () -> Int) { _ = f() }
+struct S { var a = 1; func m() {}; func t() { later { m(); _ = a }; let f = { m() }; f() } }
+enum E { case b; func m() {}; func t() { later { m() } } }
+final class C {
+  var a = 1
+  static var s: Int { 1 }
+  static func sm() {}
+  func m() {}
+  func t() {
+    now { m(); a += 1 }
+    later { [self] in m(); a += 1 }
+    later { self.m(); self.a += 1 }
+    later { [weak self] in guard let self else { return }; m(); a += 1 }
+    later { [weak self] in if let self { m(); _ = a } }
+    later { [weak self] in self?.m() }
+    later { [unowned self] in m() }
+    later { let a = 1; _ = a; func m() {}; m() }
+    { m() }()
+    auto(a)
+    let l = [1].map { $0 + a }.lazy.map { [self] x in x + a }
+    _ = l
+    _ = [1, 2].filter { _ in a > 1 }
+  }
+  static func u() { later { sm(); _ = s } }
+}
+@MainActor final class D {
+  var a = 1
+  func m() {}
+  func t() {
+    Task { m(); a += 1 }
+    Task { @MainActor in m() }
+    Task.detached { await self.m() }
+  }
+}
+actor K { var a = 1; func m() {}; func t() { Task { m(); a += 1 } } }
+struct V: View { @State var a = 1; func m() {}; var body: some View { Button("x") { m(); a += 1 } } }
+--- a.swift:41 external_macro_not_found
+=== implied_self
+import Foundation
+func later(_ f: @escaping () -> Void) { f() }
+func maybe(_ f: (() -> Void)?) { f?() }
+func now(_ f: () -> Void) { f() }
+func auto(_ f: @autoclosure @escaping () -> Int) { _ = f() }
+func each(_ f: @escaping (Int) -> Int) { _ = f(1) }
+class B { var z = 1; func y() {} }
+final class C: B {
+  var a = 1
+  var g: () -> Void = {}
+  subscript(i: Int) -> Int { i }
+  func m() {}
+  func t() {
+    later { m() }
+    later { a += 1 }
+    maybe { m() }
+    later { y() }
+    later { _ = z }
+    later { now { m() } }
+    now { later { m() } }
+    let f = { m() }
+    f()
+    g = { m() }
+    auto(a)
+    each { $0 + a }
+    later { print("\(a)") }
+    later { if a > 1 { m() } }
+    later {
+      m()
+      m()
+    }
+  }
+  var p: () -> Int { { a } }
+  init(x: Int) { super.init(); later { m() } }
+  func q() -> () -> Void { return { m() } }
+}
+extension C { func e() { later { m() } } }
+--- a.swift:14 method_call_in_closure_without_explicit_self
+--- a.swift:15 property_use_in_closure_without_explicit_self
+--- a.swift:16 method_call_in_closure_without_explicit_self
+--- a.swift:17 implicit_use_of_self_in_closure
+--- a.swift:18 implicit_use_of_self_in_closure
+--- a.swift:19 method_call_in_closure_without_explicit_self
+--- a.swift:20 method_call_in_closure_without_explicit_self
+--- a.swift:21 method_call_in_closure_without_explicit_self
+--- a.swift:23 method_call_in_closure_without_explicit_self
+--- a.swift:24 property_use_in_closure_without_explicit_self
+--- a.swift:25 property_use_in_closure_without_explicit_self
+--- a.swift:26 property_use_in_closure_without_explicit_self
+--- a.swift:27 property_use_in_closure_without_explicit_self
+--- a.swift:29 method_call_in_closure_without_explicit_self
+--- a.swift:30 method_call_in_closure_without_explicit_self
+--- a.swift:33 property_use_in_closure_without_explicit_self
+--- a.swift:34 method_call_in_closure_without_explicit_self
+--- a.swift:35 method_call_in_closure_without_explicit_self
+--- a.swift:37 method_call_in_closure_without_explicit_self
+=== implied_self_captures
+func later(_ f: @escaping () -> Void) { f() }
+func now(_ f: () -> Void) { f() }
+final class C {
+  var a = 1
+  func m() {}
+  func t() {
+    later { [weak self] in m() }
+    later { [weak self] in now { m() } }
+    later { [self] in later { m() } }
+    later { [weak self] in guard let self else { return }; later { m() } }
+    later { [weak self] in guard let self = self else { return }; m() }
+    later { [weak self] in guard let self = self as C? else { return }; m() }
+    later { [a] in m(); _ = a }
+    later { [weak self] in later { self?.m() } }
+    later { later { self.m() } }
+    later { [weak self] in if let self { now { m() } } }
+    later { [self] in now { m() } }
+    later { [me = self] in m(); _ = me }
+    later { [self = self] in m() }
+  }
+}
+--- a.swift:10 method_call_in_closure_without_explicit_self
+--- a.swift:12 method_call_in_closure_without_explicit_self
+--- a.swift:13 method_call_in_closure_without_explicit_self
+--- a.swift:18 method_call_in_closure_without_explicit_self
+---6 a.swift:7 optional_self_not_unwrapped
+---6 a.swift:8 optional_self_not_unwrapped
+---6 a.swift:9 method_call_in_closure_without_explicit_self
+---5 a.swift:7 method_call_in_closure_without_explicit_self
+---5 a.swift:8 method_call_in_closure_without_explicit_self
+---5 a.swift:16 method_call_in_closure_without_explicit_self
+=== implied_self_protocols
+func later(_ f: @escaping () -> Void) { f() }
+protocol P: AnyObject { func m() }
+protocol Q { func m() }
+extension P { func t() { later { m() } } }
+extension Q { func t() { later { m() } } }
+actor K { func m() {}; nonisolated func n() {}; func t() { later { n() } } }
+struct O { final class I { func m() {}; func t() { later { m() } } } }
+class R { lazy var f: () -> Void = { m() }; func m() {}; var a = 1; lazy var b: () -> Int = { [unowned self] in a } }
+--- a.swift:8 method_call_in_closure_without_explicit_self
+--- a.swift:4 method_call_in_closure_without_explicit_self
+--- a.swift:6 method_call_in_closure_without_explicit_self
+--- a.swift:7 method_call_in_closure_without_explicit_self
+=== implied_self_unwrapped
+func later(_ f: @escaping () -> Void) { f() }
+func now(_ f: () -> Void) { f() }
+class B { func b() {} }
+final class C: B {
+  var a = 1
+  var w: C? { self }
+  func m() {}
+  func t() {
+    later { [weak self] in guard let self else { return }; now { m() } }
+    later { [weak self] in if let self { now { m() } } }
+    later { [weak self] in if let self { m(); b() } }
+    later { [weak self] in guard let self else { return }; now { now { m() } } }
+    later { [weak self] in while let self { m() } }
+    later { [weak self] in guard let self else { return }; now { later { self.m() } } }
+    later { [weak self] in guard let self else { return }; now { later { m() } } }
+    later { [weak self] in if self != nil { m() } }
+    later { [weak self] in guard let self = self?.w else { return }; m() }
+    later { guard let self = self as C? else { return }; m() }
+    later { [unowned self] in now { m() } }
+    later { [unowned self] in later { m() } }
+    later { [self] in later { [self] in m() } }
+    later { [weak self] in later { [self] in m() } }
+    later { [weak self] in now { [self] in m() } }
+    later { [weak self] in guard let self else { return }; later { [self] in m() } }
+  }
+}
+--- a.swift:15 method_call_in_closure_without_explicit_self
+--- a.swift:17 method_call_in_closure_without_explicit_self
+--- a.swift:18 method_call_in_closure_without_explicit_self
+---6 a.swift:16 optional_self_not_unwrapped
+---6 a.swift:20 method_call_in_closure_without_explicit_self
+---6 a.swift:22 optional_self_not_unwrapped
+---6 a.swift:23 optional_self_not_unwrapped
+---5 a.swift:9 method_call_in_closure_without_explicit_self
+---5 a.swift:10 method_call_in_closure_without_explicit_self
+---5 a.swift:12 method_call_in_closure_without_explicit_self
+---5 a.swift:16 method_call_in_closure_without_explicit_self
+---5 a.swift:22 method_call_in_closure_without_explicit_self
+---5 a.swift:23 method_call_in_closure_without_explicit_self
+---5 a.swift:24 method_call_in_closure_without_explicit_self
+=== implied_self_kinds
+func later(_ f: @escaping () -> Void) { f() }
+protocol P { }
+extension P { func pm() {}; var pv: Int { 1 } }
+class A { var av = 1; func am() {}; static func sm() {}; class var cv: Int { 1 } }
+class C: A, P {
+  var g: () -> Void = {}
+  var o: C?
+  struct N { func n() {} }
+  enum K { case k }
+  lazy var z = 1
+  func m() {}
+  func t(_ q: Int) {
+    later { g() }
+    later { let h = m; h() }
+    later { pm() }
+    later { _ = pv }
+    later { am() }
+    later { av = 2 }
+    later { o?.m() }
+    later { _ = N(); _ = K.k; _ = q }
+    later { z += 1 }
+    later { _ = \C.z; _ = [z] }
+    func inner() { m(); later { m() } }
+    inner()
+    later { func local() { m() }; local() }
+    later { struct L { func m() {}; func u() { m() } }; L().u() }
+    later { C.sm(); _ = C.cv }
+    later { _ = o.map { $0.g } }
+    let v = { (x: Int) -> Int in x + av }
+    _ = v(1)
+    let w: () -> Int = { av }
+    _ = (w, { av })
+    _ = [{ am() }]
+    _ = q > 1 ? { am() } : { self.am() }
+  }
+  static func s() { later { sm() } }
+  deinit { later { print("x") } }
+}
+--- a.swift:13 property_use_in_closure_without_explicit_self
+--- a.swift:14 implicit_use_of_self_in_closure
+--- a.swift:15 method_call_in_closure_without_explicit_self
+--- a.swift:16 property_use_in_closure_without_explicit_self
+--- a.swift:17 implicit_use_of_self_in_closure
+--- a.swift:18 implicit_use_of_self_in_closure
+--- a.swift:19 property_use_in_closure_without_explicit_self
+--- a.swift:21 property_use_in_closure_without_explicit_self
+--- a.swift:22 property_use_in_closure_without_explicit_self
+--- a.swift:23 method_call_in_closure_without_explicit_self
+--- a.swift:25 method_call_in_closure_without_explicit_self
+--- a.swift:28 property_use_in_closure_without_explicit_self
+--- a.swift:29 implicit_use_of_self_in_closure
+--- a.swift:31 implicit_use_of_self_in_closure
+--- a.swift:32 implicit_use_of_self_in_closure
+--- a.swift:33 implicit_use_of_self_in_closure
+--- a.swift:34 implicit_use_of_self_in_closure
+=== implied_self_nested
+func later(_ f: @escaping () -> Void) { f() }
+func now(_ f: () -> Void) { f() }
+@MainActor final class C {
+  var a = 1
+  func m() {}
+  func t() {
+    later { later { [self] in m() } }
+    later { now { [self] in m() } }
+    now { [weak self] in m() }
+    now { [weak self] in guard let self else { return }; m() }
+    now { [weak self] in guard let self else { return }; now { m() } }
+    now { [weak self] in guard let self else { return }; later { m() } }
+    Task { [weak self] in m() }
+    Task { [weak self] in guard let self else { return }; m() }
+    Task { [weak self] in guard let self else { return }; now { m() } }
+    later { [weak self] in guard let self else { return }; Task { m() } }
+    later { Task { m() } }
+    Task { later { m() } }
+    Task { now { m() } }
+    Task { [self] in later { m() } }
+    later { [self] in Task { m() } }
+    now { [self] in later { m() } }
+    now { [self] in now { m() } }
+    later { [weak self] in _ = { [weak self] in guard let self else { return }; m() } }
+    later { [weak self] in guard let self else { return }; _ = { [weak self] in guard let self else { return }; m() } }
+  }
+  func u() {
+    guard let self = self as C? else { return }
+    m()
+    later { m() }
+    now { m() }
+    Task { m() }
+  }
+}
+--- a.swift:12 implicit_use_of_self_in_closure
+--- a.swift:17 implicit_use_of_self_in_closure
+--- a.swift:18 implicit_use_of_self_in_closure
+--- a.swift:30 implicit_use_of_self_in_closure
+---6 a.swift:9 optional_self_not_unwrapped
+---6 a.swift:13 optional_self_not_unwrapped
+---6 a.swift:20 implicit_use_of_self_in_closure
+---6 a.swift:22 implicit_use_of_self_in_closure
+---6 a.swift:31 implicit_use_of_self_in_closure
+---6 a.swift:32 implicit_use_of_self_in_closure
+---5 a.swift:16 implicit_use_of_self_in_closure
+=== implied_self_isolated
+func later(_ f: @escaping () -> Void) { f() }
+func mainLater(_ f: @escaping @MainActor () -> Void) { }
+@MainActor class C {
+  var a = 1
+  func m() {}
+  nonisolated func n() {}
+  func r() -> Int { 1 }
+  func x(_ i: Int) {}
+  func t() {
+    later { a += 1 }
+    later { n() }
+    later { _ = r() }
+    later { x(1) }
+    later { x(a) }
+    mainLater { m() }
+    mainLater { a = 2 }
+    now { m() }
+  }
+  nonisolated func now(_ f: () -> Void) { f() }
+}
+class D {
+  @MainActor func m() {}
+  @MainActor var a: Int { 1 }
+  func n() async {}
+  func th() throws {}
+  @MainActor func t() { later { m() }; later { _ = a }; mainLater { m() } }
+  func u() { let f: () async -> Void = { await n() }; let g: () throws -> Void = { try th() }; _ = (f, g) }
+  func v() { let h = { n }; _ = h; let i: () -> () -> Void = { { self.w() } }; _ = i }
+  func w() {}
+}
+actor K {
+  var a = 1
+  func m() {}
+  func t() { later { m() }; let g = { a }; _ = g; let h: () async -> Void = { m() }; _ = h }
+  nonisolated func u() { let h: () async -> Void = { await m() }; _ = h; let i: @Sendable () async -> Int = { await a }; _ = i }
+}
+--- a.swift:10 property_use_in_closure_without_explicit_self
+--- a.swift:11 method_call_in_closure_without_explicit_self
+--- a.swift:12 implicit_use_of_self_in_closure
+--- a.swift:13 implicit_use_of_self_in_closure
+--- a.swift:14 implicit_use_of_self_in_closure
+--- a.swift:15 implicit_use_of_self_in_closure
+--- a.swift:16 property_use_in_closure_without_explicit_self
+--- a.swift:26 implicit_use_of_self_in_closure
+--- a.swift:27 method_call_in_closure_without_explicit_self
+--- a.swift:28 implicit_use_of_self_in_closure
+--- a.swift:34 method_call_in_closure_without_explicit_self
+--- a.swift:35 method_call_in_closure_without_explicit_self
+=== right_implied_self_in_functions
+func later(_ f: @escaping () -> Void) { f() }
+class C {
+  func m() {}
+  func t() {
+    func inner() { m(); func more() { m() }; more() }
+    inner()
+    later { class L { func m() {}; func u() { m() } }; L().u() }
+  }
+}
+=== implied_self_places
+func later(_ f: @escaping () -> Void) { f() }
+func now(_ f: () -> Void) { f() }
+class C {
+  var a = 1
+  func m() {}
+  func t(_ q: Bool) {
+    now(q ? { m() } : { })
+    now(({ m() }))
+    later(q ? { m() } : { })
+    let f: (() -> Void, Int) = ({ m() }, 1)
+    var g: (() -> Void)?
+    g = { m() }
+    let h = if q { { m() } } else { { } }
+    now({ m() } as () -> Void)
+    _ = (f, g, h)
+    struct S { var f: () -> Void }
+    _ = S { m() }
+    _ = S(f: { m() })
+    _ = ["a": { m() }]
+    defer { m() }
+    do { m() }
+    now { do { m() } }
+    later { do { m() } }
+    later { defer { m() } }
+  }
+  func u() -> () -> Void {
+    func w() { later { m() } }
+    w()
+    func x() -> () -> Void { { m() } }
+    return x()
+  }
+  static func n(_ c: C) { later { c.m() } }
+}
+--- a.swift:7 method_call_in_closure_without_explicit_self
+--- a.swift:9 method_call_in_closure_without_explicit_self
+--- a.swift:10 method_call_in_closure_without_explicit_self
+--- a.swift:12 method_call_in_closure_without_explicit_self
+--- a.swift:13 method_call_in_closure_without_explicit_self
+--- a.swift:14 method_call_in_closure_without_explicit_self
+--- a.swift:17 method_call_in_closure_without_explicit_self
+--- a.swift:18 method_call_in_closure_without_explicit_self
+--- a.swift:19 method_call_in_closure_without_explicit_self
+--- a.swift:23 method_call_in_closure_without_explicit_self
+--- a.swift:24 method_call_in_closure_without_explicit_self
+--- a.swift:27 method_call_in_closure_without_explicit_self
+--- a.swift:29 method_call_in_closure_without_explicit_self

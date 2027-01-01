@@ -1,0 +1,6 @@
+print(Color.red.directRaw, Color.green.bareRaw, Color.fromSelf(.blue))
+print(Color.mapped)
+print(Color.mappedKP)
+print(Tag(rawValue: "hi").protoDirectRaw, Tag.protoFromSelf(Tag(rawValue: "yo")))
+print(Tag.protoMapped)
+print(Tag.protoMappedKP)

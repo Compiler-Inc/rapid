@@ -1,0 +1,67 @@
+decls {
+protocol Payment {
+    var amount: Int { get }
+}
+
+protocol Refundable {
+    func refund(_ part: Int) -> String
+}
+
+struct Cash: Payment {
+    var amount: Int
+    var coins: Int8
+}
+
+struct Card: Payment, Refundable {
+    var amount: Int
+    var digits: String
+    var limit: Double?
+
+    func refund(_ part: Int) -> String { }
+}
+
+final class Voucher: Payment {
+    let amount: Int
+    let code: String
+
+    init(amount: Int, code: String) { }
+}
+}
+
+decls {
+func explain(_ payment: any Payment) -> String { }
+
+func voucherCode(_ payment: any Payment) -> String { }
+
+func refunds(_ payments: [any Payment], part: Int) -> [String] { }
+
+func countInts(_ values: [Any]) -> Int { }
+}
+
+decls {
+let cash: M.Cash = Cash(amount: 35, coins: -4)
+let card: M.Card = Card(amount: 120, digits: "..9921", limit: nil)
+let limited: M.Card = Card(amount: 60, digits: "..0007", limit: 99.5)
+let voucher: M.Voucher = Voucher(amount: 15, code: "SPRING")
+let all: [any Payment] = [cash, card, limited, voucher]
+}
+
+body @"M.Card.refund(_:)"#"(Swift.Int) -> Swift.String" {
+  (return loc=20:9 (call ty="Swift.String" loc=20:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=20:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:16 text="refund " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:25 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:25 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=20:26 ref=@"part")))
+    (expr (call ty="()" loc=20:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:31 text=" of " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:36 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=20:37 ref=@"M.Card.amount" base=(var ty="M.Card" loc=20:37 ref=@"self"))))
+    (expr (call ty="()" loc=20:44 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:44 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:44 text=" to " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=20:49 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:49 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=20:50 ref=@"M.Card.digits" base=(var ty="M.Card" loc=20:50 ref=@"self"))))
+    (expr (call ty="()" loc=20:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=20:57 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=20:57 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Voucher.init(amount:code:)"#"(Swift.Int, Swift.String) -> M.Voucher" {
+  (expr (assign ty="()" loc=29:21 (member ty="Swift.Int" lvalue loc=29:14 ref=@"M.Voucher.amount" direct base=(var ty="M.Voucher" loc=29:9 ref=@"self")) (var ty="Swift.Int" loc=29:23 ref=@"amount")))
+  (expr (assign ty="()" loc=30:19 (member ty="Swift.String" lvalue loc=30:14 ref=@"M.Voucher.code" direct base=(var ty="M.Voucher" loc=30:9 ref=@"self")) (var ty="Swift.String" loc=30:21 ref=@"code")))
+  (return)
+}
+body @"M.Voucher.deinit" { }

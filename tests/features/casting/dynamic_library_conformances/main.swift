@@ -1,0 +1,1 @@
+for x in v() { print(x is any Equatable, x is any Hashable, x is any Encodable, x is AnyHashable, x is any CustomStringConvertible) }; print(v()[0], AnyHashable(Box(t: 1)) == AnyHashable(Box(t: 1)), v()[0] as? AnyHashable as Any)

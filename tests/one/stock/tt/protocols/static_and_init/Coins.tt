@@ -1,0 +1,63 @@
+decls {
+protocol Currency {
+    static var symbol: String { get }
+    static func rate(for count: Int) -> Int
+    var cents: Int { get }
+    init(cents: Int)
+}
+
+struct Copper: Currency {
+    static let symbol: Swift.String = "cu"
+    var shiny: Swift.Bool = true
+    var cents: Int
+
+    init(cents: Int) { }
+
+    static func rate(for count: Int) -> Int { }
+}
+
+final class Silver: Currency {
+    static var symbol: String { get { } }
+    let mint: String
+    let cents: Int
+
+    init(cents: Int) { }
+
+    static func rate(for count: Int) -> Int { }
+}
+}
+
+decls {
+func mint(_ kind: any Currency.Type, cents: Int) -> any Currency { }
+
+func quote(_ kind: any Currency.Type, count: Int) -> String { }
+
+func quote(_ coin: any Currency) -> String { }
+}
+
+decls {
+let kinds: [any Currency.Type] = [Silver.self, Copper.self, Silver.self]
+}
+
+global pat=(var ty="Swift.String" let @"M.Copper.symbol") {
+  (return (string ty="Swift.String" loc=9:25 text="cu" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.Copper.init(cents:)"#"(Swift.Int) -> M.Copper" {
+  (expr (assign ty="()" loc=14:20 (member ty="Swift.Int" lvalue loc=14:14 ref=@"M.Copper.cents" direct base=(var ty="M.Copper" lvalue loc=14:9 ref=@"self")) (var ty="Swift.Int" loc=14:22 ref=@"cents")))
+  (return)
+}
+body @"M.Copper.rate(for:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=18:9 (call ty="Swift.Int" loc=18:22 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=18:16 ref=@"count") (int ty="Swift.Int" loc=18:24 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Silver.symbol.get" {
+  (return loc=23:33 (string ty="Swift.String" loc=23:40 text="ag" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.Silver.init(cents:)"#"(Swift.Int) -> M.Silver" {
+  (expr (assign ty="()" loc=28:19 (member ty="Swift.String" lvalue loc=28:14 ref=@"M.Silver.mint" direct base=(var ty="M.Silver" loc=28:9 ref=@"self")) (string ty="Swift.String" loc=28:21 text="old mint" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (assign ty="()" loc=29:20 (member ty="Swift.Int" lvalue loc=29:14 ref=@"M.Silver.cents" direct base=(var ty="M.Silver" loc=29:9 ref=@"self")) (call ty="Swift.Int" loc=29:28 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=29:28) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=29:22 ref=@"cents") (int ty="Swift.Int" loc=29:30 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (return)
+}
+body @"M.Silver.rate(for:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=33:9 (call ty="Swift.Int" loc=33:19 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=33:19) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=33:16 text="70" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=33:21 ref=@"count")))
+}
+body @"M.Silver.deinit" { }

@@ -1,0 +1,41 @@
+sil hidden [decl=#"M.S.init(twice:)"] [ossa] @$s1M1SV5twiceACSi_tcfC : $@convention(method) (Swift.Int, @thin M.S.Type) -> M.S {
+bb0(%0 : $Swift.Int, %1 : $@thin M.S.Type):
+  %2 = alloc_stack $M.S, var, name "self", argno self
+  %3 = mark_uninit [delegatingself] %2, var, name "self", argno self
+  %4 = metatype $@thin M.S.Type
+  %5 = function_ref @$s1M1SV1aACSi_tcfC : $@convention(method) (Swift.Int, @thin M.S.Type) -> M.S
+  %6 = apply %5(%0, %4) : $@convention(method) (Swift.Int, @thin M.S.Type) -> M.S
+  assign %6 to %3
+  br bb1
+
+bb1:
+  %7 = load [trivial] %3
+  dealloc_stack %2
+  return %7
+}
+sil hidden [decl=#"M.S.init(trying:)"] [ossa] @$s1M1SV6tryingACSi_tKcfC : $@convention(method) (Swift.Int, @thin M.S.Type) -> (M.S, @error any Swift.Error) {
+bb0(%0 : $Swift.Int, %1 : $@thin M.S.Type):
+  %2 = alloc_stack $M.S, var, name "self", argno self
+  %3 = mark_uninit [delegatingself] %2, var, name "self", argno self
+  %4 = function_ref @$s1M4makeSiyKF : $@convention(thin) () -> (Swift.Int, @error any Swift.Error)
+  try_apply %4() : $@convention(thin) () -> (Swift.Int, @error any Swift.Error), normal bb2, error bb3
+
+bb1:
+  %5 = load [trivial] %3
+  dealloc_stack %2
+  return %5
+
+bb2(%6 : $Swift.Int):
+  %7 = metatype $@thin M.S.Type
+  %8 = function_ref @$s1M1SV1aACSi_tcfC : $@convention(method) (Swift.Int, @thin M.S.Type) -> M.S
+  %9 = apply %8(%6, %7) : $@convention(method) (Swift.Int, @thin M.S.Type) -> M.S
+  assign %9 to %3
+  br bb1
+
+bb3(%10 : @owned $any Swift.Error):
+  dealloc_stack %2
+  br bb4(%10)
+
+bb4(%11 : @owned $any Swift.Error):
+  throw %11
+}

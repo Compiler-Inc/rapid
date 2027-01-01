@@ -1,0 +1,82 @@
+in @"M.Box.make()"
+body @"M.Box.make()"
+expr 5 "make()" type="M.Box" keeps (call (ref @"M.Box.make()" self of="M.Box.Type" self=@"self") func="() -> M.Box")
+in @"M.Box.get()"
+body @"M.Box.get()"
+expr 6 "n" type="Swift.Int" keeps (ref @"M.Box.n" self of="M.Box" self=@"self")
+in @"M.Box.set()"
+body @"M.Box.set()"
+expr 7 "n = k" type="()" keeps
+expr 7 "n" type="Swift.Int" lvalue keeps (ref @"M.Box.n" self of="M.Box" self=@"self")
+expr 7 "k" type="Swift.Int" keeps (ref @"M.Box.k" self of="M.Box" self=@"self")
+in @"M.Box.both(_:)"
+body @"M.Box.both(_:)"
+expr 8 "self.set()" type="()" keeps (call (ref @"M.Box.set()" expr of="M.Box") func="() -> ()")
+expr 8 "self" type="M.Box" lvalue keeps (ref @"self")
+expr 8 "n = o.n" type="()" keeps
+expr 8 "n" type="Swift.Int" lvalue keeps (ref @"M.Box.n" self of="M.Box" self=@"self")
+expr 8 "o.n" type="Swift.Int" keeps (ref @"M.Box.n" expr of="M.Box")
+expr 8 "o" type="M.Box" keeps (ref @"o")
+in @"M.Box.twice.get"
+body @"M.Box.twice.get"
+expr 9 "get()" type="Swift.Int" keeps (call (ref @"M.Box.get()" self of="M.Box" self=@"self") func="() -> Swift.Int")
+in @"M.Box.init(_:)"
+body @"M.Box.init(_:)"
+expr 10 "n = x" type="()" keeps
+expr 10 "n" type="Swift.Int" lvalue keeps (ref @"M.Box.n" self of="M.Box" self=@"self")
+expr 10 "x" type="Swift.Int" keeps (ref @"x")
+expr 10 "k = x" type="()" keeps
+expr 10 "k" type="Swift.Int" lvalue keeps (ref @"M.Box.k" self of="M.Box" self=@"self")
+expr 10 "x" nth=2 type="Swift.Int" keeps (ref @"x")
+in @"M.Base.init(_:)"
+body @"M.Base.init(_:)"
+expr 15 "v = x" type="()" keeps
+expr 15 "v" type="Swift.Int" lvalue keeps (ref @"M.Base.v" self of="M.Base" self=@"self")
+expr 15 "x" type="Swift.Int" keeps (ref @"x")
+expr 15 "w = x" type="()" keeps
+expr 15 "w" type="Swift.Int" lvalue keeps (ref @"M.Base.w" self of="M.Base" self=@"self")
+expr 15 "x" nth=2 type="Swift.Int" keeps (ref @"x")
+in @"M.Base.run()"
+body @"M.Base.run()"
+expr 16 "v" type="Swift.Int" lvalue keeps (ref @"M.Base.v" self of="M.Base" self=@"self")
+in @"M.Base.still()"
+body @"M.Base.still()"
+expr 17 "w" type="Swift.Int" lvalue keeps (ref @"M.Base.w" self of="M.Base" self=@"self")
+in @"M.Derived.run()"
+body @"M.Derived.run()"
+expr 20 "super.run()" type="Swift.Int" keeps (call (ref @"M.Base.run()" super of="M.Base") func="() -> Swift.Int")
+expr 20 "super" type="M.Base" keeps (ref @"self")
+in @"M.use(_:_:)"
+body @"M.use(_:_:)"
+expr 22 "b.twice" type="Swift.Int" keeps (ref @"M.Box.twice" expr of="M.Box")
+expr 22 "b" type="M.Box" keeps (ref @"b")
+in @"M.object(_:)"
+body @"M.object(_:)"
+expr 23 "c.run()" type="Swift.Int" keeps (call (ref @"M.Base.run()" expr of="M.Base") func="() -> Swift.Int")
+expr 23 "c" type="M.Base" keeps (ref @"c")
+in @"M.write(_:)"
+body @"M.write(_:)"
+expr 24 "c.v = c.w" type="()" keeps
+expr 24 "c.v" type="Swift.Int" lvalue keeps (ref @"M.Base.v" expr of="M.Base")
+expr 24 "c.w" type="Swift.Int" lvalue keeps (ref @"M.Base.w" expr of="M.Base")
+expr 24 "c" type="M.Base" keeps (ref @"c")
+expr 24 "c" nth=2 type="M.Base" keeps (ref @"c")
+in @"M.bare(_:)"
+body @"M.bare(_:)"
+expr 25 "c.run" type="() -> Swift.Int" keeps (ref @"M.Base.run()" expr of="M.Base")
+expr 25 "c" type="M.Base" keeps (ref @"c")
+in @"M.made()"
+body @"M.made()"
+expr 26 "Box(1)" type="M.Box" keeps (call (ref @"M.Box.init(_:)" type of="M.Box.Type") func="(Swift.Int) -> M.Box")
+expr 26 "Box" type="M.Box.Type" keeps (ref @"M.Box")
+expr 26 "1" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Short.subscript(_:).get"
+body @"M.Short.subscript(_:).get"
+expr 27 "i" type="Swift.Int" keeps (ref @"i")
+in @"M.short(_:_:)"
+body @"M.short(_:_:)"
+expr 28 "s[i]" type="Swift.Int" keeps (call (ref @"M.Short.subscript(_:)" expr of="M.Short") func="(Swift.Int) -> Swift.Int")
+expr 28 "s" type="M.Short" keeps (ref @"s")
+expr 28 "i" type="Swift.Int" keeps (ref @"i")

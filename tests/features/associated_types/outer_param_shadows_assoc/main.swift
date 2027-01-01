@@ -1,0 +1,7 @@
+var a = OuterAfter<String>.Iterator(holder: .init("after"))
+var b = OuterBefore<Int>.Iterator(holder: .init(42))
+print(type(of: a.holder.value), a.holder.value, a.next()!)
+print(OuterAfter<String>.Iterator.Element.self)
+print(type(of: b.holder.value), b.holder.value, b.next()!)
+print(OuterBefore<Int>.Iterator.Element.self)
+print(CleanBox(count: 7).count)

@@ -1,0 +1,48 @@
+decls {
+struct Article {
+    let title: Tag
+    var tags: TagList = ["draft", "unread"]
+}
+
+func publish(_ article: Article) -> Article { }
+
+func line(_ article: Article) -> String { }
+}
+
+decls {
+struct Tag: ExpressibleByStringLiteral {
+    let text: String
+    let weight: Double
+
+    init(stringLiteral value: String) { }
+}
+
+struct TagList: ExpressibleByArrayLiteral {
+    private(set) var tags: [Tag]
+    var pinned: Swift.Bool = false
+
+    init(arrayLiteral elements: Tag...) { }
+
+    mutating func add(_ tag: Tag) { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+let article: M.Article = Article(title: "rivers")
+let single: Tag = "abc"
+var list: TagList = ["one", single]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Article" let @"M.article") init=(call ty="M.Article" loc=1:15 ref=@"M.Article.init(title:tags:)"#"(M.Tag, M.TagList) -> M.Article" allocating base=(type ty="M.Article.Type" loc=1:15) func="(M.Tag, M.TagList) -> M.Article" (string ty="M.Tag" loc=1:30 text="rivers" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String") (default_arg ty="M.TagList" loc=1:22 func=@"M.Article.init(title:tags:)"#"(M.Tag, M.TagList) -> M.Article" param=1)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (call ty="Swift.String" loc=2:7 ref=@"M.line(_:)"#"(M.Article) -> Swift.String" func="(M.Article) -> Swift.String" (var ty="M.Article" loc=2:12 ref=@"M.article")))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (call ty="Swift.String" loc=3:7 ref=@"M.line(_:)"#"(M.Article) -> Swift.String" func="(M.Article) -> Swift.String" (call ty="M.Article" loc=3:12 ref=@"M.publish(_:)"#"(M.Article) -> M.Article" func="(M.Article) -> M.Article" (var ty="M.Article" loc=3:20 ref=@"M.article"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.line(_:)"#"(M.Article) -> Swift.String" func="(M.Article) -> Swift.String" (call ty="M.Article" loc=4:12 ref=@"M.Article.init(title:tags:)"#"(M.Tag, M.TagList) -> M.Article" allocating base=(type ty="M.Article.Type" loc=4:12) func="(M.Tag, M.TagList) -> M.Article" (string ty="M.Tag" loc=4:27 text="" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String") (array ty="M.TagList" loc=4:37 conf="M.TagList: Swift.ExpressibleByArrayLiteral" init=@"M.TagList.init(arrayLiteral:)"#"(M.Tag...) -> M.TagList"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=5:1 pat=(var ty="M.Tag" let @"M.single") init=(string ty="M.Tag" loc=5:19 text="abc" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String"))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:14 how=erase (member ty="Swift.String" loc=6:14 ref=@"M.Tag.text" base=(var ty="M.Tag" loc=6:7 ref=@"M.single"))) (convert ty="Any" loc=6:27 how=erase (member ty="Swift.Double" loc=6:27 ref=@"M.Tag.weight" base=(var ty="M.Tag" loc=6:20 ref=@"M.single")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=7:1 pat=(var ty="M.TagList" var @"M.list") init=(array ty="M.TagList" loc=7:21 conf="M.TagList: Swift.ExpressibleByArrayLiteral" init=@"M.TagList.init(arrayLiteral:)"#"(M.Tag...) -> M.TagList" (string ty="M.Tag" loc=7:22 text="one" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String") (var ty="M.Tag" loc=7:29 ref=@"M.single")))
+  (expr (call ty="()" loc=8:6 ref=@"M.TagList.add(_:)"#"(M.Tag) -> ()" base=(var ty="M.TagList" lvalue loc=8:1 ref=@"M.list") func="(M.Tag) -> ()" (string ty="M.Tag" loc=8:10 text="three" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String")))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:12 how=erase (member ty="Swift.String" loc=9:12 ref=@"M.TagList.text" base=(load ty="M.TagList" loc=9:7 (var ty="M.TagList" lvalue loc=9:7 ref=@"M.list")))) (convert ty="Any" loc=9:28 how=erase (member ty="Swift.Int" loc=9:28 ref=@"Swift.Array.count" subs="<M.Tag>" base=(member ty="Swift.Array<M.Tag>" loc=9:23 ref=@"M.TagList.tags" base=(load ty="M.TagList" loc=9:18 (var ty="M.TagList" lvalue loc=9:18 ref=@"M.list"))))) (convert ty="Any" loc=9:40 how=erase (load ty="Swift.Bool" loc=9:40 (member ty="Swift.Bool" lvalue loc=9:40 ref=@"M.TagList.pinned" base=(var ty="M.TagList" lvalue loc=9:35 ref=@"M.list"))))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

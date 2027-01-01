@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+struct Box { var v: Int? }
+//--- b.swift
+func text(_ b: Box) -> String {
+    switch b.v {
+    case .none: return "none"
+    case .some(0): return "zero"
+    case .some(let n) where n < 0: return "negative \(n)"
+    case .some(let n): return "some \(n)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(text(Box(v: nil)))
+        print(text(Box(v: 0)))
+        print(text(Box(v: -8)))
+        print(text(Box(v: 8)))
+    }
+}
+//=== expect
+none
+zero
+negative -8
+some 8

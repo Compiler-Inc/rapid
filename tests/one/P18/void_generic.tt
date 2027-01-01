@@ -1,0 +1,47 @@
+decls {
+func with<T, R>(_ x: T, _ f: (T) -> R) -> R { }
+func keep<A, B>(_ f: @escaping (A) -> B) -> (A) -> B { }
+func emptyBody(_ n: Int) { }
+func statements(_ n: Int, _ f: (Int) -> ()) { }
+func early(_ n: Int, _ c: Bool) { }
+func print1(_ n: Int) { }
+func kept(_ f: @escaping (Int) -> ()) -> (Int) -> () { }
+func keptBoth(_ f: @escaping (()) -> ()) -> (()) -> () { }
+func direct<T>(_ x: T, _ f: @escaping (T) -> ()) -> () -> () { }
+}
+
+body @"M.with(_:_:)"#"($0_0, @noescape ($0_0) -> $0_1) -> $0_1" {
+  (return (call ty="$0_1" value=(var ty="@noescape ($0_0) -> $0_1" ref=@"f") func="@noescape ($0_0) -> $0_1" (var ty="$0_0" ref=@"x")))
+}
+body @"M.keep(_:)"#"(($0_0) -> $0_1) -> ($0_0) -> $0_1" {
+  (return (var ty="($0_0) -> $0_1" ref=@"f"))
+}
+body @"M.emptyBody(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" ref=@"M.with(_:_:)"#"($0_0, @noescape ($0_0) -> $0_1) -> $0_1" subs="<Swift.Int, ()>" func="(Swift.Int, @noescape (Swift.Int) -> ()) -> ()" (var ty="Swift.Int" ref=@"n") (closure ty="@noescape (Swift.Int) -> ()" number=0 iso=none params={ (param @"_" ty="Swift.Int") } { })))
+}
+body @"M.statements(_:_:)"#"(Swift.Int, @noescape (Swift.Int) -> ()) -> ()" {
+  (expr (call ty="()" ref=@"M.with(_:_:)"#"($0_0, @noescape ($0_0) -> $0_1) -> $0_1" subs="<Swift.Int, ()>" func="(Swift.Int, @noescape (Swift.Int) -> ()) -> ()" (var ty="Swift.Int" ref=@"n") (closure ty="@noescape (Swift.Int) -> ()" number=0 iso=none params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"f" ty="@noescape (Swift.Int) -> ()") } {
+    (expr (call ty="()" value=(var ty="@noescape (Swift.Int) -> ()" ref=@"f") func="@noescape (Swift.Int) -> ()" (var ty="Swift.Int" ref=@"$0")))
+    (expr (call ty="()" value=(var ty="@noescape (Swift.Int) -> ()" ref=@"f") func="@noescape (Swift.Int) -> ()" (var ty="Swift.Int" ref=@"$0")))
+  })))
+}
+body @"M.early(_:_:)"#"(Swift.Int, Swift.Bool) -> ()" {
+  (expr (call ty="()" ref=@"M.with(_:_:)"#"($0_0, @noescape ($0_0) -> $0_1) -> $0_1" subs="<Swift.Int, ()>" func="(Swift.Int, @noescape (Swift.Int) -> ()) -> ()" (var ty="Swift.Int" ref=@"n") (closure ty="@noescape (Swift.Int) -> ()" number=0 iso=none params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"c" ty="Swift.Bool") } {
+    (if loc=5:45 cond=(var ty="Swift.Bool" ref=@"c") then= {
+      (return loc=5:52)
+    })
+    (expr (call ty="()" ref=@"M.print1(_:)"#"(Swift.Int) -> ()" func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"$0")))
+  })))
+}
+body @"M.print1(_:)"#"(Swift.Int) -> ()" { }
+body @"M.kept(_:)"#"((Swift.Int) -> ()) -> (Swift.Int) -> ()" {
+  (return (call ty="(Swift.Int) -> ()" ref=@"M.keep(_:)"#"(($0_0) -> $0_1) -> ($0_0) -> $0_1" subs="<Swift.Int, ()>" func="((Swift.Int) -> ()) -> (Swift.Int) -> ()" (var ty="(Swift.Int) -> ()" ref=@"f")))
+}
+body @"M.keptBoth(_:)"#"((()) -> ()) -> (()) -> ()" {
+  (return (call ty="(()) -> ()" ref=@"M.keep(_:)"#"(($0_0) -> $0_1) -> ($0_0) -> $0_1" subs="<(), ()>" func="((()) -> ()) -> (()) -> ()" (var ty="(()) -> ()" ref=@"f")))
+}
+body @"M.direct(_:_:)"#"($0_0, ($0_0) -> ()) -> () -> ()" {
+  (return (closure ty="() -> ()" number=0 iso=none params={ } captures={ (value var=@"f" ty="($0_0) -> ()") (value var=@"x" ty="$0_0") } {
+    (return (call ty="()" value=(var ty="($0_0) -> ()" ref=@"f") func="($0_0) -> ()" (var ty="$0_0" ref=@"x")))
+  }))
+}

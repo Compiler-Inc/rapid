@@ -1,0 +1,59 @@
+//=== Main
+//--- a.swift
+class Node { func eval() -> Double { 0 } }
+final class Const: Node { let v: Double; init(_ v: Double) { self.v = v }; override func eval() -> Double { v } }
+final class Bin: Node {
+    enum Op { case add, sub, mul, div }
+    let op: Op, l: Node, r: Node
+    init(_ op: Op, _ l: Node, _ r: Node) { self.op = op; self.l = l; self.r = r }
+    override func eval() -> Double {
+        let (a, b) = (l.eval(), r.eval())
+        switch op {
+        case .add: return a + b
+        case .sub: return a - b
+        case .mul: return a * b
+        case .div: return a / b
+        }
+    }
+}
+//--- b.swift
+func fold(_ n: Node) -> Node {
+    guard case let b as Bin = n else { return n }
+    let l = fold(b.l), r = fold(b.r)
+    switch (b.op, l, r) {
+    case (.add, let c as Const, _) where c.v == 0: return r
+    case (.add, _, let c as Const) where c.v == 0, (.sub, _, let c as Const) where c.v == 0: return l
+    case (.mul, let c as Const, _) where c.v == 0: return Const(0)
+    case (.div, _, let c as Const) where c.v == 1: return l
+    case (_, is Const, is Const): return Const(Bin(b.op, l, r).eval())
+    default: return Bin(b.op, l, r)
+    }
+}
+func text(_ n: Node) -> String {
+    switch n {
+    case let c as Const: return "\(c.v)"
+    case let b as Bin:
+        let s = switch b.op { case .add: "+"; case .sub: "-"; case .mul: "*"; case .div: "/" }
+        return "(\(text(b.l)) \(s) \(text(b.r)))"
+    default: return "x"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let x = Node()
+        let trees: [Node] = [
+            Bin(.add, Const(0), x), Bin(.sub, x, Bin(.mul, Const(0), x)), Bin(.mul, Const(2), Bin(.add, Const(3), Const(4))),
+            Bin(.div, Bin(.add, x, x), Const(1)), Bin(.mul, x, Const(3)), Const(9),
+        ]
+        for t in trees { print(text(t), "=>", text(fold(t)), fold(t).eval()) }
+    }
+}
+//=== expect
+(0.0 + x) => x 0.0
+(x - (0.0 * x)) => x 0.0
+(2.0 * (3.0 + 4.0)) => 14.0 14.0
+((x + x) / 1.0) => (x + x) 0.0
+(x * 3.0) => (x * 3.0) 0.0
+9.0 => 9.0 9.0

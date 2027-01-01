@@ -1,0 +1,37 @@
+//=== Main
+//--- a.swift
+enum Fail: Error {
+    case text(String)
+    case list([Int])
+    case pair(Int, String)
+    case plain
+}
+func boom(_ n: Int) throws {
+    switch n {
+    case 0: throw Fail.text("a rather long message for an error value")
+    case 1: throw Fail.list([1, 2, 3])
+    case 2: throw Fail.pair(7, "seven")
+    default: throw Fail.plain
+    }
+}
+//--- b.swift
+func run(_ n: Int) {
+    do { try boom(n) }
+    catch Fail.text(let s) { print(s) }
+    catch Fail.list(let xs) where xs.isEmpty { print("empty") }
+    catch Fail.list(let xs) { print("sum", xs.reduce(0, +)) }
+    catch let Fail.pair(n, s) { print(n, s) }
+    catch { print("plain") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 0..<4 { run(n) }
+    }
+}
+//=== expect
+a rather long message for an error value
+sum 6
+7 seven
+plain

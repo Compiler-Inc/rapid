@@ -1,0 +1,310 @@
+/*
+ * ir_ops.def: every instruction. IR_OP(ID, name, operands, results, attributes, flags)
+ *
+ * Name and meaning are those of the stock compiler's SIL, so that its -emit-silgen and -emit-sil output can serve as
+ * fixture and as judge. Where we differ, the comment says so. The verifier, the text form and the emitter's handler
+ * table come from this list: `bool em_op_<name>(EmFn *, const IrInst *)`.
+ *
+ * operands, one letter each; '*' behind a letter: any number of them; '?': may be missing
+ *   a address    o owned object, consumed here     g object, borrowed for the instruction    t trivial object
+ *   v object of any ownership, only looked at      f object, forwarded: the result has its ownership, and an owned
+ *                                                    operand is consumed
+ *   c as the callee's signature says               n capture of a closure: see partial_apply
+ *   x anything (see the comment)
+ *   A trivial value may stand wherever o, g, v, f or c is written: nothing is consumed then and nothing is owed. If all
+ *   f operands are trivial, so is an f result.
+ * results
+ *   a address    o owned    g guaranteed: a borrow of its own, ended by end_borrow     t trivial    f as the operand
+ *   p part of the operand: guaranteed, valid exactly as long as the operand, never ended. Copy it to keep it
+ *   u unowned: nobody keeps it alive. The next use must be copy_value, before anything that could release it
+ *   c as the callee's signature says               k token: type Builtin.SILToken, for the instruction that ends it
+ *   x see the comment
+ * attributes, the members of IrAttrs that are used
+ *   T ty   U ty2   D decl   S subs   C confs   F func   H func2   G global   I index   X text   N number   L flags
+ *   B successors   K cases   P sig
+ *   Types: T and U of casts, metatypes, witness_method and existentials are FORMAL, since the runtime is asked about
+ *   them; the types of operands and results are always lowered. An op that needs both has both. T of memory ops is
+ *   lowered; to copy, destroy or measure such a value through the runtime, the emitter asks tl_layout_type.
+ * flags, exactly one word per line (the values are in ir.h):
+ *   0             plain code
+ *   CALL          runs code that we do not see; no register survives
+ *   SUSPEND       control may leave the function and come back later: nothing survives but the frame
+ *   TERM          ends a block        TERM_CALL, TERM_SUSPEND: both
+ *   TERM_YIELD    ends a block; control goes to the caller of the coroutine and comes back. No suspension of the task
+ *   RAW           only before the initialization pass         LATE  only after it
+ *   apply, try_apply and begin_apply with IR_F_AWAIT suspend as well, and `builtin` does what builtins.def says. Do not
+ *   test the word: ask ir_may_call, ir_may_suspend and ir_may_yield.
+ *
+ * Successors. Every terminator with B may forward operands to each successor. They are not in the letters: they stand
+ * behind the operands that the letters describe (IrSucc), and may be anything, addresses included. Each must fit the
+ * parameter it goes to: owned to owned is consumed, on the taken edge only; guaranteed to guaranteed must stay valid as
+ * long as the parameter is used. In front of them come the parameters that the terminator provides:
+ *   br, cond_br (yes, no)        none
+ *   switch_enum                  a case with payload: the payload, with the ownership of the operand. A case without:
+ *                                none, and nothing is left to destroy. The default: the whole operand, as it came
+ *   switch_enum_addr             none on every edge; the memory is unchanged. take_enum_data_addr gets the payload
+ *   switch_value                 none
+ *   try_apply (normal, error)    normal: one for each direct result, in order. error: the error as the signature says;
+ *                                none if it goes to memory. Indirect results are initialized on the normal edge only, the
+ *                                error memory on the error edge only
+ *   checked_cast_br (yes, no)    yes: the value as U; no: the operand as it came. Both owned
+ *   checked_cast_addr_br (yes, no)  none. The target memory is initialized on yes only. The source: TAKE_ALWAYS is gone
+ *                                on both edges, TAKE_ON_SUCCESS on yes only, COPY stays on both
+ *   dynamic_method_br (has, no)  has: the method, trivial, of signature P. no: none
+ *   await_async_continuation (resume, error)  resume: none, the result memory is initialized. error: any Error, owned;
+ *                                that successor exists only if the continuation throws
+ *   try_get_async_let (normal, error)  normal: none, the result buffer is initialized. error: any Error, owned
+ *   yield (resume, unwind)       none. What was yielded is valid again for the coroutine on both
+ *
+ * Add lines at the end of a group. Never reorder, rename or remove.
+ */
+#ifndef IR_OP
+#error "define IR_OP(ID, name, operands, results, attributes, flags) before including ir_ops.def"
+#endif
+
+/* Memory */
+IR_OP(ALLOC_STACK,        alloc_stack,        "",     "a",  "TDL",  0)      /* D: variable, for debug info */
+IR_OP(DEALLOC_STACK,      dealloc_stack,      "x",    "",   "",     0)      /* last in, first out. Operand: the address
+                                                                             * from alloc_stack, or a stack closure */
+IR_OP(ALLOC_BOX,          alloc_box,          "",     "o",  "TUD",  0)      /* T: contents, U: Builtin.NativeObject */
+IR_OP(PROJECT_BOX,        project_box,        "v",    "a",  "T",    0)
+IR_OP(DEALLOC_BOX,        dealloc_box,        "o",    "",   "T",    0)      /* contents never set or already gone */
+IR_OP(ALLOC_REF,          alloc_ref,          "t?",   "o",  "TUL",  0)      /* L: IR_F_OBJC. With an operand (Word): room
+                                                                             * for that many U behind the fields */
+IR_OP(ALLOC_REF_DYNAMIC,  alloc_ref_dynamic,  "tt?",  "o",  "TUL",  0)      /* metatype; then as alloc_ref */
+IR_OP(DEALLOC_REF,        dealloc_ref,        "o",    "",   "",     0)
+IR_OP(DEALLOC_PARTIAL_REF, dealloc_partial_ref, "ot", "",   "",     0)
+IR_OP(LOAD,               load,               "a",    "x",  "L",    0)      /* L: TAKE, COPY: owned; TRIVIAL: trivial */
+IR_OP(LOAD_BORROW,        load_borrow,        "a",    "g",  "",     0)
+IR_OP(STORE,              store,              "oa",   "",   "L",    0)      /* L: IR_F_INIT, ASSIGN or TRIVIAL */
+IR_OP(ASSIGN,             assign,             "oa",   "",   "",     RAW)    /* init or assign: the pass decides */
+IR_OP(MARK_UNINIT,        mark_uninit,        "x",    "f",  "DN",   RAW)    /* N: IrUninit; operand address or class */
+IR_OP(COPY_ADDR,          copy_addr,          "aa",   "",   "L",    0)      /* L: IR_F_TAKE source, IR_F_INIT target */
+IR_OP(DESTROY_ADDR,       destroy_addr,       "a",    "",   "",     0)
+IR_OP(BEGIN_ACCESS,       begin_access,       "a",    "a",  "NL",   0)      /* N: IrAccess, L: IR_F_DYNAMIC */
+IR_OP(END_ACCESS,         end_access,         "a",    "",   "",     0)
+IR_OP(LOAD_REF,           load_ref,           "a",    "o",  "L",    0)      /* weak, unowned; SIL load_weak, ... */
+IR_OP(STORE_REF,          store_ref,          "va",   "",   "L",    0)
+IR_OP(BIND_MEMORY,        bind_memory,        "tt",   "",   "T",    0)      /* no code */
+IR_OP(INIT_FLAG_SET,      init_flag_set,      "at",   "",   "",     LATE)   /* drop flags made by the pass */
+IR_OP(INIT_FLAG_GET,      init_flag_get,      "a",    "t",  "",     LATE)
+/* `self.x = v` in an init, where x has an init accessor. Operands: the value, consumed (an object, or an address that
+ * is taken); self, a class instance or an address. D: the property; F: its init accessor; H: its setter; S: for both.
+ * The pass calls F where a property that F initializes is still unset, with the addresses of the properties in
+ * DclStorage.initializes (results) and .accesses, and marks the former as set. Everywhere else it calls H. */
+IR_OP(ASSIGN_OR_INIT,     assign_or_init,     "xx",   "",   "DSFH", RAW)
+IR_OP(INDEX_ADDR,         index_addr,         "at",   "a",  "",     0)      /* + n (Word) * stride of the element type,
+                                                                             * read at run time if it is not fixed */
+IR_OP(INDEX_RAW_POINTER,  index_raw_pointer,  "tt",   "t",  "",     0)      /* + n bytes */
+/* A borrowed object lies in the memory of an alloc_stack, for a callee that wants an address. The result is that address;
+ * end_borrow of it ends the loan, and nothing is destroyed. The object has to stay valid until then. */
+IR_OP(STORE_BORROW,       store_borrow,       "va",   "a",  "",     0)
+
+/* Ownership */
+IR_OP(COPY_VALUE,         copy_value,         "v",    "o",  "",     0)
+IR_OP(DESTROY_VALUE,      destroy_value,      "o",    "",   "",     0)
+IR_OP(BEGIN_BORROW,       begin_borrow,       "v",    "g",  "",     0)
+IR_OP(END_BORROW,         end_borrow,         "g",    "",   "",     0)      /* or the address from store_borrow */
+IR_OP(MOVE_VALUE,         move_value,         "o",    "o",  "",     0)
+IR_OP(FIX_LIFETIME,       fix_lifetime,       "x",    "",   "",     0)
+IR_OP(MARK_DEPENDENCE,    mark_dependence,    "fx",   "f",  "",     0)
+IR_OP(IS_UNIQUE,          is_unique,          "a",    "t",  "",     0)
+IR_OP(UNMANAGED_TO_REF,   unmanaged_to_ref,   "t",    "u",  "T",    0)
+IR_OP(REF_TO_UNMANAGED,   ref_to_unmanaged,   "v",    "t",  "T",    0)
+IR_OP(END_LIFETIME,       end_lifetime,       "o",    "",   "",     0)      /* consumed, but nothing is released: `self`
+                                                                             * at the end of a deinit */
+IR_OP(UNCHECKED_OWNERSHIP, unchecked_ownership_conversion, "v", "x", "N", 0) /* N: IrOwn of the result. Nothing is
+                                                                             * retained; the caller of it answers for that */
+IR_OP(REF_TO_UNOWNED,     ref_to_unowned,     "v",    "u",  "T",    0)      /* T: TY_REF unowned; copy_value follows */
+IR_OP(COPY_UNOWNED,       strong_copy_unowned_value, "v", "o", "",  CALL)   /* the object itself; stops if it is gone */
+IR_OP(CHECK_NONCOPYABLE,  mark_unresolved_non_copyable_value, "x", "f", "N", RAW) /* N: IrMoveCheck. The pass checks that
+                                                                             * the value is not used after it was
+                                                                             * consumed, and removes the mark */
+IR_OP(DROP_DEINIT,        drop_deinit,        "x",    "f",  "",     0)      /* `discard self`: the fields are destroyed
+                                                                             * later, the deinit does not run */
+/* For Builtin.retain, release and autorelease alone: they change the count behind the back of the ownership rules. */
+IR_OP(RETAIN_VALUE,       retain_value,       "v",    "",   "",     CALL)
+IR_OP(RELEASE_VALUE,      release_value,      "v",    "",   "",     CALL)
+IR_OP(AUTORELEASE,        autorelease_value,  "v",    "",   "",     CALL)
+
+/* Constants and symbols */
+IR_OP(INTEGER_LITERAL,    integer_literal,    "",     "t",  "TX",   0)      /* X: decimal digits, any size */
+IR_OP(FLOAT_LITERAL,      float_literal,      "",     "t",  "TN",   0)      /* N: bits */
+IR_OP(STRING_LITERAL,     string_literal,     "",     "t",  "XN",   0)      /* N: IrStrKind; result RawPointer */
+IR_OP(FUNCTION_REF,       function_ref,       "",     "t",  "F",    0)
+IR_OP(GLOBAL_ADDR,        global_addr,        "",     "a",  "G",    0)      /* already initialized storage */
+IR_OP(GLOBAL_INIT_ADDR,   global_init_addr,   "",     "a",  "G",    CALL)   /* through the addressor: runs once */
+IR_OP(ALLOC_GLOBAL,       alloc_global,       "",     "",   "G",    0)
+IR_OP(METATYPE,           metatype,           "",     "t",  "TN",   0)      /* T: formal; N: TyMetaRep of the result.
+                                                                             * Thin to thick: a new metatype */
+IR_OP(VALUE_METATYPE,     value_metatype,     "x",    "t",  "T",    0)      /* dynamic type of a class instance */
+IR_OP(EXISTENTIAL_METATYPE, existential_metatype, "x", "t", "T",    0)
+IR_OP(OBJC_PROTOCOL,      objc_protocol,      "",     "u",  "D",    0)      /* counts its references like any object */
+IR_OP(OBJC_CLASS,         objc_class,         "",     "t",  "T",    0)
+IR_OP(OBJC_SELECTOR,      objc_selector,      "",     "t",  "X",    0)
+IR_OP(UNDEF,              undef,              "",     "x",  "T",    0)      /* only for values nobody reads */
+
+/* Structs, tuples, enums, classes */
+IR_OP(STRUCT,             struct,             "f*",   "f",  "T",    0)
+IR_OP(STRUCT_EXTRACT,     struct_extract,     "v",    "p",  "D",    0)
+IR_OP(STRUCT_ELEMENT_ADDR, struct_element_addr, "a",  "a",  "D",    0)
+IR_OP(DESTRUCTURE_STRUCT, destructure_struct, "f",    "f*", "",     0)
+IR_OP(TUPLE,              tuple,              "f*",   "f",  "T",    0)
+IR_OP(TUPLE_EXTRACT,      tuple_extract,      "v",    "p",  "I",    0)
+IR_OP(TUPLE_ELEMENT_ADDR, tuple_element_addr, "a",    "a",  "I",    0)
+IR_OP(DESTRUCTURE_TUPLE,  destructure_tuple,  "f",    "f*", "",     0)
+IR_OP(ENUM,               enum,               "f?",   "f",  "TD",   0)
+IR_OP(INIT_ENUM_DATA_ADDR, init_enum_data_addr, "a",  "a",  "D",    0)
+IR_OP(INJECT_ENUM_ADDR,   inject_enum_addr,   "a",    "",   "D",    0)
+IR_OP(TAKE_ENUM_DATA_ADDR, take_enum_data_addr, "a",  "a",  "D",    0)      /* SIL unchecked_take_enum_data_addr */
+IR_OP(UNCHECKED_ENUM_DATA, unchecked_enum_data, "f",  "f",  "D",    0)
+IR_OP(ENUM_DATA_ADDR,     unchecked_inplace_enum_data_addr, "a", "a", "D", 0) /* only looked at: the enum stays whole.
+                                                                             * Only where the payload lies there as it
+                                                                             * is, without bits of the tag in it */
+IR_OP(SELECT_ENUM,        select_enum,        "vt*",  "t",  "KT",   0)      /* trivial choices only; else switch_enum */
+IR_OP(SELECT_ENUM_ADDR,   select_enum_addr,   "at*",  "t",  "KT",   0)
+IR_OP(REF_ELEMENT_ADDR,   ref_element_addr,   "v",    "a",  "D",    0)
+IR_OP(REF_TAIL_ADDR,      ref_tail_addr,      "v",    "a",  "T",    0)
+IR_OP(PROJECT_ENUM_BOX,   project_enum_box,   "v",    "a",  "D",    0)      /* payload of an indirect case */
+
+/* Functions
+ *
+ * partial_apply: operand 0 is the function. If P has erased_iso (and IR_F_ISOLATED_ANY is set, so that the text shows
+ * it), operand 1 is the isolation, an Optional<any Actor>; it is no parameter of the function. The other operands n are
+ * the captures, for the last parameters of the function. What happens to a capture does not follow the convention of
+ * that parameter, which speaks of the later call:
+ *   without IR_F_ON_STACK   the closure takes them over. An object is consumed, whether the parameter is @owned or
+ *                           @guaranteed. The value behind an @in or @in_guaranteed address is taken; the memory is then
+ *                           uninitialized. The result is owned; destroy_value releases the captures.
+ *   with IR_F_ON_STACK      the closure borrows them. Objects and the memory behind addresses must stay valid until the
+ *                           closure ends. The result is trivial and may not be copied out of the function;
+ *                           `dealloc_stack` of the result ends it, in stack order, and releases nothing. Afterwards the
+ *                           function destroys what it owned before.
+ * Operand 0 is only looked at, also if it is a thick function: a closure on the heap retains it.
+ * In both forms an @inout_aliasable capture stores the address alone. A function without captures that becomes
+ * @isolated(any) is a partial_apply too, not a thin_to_thick. */
+IR_OP(PARTIAL_APPLY,      partial_apply,      "xn*",  "x",  "SPL",  0)
+IR_OP(THIN_TO_THICK,      thin_to_thick,      "t",    "t",  "P",    0)
+IR_OP(CONVERT_FUNCTION,   convert_function,   "f",    "f",  "P",    0)      /* same calling convention */
+IR_OP(CONVERT_ESCAPE,     convert_escape_to_noescape, "v", "t", "P", 0)
+IR_OP(APPLY,              apply,              "xc*",  "c*", "SLP",  CALL)   /* L: IR_F_NOTHROW, IR_F_AWAIT. One result
+                                                                             * per direct result. P: only for a variadic C
+                                                                             * function: its signature with a parameter for
+                                                                             * each extra argument, of promoted type */
+/* What begin_apply yields, everything projected from it and every borrowed argument stay valid until the end_apply or
+ * abort_apply of its token. Exactly one of the two comes on every path, in stack order with other tokens. */
+IR_OP(BEGIN_APPLY,        begin_apply,        "xc*",  "c*k", "SL",  CALL)
+IR_OP(END_APPLY,          end_apply,          "x",    "",   "",     CALL)   /* the coroutine goes on to its end */
+IR_OP(ABORT_APPLY,        abort_apply,        "x",    "",   "",     CALL)   /* it takes the unwind edge of its yield */
+IR_OP(CLASS_METHOD,       class_method,       "v",    "t",  "DPL",  0)      /* L: IR_F_ALLOCATING */
+IR_OP(SUPER_METHOD,       super_method,       "v",    "t",  "DPL",  0)
+IR_OP(OBJC_METHOD,        objc_method,        "v",    "t",  "DPX",  0)      /* X: selector */
+IR_OP(OBJC_SUPER_METHOD,  objc_super_method,  "v",    "t",  "DPX",  0)
+IR_OP(WITNESS_METHOD,     witness_method,     "",     "t",  "TDCP", 0)      /* C[0]: conformance of T */
+IR_OP(BUILTIN,            builtin,            "x*",   "x*", "XS",   0)      /* X: its name in the Builtin module; ownership
+                                                                             * and effects: builtins.def */
+IR_OP(DESTROY_NOT_ESCAPED, destroy_not_escaped_closure, "o", "t", "N", CALL) /* consumes the closure; Int1, true if it
+                                                                             * escaped. N: 0 at the end of
+                                                                             * withoutActuallyEscaping, 1 for a block */
+
+/* Existentials */
+IR_OP(INIT_EXISTENTIAL_ADDR,  init_existential_addr,  "a", "a", "TUC", 0)   /* T: concrete formal type, for the
+                                                                             * metadata; U: lowered, of the result. They
+                                                                             * differ for functions and metatypes */
+IR_OP(OPEN_EXISTENTIAL_ADDR,  open_existential_addr,  "a", "a", "TL", 0)    /* T: OPENED; L: IR_F_MUTABLE */
+IR_OP(DEINIT_EXISTENTIAL_ADDR, deinit_existential_addr, "a", "", "",  0)
+IR_OP(INIT_EXISTENTIAL_REF,   init_existential_ref,   "f", "f", "TC", 0)    /* T: the existential */
+IR_OP(OPEN_EXISTENTIAL_REF,   open_existential_ref,   "f", "f", "T",  0)
+IR_OP(INIT_EXISTENTIAL_META,  init_existential_metatype, "t", "t", "TC", 0)
+IR_OP(OPEN_EXISTENTIAL_META,  open_existential_metatype, "t", "t", "T", 0)
+IR_OP(ALLOC_ERROR_BOX,        alloc_existential_box,  "",  "o", "TUC", 0)   /* T: any Error, U: concrete */
+IR_OP(PROJECT_ERROR_BOX,      project_existential_box, "v", "a", "T", 0)
+IR_OP(OPEN_ERROR_BOX,         open_existential_box,   "v", "a", "T",  0)
+IR_OP(DEALLOC_ERROR_BOX,      dealloc_existential_box, "o", "", "T",  0)
+
+/* Casts */
+IR_OP(UPCAST,             upcast,             "f",    "f",  "T",    0)
+IR_OP(UNCHECKED_REF_CAST, unchecked_ref_cast, "f",    "f",  "T",    0)
+IR_OP(UNCHECKED_ADDR_CAST, unchecked_addr_cast, "a",  "a",  "T",    0)
+IR_OP(UNCHECKED_BITCAST,  unchecked_trivial_bit_cast, "t", "t", "T", 0)
+IR_OP(ADDRESS_TO_POINTER, address_to_pointer, "a",    "t",  "",     0)
+IR_OP(POINTER_TO_ADDRESS, pointer_to_address, "t",    "a",  "T",    0)
+IR_OP(REF_TO_RAW_POINTER, ref_to_raw_pointer, "v",    "t",  "",     0)
+IR_OP(RAW_POINTER_TO_REF, raw_pointer_to_ref, "t",    "u",  "T",    0)
+IR_OP(METATYPE_TO_OBJECT, objc_metatype_to_object, "t", "t", "T",   0)
+IR_OP(THICK_TO_OBJC_META, thick_to_objc_metatype, "t", "t", "T",    0)
+IR_OP(OBJC_TO_THICK_META, objc_to_thick_metatype, "t", "t", "T",    0)
+IR_OP(UNCONDITIONAL_CAST, unconditional_checked_cast_addr, "aa", "", "TU", CALL)  /* takes; T from, U to */
+IR_OP(UNCONDITIONAL_CAST_REF, unconditional_checked_cast, "o", "o", "TU", CALL)
+IR_OP(VALUE_CAST,         unchecked_value_cast, "f",  "f",  "T",    0)      /* same bits, another type; may be owned */
+
+/* Blocks, key paths, packs */
+/* A block on the stack: alloc_stack of TY_BLOCK_STORAGE, store the closure to [init] project_block_storage, then the
+ * header, whose operand 1 is the invoke function. That function's first parameter is the storage, IR_INDIRECT_ALIASABLE.
+ * The result is the block, without ownership; copy_block makes the owned one that is passed on. Afterwards the capture
+ * is destroyed and the memory freed. The captured closure must be able to escape: one that cannot is wrapped as for
+ * withoutActuallyEscaping (escapable copy, block, destroy_value of the block, destroy_not_escaped_closure). */
+IR_OP(PROJECT_BLOCK_STORAGE, project_block_storage, "a", "a", "T",  0)
+IR_OP(INIT_BLOCK_STORAGE, init_block_storage_header, "at", "t", "SP", 0)
+IR_OP(COPY_BLOCK,         copy_block,         "v",    "o",  "",     0)
+IR_OP(KEYPATH,            keypath,            "o*",   "o",  "TSN",  CALL)   /* N: number of the pattern in IrModule;
+                                                                             * operands: the captured arguments of all
+                                                                             * parts, in order */
+/* Pack indexes are Builtin.Word values that count from 0. That of open_pack_element counts in the parameter pack T;
+ * those of the other ops count in the whole pack or tuple, whose expansions may have other elements in front. */
+IR_OP(PACK_LENGTH,        pack_length,        "",     "t",  "T",    0)
+IR_OP(TYPE_VALUE,         type_value,         "",     "t",  "T",    0)      /* the number that a value parameter stands for */
+IR_OP(OPEN_PACK_ELEMENT,  open_pack_element,  "t",    "",   "TI",   0)      /* I: id from irb_new_opened. In what follows,
+                                                                             * TY_PACK_ELEMENT(I, P) is element number
+                                                                             * operand 0 of every pack P with T's shape */
+IR_OP(ALLOC_PACK,         alloc_pack,         "",     "a",  "T",    0)
+IR_OP(DEALLOC_PACK,       dealloc_pack,       "a",    "",   "",     0)
+IR_OP(PACK_ELEMENT_GET,   pack_element_get,   "ta",   "a",  "T",    0)      /* T: lowered type of the element */
+IR_OP(PACK_ELEMENT_SET,   pack_element_set,   "ata",  "",   "",     0)
+IR_OP(TUPLE_PACK_ELEMENT_ADDR, tuple_pack_element_addr, "ta", "a", "T", 0)
+
+/* Concurrency */
+IR_OP(HOP_TO_EXECUTOR,    hop_to_executor,    "v",    "",   "",     SUSPEND) /* operand: actor, or Optional of it */
+IR_OP(EXTRACT_EXECUTOR,   extract_executor,   "v",    "t",  "",     0)
+IR_OP(FUNC_ISOLATION,     function_extract_isolation, "v", "p", "", 0)
+/* The continuation and its storage in the frame live from here to the await_async_continuation that takes it, one on every
+ * path. Between them the function may run any code but neither suspend nor leave. Somebody may resume it before the await
+ * is reached, on this or another thread: the storage is complete before the continuation is handed out. The operand is
+ * the memory for the result, of type T, uninitialized until the resume edge. */
+IR_OP(GET_CONTINUATION,   get_async_continuation_addr, "a", "t", "TL", 0)   /* L: IR_F_THROWS */
+/* A child task. begin gives a token; end_async_let comes exactly once on every way out of the scope, whether the value was
+ * read or not: it cancels a child that still runs, waits for it, and destroys the result in the buffer. Reading may
+ * happen any number of times: the first fills the buffer, the later ones find it. The value stays in the buffer and is
+ * copied out of it. A child that throws is read by try_get_async_let only, one that does not by get_async_let only. */
+IR_OP(START_ASYNC_LET,    begin_async_let,    "xa",   "k",  "TS",   CALL)   /* closure, result buffer */
+IR_OP(GET_ASYNC_LET,      get_async_let,      "x",    "",   "",     SUSPEND)
+IR_OP(END_ASYNC_LET,      end_async_let,      "x",    "",   "",     SUSPEND)
+
+/* Other */
+IR_OP(COND_FAIL,          cond_fail,          "t",    "",   "X",    0)
+IR_OP(HAS_SYSTEM_VERSION, has_system_version, "",     "t",  "N",    CALL)   /* N: major << 16 | minor << 8 | patch */
+IR_OP(DEBUG_VALUE,        debug_value,        "x",    "",   "D",    0)
+
+/* Ends of blocks. The letters are for their own operands; what goes to the successors: "Successors" at the top. */
+IR_OP(BR,                 br,                 "",     "",   "B",    TERM)
+IR_OP(COND_BR,            cond_br,            "t",    "",   "BN",   TERM)   /* yes, no; N: IR_ALWAYS, IR_NEVER or open */
+IR_OP(SWITCH_ENUM,        switch_enum,        "f",    "",   "KB",   TERM)
+IR_OP(SWITCH_ENUM_ADDR,   switch_enum_addr,   "a",    "",   "KB",   TERM)
+IR_OP(SWITCH_VALUE,       switch_value,       "t",    "",   "KB",   TERM)   /* a Builtin integer */
+IR_OP(TRY_APPLY,          try_apply,          "xc*",  "",   "SLB",  TERM_CALL) /* normal, error. The address of an error
+                                                                             * that goes to memory (ir_sig_error_addr) is
+                                                                             * among the operands */
+IR_OP(CHECKED_CAST_BR,    checked_cast_br,    "o",    "",   "TUBL", TERM_CALL) /* yes: U, no: T; L: IR_F_EXACT */
+IR_OP(CHECKED_CAST_ADDR_BR, checked_cast_addr_br, "aa", "", "TUBN", TERM_CALL) /* N: IrCastTake */
+IR_OP(DYNAMIC_METHOD_BR,  dynamic_method_br,  "v",    "",   "DPXB", TERM_CALL) /* optional @objc requirement */
+IR_OP(AWAIT_CONTINUATION, await_async_continuation, "t", "", "BL",  TERM_SUSPEND)
+IR_OP(TRY_GET_ASYNC_LET,  try_get_async_let,  "x",    "",   "B",    TERM_SUSPEND)
+IR_OP(YIELD,              yield,              "c*",   "",   "B",    TERM_YIELD) /* resume, unwind; one operand per yield
+                                                                             * of the signature */
+IR_OP(RETURN,             return,             "c*",   "",   "",     TERM)   /* one operand per direct result, in order;
+                                                                             * none for `()` */
+IR_OP(THROW,              throw,              "x?",   "",   "",     TERM)   /* typed indirect errors: no operand */
+IR_OP(UNWIND,             unwind,             "",     "",   "",     TERM)
+IR_OP(UNREACHABLE,        unreachable,        "",     "",   "",     TERM)
+
+#undef IR_OP

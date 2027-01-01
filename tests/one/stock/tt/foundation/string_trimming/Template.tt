@@ -1,0 +1,47 @@
+decls {
+import Foundation
+
+struct Cleaner {
+    let punctuation: Foundation.CharacterSet = CharacterSet(charactersIn: "!?.,")
+
+    func trimmed(_ text: String) -> String { }
+
+    func bare(_ text: String) -> String { }
+
+    func slug(_ text: String) -> String { }
+}
+}
+
+decls {
+import Foundation
+
+struct Template {
+    var source: String
+
+    func filled(name: String, count: Int) -> String { }
+
+    func masked() -> String { }
+
+    func firstBrace() -> Int? { }
+}
+}
+
+decls {
+import Foundation
+
+let cleaner: M.Cleaner = Cleaner()
+let template: M.Template = Template(source: "Hi {name}, {name} has {count} of 250 in room 12")
+}
+
+body @"M.Template.filled(name:count:)"#"(Swift.String, Swift.Int) -> Swift.String" {
+  (return loc=7:9 (call ty="Swift.String" loc=9:14 ref=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" subs="<Swift.String, Swift.String, Swift.String>" base=(call ty="Swift.String" loc=8:14 ref=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" subs="<Swift.String, Swift.String, Swift.String>" base=(member ty="Swift.String" loc=7:16 ref=@"M.Template.source" base=(var ty="M.Template" loc=7:16 ref=@"self")) func="(Swift.String, Swift.String, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" (string ty="Swift.String" loc=8:39 text="{name}" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="Swift.String" loc=8:55 ref=@"name") (default_arg ty="__C.NSStringCompareOptions" loc=8:34 func=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" param=2 subs="<Swift.String, Swift.String, Swift.String>") (default_arg ty="Swift.Optional<Swift.Range<Swift.String.Index>>" loc=8:34 func=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" param=3 subs="<Swift.String, Swift.String, Swift.String>")) func="(Swift.String, Swift.String, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" (string ty="Swift.String" loc=9:39 text="{count}" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (call ty="Swift.String" loc=9:56 ref=@"Swift.String.init(_:)"#"($0_0) -> Swift.String" subs="<Swift.Int>" allocating base=(type ty="Swift.String.Type" loc=9:56) func="(Swift.Int) -> Swift.String" (var ty="Swift.Int" loc=9:63 ref=@"count")) (default_arg ty="__C.NSStringCompareOptions" loc=9:34 func=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" param=2 subs="<Swift.String, Swift.String, Swift.String>") (default_arg ty="Swift.Optional<Swift.Range<Swift.String.Index>>" loc=9:34 func=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" param=3 subs="<Swift.String, Swift.String, Swift.String>")))
+}
+body @"M.Template.masked()"#"() -> Swift.String" {
+  (return loc=13:9 (call ty="Swift.String" loc=13:23 ref=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" subs="<Swift.String, Swift.String, Swift.String>" base=(member ty="Swift.String" loc=13:16 ref=@"M.Template.source" base=(var ty="M.Template" loc=13:16 ref=@"self")) func="(Swift.String, Swift.String, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" (string ty="Swift.String" loc=13:48 text="[0-9]+" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=13:64 text="#" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (member ty="__C.NSStringCompareOptions" loc=13:79 ref=@"Foundation.NSString.CompareOptions.regularExpression" base=(type ty="__C.NSStringCompareOptions.Type" loc=13:78)) (default_arg ty="Swift.Optional<Swift.Range<Swift.String.Index>>" loc=13:43 func=@"Foundation.(Swift.StringProtocol).replacingOccurrences(of:with:options:range:)"#"($1_0, $1_1, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>) -> Swift.String" param=3 subs="<Swift.String, Swift.String, Swift.String>")))
+}
+body @"M.Template.firstBrace()"#"() -> Swift.Optional<Swift.Int>" {
+  (guard loc=17:9 cond=(match pat=(some ty="Swift.Optional<Swift.Range<Swift.String.Index>>" (var ty="Swift.Range<Swift.String.Index>" let @"range")) (call ty="Swift.Optional<Swift.Range<Swift.String.Index>>" loc=17:34 ref=@"Foundation.(Swift.StringProtocol).range(of:options:range:locale:)"#"($1_0, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>, Swift.Optional<Foundation.Locale>) -> Swift.Optional<Swift.Range<Swift.String.Index>>" subs="<Swift.String, Swift.String>" base=(member ty="Swift.String" loc=17:27 ref=@"M.Template.source" base=(var ty="M.Template" loc=17:27 ref=@"self")) func="(Swift.String, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>, Swift.Optional<Foundation.Locale>) -> Swift.Optional<Swift.Range<Swift.String.Index>>" (string ty="Swift.String" loc=17:44 text="{" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (default_arg ty="__C.NSStringCompareOptions" loc=17:39 func=@"Foundation.(Swift.StringProtocol).range(of:options:range:locale:)"#"($1_0, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>, Swift.Optional<Foundation.Locale>) -> Swift.Optional<Swift.Range<Swift.String.Index>>" param=1 subs="<Swift.String, Swift.String>") (default_arg ty="Swift.Optional<Swift.Range<Swift.String.Index>>" loc=17:39 func=@"Foundation.(Swift.StringProtocol).range(of:options:range:locale:)"#"($1_0, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>, Swift.Optional<Foundation.Locale>) -> Swift.Optional<Swift.Range<Swift.String.Index>>" param=2 subs="<Swift.String, Swift.String>") (default_arg ty="Swift.Optional<Foundation.Locale>" loc=17:39 func=@"Foundation.(Swift.StringProtocol).range(of:options:range:locale:)"#"($1_0, __C.NSStringCompareOptions, Swift.Optional<Swift.Range<Swift.String.Index>>, Swift.Optional<Foundation.Locale>) -> Swift.Optional<Swift.Range<Swift.String.Index>>" param=3 subs="<Swift.String, Swift.String>"))) else= {
+    (return loc=17:56 (nil ty="Swift.Optional<Swift.Int>" loc=17:63))
+  })
+  (return loc=18:9 (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=18:23 ref=@"Swift.String.distance(from:to:)"#"(Swift.String.Index, Swift.String.Index) -> Swift.Int" base=(member ty="Swift.String" loc=18:16 ref=@"M.Template.source" base=(var ty="M.Template" loc=18:16 ref=@"self")) func="(Swift.String.Index, Swift.String.Index) -> Swift.Int" (member ty="Swift.String.Index" loc=18:45 ref=@"Swift.String.startIndex" base=(member ty="Swift.String" loc=18:38 ref=@"M.Template.source" base=(var ty="M.Template" loc=18:38 ref=@"self"))) (member ty="Swift.String.Index" loc=18:67 ref=@"Swift.Range.lowerBound" subs="<Swift.String.Index>" base=(var ty="Swift.Range<Swift.String.Index>" loc=18:61 ref=@"range")))))
+}

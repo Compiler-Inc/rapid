@@ -1,0 +1,53 @@
+decls {
+struct Person {
+    var name: String
+    var nickname: String?
+    var age: Int
+}
+
+func tag(for person: Person) -> Tag { }
+}
+
+decls {
+@resultBuilder
+struct TagBuilder {
+    static func buildBlock(_ parts: String...) -> String { }
+
+    static func buildOptional(_ part: String?) -> String { }
+
+    static func buildFinalResult(_ joined: String) -> Tag { }
+}
+
+struct Tag {
+    var text: String
+    var size: Int
+}
+
+func makeTag(@TagBuilder _ body: () -> Tag) -> Tag { }
+}
+
+decls {
+let people: Swift.Array<M.Person> = [
+    Person(name: "margaret", nickname: "peg", age: 71),
+    Person(name: "tom", age: 9),
+    Person(name: "x", age: -1),
+]
+}
+
+body @"M.TagBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.String" {
+  (return loc=4:9 (call ty="Swift.String" loc=4:22 ref=@"Swift.BidirectionalCollection.joined(separator:)"#"(Swift.String) -> Swift.String" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=4:16 ref=@"parts") func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=4:40 text="/" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.TagBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.String>) -> Swift.String" {
+  (return loc=8:9 (call ty="Swift.String" loc=8:21 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (var ty="Swift.Optional<Swift.String>" loc=8:16 ref=@"part") (closure ty="@noescape () throws -> Swift.String" loc=8:24 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=8:24 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))
+}
+body @"M.TagBuilder.buildFinalResult(_:)"#"(Swift.String) -> M.Tag" {
+  (return loc=12:9 (call ty="M.Tag" loc=12:16 ref=@"M.Tag.init(text:size:)"#"(Swift.String, Swift.Int) -> M.Tag" allocating base=(type ty="M.Tag.Type" loc=12:16) func="(Swift.String, Swift.Int) -> M.Tag" (var ty="Swift.String" loc=12:26 ref=@"joined") (member ty="Swift.Int" loc=12:47 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=12:40 ref=@"joined"))))
+}
+body @"M.TagBuilder.init()"#"() -> M.TagBuilder" {
+  (return)
+}
+body @"M.makeTag(_:)"#"(@noescape () -> M.Tag) -> M.Tag" {
+  (let_var loc=22:5 pat=(var ty="M.Tag" var @"tag") init=(call ty="M.Tag" loc=22:15 value=(var ty="@noescape () -> M.Tag" loc=22:15 ref=@"body") func="@noescape () -> M.Tag"))
+  (expr (call ty="()" loc=23:14 ref=@"Swift.Int.*=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=23:14) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=23:5 (member ty="Swift.Int" lvalue loc=23:9 ref=@"M.Tag.size" base=(var ty="M.Tag" lvalue loc=23:5 ref=@"tag"))) (int ty="Swift.Int" loc=23:17 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=24:5 (load ty="M.Tag" loc=24:12 (var ty="M.Tag" lvalue loc=24:12 ref=@"tag")))
+}

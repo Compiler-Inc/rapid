@@ -1,0 +1,16 @@
+// A closure with a capture, passed as an Objective-C block that escapes.
+decls {
+  func take(_ f: @escaping @convention(block) (Int) -> Int)
+  func test(_ n: Int)
+}
+body @"M.test(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(@formal(block) (Swift.Int) -> Swift.Int) -> ()"
+              func="(@formal(block) (Swift.Int) -> Swift.Int) -> ()"
+    (convert ty="@formal(block) (Swift.Int) -> Swift.Int" how=func
+      (closure ty="(Swift.Int) -> Swift.Int" number=0 params={(param @"$0" ty="Swift.Int")}
+               captures={(value var=@"n" ty="Swift.Int")} {
+        (return (call ty="Swift.Int" ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int"
+                      base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Int"
+                      (var ty="Swift.Int" ref=@"$0") (var ty="Swift.Int" ref=@"n")))
+      }))))
+}

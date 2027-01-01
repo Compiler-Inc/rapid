@@ -1,0 +1,73 @@
+decls {
+import Foundation
+
+struct Millimeters: Codable, Equatable {
+    var value: Double
+
+    init(value: Double) { }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+
+struct Brush: Codable, Equatable {
+    var width: Millimeters
+    var tint: Tint
+}
+
+func brushText(_ brush: Brush) throws -> String { }
+
+func brush(from text: String) throws -> Brush { }
+}
+
+decls {
+struct Tint: Equatable {
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+    var name: String?
+}
+
+extension Tint: Codable {
+    private enum Keys: String, CodingKey {
+        case channels
+        case name
+    }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+}
+
+decls {
+let wide: M.Brush = Brush(width: Millimeters(value: 4.5), tint: Tint(red: 200, green: 17, blue: 3, name: "rust"))
+let text: Swift.String = try brushText(wide)
+let short: M.Brush = try brush(from: #"{"width":25,"tint":{"channels":[1,2]}}"#)
+}
+
+body @"M.Tint.__derived_struct_equals(_:_:)"#"(M.Tint, M.Tint) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Tint.Keys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.Tint.Keys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.Tint.Keys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.intValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.Keys.stringValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Tint.init(from:)"#"(any Swift.Decoder) throws -> M.Tint" {
+  (let_var loc=15:9 pat=(var ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" loc=15:37 (open ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" loc=15:37 hole=1 opened=1 value=(var ty="any Swift.Decoder" loc=15:29 ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" loc=15:37 ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.Tint.Keys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" loc=15:29 hole=1) func="(M.Tint.Keys.Type) throws -> Swift.KeyedDecodingContainer<M.Tint.Keys>" throws (type ty="M.Tint.Keys.Type" loc=15:56)))))
+  (let_var loc=16:9 pat=(var ty="any Swift.UnkeyedDecodingContainer" var @"channels") init=(try ty="any Swift.UnkeyedDecodingContainer" loc=16:38 (call ty="any Swift.UnkeyedDecodingContainer" loc=16:38 ref=@"Swift.KeyedDecodingContainer.nestedUnkeyedContainer(forKey:)"#"($0_0) throws -> any Swift.UnkeyedDecodingContainer" subs="<M.Tint.Keys>" base=(var ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" loc=16:28 ref=@"container") func="(M.Tint.Keys) throws -> any Swift.UnkeyedDecodingContainer" throws (case ty="M.Tint.Keys" loc=16:70 ref=@"M.Tint.Keys.channels" func="() -> M.Tint.Keys"))))
+  (expr (assign ty="()" loc=17:13 (member ty="Swift.UInt8" lvalue loc=17:9 ref=@"M.Tint.red" direct base=(var ty="M.Tint" lvalue loc=17:9 ref=@"self")) (try ty="Swift.UInt8" loc=17:28 (open ty="Swift.UInt8" loc=17:28 hole=2 opened=2 value=(var ty="any Swift.UnkeyedDecodingContainer" lvalue loc=17:19 ref=@"channels") body=(call ty="Swift.UInt8" loc=17:28 ref=@"Swift.UnkeyedDecodingContainer.decode(_:)"#"(Swift.UInt8.Type) throws -> Swift.UInt8" subs="<@opened(2, any Swift.UnkeyedDecodingContainer)>" dispatch=witness conf="@opened(2, any Swift.UnkeyedDecodingContainer): Swift.UnkeyedDecodingContainer" base=(placeholder ty="@opened(2, any Swift.UnkeyedDecodingContainer)" lvalue loc=17:19 hole=2) func="(Swift.UInt8.Type) throws -> Swift.UInt8" throws (type ty="Swift.UInt8.Type" loc=17:35))))))
+  (expr (assign ty="()" loc=18:15 (member ty="Swift.UInt8" lvalue loc=18:9 ref=@"M.Tint.green" direct base=(var ty="M.Tint" lvalue loc=18:9 ref=@"self")) (try ty="Swift.UInt8" loc=18:30 (open ty="Swift.UInt8" loc=18:30 hole=3 opened=3 value=(var ty="any Swift.UnkeyedDecodingContainer" lvalue loc=18:21 ref=@"channels") body=(call ty="Swift.UInt8" loc=18:30 ref=@"Swift.UnkeyedDecodingContainer.decode(_:)"#"(Swift.UInt8.Type) throws -> Swift.UInt8" subs="<@opened(3, any Swift.UnkeyedDecodingContainer)>" dispatch=witness conf="@opened(3, any Swift.UnkeyedDecodingContainer): Swift.UnkeyedDecodingContainer" base=(placeholder ty="@opened(3, any Swift.UnkeyedDecodingContainer)" lvalue loc=18:21 hole=3) func="(Swift.UInt8.Type) throws -> Swift.UInt8" throws (type ty="Swift.UInt8.Type" loc=18:37))))))
+  (expr (assign ty="()" loc=19:14 (member ty="Swift.UInt8" lvalue loc=19:9 ref=@"M.Tint.blue" direct base=(var ty="M.Tint" lvalue loc=19:9 ref=@"self")) (ternary ty="Swift.UInt8" loc=19:33 (open ty="Swift.Bool" loc=19:25 hole=4 opened=4 value=(var ty="any Swift.UnkeyedDecodingContainer" lvalue loc=19:16 ref=@"channels") body=(member ty="Swift.Bool" loc=19:25 ref=@"Swift.UnkeyedDecodingContainer.isAtEnd" subs="<@opened(4, any Swift.UnkeyedDecodingContainer)>" dispatch=witness conf="@opened(4, any Swift.UnkeyedDecodingContainer): Swift.UnkeyedDecodingContainer" base=(load ty="@opened(4, any Swift.UnkeyedDecodingContainer)" loc=19:16 (placeholder ty="@opened(4, any Swift.UnkeyedDecodingContainer)" lvalue loc=19:16 hole=4)))) (int ty="Swift.UInt8" loc=19:35 text="99" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (try ty="Swift.UInt8" loc=19:53 (open ty="Swift.UInt8" loc=19:53 hole=5 opened=5 value=(var ty="any Swift.UnkeyedDecodingContainer" lvalue loc=19:44 ref=@"channels") body=(call ty="Swift.UInt8" loc=19:53 ref=@"Swift.UnkeyedDecodingContainer.decode(_:)"#"(Swift.UInt8.Type) throws -> Swift.UInt8" subs="<@opened(5, any Swift.UnkeyedDecodingContainer)>" dispatch=witness conf="@opened(5, any Swift.UnkeyedDecodingContainer): Swift.UnkeyedDecodingContainer" base=(placeholder ty="@opened(5, any Swift.UnkeyedDecodingContainer)" lvalue loc=19:44 hole=5) func="(Swift.UInt8.Type) throws -> Swift.UInt8" throws (type ty="Swift.UInt8.Type" loc=19:60)))))))
+  (expr (assign ty="()" loc=20:14 (member ty="Swift.Optional<Swift.String>" lvalue loc=20:9 ref=@"M.Tint.name" direct base=(var ty="M.Tint" lvalue loc=20:9 ref=@"self")) (try ty="Swift.Optional<Swift.String>" loc=20:30 (call ty="Swift.Optional<Swift.String>" loc=20:30 ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.Optional<Swift.String>" subs="<M.Tint.Keys>" base=(var ty="Swift.KeyedDecodingContainer<M.Tint.Keys>" loc=20:20 ref=@"container") func="(Swift.String.Type, M.Tint.Keys) throws -> Swift.Optional<Swift.String>" throws (type ty="Swift.String.Type" loc=20:46) (case ty="M.Tint.Keys" loc=20:68 ref=@"M.Tint.Keys.name" func="() -> M.Tint.Keys")))))
+  (return)
+}
+body @"M.Tint.encode(to:)"#"(any Swift.Encoder) throws -> ()" {
+  (let_var loc=24:9 pat=(var ty="Swift.KeyedEncodingContainer<M.Tint.Keys>" var @"container") init=(open ty="Swift.KeyedEncodingContainer<M.Tint.Keys>" loc=24:33 hole=1 opened=1 value=(var ty="any Swift.Encoder" loc=24:25 ref=@"encoder") body=(call ty="Swift.KeyedEncodingContainer<M.Tint.Keys>" loc=24:33 ref=@"Swift.Encoder.container(keyedBy:)"#"($1_0.Type) -> Swift.KeyedEncodingContainer<$1_0>" subs="<@opened(1, any Swift.Encoder), M.Tint.Keys>" dispatch=witness conf="@opened(1, any Swift.Encoder): Swift.Encoder" base=(placeholder ty="@opened(1, any Swift.Encoder)" loc=24:25 hole=1) func="(M.Tint.Keys.Type) -> Swift.KeyedEncodingContainer<M.Tint.Keys>" (type ty="M.Tint.Keys.Type" loc=24:52))))
+  (let_var loc=25:9 pat=(var ty="any Swift.UnkeyedEncodingContainer" var @"channels") init=(call ty="any Swift.UnkeyedEncodingContainer" loc=25:34 ref=@"Swift.KeyedEncodingContainer.nestedUnkeyedContainer(forKey:)"#"($0_0) -> any Swift.UnkeyedEncodingContainer" subs="<M.Tint.Keys>" base=(var ty="Swift.KeyedEncodingContainer<M.Tint.Keys>" lvalue loc=25:24 ref=@"container") func="(M.Tint.Keys) -> any Swift.UnkeyedEncodingContainer" (case ty="M.Tint.Keys" loc=25:66 ref=@"M.Tint.Keys.channels" func="() -> M.Tint.Keys")))
+  (expr (try ty="()" loc=26:22 (open ty="()" loc=26:22 hole=2 opened=2 value=(var ty="any Swift.UnkeyedEncodingContainer" lvalue loc=26:13 ref=@"channels") body=(call ty="()" loc=26:22 ref=@"Swift.UnkeyedEncodingContainer.encode(_:)"#"(Swift.UInt8) throws -> ()" subs="<@opened(2, any Swift.UnkeyedEncodingContainer)>" dispatch=witness conf="@opened(2, any Swift.UnkeyedEncodingContainer): Swift.UnkeyedEncodingContainer" base=(placeholder ty="@opened(2, any Swift.UnkeyedEncodingContainer)" lvalue loc=26:13 hole=2) func="(Swift.UInt8) throws -> ()" throws (member ty="Swift.UInt8" loc=26:29 ref=@"M.Tint.red" base=(var ty="M.Tint" loc=26:29 ref=@"self"))))))
+  (expr (try ty="()" loc=27:22 (open ty="()" loc=27:22 hole=3 opened=3 value=(var ty="any Swift.UnkeyedEncodingContainer" lvalue loc=27:13 ref=@"channels") body=(call ty="()" loc=27:22 ref=@"Swift.UnkeyedEncodingContainer.encode(_:)"#"(Swift.UInt8) throws -> ()" subs="<@opened(3, any Swift.UnkeyedEncodingContainer)>" dispatch=witness conf="@opened(3, any Swift.UnkeyedEncodingContainer): Swift.UnkeyedEncodingContainer" base=(placeholder ty="@opened(3, any Swift.UnkeyedEncodingContainer)" lvalue loc=27:13 hole=3) func="(Swift.UInt8) throws -> ()" throws (member ty="Swift.UInt8" loc=27:29 ref=@"M.Tint.green" base=(var ty="M.Tint" loc=27:29 ref=@"self"))))))
+  (expr (try ty="()" loc=28:22 (open ty="()" loc=28:22 hole=4 opened=4 value=(var ty="any Swift.UnkeyedEncodingContainer" lvalue loc=28:13 ref=@"channels") body=(call ty="()" loc=28:22 ref=@"Swift.UnkeyedEncodingContainer.encode(_:)"#"(Swift.UInt8) throws -> ()" subs="<@opened(4, any Swift.UnkeyedEncodingContainer)>" dispatch=witness conf="@opened(4, any Swift.UnkeyedEncodingContainer): Swift.UnkeyedEncodingContainer" base=(placeholder ty="@opened(4, any Swift.UnkeyedEncodingContainer)" lvalue loc=28:13 hole=4) func="(Swift.UInt8) throws -> ()" throws (member ty="Swift.UInt8" loc=28:29 ref=@"M.Tint.blue" base=(var ty="M.Tint" loc=28:29 ref=@"self"))))))
+  (expr (try ty="()" loc=29:23 (call ty="()" loc=29:23 ref=@"Swift.KeyedEncodingContainer.encode(_:forKey:)"#"(Swift.String, $0_0) throws -> ()" subs="<M.Tint.Keys>" base=(var ty="Swift.KeyedEncodingContainer<M.Tint.Keys>" lvalue loc=29:13 ref=@"container") func="(Swift.String, M.Tint.Keys) throws -> ()" throws (call ty="Swift.String" loc=29:35 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (member ty="Swift.Optional<Swift.String>" loc=29:30 ref=@"M.Tint.name" base=(var ty="M.Tint" loc=29:30 ref=@"self")) (closure ty="@noescape () throws -> Swift.String" loc=29:38 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=29:38 text="untitled" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })) (case ty="M.Tint.Keys" loc=29:59 ref=@"M.Tint.Keys.name" func="() -> M.Tint.Keys"))))
+}

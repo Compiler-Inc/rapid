@@ -1,0 +1,68 @@
+decls {
+struct Product {
+    let name: String
+    let cents: Int
+    let stock: Int16
+}
+
+func names(_ products: [Product]) -> [String] { }
+
+func available(_ products: [Product], under limit: Int) -> [Product] { }
+
+func worth(_ products: [Product]) -> Int { }
+}
+
+decls {
+func numbers(in texts: [String]) -> [Int] { }
+
+func letters(_ words: [String]) -> [String] { }
+
+func cheapNames(_ products: [Product]) -> String { }
+
+func running(_ values: [Int]) -> [Int] { }
+
+func check(_ products: [Product]) -> (Bool, Bool, String?) { }
+}
+
+decls {
+let products: Swift.Array<M.Product> = [
+    Product(name: "pen", cents: 120, stock: 40),
+    Product(name: "lamp", cents: 2450, stock: 3),
+    Product(name: "paper, one thousand sheets", cents: 499, stock: 12),
+    Product(name: "clip", cents: 5, stock: 0),
+]
+}
+
+body @"M.numbers(in:)"#"(Swift.Array<Swift.String>) -> Swift.Array<Swift.Int>" {
+  (return loc=2:5 (call ty="Swift.Array<Swift.Int>" loc=2:18 ref=@"Swift.Sequence.compactMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Optional<$1_0>) throws -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.Int>" base=(var ty="Swift.Array<Swift.String>" loc=2:12 ref=@"texts") func="(@noescape (Swift.String) throws -> Swift.Optional<Swift.Int>) throws -> Swift.Array<Swift.Int>" (convert ty="@noescape (Swift.String) throws -> Swift.Optional<Swift.Int>" loc=2:29 how=func (closure ty="@noescape (Swift.String) -> Swift.Optional<Swift.Int>" loc=2:29 number=0 iso=none params={ (param @"$0" ty="Swift.String") } {
+    (return (call ty="Swift.Optional<Swift.Int>" loc=2:31 ref=@"Swift.FixedWidthInteger.init(_:)"#"(Swift.String) -> Swift.Optional<$0_0>" subs="<Swift.Int>" allocating base=(type ty="Swift.Int.Type" loc=2:31) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=2:35 ref=@"$0")))
+  }))))
+}
+body @"M.letters(_:)"#"(Swift.Array<Swift.String>) -> Swift.Array<Swift.String>" {
+  (return loc=6:5 (call ty="Swift.Array<Swift.String>" loc=6:18 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>, Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=6:12 ref=@"words") func="(@noescape (Swift.String) throws -> Swift.Array<Swift.String>) throws -> Swift.Array<Swift.String>" (convert ty="@noescape (Swift.String) throws -> Swift.Array<Swift.String>" loc=6:26 how=func (closure ty="@noescape (Swift.String) -> Swift.Array<Swift.String>" loc=6:26 number=0 iso=none params={ (param @"word" ty="Swift.String") } {
+    (return (call ty="Swift.Array<Swift.String>" loc=6:41 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.String, Swift.String, Swift.Never>" base=(var ty="Swift.String" loc=6:36 ref=@"word") func="(@noescape (Swift.Character) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.Character) -> Swift.String" loc=6:45 number=0 iso=none params={ (param @"$0" ty="Swift.Character") } {
+      (return (call ty="Swift.String" loc=6:47 ref=@"Swift.String.init(_:)"#"(Swift.Character) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=6:47) func="(Swift.Character) -> Swift.String" (var ty="Swift.Character" loc=6:54 ref=@"$0")))
+    })))
+  }))))
+}
+body @"M.cheapNames(_:)"#"(Swift.Array<M.Product>) -> Swift.String" {
+  (return loc=10:5 (call ty="Swift.String" loc=12:10 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<Swift.String>, Swift.String>" base=(call ty="Swift.Array<Swift.String>" loc=11:10 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Product>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Product>" loc=10:12 ref=@"M.available(_:under:)"#"(Swift.Array<M.Product>, Swift.Int) -> Swift.Array<M.Product>" func="(Swift.Array<M.Product>, Swift.Int) -> Swift.Array<M.Product>" (var ty="Swift.Array<M.Product>" loc=10:22 ref=@"products") (int ty="Swift.Int" loc=10:39 text="500" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) func="(@noescape (M.Product) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Product) -> Swift.String" loc=11:14 number=0 iso=none params={ (param @"$0" ty="M.Product") } {
+    (return (call ty="Swift.String" loc=11:30 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=11:30) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=11:24 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=11:24) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (member ty="Swift.String" loc=11:19 ref=@"M.Product.name" base=(var ty="M.Product" loc=11:16 ref=@"$0")) (string ty="Swift.String" loc=11:26 text=":" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=11:32 ref=@"Swift.String.init(_:)"#"($0_0) -> Swift.String" subs="<Swift.Int16>" allocating base=(type ty="Swift.String.Type" loc=11:32) func="(Swift.Int16) -> Swift.String" (member ty="Swift.Int16" loc=11:42 ref=@"M.Product.stock" base=(var ty="M.Product" loc=11:39 ref=@"$0")))))
+  })) func="(Swift.String, @noescape (Swift.String, Swift.String) throws -> Swift.String) throws -> Swift.String" (string ty="Swift.String" loc=12:17 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (convert ty="@noescape (Swift.String, Swift.String) throws -> Swift.String" loc=12:21 how=func (closure ty="@noescape (Swift.String, Swift.String) -> Swift.String" loc=12:21 number=1 iso=none params={ (param @"$0~2" ty="Swift.String") (param @"$1" ty="Swift.String") } {
+    (return (ternary ty="Swift.String" loc=12:34 (member ty="Swift.Bool" loc=12:26 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=12:23 ref=@"$0~2")) (var ty="Swift.String" loc=12:36 ref=@"$1") (call ty="Swift.String" loc=12:50 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=12:50) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=12:44 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=12:44) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=12:41 ref=@"$0~2") (string ty="Swift.String" loc=12:46 text="," conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (var ty="Swift.String" loc=12:52 ref=@"$1"))))
+  }))))
+}
+body @"M.running(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Array<Swift.Int>" {
+  (return loc=16:5 (call ty="Swift.Array<Swift.Int>" loc=16:19 ref=@"Swift.Sequence.reduce(into:_:)"#"(consuming $1_0, @noescape (inout $1_0, $0_0.[Swift.Sequence]Element) throws -> ()) throws -> $1_0" subs="<Swift.Array<Swift.Int>, Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=16:12 ref=@"values") func="(consuming Swift.Array<Swift.Int>, @noescape (inout Swift.Array<Swift.Int>, Swift.Int) throws -> ()) throws -> Swift.Array<Swift.Int>" (array ty="Swift.Array<Swift.Int>" loc=16:32) (convert ty="@noescape (inout Swift.Array<Swift.Int>, Swift.Int) throws -> ()" loc=16:36 how=func (closure ty="@noescape (inout Swift.Array<Swift.Int>, Swift.Int) -> ()" loc=16:36 number=0 iso=none params={ (param @"sums" ty="Swift.Array<Swift.Int>" own=inout) (param @"value" ty="Swift.Int") } {
+    (return (call ty="()" loc=17:14 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=17:9 ref=@"sums") func="(consuming Swift.Int) -> ()" (call ty="Swift.Int" loc=17:38 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=17:38) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=17:32 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (member ty="Swift.Optional<Swift.Int>" loc=17:27 ref=@"Swift.BidirectionalCollection.last" subs="<Swift.Array<Swift.Int>>" base=(load ty="Swift.Array<Swift.Int>" loc=17:22 (var ty="Swift.Array<Swift.Int>" lvalue loc=17:22 ref=@"sums"))) (closure ty="@noescape () throws -> Swift.Int" loc=17:35 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=17:35 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })) (var ty="Swift.Int" loc=17:40 ref=@"value"))))
+  }))))
+}
+body @"M.check(_:)"#"(Swift.Array<M.Product>) -> (Swift.Bool, Swift.Bool, Swift.Optional<Swift.String>)" {
+  (return loc=22:5 (tuple ty="(Swift.Bool, Swift.Bool, Swift.Optional<Swift.String>)" loc=22:12 (call ty="Swift.Bool" loc=23:18 ref=@"Swift.Sequence.allSatisfy(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Bool" subs="<Swift.Array<M.Product>>" base=(var ty="Swift.Array<M.Product>" loc=23:9 ref=@"products") func="(@noescape (M.Product) throws -> Swift.Bool) throws -> Swift.Bool" (convert ty="@noescape (M.Product) throws -> Swift.Bool" loc=23:29 how=func (closure ty="@noescape (M.Product) -> Swift.Bool" loc=23:29 number=0 iso=none params={ (param @"$0" ty="M.Product") } {
+    (return (call ty="Swift.Bool" loc=23:40 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=23:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=23:34 ref=@"M.Product.cents" base=(var ty="M.Product" loc=23:31 ref=@"$0")) (int ty="Swift.Int" loc=23:42 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }))) (call ty="Swift.Bool" loc=24:18 ref=@"Swift.Sequence.contains(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Bool" subs="<Swift.Array<M.Product>>" base=(var ty="Swift.Array<M.Product>" loc=24:9 ref=@"products") func="(@noescape (M.Product) throws -> Swift.Bool) throws -> Swift.Bool" (convert ty="@noescape (M.Product) throws -> Swift.Bool" loc=24:27 how=func (closure ty="@noescape (M.Product) -> Swift.Bool" loc=24:27 number=1 iso=none params={ (param @"$0~2" ty="M.Product") } {
+    (return (call ty="Swift.Bool" loc=24:38 ref=@"Swift.Int16.==(_:_:)"#"(Swift.Int16, Swift.Int16) -> Swift.Bool" base=(type ty="Swift.Int16.Type" loc=24:38) func="@Sendable (Swift.Int16, Swift.Int16) -> Swift.Bool" (member ty="Swift.Int16" loc=24:32 ref=@"M.Product.stock" base=(var ty="M.Product" loc=24:29 ref=@"$0~2")) (int ty="Swift.Int16" loc=24:41 text="0" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))
+  }))) (opt_scope ty="Swift.Optional<Swift.String>" loc=25:45 (convert ty="Swift.Optional<Swift.String>" how=wrap (member ty="Swift.String" loc=25:45 ref=@"M.Product.name" base=(opt_bind ty="M.Product" loc=25:43 (call ty="Swift.Optional<M.Product>" loc=25:18 ref=@"Swift.Sequence.first(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Product>>" base=(var ty="Swift.Array<M.Product>" loc=25:9 ref=@"products") func="(@noescape (M.Product) throws -> Swift.Bool) throws -> Swift.Optional<M.Product>" (convert ty="@noescape (M.Product) throws -> Swift.Bool" loc=25:24 how=func (closure ty="@noescape (M.Product) -> Swift.Bool" loc=25:24 number=2 iso=none params={ (param @"$0~3" ty="M.Product") } {
+    (return (call ty="Swift.Bool" loc=25:35 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=25:35) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=25:29 ref=@"M.Product.cents" base=(var ty="M.Product" loc=25:26 ref=@"$0~3")) (int ty="Swift.Int" loc=25:37 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })))))))))
+}

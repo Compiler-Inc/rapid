@@ -1,0 +1,58 @@
+decls {
+struct Budget {
+    var food: Money = 45
+    var rent: Money
+    var extras: [Money] = [3, 8, -2]
+
+    func total() -> Money { }
+}
+
+func addFee(_ money: Money, fee: Money = 5) -> Money { }
+
+func isFree(_ money: Money) -> Bool { }
+}
+
+decls {
+struct Money: ExpressibleByIntegerLiteral, Equatable {
+    var currency: Int8
+    var cents: Int
+
+    init(currency: Int8, cents: Int) { }
+
+    init(integerLiteral value: Int) { }
+
+    static func + (left: Money, right: Money) -> Money { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+let budget: M.Budget = Budget(rent: 700)
+let mixed: [Money] = [1, Money(currency: -4, cents: 55)]
+}
+
+body @"M.Money.init(currency:cents:)"#"(Swift.Int8, Swift.Int) -> M.Money" {
+  (expr (assign ty="()" loc=6:23 (member ty="Swift.Int8" lvalue loc=6:14 ref=@"M.Money.currency" direct base=(var ty="M.Money" lvalue loc=6:9 ref=@"self")) (var ty="Swift.Int8" loc=6:25 ref=@"currency")))
+  (expr (assign ty="()" loc=7:20 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Money.cents" direct base=(var ty="M.Money" lvalue loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:22 ref=@"cents")))
+  (return)
+}
+body @"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" {
+  (expr (call ty="()" loc=11:14 ref=@"M.Money.init(currency:cents:)"#"(Swift.Int8, Swift.Int) -> M.Money" base=(var ty="M.Money" lvalue loc=11:9 ref=@"self") func="(Swift.Int8, Swift.Int) -> M.Money" (int ty="Swift.Int8" loc=11:29 text="7" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=11:45 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:45) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=11:39 ref=@"value") (int ty="Swift.Int" loc=11:47 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (return)
+}
+body @"M.Money.+(_:_:)"#"(M.Money, M.Money) -> M.Money" {
+  (return loc=15:9 (call ty="M.Money" loc=15:16 ref=@"M.Money.init(currency:cents:)"#"(Swift.Int8, Swift.Int) -> M.Money" allocating base=(type ty="M.Money.Type" loc=15:16) func="(Swift.Int8, Swift.Int) -> M.Money" (member ty="Swift.Int8" loc=15:37 ref=@"M.Money.currency" base=(var ty="M.Money" loc=15:32 ref=@"left")) (call ty="Swift.Int" loc=15:65 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:65) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=15:59 ref=@"M.Money.cents" base=(var ty="M.Money" loc=15:54 ref=@"left")) (member ty="Swift.Int" loc=15:73 ref=@"M.Money.cents" base=(var ty="M.Money" loc=15:67 ref=@"right")))))
+}
+body @"M.Money.text.get" {
+  (return loc=19:9 (call ty="Swift.String" loc=19:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=19:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=19:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:18 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=19:19 ref=@"M.Money.cents" base=(var ty="M.Money" loc=19:19 ref=@"self"))))
+    (expr (call ty="()" loc=19:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:25 text=" in " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=19:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:30 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=19:31 ref=@"M.Money.currency" base=(var ty="M.Money" loc=19:31 ref=@"self"))))
+    (expr (call ty="()" loc=19:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:40 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:40 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Money.__derived_struct_equals(_:_:)"#"(M.Money, M.Money) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }

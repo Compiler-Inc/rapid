@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum User { case guest, member(name: String), admin(name: String, level: Int) }
+//--- b.swift
+func greet(_ u: User) -> String {
+    let who: String = switch u {
+    case .guest: "stranger"
+    case .member(let name): name
+    case let .admin(name, level): "\(name)#\(level)"
+    }
+    return "hello " + who
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(greet(.guest))
+        print(greet(.member(name: "ann")))
+        print(greet(.admin(name: "bob", level: 3)))
+    }
+}
+//=== expect
+hello stranger
+hello ann
+hello bob#3

@@ -1,0 +1,81 @@
+decls {
+final class Dispatcher {
+    struct Event {
+        let name: String
+        let payload: Any?
+        var hops: Int = 1
+    }
+
+    typealias Handler = (Event) -> Bool
+
+    private struct Entry {
+        let id: Int
+        let handler: Handler
+    }
+
+    private var entries: [String: [Entry]] = [:]
+    private var nextID: Swift.Int = 100
+
+    func on(_ name: String, _ handler: @escaping Handler) -> Int { }
+
+    func off(_ id: Int) { }
+
+    func emit(_ name: String, _ payload: Any? = nil) -> Int { }
+}
+}
+
+decls {
+class Listener {
+    let label: String
+    private(set) var seen: [String] = []
+
+    init(label: String) { }
+
+    func receive(_ event: Dispatcher.Event) -> Bool { }
+
+    func listen(to name: String, on dispatcher: Dispatcher) -> Int { }
+
+    deinit { }
+}
+
+final class NumberListener: Listener {
+    var total: Swift.Int = 0
+
+    override func receive(_ event: Dispatcher.Event) -> Bool { }
+}
+}
+
+decls {
+let dispatcher: M.Dispatcher = Dispatcher()
+var plain: Listener? = Listener(label: "plain")
+let numbers: M.NumberListener = NumberListener(label: "numbers")
+let tick: Swift.Int = numbers.listen(to: "tick", on: dispatcher)
+}
+
+body @"M.Dispatcher.on(_:_:)"#"(Swift.String, (M.Dispatcher.Event) -> Swift.Bool) -> Swift.Int" {
+  (expr (call ty="()" loc=19:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:9 (member ty="Swift.Int" lvalue loc=19:9 ref=@"M.Dispatcher.nextID" base=(var ty="M.Dispatcher" loc=19:9 ref=@"self"))) (int ty="Swift.Int" loc=19:19 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=20:36 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Dispatcher.Entry>" base=(subscript ty="Swift.Array<M.Dispatcher.Entry>" lvalue loc=20:16 ref=@"Swift.Dictionary.subscript(_:default:)"#"($0_0, @autoclosure @noescape () -> $0_1) -> $0_1" subs="<Swift.String, Swift.Array<M.Dispatcher.Entry>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Dispatcher.Entry>>" lvalue loc=20:9 ref=@"M.Dispatcher.entries" base=(var ty="M.Dispatcher" loc=20:9 ref=@"self")) func="(Swift.String, @autoclosure @noescape () -> Swift.Array<M.Dispatcher.Entry>) -> Swift.Array<M.Dispatcher.Entry>" (var ty="Swift.String" loc=20:17 ref=@"name") (closure ty="@noescape () -> Swift.Array<M.Dispatcher.Entry>" loc=20:32 number=0 auto iso=none params={ } { (return (array ty="Swift.Array<M.Dispatcher.Entry>" loc=20:32)) })) func="(consuming M.Dispatcher.Entry) -> ()" (call ty="M.Dispatcher.Entry" loc=20:43 ref=@"M.Dispatcher.Entry.init(id:handler:)"#"(Swift.Int, (M.Dispatcher.Event) -> Swift.Bool) -> M.Dispatcher.Entry" allocating base=(type ty="M.Dispatcher.Entry.Type" loc=20:43) func="(Swift.Int, (M.Dispatcher.Event) -> Swift.Bool) -> M.Dispatcher.Entry" (load ty="Swift.Int" loc=20:53 (member ty="Swift.Int" lvalue loc=20:53 ref=@"M.Dispatcher.nextID" base=(var ty="M.Dispatcher" loc=20:53 ref=@"self"))) (var ty="(M.Dispatcher.Event) -> Swift.Bool" loc=20:70 ref=@"handler"))))
+  (return loc=21:9 (load ty="Swift.Int" loc=21:16 (member ty="Swift.Int" lvalue loc=21:16 ref=@"M.Dispatcher.nextID" base=(var ty="M.Dispatcher" loc=21:16 ref=@"self"))))
+}
+body @"M.Dispatcher.off(_:)"#"(Swift.Int) -> ()" {
+  (for_in loc=25:9 pat=(var ty="Swift.String" let @"name") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=25:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=25:34 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Dictionary.Keys<Swift.String, Swift.Array<M.Dispatcher.Entry>>>" base=(member ty="Swift.Dictionary.Keys<Swift.String, Swift.Array<M.Dispatcher.Entry>>" loc=25:29 ref=@"Swift.Dictionary.keys" subs="<Swift.String, Swift.Array<M.Dispatcher.Entry>>" base=(load ty="Swift.Dictionary<Swift.String, Swift.Array<M.Dispatcher.Entry>>" loc=25:21 (member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Dispatcher.Entry>>" lvalue loc=25:21 ref=@"M.Dispatcher.entries" base=(var ty="M.Dispatcher" loc=25:21 ref=@"self")))) func="() -> Swift.Array<Swift.String>") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=25:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=25:9 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (opt_scope ty="Swift.Optional<()>" loc=26:28 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=26:28 ref=@"Swift.RangeReplaceableCollection.removeAll(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> ()" subs="<Swift.Array<M.Dispatcher.Entry>>" base=(opt_bind ty="Swift.Array<M.Dispatcher.Entry>" lvalue loc=26:26 (subscript ty="Swift.Optional<Swift.Array<M.Dispatcher.Entry>>" lvalue loc=26:20 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<M.Dispatcher.Entry>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Dispatcher.Entry>>" lvalue loc=26:13 ref=@"M.Dispatcher.entries" base=(var ty="M.Dispatcher" loc=26:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<M.Dispatcher.Entry>>" (var ty="Swift.String" loc=26:21 ref=@"name"))) func="(@noescape (M.Dispatcher.Entry) throws -> Swift.Bool) throws -> ()" (convert ty="@noescape (M.Dispatcher.Entry) throws -> Swift.Bool" loc=26:38 how=func (closure ty="@noescape (M.Dispatcher.Entry) -> Swift.Bool" loc=26:38 number=0 iso=none params={ (param @"$0" ty="M.Dispatcher.Entry") } captures={ (value var=@"id" ty="Swift.Int") } {
+      (return (call ty="Swift.Bool" loc=26:46 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=26:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=26:43 ref=@"M.Dispatcher.Entry.id" base=(var ty="M.Dispatcher.Entry" loc=26:40 ref=@"$0")) (var ty="Swift.Int" loc=26:49 ref=@"id")))
+    }))))))
+  })
+}
+body @"M.Dispatcher.emit(_:_:)"#"(Swift.String, Swift.Optional<Any>) -> Swift.Int" {
+  (let_var loc=31:9 pat=(var ty="M.Dispatcher.Event" var @"event") init=(call ty="M.Dispatcher.Event" loc=31:21 ref=@"M.Dispatcher.Event.init(name:payload:hops:)"#"(Swift.String, Swift.Optional<Any>, Swift.Int) -> M.Dispatcher.Event" allocating base=(type ty="M.Dispatcher.Event.Type" loc=31:21) func="(Swift.String, Swift.Optional<Any>, Swift.Int) -> M.Dispatcher.Event" (var ty="Swift.String" loc=31:33 ref=@"name") (var ty="Swift.Optional<Any>" loc=31:48 ref=@"payload") (default_arg ty="Swift.Int" loc=31:26 func=@"M.Dispatcher.Event.init(name:payload:hops:)"#"(Swift.String, Swift.Optional<Any>, Swift.Int) -> M.Dispatcher.Event" param=2)))
+  (let_var loc=32:9 pat=(var ty="Swift.Int" var @"handled") init=(int ty="Swift.Int" loc=32:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=33:9 pat=(var ty="M.Dispatcher.Entry" let @"entry") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Dispatcher.Entry>>" loc=33:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Dispatcher.Entry>>" base=(call ty="Swift.Array<M.Dispatcher.Entry>" loc=33:36 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Array<M.Dispatcher.Entry>>" func="(consuming Swift.Optional<Swift.Array<M.Dispatcher.Entry>>, @autoclosure @noescape () throws -> Swift.Array<M.Dispatcher.Entry>) throws -> Swift.Array<M.Dispatcher.Entry>" (load ty="Swift.Optional<Swift.Array<M.Dispatcher.Entry>>" loc=33:29 (subscript ty="Swift.Optional<Swift.Array<M.Dispatcher.Entry>>" lvalue loc=33:29 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, Swift.Array<M.Dispatcher.Entry>>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Array<M.Dispatcher.Entry>>" lvalue loc=33:22 ref=@"M.Dispatcher.entries" base=(var ty="M.Dispatcher" loc=33:22 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Array<M.Dispatcher.Entry>>" (var ty="Swift.String" loc=33:30 ref=@"name"))) (closure ty="@noescape () throws -> Swift.Array<M.Dispatcher.Entry>" loc=33:39 number=0 auto iso=none params={ } { (return (array ty="Swift.Array<M.Dispatcher.Entry>" loc=33:39)) })) func="() -> Swift.IndexingIterator<Swift.Array<M.Dispatcher.Entry>>") hole=1 next=(call ty="Swift.Optional<M.Dispatcher.Entry>" loc=33:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Dispatcher.Entry>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Dispatcher.Entry>>" lvalue loc=33:9 hole=1) func="() -> Swift.Optional<M.Dispatcher.Entry>") do= {
+    (if loc=34:13 cond=(call ty="Swift.Bool" loc=34:22 value=(member ty="(M.Dispatcher.Event) -> Swift.Bool" loc=34:22 ref=@"M.Dispatcher.Entry.handler" base=(var ty="M.Dispatcher.Entry" loc=34:16 ref=@"entry")) func="(M.Dispatcher.Event) -> Swift.Bool" (load ty="M.Dispatcher.Event" loc=34:30 (var ty="M.Dispatcher.Event" lvalue loc=34:30 ref=@"event"))) then= {
+      (expr (call ty="()" loc=34:47 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=34:47) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=34:39 (var ty="Swift.Int" lvalue loc=34:39 ref=@"handled")) (int ty="Swift.Int" loc=34:50 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (expr (call ty="()" loc=35:24 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=35:24) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=35:13 (member ty="Swift.Int" lvalue loc=35:19 ref=@"M.Dispatcher.Event.hops" base=(var ty="M.Dispatcher.Event" lvalue loc=35:13 ref=@"event"))) (int ty="Swift.Int" loc=35:27 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=37:9 (load ty="Swift.Int" loc=37:16 (var ty="Swift.Int" lvalue loc=37:16 ref=@"handled")))
+}
+body @"M.Dispatcher.deinit" { }
+body @"M.Dispatcher.init()"#"() -> M.Dispatcher" {
+  (return)
+}

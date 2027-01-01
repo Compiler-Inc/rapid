@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+struct N { var d: Double }
+//--- b.swift
+func text(_ n: N) -> String {
+    let s: String = switch n.d.sign {
+    case .plus: "+"
+    case .minus: "-"
+    }
+    switch n.d.floatingPointClass {
+    case .positiveZero, .negativeZero: return s + "zero"
+    case .positiveInfinity, .negativeInfinity: return s + "inf"
+    case .quietNaN, .signalingNaN: return "nan"
+    case .positiveSubnormal, .negativeSubnormal: return s + "tiny"
+    case .positiveNormal, .negativeNormal: return s + "normal"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for d in [0.0, -0.0, 1, -1, .infinity, -.infinity, .nan, 5e-324] { print(text(N(d: d))) }
+    }
+}
+//=== expect
++zero
+-zero
++normal
+-normal
++inf
+-inf
+nan
++tiny

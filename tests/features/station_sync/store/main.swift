@@ -1,0 +1,17 @@
+import Foundation
+
+let file = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory).appending(path: "s.plist")
+let state = State(file: file)
+print(state.isReadable, state.setup == nil, state.pending.count)
+let setup = Setup(owner: "o", since: Date(timeIntervalSince1970: 5), kinds: ["a"], phone: nil)
+state.save(setup)
+state.saveMark(Data([1, 2]), for: "a")
+state.savePending([3, 1])
+let again = State(file: file)
+print(again.setup == setup, again.mark(for: "a")?.count ?? 0, again.pending.sorted())
+again.clearMark(for: "a")
+print(State(file: file).mark(for: "a") == nil)
+again.clear()
+print(State(file: file).setup == nil, FileManager.default.fileExists(atPath: file.path))
+try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+print(State.savedFile.lastPathComponent)

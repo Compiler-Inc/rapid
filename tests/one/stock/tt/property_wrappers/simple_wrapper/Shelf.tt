@@ -1,0 +1,75 @@
+decls {
+@propertyWrapper
+struct NonNegative {
+    private var stored: Int
+    private(set) var rejected: Int8
+
+    init() { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct Shelf {
+    var open: Bool
+    @NonNegative var count: Int
+    var price: Double
+
+    init(open: Bool, price: Double) { }
+
+    var worth: Double { get { } }
+
+    var refusals: Int8 { get { } }
+
+    mutating func remove(_ n: Int) { }
+}
+
+func describe(_ shelf: Shelf) -> String { }
+}
+
+decls {
+var shelf: M.Shelf = Shelf(open: true, price: 2.5)
+let before: M.Shelf = shelf
+}
+
+body @"M.Shelf.count.get" {
+  (return (member ty="Swift.Int" ref=@"M.NonNegative.wrappedValue" base=(member ty="M.NonNegative" ref=@"M.Shelf._count" direct base=(var ty="M.Shelf" ref=@"self"))))
+}
+body @"M.Shelf.count.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.NonNegative.wrappedValue" base=(member ty="M.NonNegative" lvalue ref=@"M.Shelf._count" direct base=(var ty="M.Shelf" lvalue ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Shelf.init(open:price:)"#"(Swift.Bool, Swift.Double) -> M.Shelf" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.Bool" lvalue loc=7:14 ref=@"M.Shelf.open" direct base=(var ty="M.Shelf" lvalue loc=7:9 ref=@"self")) (var ty="Swift.Bool" loc=7:21 ref=@"open")))
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.Double" lvalue loc=8:14 ref=@"M.Shelf.price" direct base=(var ty="M.Shelf" lvalue loc=8:9 ref=@"self")) (var ty="Swift.Double" loc=8:22 ref=@"price")))
+  (return)
+}
+body @"M.Shelf.worth.get" {
+  (return (call ty="Swift.Double" loc=11:39 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=11:39) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=11:25 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=11:25) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=11:32 ref=@"M.Shelf.count" base=(var ty="M.Shelf" loc=11:32 ref=@"self"))) (member ty="Swift.Double" loc=11:41 ref=@"M.Shelf.price" base=(var ty="M.Shelf" loc=11:41 ref=@"self"))))
+}
+body @"M.Shelf.refusals.get" {
+  (return (member ty="Swift.Int8" loc=13:33 ref=@"M.NonNegative.rejected" base=(member ty="M.NonNegative" loc=13:26 ref=@"M.Shelf._count" base=(var ty="M.Shelf" loc=13:26 ref=@"self"))))
+}
+body @"M.Shelf.remove(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" loc=16:15 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:9 (member ty="Swift.Int" lvalue loc=16:9 ref=@"M.Shelf.count" base=(var ty="M.Shelf" lvalue loc=16:9 ref=@"self"))) (var ty="Swift.Int" loc=16:18 ref=@"n")))
+}
+body @"M.describe(_:)"#"(M.Shelf) -> Swift.String" {
+  (return loc=21:5 (call ty="Swift.String" loc=21:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=21:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Bool>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:14 ref=@"$interpolation") func="(Swift.Bool) -> ()" (member ty="Swift.Bool" loc=21:21 ref=@"M.Shelf.open" base=(var ty="M.Shelf" loc=21:15 ref=@"shelf"))))
+    (expr (call ty="()" loc=21:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:26 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:28 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:28 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=21:35 ref=@"M.Shelf.count" base=(var ty="M.Shelf" loc=21:29 ref=@"shelf"))))
+    (expr (call ty="()" loc=21:41 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:41 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:41 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:43 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:43 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=21:50 ref=@"M.Shelf.price" base=(var ty="M.Shelf" loc=21:44 ref=@"shelf"))))
+    (expr (call ty="()" loc=21:56 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:56 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:56 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:58 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:58 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=21:65 ref=@"M.Shelf.worth" base=(var ty="M.Shelf" loc=21:59 ref=@"shelf"))))
+    (expr (call ty="()" loc=21:71 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:71 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:71 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:73 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:73 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=21:80 ref=@"M.Shelf.refusals" base=(var ty="M.Shelf" loc=21:74 ref=@"shelf"))))
+    (expr (call ty="()" loc=21:89 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:89 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:89 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

@@ -1,0 +1,65 @@
+=== op_undeclared
+func <+> (a: Int, b: Int) -> Int { a }
+--- a.swift:1 declared_operator_without_operator_decl
+=== op_arity
+infix operator <+>
+func <+> (a: Int) -> Int { a }
+--- a.swift:2 declared_unary_op_without_attribute
+=== op_precedence_unknown
+infix operator <+>: Foo
+--- a.swift:1 unknown_precedence_group
+=== op_member_noself
+struct S { static func + (a: Int, b: Int) -> Int { 1 } }
+--- a.swift:1 operator_in_unrelated_type
+=== right_operators
+prefix operator <+>
+postfix operator <+>
+infix operator <+>: MyGroup
+infix operator ***: MultiplicationPrecedence
+infix operator **
+precedencegroup MyGroup { higherThan: AdditionPrecedence lowerThan: MultiplicationPrecedence }
+struct S {
+  static prefix func <+> (a: S) -> S { a }
+  static postfix func <+> (a: S) -> S { a }
+  static func <+> (a: S, b: S) -> S { a }
+  static func *** (a: S, b: S) -> S { a }
+  static func ** (a: S, b: S) -> S { a }
+  static func + (a: S, b: S) -> S { a }
+  static func ... (a: S, b: S) -> S { a }
+  static postfix func ... (a: S) -> S { a }
+  static prefix func ..< (a: S) -> S { a }
+  static func ~= (a: S, b: Int) -> Bool { true }
+  static func == (a: S, b: S) -> Bool { true }
+  static func ?? (a: S, b: S) -> S { a }
+  static prefix func ! (a: S) -> S { a }
+  static func &+ (a: S, b: S) -> S { a }
+}
+=== right_operator_files/a.swift
+func <~> (a: Int, b: Int) -> Int { a }
+=== right_operator_files/b.swift
+infix operator <~>: AdditionPrecedence
+=== undeclared_kinds
+prefix operator <+>
+postfix operator >+<
+func <+> (a: Int, b: Int) -> Int { a }
+postfix func <+> (a: Int) -> Int { a }
+func <+> (a: Int) -> Int { a }
+func >+< (a: Int) -> Int { a }
+struct S { static func <*> (a: S, b: S) -> S { a } }
+protocol P { static func <-> (a: Self, b: Self) -> Self }
+prefix func * (a: String) -> Int { 1 }
+--- a.swift:3 declared_operator_without_operator_decl
+--- a.swift:4 declared_operator_without_operator_decl
+--- a.swift:5 unary_op_missing_prepos_attribute
+--- a.swift:6 unary_op_missing_prepos_attribute
+--- a.swift:7 declared_operator_without_operator_decl
+--- a.swift:8 declared_operator_without_operator_decl
+--- a.swift:9 declared_operator_without_operator_decl
+=== groups
+infix operator <+>: Missing
+precedencegroup A { higherThan: Nothing }
+precedencegroup B { lowerThan: Nothing }
+precedencegroup C { higherThan: A }
+--- a.swift:1 unknown_precedence_group
+--- a.swift:2 unknown_precedence_group
+--- a.swift:3 unknown_precedence_group

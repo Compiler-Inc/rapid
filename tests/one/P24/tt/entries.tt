@@ -1,0 +1,27 @@
+// More that Objective-C calls: on an actor, with blocks in blocks, of a class with teardown, and of a generic class.
+decls {
+  import Probe
+  import Foundation
+  @MainActor class S: NSObject {
+    @objc func tap(_ s: String)
+    @objc func work(_ s: String) async throws -> String
+    @objc nonisolated func free()
+    @objc var title: String
+    @objc static func make() -> S
+    @objc func fail() throws
+  }
+  class D: NSObject {
+    let kept: String
+    @objc func give(_ f: @escaping (@escaping (String?) -> Void) -> Void, or g: (() -> Void)?) throws
+    @objc func any(_ x: Any?) -> Any?
+    @objc func error(_ e: any Error) -> (any Error)?
+    @objc func cls(_ c: PObj.Type) -> PObj.Type
+    @objc func newText() -> String?
+    @objc func three() async throws -> (String, Int, PObj?)
+    @objc init(both: String) throws
+    @objc deinit
+  }
+  class G<T>: NSObject {
+    @objc func plain()
+  }
+}

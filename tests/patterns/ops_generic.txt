@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+struct Has<T: Equatable> { var item: T }
+func ~= <T: Equatable>(p: Has<T>, v: [T]) -> Bool { v.contains(p.item) }
+//--- b.swift
+func find(_ xs: [Int]) -> String {
+    switch xs {
+    case []: return "empty"
+    case Has(item: 0): return "has zero"
+    case [1, 2]: return "one two"
+    case Has(item: 1): return "has one"
+    default: return "other"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for xs in [[], [3, 0], [1, 2], [2, 1], [5]] { print(find(xs)) }
+    }
+}
+//=== expect
+empty
+has zero
+one two
+has one
+other

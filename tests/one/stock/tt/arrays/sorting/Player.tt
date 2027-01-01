@@ -1,0 +1,49 @@
+decls {
+func podium(_ players: [Player]) -> [String] { }
+
+func descending(_ values: [Int]) -> [Int] { }
+
+func bySize(_ words: [String]) -> [String] { }
+
+func hand(_ cards: [Card]) -> String { }
+}
+
+decls {
+struct Player {
+    let name: String
+    let score: Int
+    let level: Int8
+    let ratio: Double
+}
+
+struct Card: Comparable {
+    let suit: Int
+    let rank: Int
+
+    static func < (a: Card, b: Card) -> Bool { }
+}
+
+func ranking(_ players: [Player]) -> [Player] { }
+}
+
+decls {
+let players: Swift.Array<M.Player> = [
+    Player(name: "uma", score: 30, level: 4, ratio: 0.5),
+    Player(name: "kai", score: 75, level: -1, ratio: 1.25),
+    Player(name: "bo", score: 30, level: 9, ratio: 2),
+    Player(name: "ida", score: 12, level: 2, ratio: 3.5),
+]
+}
+
+body @"M.Card.<(_:_:)"#"(M.Card, M.Card) -> Swift.Bool" {
+  (return loc=13:9 (ternary ty="Swift.Bool" loc=13:33 (call ty="Swift.Bool" loc=13:23 ref=@"Swift.Int.!=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=13:18 ref=@"M.Card.suit" base=(var ty="M.Card" loc=13:16 ref=@"a")) (member ty="Swift.Int" loc=13:28 ref=@"M.Card.suit" base=(var ty="M.Card" loc=13:26 ref=@"b"))) (call ty="Swift.Bool" loc=13:42 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:42) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=13:37 ref=@"M.Card.suit" base=(var ty="M.Card" loc=13:35 ref=@"a")) (member ty="Swift.Int" loc=13:46 ref=@"M.Card.suit" base=(var ty="M.Card" loc=13:44 ref=@"b"))) (call ty="Swift.Bool" loc=13:60 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:60) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=13:55 ref=@"M.Card.rank" base=(var ty="M.Card" loc=13:53 ref=@"a")) (member ty="Swift.Int" loc=13:64 ref=@"M.Card.rank" base=(var ty="M.Card" loc=13:62 ref=@"b")))))
+}
+body @"M.Card.__derived_struct_equals(_:_:)"#"(M.Card, M.Card) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.ranking(_:)"#"(Swift.Array<M.Player>) -> Swift.Array<M.Player>" {
+  (return loc=18:5 (call ty="Swift.Array<M.Player>" loc=18:20 ref=@"Swift.Sequence.sorted(by:)"#"(@noescape ($0_0.[Swift.Sequence]Element, $0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Player>>" base=(var ty="Swift.Array<M.Player>" loc=18:12 ref=@"players") func="(@noescape (M.Player, M.Player) throws -> Swift.Bool) throws -> Swift.Array<M.Player>" (convert ty="@noescape (M.Player, M.Player) throws -> Swift.Bool" loc=18:27 how=func (closure ty="@noescape (M.Player, M.Player) -> Swift.Bool" loc=18:27 number=0 iso=none params={ (param @"a" ty="M.Player") (param @"b" ty="M.Player") } {
+    (if loc=19:9 cond=(call ty="Swift.Bool" loc=19:20 ref=@"Swift.Int.!=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=19:20) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=19:14 ref=@"M.Player.score" base=(var ty="M.Player" loc=19:12 ref=@"a")) (member ty="Swift.Int" loc=19:25 ref=@"M.Player.score" base=(var ty="M.Player" loc=19:23 ref=@"b"))) then= {
+      (return loc=19:33 (call ty="Swift.Bool" loc=19:48 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=19:48) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=19:42 ref=@"M.Player.score" base=(var ty="M.Player" loc=19:40 ref=@"a")) (member ty="Swift.Int" loc=19:52 ref=@"M.Player.score" base=(var ty="M.Player" loc=19:50 ref=@"b"))))
+    })
+    (return loc=20:9 (call ty="Swift.Bool" loc=20:23 ref=@"Swift.String.<(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=20:23) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (member ty="Swift.String" loc=20:18 ref=@"M.Player.name" base=(var ty="M.Player" loc=20:16 ref=@"a")) (member ty="Swift.String" loc=20:27 ref=@"M.Player.name" base=(var ty="M.Player" loc=20:25 ref=@"b"))))
+  }))))
+}

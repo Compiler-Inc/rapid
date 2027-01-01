@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Req { case get(Int), put(Int), bad(String) }
+enum ReqError: Error { case refused(String), big(Int) }
+//--- b.swift
+func serve(_ r: Req) throws -> Int {
+    switch r {
+    case .get(let n): return n
+    case .put(let n) where n > 100: throw ReqError.big(n)
+    case .put(let n): return -n
+    case .bad(let s): throw ReqError.refused(s)
+    }
+}
+func attempt(_ r: Req) {
+    do { print(try serve(r)) }
+    catch ReqError.refused(let s) { print("refused", s) }
+    catch ReqError.big(let n) { print("big", n) }
+    catch { print("?") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        attempt(.get(1))
+        attempt(.put(2))
+        attempt(.put(200))
+        attempt(.bad("x"))
+    }
+}
+//=== expect
+1
+-2
+big 200
+refused x

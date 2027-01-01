@@ -1,0 +1,46 @@
+decls {
+func name(_ value: Any) -> String { }
+
+func tokenID(_ object: AnyObject) -> Int { }
+
+func sameObject(_ left: Any, _ right: AnyObject) -> Bool { }
+
+func moodName(_ mood: Mood) -> String { }
+}
+
+decls {
+struct Size {
+    var width: Double
+    var height: Int8
+}
+
+enum Mood {
+    case calm
+    case angry(Int)
+}
+
+final class Token {
+    let id: Int
+    init(id: Int) { }
+}
+
+func mixedValues() -> [Any] { }
+}
+
+decls {
+final class Stranger {}
+
+let token: M.Token = Token(id: -31)
+let objects: [AnyObject] = [token, Stranger(), Token(id: 6)]
+let boxed: Any = Size(width: 1.25, height: 100)
+}
+
+body @"M.Token.init(id:)"#"(Swift.Int) -> M.Token" {
+  (expr (assign ty="()" loc=13:29 (member ty="Swift.Int" lvalue loc=13:26 ref=@"M.Token.id" direct base=(var ty="M.Token" loc=13:21 ref=@"self")) (var ty="Swift.Int" loc=13:31 ref=@"id")))
+  (return)
+}
+body @"M.Token.deinit" { }
+body @"M.mixedValues()"#"() -> Swift.Array<Any>" {
+  (let_var loc=17:5 pat=(var ty="Swift.Optional<Swift.Int>" let @"filled") init=(convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=17:24 text="64" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=18:5 (array ty="Swift.Array<Any>" loc=18:12 (convert ty="Any" loc=19:9 how=erase (int ty="Swift.Int" loc=19:9 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (convert ty="Any" loc=19:13 how=erase (float ty="Swift.Double" loc=19:13 text="2.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (convert ty="Any" loc=19:19 how=erase (string ty="Swift.String" loc=19:19 text="text" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=19:27 how=erase (bool ty="Swift.Bool" loc=19:27 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")) (convert ty="Any" loc=19:33 how=erase (call ty="M.Size" loc=19:33 ref=@"M.Size.init(width:height:)"#"(Swift.Double, Swift.Int8) -> M.Size" allocating base=(type ty="M.Size.Type" loc=19:33) func="(Swift.Double, Swift.Int8) -> M.Size" (float ty="Swift.Double" loc=19:45 text="8.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Int8" loc=19:58 text="7" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=19:63 how=erase (call ty="M.Token" loc=19:63 ref=@"M.Token.init(id:)"#"(Swift.Int) -> M.Token" allocating base=(type ty="M.Token.Type" loc=19:63) func="(Swift.Int) -> M.Token" (int ty="Swift.Int" loc=19:73 text="900" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=20:14 how=erase (case ty="M.Mood" loc=20:14 ref=@"M.Mood.angry(_:)" func="(Swift.Int) -> M.Mood" (int ty="Swift.Int" loc=20:20 text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=20:25 how=erase (array ty="Swift.Array<Swift.Int>" loc=20:25 (int ty="Swift.Int" loc=20:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=20:29 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=20:32 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=20:36 how=erase explicit (var ty="Swift.Optional<Swift.Int>" loc=20:36 ref=@"filled")) (convert ty="Any" loc=20:51 how=erase (tuple ty="(Swift.Int, Swift.String)" loc=20:51 (int ty="Swift.Int" loc=20:52 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=20:55 text="four" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="Any" loc=20:64 how=erase (int ty="Swift.Int8" loc=20:69 text="5" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))))
+}

@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+struct Money { var amount: Double; var rule: FloatingPointRoundingRule }
+//--- b.swift
+func name(_ r: FloatingPointRoundingRule) -> String {
+    switch r {
+    case .toNearestOrAwayFromZero: return "away"
+    case .toNearestOrEven: return "even"
+    case .up: return "up"
+    case .down: return "down"
+    case .towardZero: return "zero"
+    case .awayFromZero: return "from zero"
+    @unknown default: return "new"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let rules: [FloatingPointRoundingRule] = [.toNearestOrAwayFromZero, .toNearestOrEven, .up, .down, .towardZero, .awayFromZero]
+        for r in rules {
+            let m = Money(amount: 2.5, rule: r)
+            print(name(m.rule), m.amount.rounded(m.rule), (-m.amount).rounded(m.rule))
+        }
+    }
+}
+//=== expect
+away 3.0 -3.0
+even 2.0 -2.0
+up 3.0 -2.0
+down 2.0 -3.0
+zero 2.0 -2.0
+from zero 3.0 -3.0

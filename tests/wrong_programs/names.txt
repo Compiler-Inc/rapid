@@ -1,0 +1,275 @@
+=== name_var
+func f() { print(count1) }
+--- a.swift:1 cannot_find_in_scope
+=== name_type
+func f(_ x: Widget) {}
+--- a.swift:1 cannot_find_type_in_scope
+=== name_type_in_body
+func f() { let x: Widget? = nil; _ = x }
+--- a.swift:1 cannot_find_type_in_scope
+=== name_member
+struct S { var a = 1 }
+func f(_ s: S) -> Int { s.b }
+--- a.swift:2 could_not_find_value_member
+=== name_static_on_instance
+struct S { static let a = 1 }
+func f(_ s: S) -> Int { s.a }
+--- a.swift:2 could_not_use_type_member_on_instance
+=== name_instance_on_type
+struct S { var a = 1 }
+func f() -> Int { S.a }
+--- a.swift:2 instance_member_use_on_type
+=== name_enum_case
+enum E { case a, b }
+func f() -> E { .c }
+--- a.swift:2 could_not_find_type_member
+=== name_enum_case_pattern
+enum E { case a, b }
+func f(_ e: E) { switch e { case .a: break; case .b: break; case .c: break } }
+--- a.swift:2 could_not_find_type_member
+=== name_method
+struct S {}
+func f(_ s: S) { s.go() }
+--- a.swift:2 could_not_find_value_member
+=== name_module
+import Nonesuch
+func f() {}
+--- a.swift:1 sema_no_import
+=== name_use_before_decl
+func f() { print(x); let x = 1; _ = x }
+--- a.swift:1 use_local_before_declaration
+=== name_inner_type
+struct S {}
+func f(_ x: S.Inner) {}
+--- a.swift:2 invalid_member_type
+=== name_generic_member
+func f<T>(_ x: T) { x.foo() }
+--- a.swift:1 could_not_find_value_member
+=== name_protocol_member
+protocol P { func a() }
+func f(_ x: any P) { x.b() }
+--- a.swift:2 could_not_find_value_member
+=== name_optional_member
+struct S { var a = 1 }
+func f(_ s: S?) -> Int? { s.a }
+--- a.swift:2 optional_base_not_unwrapped
+=== name_self_outside
+func f() { print(self) }
+--- a.swift:1 cannot_find_self_in_scope
+=== name_operator
+struct S {}
+func f(_ a: S, _ b: S) { _ = a <+> b }
+--- a.swift:2 cannot_find_in_scope
+=== name_label_break
+func f() { for i in 0..<3 { if i == 1 { break outer } } }
+--- a.swift:1 unresolved_label
+=== name_attribute
+@frobnicate func f() {}
+--- a.swift:1 unknown_attr_name
+=== name_local_shadow_type
+func f() { struct L {}; _ = L() }
+func g() { _ = L() }
+--- a.swift:2 cannot_find_in_scope
+=== name_redeclared_var
+let a = 1
+let a = 2
+--- a.swift:2 invalid_redecl
+=== name_redeclared_local
+func f() { let a = 1; let a = 2; _ = a }
+--- a.swift:1 invalid_redecl
+=== name_redeclared_func
+func f(_ x: Int) {}
+func f(_ x: Int) {}
+--- a.swift:2 invalid_redecl
+=== name_redeclared_type
+struct S {}
+class S {}
+--- a.swift:2 invalid_redecl
+=== name_redeclared_member
+struct S { var a = 1; func b() {}; var b2 = 1; let a = "x" }
+--- a.swift:1 invalid_redecl
+=== name_redeclared_method
+struct S { func b() -> Int { 1 }; func b() -> Int { 2 } }
+--- a.swift:1 invalid_redecl
+=== name_redeclared_case
+enum E { case a; case a }
+--- a.swift:1 invalid_redecl
+=== name_redeclared_param
+func f(a x: Int, b x: Int) {}
+--- a.swift:1 invalid_redecl
+=== name_redeclared_generic
+struct S<T, T> {}
+--- a.swift:1 invalid_redecl
+=== name_redeclared_twofiles/a.swift
+struct S { var a = 1 }
+=== name_redeclared_twofiles/b.swift
+struct S { var b = 1 }
+--- a.swift:1 invalid_redecl
+=== name_ambiguous_type_lookup/a.swift
+func f(_ s: Thing) {}
+struct Thing {}
+=== name_ambiguous_type_lookup/b.swift
+enum Thing {}
+--- a.swift:1 ambiguous_type_base
+--- a.swift:2 invalid_redecl
+=== name_private_other_file/a.swift
+private func hid() {}
+=== name_private_other_file/b.swift
+func f() { hid() }
+--- b.swift:1 candidate_inaccessible
+=== right_types
+import Foundation
+protocol P { associatedtype A; typealias B = [A]; func f(_ a: A, _ b: B) }
+struct S<T>: P where T: Equatable {
+  typealias A = T
+  typealias L<U> = [U: T] where U: Hashable
+  struct Inner { var t: T; var a: A }
+  func f(_ a: A, _ b: B) { func g<W>(_ w: W) -> W { let x: W = w; return x }; _ = g(1) }
+  func h(_ l: L<Int>) -> Inner? { let c: (Inner) -> Inner = { (i: Inner) -> Inner in i }; _ = c; return nil }
+}
+extension S.Inner { func k(_ t: T) {} }
+extension Array where Element == Int { func e(_ x: Element, _ i: Index, _ s: SubSequence) {} }
+extension Collection { func e(_ x: Element, _ i: Index, _ s: Iterator.Element) {} }
+class C: NSObject { enum K { case a }; func m(_ k: K) {} }
+class D: C { func n(_ k: K, _ s: Swift.String, _ d: Foundation.Date) {} }
+func q(_ e: some Collection<Int>, _ d: Dictionary<String, Int>.Keys) {}
+=== extension_of_inner
+struct S<T> { typealias A = T; struct Inner {} }
+extension S.Inner { func k(_ t: T) {} }
+extension S.Inner { func l(_ t: A) {} }
+extension S.Inner { func m(_ t: Inner) {} }
+extension S.Inner { func n(_ t: S<T>.A) {} }
+--- a.swift:3 cannot_find_type_in_scope
+--- a.swift:4 cannot_find_type_in_scope
+=== nowhere
+typealias A = Widget
+struct S: Missing { var a: [Widget?]; let b: (Widget) -> Void }
+class C: Nothing {}
+func f<T: Nowhere>(_ t: T) -> Widget { fatalError() }
+func g() {
+  let x: Array<Widget> = []
+  let y = { (z: Widget) in z }
+  _ = 1 as? Widget
+}
+extension Array where Element == Widget {}
+enum E { case a(Widget) }
+protocol P: Gone { associatedtype X: Lost }
+--- a.swift:1 cannot_find_type_in_scope
+--- a.swift:2 cannot_find_type_in_scope
+--- a.swift:3 cannot_find_type_in_scope
+--- a.swift:4 cannot_find_type_in_scope
+--- a.swift:10 cannot_find_type_in_scope
+--- a.swift:11 cannot_find_type_in_scope
+--- a.swift:12 cannot_find_type_in_scope
+--- a.swift:6 cannot_find_type_in_scope
+--- a.swift:7 cannot_find_type_in_scope
+--- a.swift:8 cannot_find_type_in_scope
+=== nowhere_alias
+typealias A = Widget
+--- a.swift:1 cannot_find_type_in_scope
+=== members
+struct S { struct I {} }
+enum E {}
+func f(_ a: S.J, _ b: E.I, _ c: S.I.K, _ d: String.Nope) {}
+func g(_ a: Swift.Nope) {}
+class A { struct N {} }
+class B: A {}
+func h(_ a: B.N) {}
+func i(_ a: B.M) {}
+--- a.swift:3 invalid_member_type
+--- a.swift:4 no_module_type
+--- a.swift:8 invalid_member_type
+=== arguments
+struct S<T> {}
+struct R {}
+protocol P<A> { associatedtype A }
+struct M<A, B> {}
+func a(_ a: S<Int, Int>) {}
+func b(_ a: R<Int>) {}
+func c(_ a: any P<Int, Int>) {}
+func d(_ a: M<Int>) {}
+func e(_ a: Array<Int, Int>) {}
+func g(_ a: String<Int>) {}
+func h(_ a: [S<Int, Int>]) {}
+--- a.swift:5 too_many_generic_arguments
+--- a.swift:6 not_a_generic_type
+--- a.swift:7 parameterized_protocol_type_argument_count_mismatch
+--- a.swift:8 too_few_generic_arguments
+--- a.swift:9 too_many_generic_arguments
+--- a.swift:10 not_a_generic_type
+--- a.swift:11 too_many_generic_arguments
+=== no_arguments
+struct S<T> { var a: S?; static func b(_ x: S) {} }
+extension S { func c(_ x: S) {} }
+let a: S? = nil
+func f(_ s: S) {}
+struct T { var a: Array }
+--- a.swift:1 unsupported_recursive_struct
+--- a.swift:3 unbound_generic_parameter
+--- a.swift:4 generic_type_requires_arguments
+--- a.swift:5 generic_type_requires_arguments
+=== bounds
+struct S {}
+enum E {}
+func f<T: S>(_ t: T) {}
+func g<T>(_ t: T) where T: E {}
+struct U<T: Int> {}
+protocol P { associatedtype A: S }
+--- a.swift:3 requires_conformance_nonprotocol
+--- a.swift:4 requires_conformance_nonprotocol
+--- a.swift:5 requires_conformance_nonprotocol
+--- a.swift:6 requires_conformance_nonprotocol
+=== unknown_with_import
+import SwiftUI
+struct V: View {
+  @Binding var on: Bool
+  var body: some View {
+    VStack {
+      Text(titel)
+      ForEach(rows, id: \.self) { r in Text(r).padding(gap) }
+      if shown { Text("a") }
+      Button("b") { on = nothing }
+    }
+  }
+  func f() { print(widget); let x = missing + 1; _ = x }
+}
+--- a.swift:6 cannot_find_in_scope
+--- a.swift:7 cannot_find_in_scope
+--- a.swift:8 cannot_find_in_scope
+--- a.swift:9 cannot_find_in_scope
+--- a.swift:12 cannot_find_in_scope
+=== before_declaration
+import Foundation
+func f(_ c: Bool) {
+  print(x)
+  if c { _ = y + 1 }
+  let x = 1
+  let y = 2
+  _ = x + y
+}
+func g() -> Int {
+  for _ in 0..<2 { print(late) }
+  var late = 1
+  late += 1
+  return late
+}
+--- a.swift:3 use_local_before_declaration
+--- a.swift:4 use_local_before_declaration
+--- a.swift:10 use_local_before_declaration
+=== right_names_in_bodies
+import SwiftUI
+let global = 1
+struct V: View {
+  @Binding var on: Bool
+  let rows = ["a"]
+  static let s = 1
+  var body: some View {
+    let local = 2
+    VStack {
+      Text(rows[0]).opacity(on ? 1 : 0.5)
+      ForEach(rows, id: \.self) { r in Text(r).padding(CGFloat(local)) }
+      Button("b") { on.toggle(); helper(global) }
+    }
+  }
+  func helper(_ n: Int) { func inner() -> Int { late() }; func late() -> Int { n }; _ = inner(); print(Self.s, M_PI, NSNotFound) }
+}

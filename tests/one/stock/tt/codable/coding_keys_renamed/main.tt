@@ -1,0 +1,43 @@
+decls {
+struct Track: Codable {
+    let id: Int
+    var title: String
+    var seconds: Double
+    var plays: Int32
+    var isLoaded: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id = "track_id"
+        case title
+        case seconds = "duration_seconds"
+        case plays = "play-count"
+    }
+}
+}
+
+decls {
+import Foundation
+
+func trackText(_ track: Track) throws -> String { }
+
+func loadTrack(_ text: String) throws -> Track { }
+
+func keyNames() -> [String] { }
+
+func isKnownKey(_ name: String) -> Bool { }
+}
+
+decls {
+let track: M.Track = Track(id: 311, title: "Low Tide", seconds: 184.5, plays: -20)
+let loaded: M.Track = try loadTrack(#"{"track_id":9,"title":"Ember","duration_seconds":61.25,"play-count":70000,"isLoaded":false}"#)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Track" let @"M.track") init=(call ty="M.Track" loc=1:13 ref=@"M.Track.init(id:title:seconds:plays:isLoaded:)"#"(Swift.Int, Swift.String, Swift.Double, Swift.Int32, Swift.Bool) -> M.Track" allocating base=(type ty="M.Track.Type" loc=1:13) func="(Swift.Int, Swift.String, Swift.Double, Swift.Int32, Swift.Bool) -> M.Track" (int ty="Swift.Int" loc=1:23 text="311" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=1:35 text="Low Tide" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=1:56 text="184.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Int32" loc=1:70 text="20" negative conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral") (default_arg ty="Swift.Bool" loc=1:18 func=@"M.Track.init(id:title:seconds:plays:isLoaded:)"#"(Swift.Int, Swift.String, Swift.Double, Swift.Int32, Swift.Bool) -> M.Track" param=4)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:11 how=erase (try ty="Swift.String" loc=2:11 (call ty="Swift.String" loc=2:11 ref=@"M.trackText(_:)"#"(M.Track) throws -> Swift.String" func="(M.Track) throws -> Swift.String" throws (var ty="M.Track" loc=2:21 ref=@"M.track")))) (convert ty="Any" loc=2:35 how=erase (member ty="Swift.Bool" loc=2:35 ref=@"M.Track.isLoaded" base=(var ty="M.Track" loc=2:29 ref=@"M.track")))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=3:1 pat=(var ty="M.Track" let @"M.loaded") init=(try ty="M.Track" loc=3:18 (call ty="M.Track" loc=3:18 ref=@"M.loadTrack(_:)"#"(Swift.String) throws -> M.Track" func="(Swift.String) throws -> M.Track" throws (string ty="Swift.String" loc=3:28 text="{\"track_id\":9,\"title\":\"Ember\",\"duration_seconds\":61.25,\"play-count\":70000,\"isLoaded\":false}" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:14 how=erase (member ty="Swift.Int" loc=4:14 ref=@"M.Track.id" base=(var ty="M.Track" loc=4:7 ref=@"M.loaded"))) (convert ty="Any" loc=4:25 how=erase (member ty="Swift.String" loc=4:25 ref=@"M.Track.title" base=(var ty="M.Track" loc=4:18 ref=@"M.loaded"))) (convert ty="Any" loc=4:39 how=erase (member ty="Swift.Double" loc=4:39 ref=@"M.Track.seconds" base=(var ty="M.Track" loc=4:32 ref=@"M.loaded"))) (convert ty="Any" loc=4:55 how=erase (member ty="Swift.Int32" loc=4:55 ref=@"M.Track.plays" base=(var ty="M.Track" loc=4:48 ref=@"M.loaded"))) (convert ty="Any" loc=4:69 how=erase (member ty="Swift.Bool" loc=4:69 ref=@"M.Track.isLoaded" base=(var ty="M.Track" loc=4:62 ref=@"M.loaded")))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.Array<Swift.String>" loc=5:7 ref=@"M.keyNames()"#"() -> Swift.Array<Swift.String>" func="() -> Swift.Array<Swift.String>"))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.Bool" loc=6:7 ref=@"M.isKnownKey(_:)"#"(Swift.String) -> Swift.Bool" func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=6:18 text="track_id" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="Any" loc=6:31 how=erase (call ty="Swift.Bool" loc=6:31 ref=@"M.isKnownKey(_:)"#"(Swift.String) -> Swift.Bool" func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=6:42 text="id" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="Any" loc=6:49 how=erase (call ty="Swift.Bool" loc=6:49 ref=@"M.isKnownKey(_:)"#"(Swift.String) -> Swift.Bool" func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=6:60 text="play-count" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="Any" loc=6:75 how=erase (call ty="Swift.Bool" loc=6:75 ref=@"M.isKnownKey(_:)"#"(Swift.String) -> Swift.Bool" func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=6:86 text="isLoaded" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:11 how=erase (try ty="Swift.String" loc=7:11 (call ty="Swift.String" loc=7:11 ref=@"M.trackText(_:)"#"(M.Track) throws -> Swift.String" func="(M.Track) throws -> Swift.String" throws (var ty="M.Track" loc=7:21 ref=@"M.loaded"))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

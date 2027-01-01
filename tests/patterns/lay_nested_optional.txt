@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+enum In { case a(Int32), b }
+struct Holder { var x: In?; var y: In??; var z: UInt8 }
+//--- b.swift
+func t(_ h: Holder) -> String {
+    let x: String = switch h.x {
+    case .a(let n)?: "a\(n)"
+    case .b?: "b"
+    case nil: "nil"
+    }
+    let y: String = switch h.y {
+    case .a(let n)??: "a\(n)"
+    case .b??: "b"
+    case .some(nil): "some nil"
+    case nil: "nil"
+    }
+    return "\(x) \(y) \(h.z)"
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(t(Holder(x: .a(-1), y: .some(.a(5)), z: 1)))
+        print(t(Holder(x: .b, y: .some(nil), z: 2)))
+        print(t(Holder(x: nil, y: nil, z: 3)))
+        print(t(Holder(x: nil, y: .some(.b), z: 255)))
+        print(MemoryLayout<In>.size, MemoryLayout<In?>.size, MemoryLayout<In??>.size)
+    }
+}
+//=== expect
+a-1 a5 1
+b some nil 2
+nil nil 3
+nil b 255
+5 6 7

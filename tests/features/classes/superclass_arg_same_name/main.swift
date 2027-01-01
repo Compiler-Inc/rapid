@@ -1,0 +1,6 @@
+let top = makeTopBuf(10, 25)
+print("top", top.header.first, top.header.second, sumTopBuf(top))
+var box = Container(a: 3, b: 7)
+print("box", box.a, box.b)
+box.setB(19)
+print("mut", box.a, box.b)

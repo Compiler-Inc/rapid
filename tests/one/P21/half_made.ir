@@ -1,0 +1,564 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.eraseThrows()"] [ossa] @$s1M11eraseThrowsypyKF : $@convention(thin) () -> (@out Any, @error any Swift.Error) {
+bb0(%0 : $*Any):
+  %1 = init_existential_addr %0, $M.Big
+  %2 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %2() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%3 : @owned $M.Big):
+  store %3 to [init] %1
+  return
+
+bb2(%4 : @owned $any Swift.Error):
+  deinit_existential_addr %0
+  br bb3(%4)
+
+bb3(%5 : @owned $any Swift.Error):
+  throw %5
+}
+
+sil hidden [raw] [decl=#"M.makeBig()"] @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+
+sil hidden [decl=#"M.eraseThrowsGeneric(_:)"] [ossa] @$s1M18eraseThrowsGenericyypxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out Any, @error any Swift.Error) {
+bb0(%0 : $*Any, %1 : $*$0_0):
+  %2 = init_existential_addr %0, $$0_0
+  %3 = function_ref @$s1M5makeTyxxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+  try_apply %3<$0_0>(%2, %1) : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error), normal bb1, error bb2
+
+bb1:
+  return
+
+bb2(%4 : @owned $any Swift.Error):
+  deinit_existential_addr %0
+  br bb3(%4)
+
+bb3(%5 : @owned $any Swift.Error):
+  throw %5
+}
+
+sil hidden [raw] [decl=#"M.makeT(_:)"] @$s1M5makeTyxxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+
+sil hidden [decl=#"M.passThrows()"] [ossa] @$s1M10passThrowsyyKF : $@convention(thin) () -> @error any Swift.Error {
+bb0:
+  %0 = alloc_stack $Any
+  %1 = init_existential_addr %0, $M.Big
+  %2 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %2() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%3 : @owned $M.Big):
+  store %3 to [init] %1
+  %4 = function_ref @$s1M7takeAnyyyypF : $@convention(thin) (@in_guaranteed Any) -> ()
+  apply %4(%0) : $@convention(thin) (@in_guaranteed Any) -> ()
+  destroy_addr %0
+  dealloc_stack %0
+  return
+
+bb2(%5 : @owned $any Swift.Error):
+  deinit_existential_addr %0
+  dealloc_stack %0
+  br bb3(%5)
+
+bb3(%6 : @owned $any Swift.Error):
+  throw %6
+}
+
+sil hidden [raw] [decl=#"M.takeAny(_:)"] @$s1M7takeAnyyyypF : $@convention(thin) (@in_guaranteed Any) -> ()
+
+sil hidden [decl=#"M.passTwo(_:)"] [ossa] @$s1M7passTwoyyAA1CCKF : $@convention(thin) (@guaranteed M.C) -> @error any Swift.Error {
+bb0(%0 : @guaranteed $M.C):
+  %1 = alloc_stack $Any
+  %2 = init_existential_addr %1, $M.C
+  %3 = copy_value %0
+  store %3 to [init] %2
+  %4 = alloc_stack $Any
+  %5 = init_existential_addr %4, $M.Big
+  %6 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %6() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%7 : @owned $M.Big):
+  store %7 to [init] %5
+  %8 = function_ref @$s1M4bothyyyp_yptF : $@convention(thin) (@in_guaranteed Any, @in_guaranteed Any) -> ()
+  apply %8(%1, %4) : $@convention(thin) (@in_guaranteed Any, @in_guaranteed Any) -> ()
+  destroy_addr %4
+  dealloc_stack %4
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2(%9 : @owned $any Swift.Error):
+  deinit_existential_addr %4
+  dealloc_stack %4
+  destroy_addr %1
+  dealloc_stack %1
+  br bb3(%9)
+
+bb3(%10 : @owned $any Swift.Error):
+  throw %10
+}
+
+sil hidden [raw] [decl=#"M.both(_:_:)"] @$s1M4bothyyyp_yptF : $@convention(thin) (@in_guaranteed Any, @in_guaranteed Any) -> ()
+
+sil hidden [decl=#"M.asOptArg(_:_:)"] [ossa] @$s1M8asOptArgyyx_q_tr0_lF : $@convention(thin) <$0_0, $0_1> (@in_guaranteed $0_0, @in_guaranteed $0_1) -> () {
+bb0(%0 : $*$0_0, %1 : $*$0_1):
+  %2 = alloc_stack $Swift.Optional<$0_1>
+  %3 = alloc_stack $$0_0
+  copy_addr %0 to [init] %3
+  %4 = alloc_stack $$0_1
+  checked_cast_addr_br take_always $0_0 in %3 to $0_1 in %4, bb3, bb4
+
+bb1:
+  %5 = function_ref @$s1M7takeOptyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  apply %5<$0_1>(%2) : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  destroy_addr %2
+  dealloc_stack %2
+  return
+
+bb2:
+  inject_enum_addr %2, #Swift.Optional.none!enumelt
+  br bb1
+
+bb3:
+  %6 = init_enum_data_addr %2, #Swift.Optional.some!enumelt
+  copy_addr [take] %4 to [init] %6
+  inject_enum_addr %2, #Swift.Optional.some!enumelt
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb1
+
+bb4:
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb2
+}
+
+sil hidden [raw] [decl=#"M.takeOpt(_:)"] @$s1M7takeOptyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+
+sil hidden [decl=#"M.asOptAny(_:)"] [ossa] @$s1M8asOptAnyyyypF : $@convention(thin) (@in_guaranteed Any) -> () {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $Swift.Optional<any M.P>
+  %2 = alloc_stack $Any
+  copy_addr %0 to [init] %2
+  %3 = alloc_stack $any M.P
+  checked_cast_addr_br take_always Any in %2 to any M.P in %3, bb3, bb4
+
+bb1:
+  %4 = function_ref @$s1M7takeOptyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  apply %4<any M.P>(%1) : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2:
+  inject_enum_addr %1, #Swift.Optional.none!enumelt
+  br bb1
+
+bb3:
+  %5 = init_enum_data_addr %1, #Swift.Optional.some!enumelt
+  copy_addr [take] %3 to [init] %5
+  inject_enum_addr %1, #Swift.Optional.some!enumelt
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb1
+
+bb4:
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb2
+}
+
+sil hidden [decl=#"M.asOptTwice(_:_:)"] [ossa] @$s1M10asOptTwiceyyx_q_tr0_lF : $@convention(thin) <$0_0, $0_1> (@in_guaranteed $0_0, @in_guaranteed $0_1) -> () {
+bb0(%0 : $*$0_0, %1 : $*$0_1):
+  %2 = alloc_stack $Swift.Optional<$0_1>
+  %3 = alloc_stack $$0_0
+  copy_addr %0 to [init] %3
+  %4 = alloc_stack $$0_1
+  checked_cast_addr_br take_always $0_0 in %3 to $0_1 in %4, bb5, bb6
+
+bb1(%5 : $Builtin.Int1):
+  %6 = function_ref @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  %7 = metatype $@thin Swift.Bool.Type
+  %8 = apply %6(%5, %7) : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  return
+
+bb2:
+  %9 = integer_literal $Builtin.Int1, 0
+  br bb1(%9)
+
+bb3:
+  switch_enum_addr %2, case #Swift.Optional.some!enumelt: bb7, case #Swift.Optional.none!enumelt: bb8
+
+bb4:
+  inject_enum_addr %2, #Swift.Optional.none!enumelt
+  br bb3
+
+bb5:
+  %10 = init_enum_data_addr %2, #Swift.Optional.some!enumelt
+  copy_addr [take] %4 to [init] %10
+  inject_enum_addr %2, #Swift.Optional.some!enumelt
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb3
+
+bb6:
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb4
+
+bb7:
+  %11 = take_enum_data_addr %2, #Swift.Optional.some!enumelt
+  %12 = alloc_stack $$0_0
+  checked_cast_addr_br take_always $0_1 in %11 to $0_0 in %12, bb9, bb10
+
+bb8:
+  dealloc_stack %2
+  br bb2
+
+bb9:
+  %13 = integer_literal $Builtin.Int1, -1
+  destroy_addr %12
+  dealloc_stack %12
+  dealloc_stack %2
+  br bb1(%13)
+
+bb10:
+  dealloc_stack %12
+  dealloc_stack %2
+  br bb2
+}
+
+sil [raw] [decl=#"Swift.Bool.init(_builtinBooleanLiteral:)"] @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+
+sil hidden [decl=#"M.mapArg(_:)"] [ossa] @$s1M6mapArgyyAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> () {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = alloc_stack $Swift.Optional<Any>
+  %2 = copy_value %0
+  switch_enum %2, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1:
+  %3 = function_ref @$s1M10takeAnyOptyyypSgF : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> ()
+  apply %3(%1) : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2(%4 : @owned $M.C):
+  %5 = init_enum_data_addr %1, #Swift.Optional.some!enumelt
+  %6 = init_existential_addr %5, $M.C
+  %7 = copy_value %4
+  store %7 to [init] %6
+  inject_enum_addr %1, #Swift.Optional.some!enumelt
+  destroy_value %4
+  br bb1
+
+bb3:
+  inject_enum_addr %1, #Swift.Optional.none!enumelt
+  br bb1
+}
+
+sil hidden [raw] [decl=#"M.takeAnyOpt(_:)"] @$s1M10takeAnyOptyyypSgF : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> ()
+
+sil hidden [decl=#"M.mapGenericArg(_:)"] [ossa] @$s1M13mapGenericArgyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> () {
+bb0(%0 : $*Swift.Optional<$0_0>):
+  %1 = alloc_stack $Swift.Optional<Any>
+  %2 = alloc_stack $Swift.Optional<$0_0>
+  copy_addr %0 to [init] %2
+  switch_enum_addr %2, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1:
+  %3 = function_ref @$s1M10takeAnyOptyyypSgF : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> ()
+  apply %3(%1) : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2:
+  %4 = take_enum_data_addr %2, #Swift.Optional.some!enumelt
+  %5 = init_enum_data_addr %1, #Swift.Optional.some!enumelt
+  %6 = init_existential_addr %5, $$0_0
+  copy_addr %4 to [init] %6
+  inject_enum_addr %1, #Swift.Optional.some!enumelt
+  destroy_addr %4
+  dealloc_stack %2
+  br bb1
+
+bb3:
+  inject_enum_addr %1, #Swift.Optional.none!enumelt
+  dealloc_stack %2
+  br bb1
+}
+
+sil hidden [decl=#"M.wrapThrows(_:)"] [ossa] @$s1M10wrapThrowsyyxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @error any Swift.Error {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $Swift.Optional<$0_0>
+  %2 = init_enum_data_addr %1, #Swift.Optional.some!enumelt
+  %3 = function_ref @$s1M5makeTyxxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+  try_apply %3<$0_0>(%2, %0) : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error), normal bb1, error bb2
+
+bb1:
+  inject_enum_addr %1, #Swift.Optional.some!enumelt
+  %4 = function_ref @$s1M7takeOptyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  apply %4<$0_0>(%1) : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2(%5 : @owned $any Swift.Error):
+  dealloc_stack %1
+  br bb3(%5)
+
+bb3(%6 : @owned $any Swift.Error):
+  throw %6
+}
+
+sil hidden [decl=#"M.scopeArg(_:)"] [ossa] @$s1M8scopeArgyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> () {
+bb0(%0 : $*Swift.Optional<$0_0>):
+  %1 = alloc_stack $Swift.Optional<$0_0>
+  %2 = init_enum_data_addr %1, #Swift.Optional.some!enumelt
+  %3 = alloc_stack $Swift.Optional<$0_0>
+  copy_addr %0 to [init] %3
+  switch_enum_addr %3, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1:
+  %4 = function_ref @$s1M7takeOptyyxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  apply %4<$0_0>(%1) : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb2:
+  inject_enum_addr %1, #Swift.Optional.none!enumelt
+  br bb1
+
+bb3:
+  %5 = take_enum_data_addr %3, #Swift.Optional.some!enumelt
+  copy_addr [take] %5 to [init] %2
+  inject_enum_addr %1, #Swift.Optional.some!enumelt
+  dealloc_stack %3
+  br bb1
+
+bb4:
+  dealloc_stack %3
+  br bb2
+}
+
+sil hidden [decl=#"M.scopeThrows(_:)"] [ossa] @$s1M11scopeThrowsySiSgAA1CCSgKF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> (Swift.Optional<Swift.Int>, @error any Swift.Error) {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : $Swift.Optional<Swift.Int>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.C):
+  %5 = class_method %4, #M.C.next : (M.C) -> () -> Swift.Optional<M.C>, $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  %6 = apply %5(%4) : $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  destroy_value %4
+  switch_enum %6, case #Swift.Optional.some!enumelt: bb5, case #Swift.Optional.none!enumelt: bb6
+
+bb4:
+  br bb2
+
+bb5(%7 : @owned $M.C):
+  %8 = class_method %7, #M.C.fail : (M.C) -> () throws -> Swift.Int, $@convention(method) (@guaranteed M.C) -> (Swift.Int, @error any Swift.Error)
+  try_apply %8(%7) : $@convention(method) (@guaranteed M.C) -> (Swift.Int, @error any Swift.Error), normal bb7, error bb8
+
+bb6:
+  br bb2
+
+bb7(%9 : $Swift.Int):
+  destroy_value %7
+  %10 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.some!enumelt, %9
+  br bb1(%10)
+
+bb8(%11 : @owned $any Swift.Error):
+  destroy_value %7
+  br bb9(%11)
+
+bb9(%12 : @owned $any Swift.Error):
+  throw %12
+}
+
+sil hidden [decl=#"M.caseThrows(_:)"] [ossa] @$s1M10caseThrowsyyxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @error any Swift.Error {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $M.G<$0_0>
+  %2 = init_enum_data_addr %1, #M.G.two!enumelt
+  %3 = tuple_element_addr %2, 1
+  %4 = function_ref @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+  try_apply %4() : $@convention(thin) () -> (@owned M.C, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%5 : @owned $M.C):
+  store %5 to [init] %3
+  %6 = tuple_element_addr %2, 0
+  %7 = function_ref @$s1M5makeTyxxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+  try_apply %7<$0_0>(%6, %0) : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error), normal bb4, error bb5
+
+bb2(%8 : @owned $any Swift.Error):
+  dealloc_stack %1
+  br bb3(%8)
+
+bb3(%9 : @owned $any Swift.Error):
+  throw %9
+
+bb4:
+  inject_enum_addr %1, #M.G.two!enumelt
+  %10 = function_ref @$s1M4takeyyxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> ()
+  apply %10<M.G<$0_0>>(%1) : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> ()
+  destroy_addr %1
+  dealloc_stack %1
+  return
+
+bb5(%11 : @owned $any Swift.Error):
+  destroy_addr %3
+  dealloc_stack %1
+  br bb3(%11)
+}
+
+sil hidden [raw] [decl=#"M.make()"] @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+
+sil hidden [raw] [decl=#"M.take(_:)"] @$s1M4takeyyxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> ()
+
+sil hidden [decl=#"M.narrowOwned()"] [ossa] @$s1M11narrowOwnedypyF : $@convention(thin) () -> @out Any {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $any M.P
+  %2 = function_ref @$s1M7makeAnyAA1P_pyF : $@convention(thin) () -> @out any M.P
+  apply %2(%1) : $@convention(thin) () -> @out any M.P
+  %3 = open_existential_addr immutable_access %1 to $*@opened(0, any M.P)
+  %4 = init_existential_addr %0, $@opened(0, any M.P)
+  copy_addr %3 to [init] %4
+  destroy_addr %1
+  dealloc_stack %1
+  return
+}
+
+sil hidden [raw] [decl=#"M.makeAny()"] @$s1M7makeAnyAA1P_pyF : $@convention(thin) () -> @out any M.P
+
+sil hidden [decl=#"M.arrayOfAny()"] [ossa] @$s1M10arrayOfAnySayypGyKF : $@convention(thin) () -> (@owned Swift.Array<Any>, @error any Swift.Error) {
+bb0:
+  %0 = integer_literal $Builtin.Word, 2
+  %1 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%2, %3) = apply %1<Any>(%0) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %4 = pointer_to_address %3 to $*Any
+  %5 = init_existential_addr %4, $M.C
+  %6 = function_ref @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+  try_apply %6() : $@convention(thin) () -> (@owned M.C, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%7 : @owned $M.C):
+  store %7 to [init] %5
+  %8 = integer_literal $Builtin.Word, 1
+  %9 = index_addr %4, %8
+  %10 = init_existential_addr %9, $M.Big
+  %11 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %11() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb4, error bb5
+
+bb2(%12 : @owned $any Swift.Error):
+  deinit_existential_addr %4
+  %13 = function_ref @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  apply %13<Any>(%2) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  br bb3(%12)
+
+bb3(%14 : @owned $any Swift.Error):
+  throw %14
+
+bb4(%15 : @owned $M.Big):
+  store %15 to [init] %10
+  %16 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %17 = apply %16<Any>(%2) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %17
+
+bb5(%18 : @owned $any Swift.Error):
+  deinit_existential_addr %9
+  destroy_addr %4
+  %19 = function_ref @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  apply %19<Any>(%2) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  br bb3(%18)
+}
+
+sil [raw] [decl=#"Swift._allocateUninitializedArray(_:)"] @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+
+sil [raw] [decl=#"Swift._deallocateUninitializedArray(_:)"] @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+
+sil [raw] [decl=#"Swift._finalizeUninitializedArray(_:)"] @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+
+sil hidden [decl=#"M.dictThrows(_:)"] [ossa] @$s1M10dictThrowsySDySSypGSSKF : $@convention(thin) (@guaranteed Swift.String) -> (@owned Swift.Dictionary<Swift.String, Any>, @error any Swift.Error) {
+bb0(%0 : @guaranteed $Swift.String):
+  %1 = integer_literal $Builtin.Word, 1
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<(Swift.String, Any)>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*(Swift.String, Any)
+  %6 = tuple_element_addr %5, 0
+  %7 = copy_value %0
+  store %7 to [init] %6
+  %8 = tuple_element_addr %5, 1
+  %9 = init_existential_addr %8, $M.Big
+  %10 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %10() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%11 : @owned $M.Big):
+  store %11 to [init] %9
+  %12 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %13 = apply %12<(Swift.String, Any)>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %14 = function_ref @$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  %15 = metatype $@thin Swift.Dictionary<Swift.String, Any>.Type
+  %16 = apply %14<Swift.String, Any>(%13, %15) : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  return %16
+
+bb2(%17 : @owned $any Swift.Error):
+  deinit_existential_addr %8
+  destroy_addr %6
+  %18 = function_ref @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  apply %18<(Swift.String, Any)>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  br bb3(%17)
+
+bb3(%19 : @owned $any Swift.Error):
+  throw %19
+}
+
+sil [raw] [decl=#Swift.Dictionary.init] @$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+
+sil hidden [decl=#"M.tupleThrows(_:)"] [ossa] @$s1M11tupleThrowsyx_ypAA1CCtxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out $0_0, @out Any, @owned M.C, @error any Swift.Error) {
+bb0(%0 : $*$0_0, %1 : $*Any, %2 : $*$0_0):
+  %3 = alloc_stack $($0_0, Any, M.C)
+  %4 = tuple_element_addr %3, 0
+  copy_addr %2 to [init] %4
+  %5 = tuple_element_addr %3, 1
+  %6 = init_existential_addr %5, $M.Big
+  %7 = function_ref @$s1M7makeBigAA0B0VyKF : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error)
+  try_apply %7() : $@convention(thin) () -> (@owned M.Big, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%8 : @owned $M.Big):
+  store %8 to [init] %6
+  %9 = tuple_element_addr %3, 2
+  %10 = function_ref @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+  try_apply %10() : $@convention(thin) () -> (@owned M.C, @error any Swift.Error), normal bb4, error bb5
+
+bb2(%11 : @owned $any Swift.Error):
+  deinit_existential_addr %5
+  destroy_addr %4
+  dealloc_stack %3
+  br bb3(%11)
+
+bb3(%12 : @owned $any Swift.Error):
+  throw %12
+
+bb4(%13 : @owned $M.C):
+  store %13 to [init] %9
+  %14 = tuple_element_addr %3, 0
+  %15 = tuple_element_addr %3, 1
+  %16 = tuple_element_addr %3, 2
+  copy_addr [take] %14 to [init] %0
+  copy_addr [take] %15 to [init] %1
+  %17 = load [take] %16
+  dealloc_stack %3
+  return %17
+
+bb5(%18 : @owned $any Swift.Error):
+  destroy_addr %5
+  destroy_addr %4
+  dealloc_stack %3
+  br bb3(%18)
+}

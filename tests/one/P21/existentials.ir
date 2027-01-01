@@ -1,0 +1,128 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.erase(_:)"] [ossa] @$s1M5eraseyAA1P_pAA1SVF : $@convention(thin) (@guaranteed M.S) -> @out any M.P {
+bb0(%0 : $*any M.P, %1 : @guaranteed $M.S):
+  %2 = init_existential_addr %0, $M.S
+  %3 = copy_value %1
+  store %3 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.eraseClass(_:)"] [ossa] @$s1M10eraseClassyAA1K_pAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned any M.K {
+bb0(%0 : @guaranteed $M.C):
+  %1 = init_existential_ref %0, $any M.K
+  %2 = copy_value %1
+  return %2
+}
+
+sil hidden [decl=#"M.eraseGeneric(_:)"] [ossa] @$s1M12eraseGenericyAA1P_pxAaCRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out any M.P {
+bb0(%0 : $*any M.P, %1 : $*$0_0):
+  %2 = init_existential_addr %0, $$0_0
+  copy_addr %1 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.eraseObject(_:)"] [ossa] @$s1M11eraseObjectyyXlAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned AnyObject {
+bb0(%0 : @guaranteed $M.C):
+  %1 = init_existential_ref %0, $AnyObject
+  %2 = copy_value %1
+  return %2
+}
+
+sil hidden [decl=#"M.eraseError(_:)"] [ossa] @$s1M10eraseErrorys0B0_pAA3BadVF : $@convention(thin) (@guaranteed M.Bad) -> @owned any Swift.Error {
+bb0(%0 : @guaranteed $M.Bad):
+  %1 = copy_value %0
+  %2 = alloc_existential_box $any Swift.Error, $M.Bad
+  %3 = project_existential_box $M.Bad in %2
+  store %1 to [init] %3
+  return %2
+}
+
+sil hidden [decl=#"M.eraseMeta(_:)"] [ossa] @$s1M9eraseMetayAA1P_pXpAA1SVF : $@convention(thin) (@guaranteed M.S) -> @thick any M.P.Type {
+bb0(%0 : @guaranteed $M.S):
+  %1 = metatype $@thick M.S.Type
+  %2 = init_existential_metatype %1, $any M.P.Type
+  return %2
+}
+
+sil hidden [decl=#"M.eraseMany(_:)"] [ossa] @$s1M9eraseManyyAA1P_AA1QpAA1CCF : $@convention(thin) (@guaranteed M.C) -> @out any M.P & M.Q {
+bb0(%0 : $*any M.P & M.Q, %1 : @guaranteed $M.C):
+  %2 = init_existential_addr %0, $M.C
+  %3 = copy_value %1
+  store %3 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.narrow(_:)"] [ossa] @$s1M6narrowyAA1P_pAaC_AA1QpF : $@convention(thin) (@in_guaranteed any M.P & M.Q) -> @out any M.P {
+bb0(%0 : $*any M.P, %1 : $*any M.P & M.Q):
+  %2 = open_existential_addr immutable_access %1 to $*@opened(0, any M.P & M.Q)
+  %3 = init_existential_addr %0, $@opened(0, any M.P & M.Q)
+  copy_addr %2 to [init] %3
+  return
+}
+
+sil hidden [decl=#"M.narrowClass(_:)"] [ossa] @$s1M11narrowClassyAA1K_pAaC_AA1PpF : $@convention(thin) (@guaranteed any M.K & M.P) -> @owned any M.K {
+bb0(%0 : @guaranteed $any M.K & M.P):
+  %1 = open_existential_ref %0 to $@opened(0, any M.K & M.P)
+  %2 = init_existential_ref %1, $any M.K
+  %3 = copy_value %2
+  return %3
+}
+
+sil hidden [decl=#"M.narrowToAny(_:)"] [ossa] @$s1M11narrowToAnyyyps5Error_pF : $@convention(thin) (@guaranteed any Swift.Error) -> @out Any {
+bb0(%0 : $*Any, %1 : @guaranteed $any Swift.Error):
+  %2 = open_existential_box %1 to $*@opened(0, any Swift.Error)
+  %3 = init_existential_addr %0, $@opened(0, any Swift.Error)
+  copy_addr %2 to [init] %3
+  return
+}
+
+sil hidden [decl=#"M.callOpaque(_:)"] [ossa] @$s1M10callOpaqueyyAA1P_pF : $@convention(thin) (@in_guaranteed any M.P) -> () {
+bb0(%0 : $*any M.P):
+  %1 = open_existential_addr immutable_access %0 to $*@opened(1, any M.P)
+  %2 = witness_method $@opened(1, any M.P), #M.P.p : ($0_0) -> () -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+  apply %2<@opened(1, any M.P)>(%1) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+  return
+}
+
+sil hidden [decl=#"M.callClass(_:)"] [ossa] @$s1M9callClassyyAA1K_pF : $@convention(thin) (@guaranteed any M.K) -> () {
+bb0(%0 : @guaranteed $any M.K):
+  %1 = open_existential_ref %0 to $@opened(1, any M.K)
+  %2 = witness_method $@opened(1, any M.K), #M.K.k : ($0_0) -> () -> () : $@convention(witness_method: M.K) <$0_0 where $0_0: M.K> (@guaranteed $0_0) -> ()
+  apply %2<@opened(1, any M.K)>(%1) : $@convention(witness_method: M.K) <$0_0 where $0_0: M.K> (@guaranteed $0_0) -> ()
+  return
+}
+
+sil hidden [decl=#"M.callGeneric(_:)"] [ossa] @$s1M11callGenericyyAA1P_pF : $@convention(thin) (@in_guaranteed any M.P) -> () {
+bb0(%0 : $*any M.P):
+  %1 = open_existential_addr immutable_access %0 to $*@opened(1, any M.P)
+  %2 = function_ref @$s1M4takeyyxAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+  apply %2<@opened(1, any M.P)>(%1) : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+  return
+}
+
+sil hidden [raw] [decl=#"M.take(_:)"] @$s1M4takeyyxAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+
+sil hidden [decl=#"M.typeOfStruct(_:)"] [ossa] @$s1M12typeOfStructyAA1SVmADF : $@convention(thin) (@guaranteed M.S) -> @thin M.S.Type {
+bb0(%0 : @guaranteed $M.S):
+  %1 = metatype $@thin M.S.Type
+  return %1
+}
+
+sil hidden [decl=#"M.typeOfClass(_:)"] [ossa] @$s1M11typeOfClassyAA1CCmADF : $@convention(thin) (@guaranteed M.C) -> @thick M.C.Type {
+bb0(%0 : @guaranteed $M.C):
+  %1 = value_metatype $M.C.Type, %0
+  return %1
+}
+
+sil hidden [decl=#"M.typeOfGeneric(_:)"] [ossa] @$s1M13typeOfGenericyxmxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @thick $0_0.Type {
+bb0(%0 : $*$0_0):
+  %1 = value_metatype $$0_0.Type, %0
+  return %1
+}
+
+sil hidden [decl=#"M.typeOfAny(_:)"] [ossa] @$s1M9typeOfAnyyAA1P_pXpAaC_pF : $@convention(thin) (@in_guaranteed any M.P) -> @thick any M.P.Type {
+bb0(%0 : $*any M.P):
+  %1 = existential_metatype $any M.P.Type, %0
+  return %1
+}

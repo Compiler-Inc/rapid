@@ -1,0 +1,27 @@
+// Existentials changed in place. The place is opened before the arguments are made, so they must not be able to tell.
+decls {
+  protocol P { var n: Int { get set }; mutating func step(_ by: Int) }
+  struct Pair { var p: any P; var n: Int }
+  class Box { var p: any P }
+  func num() -> Int
+  func setNum(_ x: inout any P)
+  func setPart(_ x: inout Pair)
+  func setShared(_ b: Box, _ n: Int)
+  func stepShared(_ b: Box)
+}
+body @"M.setNum(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.P" ref=@"x" lvalue)
+    body=(assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.P.n" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>"
+                                 base=(placeholder ty="@opened(1, any M.P)" hole=1 lvalue))
+                         (call ty="Swift.Int" ref=@"M.num()" func="() -> Swift.Int"))))
+}
+body @"M.setPart(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(member ty="any M.P" lvalue ref=@"M.Pair.p" direct base=(var ty="M.Pair" ref=@"x" lvalue))
+    body=(call ty="()" ref=@"M.P.step(_:)" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>" func="(Swift.Int) -> ()"
+               base=(placeholder ty="@opened(1, any M.P)" hole=1 lvalue) (call ty="Swift.Int" ref=@"M.num()" func="() -> Swift.Int"))))
+}
+body @"M.setShared(_:_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(member ty="any M.P" lvalue ref=@"M.Box.p" dispatch=class base=(var ty="M.Box" ref=@"b"))
+    body=(call ty="()" ref=@"M.P.step(_:)" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>" func="(Swift.Int) -> ()"
+               base=(placeholder ty="@opened(1, any M.P)" hole=1 lvalue) (var ty="Swift.Int" ref=@"n"))))
+}

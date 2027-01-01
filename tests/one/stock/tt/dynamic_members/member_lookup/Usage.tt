@@ -1,0 +1,81 @@
+decls {
+struct Shape {
+    var width: Double
+    var sides: Int8
+    var title: String
+}
+
+@dynamicMemberLookup
+final class Proxy {
+    private var shape: Shape
+    private(set) var writes: Swift.Int = 0
+
+    init(_ shape: Shape) { }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Shape, Value>) -> Value {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+@dynamicMemberLookup
+struct Record {
+    private var fields: [String: Int] = [:]
+    var name: String
+
+    init(name: String) { }
+
+    subscript(dynamicMember key: String) -> Int {
+        get { }
+        set { }
+    }
+
+    subscript(dynamicMember key: String) -> String { get { } }
+
+    var size: Int { get { } }
+}
+}
+
+decls {
+func fill(_ record: inout Record) -> String { }
+
+func grow(_ proxy: Proxy) -> Double { }
+}
+
+decls {
+var record: M.Record = Record(name: "kim")
+let height: Int = record.height
+let proxy: M.Proxy = Proxy(Shape(width: 2.5, sides: 4, title: "box"))
+}
+
+body @"M.fill(_:)"#"(inout M.Record) -> Swift.String" {
+  (expr (assign ty="()" loc=2:19 (subscript ty="Swift.Int" lvalue loc=2:12 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=2:5 ref=@"record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=2:12 text="height" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int" loc=2:21 text="190" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=3:16 (subscript ty="Swift.Int" lvalue loc=3:12 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=3:5 ref=@"record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=3:12 text="age" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int" loc=3:18 text="33" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=4:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:5 (subscript ty="Swift.Int" lvalue loc=4:12 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=4:5 ref=@"record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=4:12 text="age" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (int ty="Swift.Int" loc=4:19 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=5:5 pat=(var ty="Swift.Int" let @"missing") init=(load ty="Swift.Int" loc=5:31 (subscript ty="Swift.Int" lvalue loc=5:31 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=5:24 ref=@"record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=5:31 text="weight" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (let_var loc=6:5 pat=(var ty="Swift.String" let @"text") init=(subscript ty="Swift.String" loc=6:31 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.String" base=(load ty="M.Record" loc=6:24 (var ty="M.Record" lvalue loc=6:24 ref=@"record")) func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=6:31 text="color" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=7:5 pat=(var ty="Swift.Int" let @"age") init=(load ty="Swift.Int" loc=7:27 (subscript ty="Swift.Int" lvalue loc=7:27 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=7:20 ref=@"record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=7:27 text="age" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (return loc=8:5 (call ty="Swift.String" loc=8:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=8:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:14 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=8:22 (member ty="Swift.String" lvalue loc=8:22 ref=@"M.Record.name" base=(var ty="M.Record" lvalue loc=8:15 ref=@"record")))))
+    (expr (call ty="()" loc=8:27 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:27 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:27 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:29 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=8:30 ref=@"age")))
+    (expr (call ty="()" loc=8:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:34 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:36 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=8:37 ref=@"missing")))
+    (expr (call ty="()" loc=8:45 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:45 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:45 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:47 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:47 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=8:48 ref=@"text")))
+    (expr (call ty="()" loc=8:53 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:53 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:53 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:55 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:55 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=8:63 ref=@"M.Record.size" base=(load ty="M.Record" loc=8:56 (var ty="M.Record" lvalue loc=8:56 ref=@"record")))))
+    (expr (call ty="()" loc=8:68 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:68 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:68 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.grow(_:)"#"(M.Proxy) -> Swift.Double" {
+  (expr (call ty="()" loc=12:17 ref=@"Swift.Double.*=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=12:17) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=12:5 (subscript ty="Swift.Double" lvalue loc=12:10 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Double>" base=(var ty="M.Proxy" loc=12:5 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Double>) -> Swift.Double" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Double>" loc=12:10 root="M.Shape" value="Swift.Double" (stored ty="Swift.Double" ref=@"M.Shape.width")))) (int ty="Swift.Double" loc=12:20 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=13:17 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=13:17) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=13:5 (subscript ty="Swift.Int8" lvalue loc=13:10 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Int8>" base=(var ty="M.Proxy" loc=13:5 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Int8>) -> Swift.Int8" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Int8>" loc=13:10 root="M.Shape" value="Swift.Int8" (stored ty="Swift.Int8" ref=@"M.Shape.sides")))) (int ty="Swift.Int8" loc=13:20 text="2" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=14:17 (subscript ty="Swift.String" lvalue loc=14:10 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.String>" base=(var ty="M.Proxy" loc=14:5 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.String>) -> Swift.String" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.String>" loc=14:10 root="M.Shape" value="Swift.String" (stored ty="Swift.String" ref=@"M.Shape.title"))) (call ty="Swift.String" loc=14:31 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:31) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (load ty="Swift.String" loc=14:24 (subscript ty="Swift.String" lvalue loc=14:24 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.String>" base=(var ty="M.Proxy" loc=14:19 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.String>) -> Swift.String" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.String>" loc=14:24 root="M.Shape" value="Swift.String" (stored ty="Swift.String" ref=@"M.Shape.title")))) (string ty="Swift.String" loc=14:33 text="+" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (return loc=15:5 (call ty="Swift.Double" loc=15:24 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:24) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=15:17 (subscript ty="Swift.Double" lvalue loc=15:17 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Double>" base=(var ty="M.Proxy" loc=15:12 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Double>) -> Swift.Double" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Double>" loc=15:17 root="M.Shape" value="Swift.Double" (stored ty="Swift.Double" ref=@"M.Shape.width")))) (call ty="Swift.Double" loc=15:26 ref=@"Swift.Double.init(_:)"#"($0_0) -> Swift.Double" subs="<Swift.Int8>" allocating base=(type ty="Swift.Double.Type" loc=15:26) func="(Swift.Int8) -> Swift.Double" (load ty="Swift.Int8" loc=15:38 (subscript ty="Swift.Int8" lvalue loc=15:38 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Int8>" base=(var ty="M.Proxy" loc=15:33 ref=@"proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Int8>) -> Swift.Int8" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Int8>" loc=15:38 root="M.Shape" value="Swift.Int8" (stored ty="Swift.Int8" ref=@"M.Shape.sides")))))))
+}

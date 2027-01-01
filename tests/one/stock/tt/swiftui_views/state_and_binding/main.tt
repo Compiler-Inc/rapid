@@ -1,0 +1,80 @@
+decls {
+import SwiftUI
+
+struct Dial: View {
+    @Binding var value: Int
+    let step: Int
+
+    func turnUp() { }
+
+    func turnDown(times: Int) { }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct Mixer: View {
+    @State private var level: Swift.Int = 35
+    @State private var name: Swift.String = "main"
+    let step: Int
+
+    init(step: Int) { }
+
+    var body: some View { get { } }
+}
+
+struct Channel {
+    var gain: Int
+    var title: String
+}
+
+@MainActor
+final class Desk {
+    var channel: M.Channel = Channel(gain: 40, title: "drums")
+    var writes: Swift.Int = 0
+
+    var gain: Binding<Int> { get { } }
+
+    var whole: Binding<Channel> { get { } }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let desk: M.Desk = Desk()
+let dial: M.Dial = Dial(value: desk.gain, step: 7)
+let member: M.Dial = Dial(value: desk.whole.gain, step: 100)
+}
+
+opaque @"M.Dial.body" { "@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" }
+opaque @"M.Mixer.body" { "SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=18:1 pat=(var ty="M.Desk" let @"M.desk") init=(call ty="M.Desk" loc=18:12 ref=@"M.Desk.init()"#"() -> M.Desk" allocating base=(type ty="M.Desk.Type" loc=18:12) func="() -> M.Desk"))
+  (let_var loc=19:1 pat=(var ty="M.Dial" let @"M.dial") init=(call ty="M.Dial" loc=19:12 ref=@"M.Dial.init(value:step:)"#"(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" allocating base=(type ty="M.Dial.Type" loc=19:12) func="(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" (member ty="SwiftUICore.Binding<Swift.Int>" loc=19:29 ref=@"M.Desk.gain" base=(var ty="M.Desk" loc=19:24 ref=@"M.desk")) (int ty="Swift.Int" loc=19:41 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=20:6 ref=@"M.Dial.turnUp()"#"() -> ()" base=(var ty="M.Dial" loc=20:1 ref=@"M.dial") func="@_Concurrency.MainActor @Sendable () -> ()"))
+  (expr (call ty="()" loc=21:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=21:7 (convert ty="Any" loc=21:20 how=erase (load ty="Swift.Int" loc=21:20 (member ty="Swift.Int" lvalue loc=21:20 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=21:12 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=21:7 ref=@"M.desk"))))) (convert ty="Any" loc=21:31 how=erase (load ty="Swift.Int" loc=21:31 (member ty="Swift.Int" lvalue loc=21:31 ref=@"M.Dial.value" base=(var ty="M.Dial" loc=21:26 ref=@"M.dial")))) (convert ty="Any" loc=21:43 how=erase (load ty="Swift.Int" loc=21:43 (member ty="Swift.Int" lvalue loc=21:43 ref=@"M.Desk.writes" base=(var ty="M.Desk" loc=21:38 ref=@"M.desk"))))) (default_arg ty="Swift.String" loc=21:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=21:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=22:6 ref=@"M.Dial.turnDown(times:)"#"(Swift.Int) -> ()" base=(var ty="M.Dial" loc=22:1 ref=@"M.dial") func="@_Concurrency.MainActor @Sendable (Swift.Int) -> ()" (int ty="Swift.Int" loc=22:22 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=23:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=23:7 (convert ty="Any" loc=23:20 how=erase (load ty="Swift.Int" loc=23:20 (member ty="Swift.Int" lvalue loc=23:20 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=23:12 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=23:7 ref=@"M.desk"))))) (convert ty="Any" loc=23:31 how=erase (load ty="Swift.Int" loc=23:31 (member ty="Swift.Int" lvalue loc=23:31 ref=@"M.Dial.value" base=(var ty="M.Dial" loc=23:26 ref=@"M.dial")))) (convert ty="Any" loc=23:43 how=erase (load ty="Swift.Int" loc=23:43 (member ty="Swift.Int" lvalue loc=23:43 ref=@"M.Desk.writes" base=(var ty="M.Desk" loc=23:38 ref=@"M.desk"))))) (default_arg ty="Swift.String" loc=23:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=23:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=24:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=24:7 (convert ty="Any" loc=24:7 how=erase (call ty="Swift.String" loc=24:7 ref=@"M.fitted(_:)"#"($0_0) -> Swift.String" subs="<M.Dial>" func="(M.Dial) -> Swift.String" (var ty="M.Dial" loc=24:14 ref=@"M.dial")))) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=25:1 pat=(var ty="M.Dial" let @"M.member") init=(call ty="M.Dial" loc=25:14 ref=@"M.Dial.init(value:step:)"#"(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" allocating base=(type ty="M.Dial.Type" loc=25:14) func="(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" (subscript ty="SwiftUICore.Binding<Swift.Int>" loc=25:36 ref=@"SwiftUICore.Binding.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<$0_0, $1_0>) -> SwiftUICore.Binding<$1_0>" subs="<M.Channel, Swift.Int>" base=(member ty="SwiftUICore.Binding<M.Channel>" loc=25:31 ref=@"M.Desk.whole" base=(var ty="M.Desk" loc=25:26 ref=@"M.desk")) func="(Swift.WritableKeyPath<M.Channel, Swift.Int>) -> SwiftUICore.Binding<Swift.Int>" (keypath ty="Swift.WritableKeyPath<M.Channel, Swift.Int>" loc=25:36 root="M.Channel" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.Channel.gain"))) (int ty="Swift.Int" loc=25:49 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=26:8 ref=@"M.Dial.turnUp()"#"() -> ()" base=(var ty="M.Dial" loc=26:1 ref=@"M.member") func="@_Concurrency.MainActor @Sendable () -> ()"))
+  (expr (call ty="()" loc=27:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=27:7 (convert ty="Any" loc=27:20 how=erase (load ty="Swift.Int" loc=27:20 (member ty="Swift.Int" lvalue loc=27:20 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=27:12 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=27:7 ref=@"M.desk"))))) (convert ty="Any" loc=27:39 how=erase (load ty="Swift.String" loc=27:39 (member ty="Swift.String" lvalue loc=27:39 ref=@"M.Channel.title" base=(member ty="M.Channel" lvalue loc=27:31 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=27:26 ref=@"M.desk"))))) (convert ty="Any" loc=27:51 how=erase (load ty="Swift.Int" loc=27:51 (member ty="Swift.Int" lvalue loc=27:51 ref=@"M.Desk.writes" base=(var ty="M.Desk" loc=27:46 ref=@"M.desk"))))) (default_arg ty="Swift.String" loc=27:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=27:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=28:31 (member ty="Swift.String" lvalue loc=28:18 ref=@"SwiftUICore.Binding.wrappedValue" subs="<Swift.String>" base=(subscript ty="SwiftUICore.Binding<Swift.String>" loc=28:11 ref=@"SwiftUICore.Binding.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<$0_0, $1_0>) -> SwiftUICore.Binding<$1_0>" subs="<M.Channel, Swift.String>" base=(member ty="SwiftUICore.Binding<M.Channel>" loc=28:6 ref=@"M.Desk.whole" base=(var ty="M.Desk" loc=28:1 ref=@"M.desk")) func="(Swift.WritableKeyPath<M.Channel, Swift.String>) -> SwiftUICore.Binding<Swift.String>" (keypath ty="Swift.WritableKeyPath<M.Channel, Swift.String>" loc=28:11 root="M.Channel" value="Swift.String" (stored ty="Swift.String" ref=@"M.Channel.title")))) (string ty="Swift.String" loc=28:33 text="bass" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=29:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=29:7 (convert ty="Any" loc=29:20 how=erase (load ty="Swift.String" loc=29:20 (member ty="Swift.String" lvalue loc=29:20 ref=@"M.Channel.title" base=(member ty="M.Channel" lvalue loc=29:12 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=29:7 ref=@"M.desk"))))) (convert ty="Any" loc=29:40 how=erase (load ty="Swift.Int" loc=29:40 (member ty="Swift.Int" lvalue loc=29:40 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=29:32 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=29:27 ref=@"M.desk")))))) (default_arg ty="Swift.String" loc=29:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=29:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=30:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=30:7 (convert ty="Any" loc=30:42 how=erase (load ty="Swift.Int" loc=30:42 (member ty="Swift.Int" lvalue loc=30:42 ref=@"M.Dial.value" base=(call ty="M.Dial" loc=30:7 ref=@"M.Dial.init(value:step:)"#"(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" allocating base=(type ty="M.Dial.Type" loc=30:7) func="(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" (call ty="SwiftUICore.Binding<Swift.Int>" loc=30:20 ref=@"SwiftUICore.Binding.constant(_:)"#"($0_0) -> SwiftUICore.Binding<$0_0>" subs="<Swift.Int>" base=(type ty="SwiftUICore.Binding<Swift.Int>.Type" loc=30:19) func="(Swift.Int) -> SwiftUICore.Binding<Swift.Int>" (int ty="Swift.Int" loc=30:29 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=30:39 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))) (default_arg ty="Swift.String" loc=30:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=30:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=31:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=31:7 (convert ty="Any" loc=31:7 how=erase (call ty="Swift.String" loc=31:7 ref=@"M.fitted(_:)"#"($0_0) -> Swift.String" subs="<M.Mixer>" func="(M.Mixer) -> Swift.String" (call ty="M.Mixer" loc=31:14 ref=@"M.Mixer.init(step:)"#"(Swift.Int) -> M.Mixer" allocating base=(type ty="M.Mixer.Type" loc=31:14) func="@_Concurrency.MainActor @Sendable (Swift.Int) -> M.Mixer" (int ty="Swift.Int" loc=31:26 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=31:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=31:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=32:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=32:7 (convert ty="Any" loc=32:7 how=erase (call ty="Swift.String" loc=32:7 ref=@"Swift.String.init(describing:)"#"($0_0) -> Swift.String" subs="<@opaque(M.Dial.body, 0).Type>" allocating base=(type ty="Swift.String.Type" loc=32:7) func="(@opaque(M.Dial.body, 0).Type) -> Swift.String" (type_of ty="@opaque(M.Dial.body, 0).Type" loc=32:26 (member ty="@opaque(M.Dial.body, 0)" loc=32:40 ref=@"M.Dial.body" base=(var ty="M.Dial" loc=32:35 ref=@"M.dial")))))) (default_arg ty="Swift.String" loc=32:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=32:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.fitted(_:)"#"($0_0) -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }

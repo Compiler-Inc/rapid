@@ -1,0 +1,5 @@
+let a = readSlice(SliceRef(offset: 2))
+let c = readKind(.count(4))
+let d = readUnsendable(UnsendableToken(id: 5))
+let e = readNonBitwise(NonBitwiseToken(id: 6))
+print(a, c, d, e)

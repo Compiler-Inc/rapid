@@ -1,0 +1,55 @@
+decls {
+struct Grid {
+    let rows: Int
+    let columns: Int
+    var cells: [Int16]
+    var writes: Swift.Int = 0
+
+    init(rows: Int, columns: Int, fill: Int16) { }
+
+    subscript(row: Int, column: Int) -> Int16 {
+        get { }
+        set { }
+    }
+
+    subscript(row row: Int) -> [Int16] {
+        get { }
+        set(values) { }
+    }
+}
+}
+
+decls {
+func negate(_ value: inout Int16) { }
+
+func paint(_ grid: inout Grid) { }
+
+func copyRow(_ grid: Grid, from source: Int, to target: Int) -> Grid { }
+}
+
+decls {
+var grid: M.Grid = Grid(rows: 2, columns: 3, fill: 7)
+let copied: M.Grid = copyRow(grid, from: 1, to: 0)
+}
+
+body @"M.Grid.init(rows:columns:fill:)"#"(Swift.Int, Swift.Int, Swift.Int16) -> M.Grid" {
+  (expr (assign ty="()" loc=8:19 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Grid.rows" direct base=(var ty="M.Grid" lvalue loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:21 ref=@"rows")))
+  (expr (assign ty="()" loc=9:22 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.Grid.columns" direct base=(var ty="M.Grid" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Int" loc=9:24 ref=@"columns")))
+  (expr (assign ty="()" loc=10:15 (member ty="Swift.Array<Swift.Int16>" lvalue loc=10:9 ref=@"M.Grid.cells" direct base=(var ty="M.Grid" lvalue loc=10:9 ref=@"self")) (call ty="Swift.Array<Swift.Int16>" loc=10:17 ref=@"Swift.Array.init(repeating:count:)"#"($0_0, Swift.Int) -> Swift.Array<$0_0>" subs="<Swift.Int16>" allocating base=(type ty="Swift.Array<Swift.Int16>.Type" loc=10:17) func="(Swift.Int16, Swift.Int) -> Swift.Array<Swift.Int16>" (var ty="Swift.Int16" loc=10:34 ref=@"fill") (call ty="Swift.Int" loc=10:52 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:52) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:47 ref=@"rows") (var ty="Swift.Int" loc=10:54 ref=@"columns")))))
+  (return)
+}
+body @"M.Grid.subscript(_:_:).get"#"(Swift.Int, Swift.Int) -> Swift.Int16" {
+  (return loc=15:13 (subscript ty="Swift.Int16" loc=15:25 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int16>" base=(member ty="Swift.Array<Swift.Int16>" loc=15:20 ref=@"M.Grid.cells" base=(var ty="M.Grid" loc=15:20 ref=@"self")) func="(Swift.Int) -> Swift.Int16" (call ty="Swift.Int" loc=15:40 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=15:30 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=15:26 ref=@"row") (member ty="Swift.Int" loc=15:32 ref=@"M.Grid.columns" base=(var ty="M.Grid" loc=15:32 ref=@"self"))) (var ty="Swift.Int" loc=15:42 ref=@"column"))))
+}
+body @"M.Grid.subscript(_:_:).set"#"(Swift.Int, Swift.Int) -> Swift.Int16" {
+  (expr (assign ty="()" loc=18:43 (subscript ty="Swift.Int16" lvalue loc=18:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int16>" base=(member ty="Swift.Array<Swift.Int16>" lvalue loc=18:13 ref=@"M.Grid.cells" base=(var ty="M.Grid" lvalue loc=18:13 ref=@"self")) func="(Swift.Int) -> Swift.Int16" (call ty="Swift.Int" loc=18:33 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:33) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=18:23 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=18:19 ref=@"row") (member ty="Swift.Int" loc=18:25 ref=@"M.Grid.columns" base=(load ty="M.Grid" loc=18:25 (var ty="M.Grid" lvalue loc=18:25 ref=@"self")))) (var ty="Swift.Int" loc=18:35 ref=@"column"))) (var ty="Swift.Int16" loc=18:45 ref=@"newValue")))
+  (expr (call ty="()" loc=19:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:13 (member ty="Swift.Int" lvalue loc=19:13 ref=@"M.Grid.writes" base=(var ty="M.Grid" lvalue loc=19:13 ref=@"self"))) (int ty="Swift.Int" loc=19:23 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Grid.subscript(row:).get"#"(Swift.Int) -> Swift.Array<Swift.Int16>" {
+  (return loc=25:13 (call ty="Swift.Array<Swift.Int16>" loc=25:20 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<Swift.Int16, Swift.ArraySlice<Swift.Int16>>" allocating base=(type ty="Swift.Array<Swift.Int16>.Type" loc=25:20) func="(Swift.ArraySlice<Swift.Int16>) -> Swift.Array<Swift.Int16>" (subscript ty="Swift.ArraySlice<Swift.Int16>" loc=25:31 ref=@"Swift.Array.subscript(_:)"#"(Swift.Range<Swift.Int>) -> Swift.ArraySlice<$0_0>" subs="<Swift.Int16>" base=(member ty="Swift.Array<Swift.Int16>" loc=25:26 ref=@"M.Grid.cells" base=(var ty="M.Grid" loc=25:26 ref=@"self")) func="(Swift.Range<Swift.Int>) -> Swift.ArraySlice<Swift.Int16>" (call ty="Swift.Range<Swift.Int>" loc=25:47 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=25:47) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (call ty="Swift.Int" loc=25:37 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=25:33 ref=@"row") (member ty="Swift.Int" loc=25:39 ref=@"M.Grid.columns" base=(var ty="M.Grid" loc=25:39 ref=@"self"))) (call ty="Swift.Int" loc=25:61 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:61) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=25:56 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:56) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=25:52 ref=@"row") (int ty="Swift.Int" loc=25:58 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (member ty="Swift.Int" loc=25:63 ref=@"M.Grid.columns" base=(var ty="M.Grid" loc=25:63 ref=@"self")))))))
+}
+body @"M.Grid.subscript(row:).set"#"(Swift.Int) -> Swift.Array<Swift.Int16>" {
+  (for_in loc=28:13 pat=(var ty="Swift.Int" let @"column") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=28:27 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=28:28 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=28:28) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=28:27 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (member ty="Swift.Int" loc=28:31 ref=@"M.Grid.columns" base=(load ty="M.Grid" loc=28:31 (var ty="M.Grid" lvalue loc=28:31 ref=@"self")))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=28:13 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=28:13 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (assign ty="()" loc=29:35 (subscript ty="Swift.Int16" lvalue loc=29:21 ref=@"M.Grid.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int16" base=(var ty="M.Grid" lvalue loc=29:17 ref=@"self") func="(Swift.Int, Swift.Int) -> Swift.Int16" (var ty="Swift.Int" loc=29:22 ref=@"row") (var ty="Swift.Int" loc=29:27 ref=@"column")) (subscript ty="Swift.Int16" loc=29:43 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int16>" base=(var ty="Swift.Array<Swift.Int16>" loc=29:37 ref=@"values") func="(Swift.Int) -> Swift.Int16" (var ty="Swift.Int" loc=29:44 ref=@"column"))))
+  })
+}

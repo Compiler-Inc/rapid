@@ -1,0 +1,47 @@
+decls {
+import Combine
+
+final class Recorder {
+    private(set) var events: [String] = []
+    private var subscriptions: Swift.Set<Combine.AnyCancellable> = Set<AnyCancellable>()
+
+    func follow(_ thermostat: Thermostat) { }
+
+    func stop() { }
+}
+}
+
+decls {
+import Combine
+
+enum ProbeError: Error {
+    case unplugged(Int)
+}
+
+final class Thermostat {
+    let target: Combine.CurrentValueSubject<Swift.Double, Swift.Never> = CurrentValueSubject<Double, Never>(19.5)
+    let samples: Combine.PassthroughSubject<Swift.Int, M.ProbeError> = PassthroughSubject<Int, ProbeError>()
+
+    func raise(by amount: Double) { }
+
+    func record(_ values: [Int]) { }
+
+    func unplug(code: Int) { }
+}
+}
+
+decls {
+import Combine
+
+let thermostat: M.Thermostat = Thermostat()
+let recorder: M.Recorder = Recorder()
+}
+
+body @"M.Recorder.follow(_:)"#"(M.Thermostat) -> ()" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.Recorder.stop()"#"() -> ()" {
+  (expr (call ty="()" loc=29:23 ref=@"Swift.Set.removeAll(keepingCapacity:)"#"(Swift.Bool) -> ()" subs="<Combine.AnyCancellable>" base=(member ty="Swift.Set<Combine.AnyCancellable>" lvalue loc=29:9 ref=@"M.Recorder.subscriptions" base=(var ty="M.Recorder" loc=29:9 ref=@"self")) func="(Swift.Bool) -> ()" (default_arg ty="Swift.Bool" loc=29:32 func=@"Swift.Set.removeAll(keepingCapacity:)"#"(Swift.Bool) -> ()" param=0 subs="<Combine.AnyCancellable>")))
+}
+body @"M.Recorder.deinit" { }
+body @"M.Recorder.init()"#"() -> M.Recorder" {
+  (return)
+}

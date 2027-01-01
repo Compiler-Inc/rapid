@@ -1,0 +1,63 @@
+decls {
+import Foundation
+
+struct Invoice {
+    var lines: [(quantity: Int, price: Decimal)]
+    var taxPercent: Decimal
+
+    var subtotal: Decimal { get { } }
+
+    var total: Money { get { } }
+}
+
+func price(_ text: String) -> Decimal { }
+}
+
+decls {
+import Foundation
+
+struct Money: Equatable, Comparable {
+    var amount: Decimal
+    var currency: String
+
+    static func < (left: Money, right: Money) -> Bool { }
+
+    static func + (left: Money, right: Money) -> Money { }
+
+    func rounded(_ places: Int, _ mode: Decimal.RoundingMode = .bankers) -> Money { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+import Foundation
+
+let invoice: M.Invoice = Invoice(lines: [(3, price("19.99")), (12, price("0.335")), (-1, price("5"))], taxPercent: price("7.5"))
+let half: M.Money = Money(amount: price("2.125"), currency: "USD")
+}
+
+body @"M.Money.<(_:_:)"#"(M.Money, M.Money) -> Swift.Bool" {
+  (return loc=8:9 (call ty="Swift.Bool" loc=8:28 ref=@"Foundation.(__C.NSDecimal).<(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> Swift.Bool" base=(type ty="__C.NSDecimal.Type" loc=8:28) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> Swift.Bool" (member ty="__C.NSDecimal" loc=8:21 ref=@"M.Money.amount" base=(var ty="M.Money" loc=8:16 ref=@"left")) (member ty="__C.NSDecimal" loc=8:36 ref=@"M.Money.amount" base=(var ty="M.Money" loc=8:30 ref=@"right"))))
+}
+body @"M.Money.+(_:_:)"#"(M.Money, M.Money) -> M.Money" {
+  (return loc=12:9 (call ty="M.Money" loc=12:16 ref=@"M.Money.init(amount:currency:)"#"(__C.NSDecimal, Swift.String) -> M.Money" allocating base=(type ty="M.Money.Type" loc=12:16) func="(__C.NSDecimal, Swift.String) -> M.Money" (call ty="__C.NSDecimal" loc=12:42 ref=@"Foundation.(__C.NSDecimal).+(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=12:42) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (member ty="__C.NSDecimal" loc=12:35 ref=@"M.Money.amount" base=(var ty="M.Money" loc=12:30 ref=@"left")) (member ty="__C.NSDecimal" loc=12:50 ref=@"M.Money.amount" base=(var ty="M.Money" loc=12:44 ref=@"right"))) (member ty="Swift.String" loc=12:73 ref=@"M.Money.currency" base=(var ty="M.Money" loc=12:68 ref=@"left"))))
+}
+body @"M.Money.rounded(_:_:)"#"(Swift.Int, __C.NSRoundingMode) -> M.Money" {
+  (let_var loc=16:9 pat=(var ty="__C.NSDecimal" var @"source") init=(member ty="__C.NSDecimal" loc=16:22 ref=@"M.Money.amount" base=(var ty="M.Money" loc=16:22 ref=@"self")))
+  (let_var loc=17:9 pat=(var ty="__C.NSDecimal" var @"result") init=(call ty="__C.NSDecimal" loc=17:22 ref=@"Foundation.(__C.NSDecimal).init()"#"() -> __C.NSDecimal" allocating base=(type ty="__C.NSDecimal.Type" loc=17:22) func="() -> __C.NSDecimal"))
+  (expr (call ty="()" loc=18:9 ref=@"Foundation.NSDecimalRound(_:_:_:_:)"#"(Swift.UnsafeMutablePointer<__C.NSDecimal>, Swift.UnsafePointer<__C.NSDecimal>, Swift.Int, __C.NSRoundingMode) -> ()" func="(Swift.UnsafeMutablePointer<__C.NSDecimal>, Swift.UnsafePointer<__C.NSDecimal>, Swift.Int, __C.NSRoundingMode) -> ()" (convert ty="Swift.UnsafeMutablePointer<__C.NSDecimal>" how=inout_to_ptr (inout ty="__C.NSDecimal" loc=18:24 (var ty="__C.NSDecimal" lvalue loc=18:25 ref=@"result"))) (convert ty="Swift.UnsafePointer<__C.NSDecimal>" how=inout_to_ptr (inout ty="__C.NSDecimal" loc=18:33 (var ty="__C.NSDecimal" lvalue loc=18:34 ref=@"source"))) (var ty="Swift.Int" loc=18:42 ref=@"places") (var ty="__C.NSRoundingMode" loc=18:50 ref=@"mode")))
+  (return loc=19:9 (call ty="M.Money" loc=19:16 ref=@"M.Money.init(amount:currency:)"#"(__C.NSDecimal, Swift.String) -> M.Money" allocating base=(type ty="M.Money.Type" loc=19:16) func="(__C.NSDecimal, Swift.String) -> M.Money" (load ty="__C.NSDecimal" loc=19:30 (var ty="__C.NSDecimal" lvalue loc=19:30 ref=@"result")) (member ty="Swift.String" loc=19:48 ref=@"M.Money.currency" base=(var ty="M.Money" loc=19:48 ref=@"self"))))
+}
+body @"M.Money.text.get" {
+  (return (call ty="Swift.String" loc=22:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=22:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=22:24 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=22:26 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<__C.NSDecimal>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:26 ref=@"$interpolation") func="(__C.NSDecimal) -> ()" (member ty="__C.NSDecimal" loc=22:27 ref=@"M.Money.amount" base=(var ty="M.Money" loc=22:27 ref=@"self"))))
+    (expr (call ty="()" loc=22:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=22:34 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=22:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:36 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=22:37 ref=@"M.Money.currency" base=(var ty="M.Money" loc=22:37 ref=@"self"))))
+    (expr (call ty="()" loc=22:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=22:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Money.__derived_struct_equals(_:_:)"#"(M.Money, M.Money) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }

@@ -1,0 +1,62 @@
+decls {
+struct Layout {
+    struct Point {
+        var x: Double
+        var y: Double
+    }
+
+    struct Edge {
+        var width: Int16
+        var visible: Bool
+        var corner: Point
+    }
+
+    var name: String
+    var top: Edge
+    var bottom: Edge
+    var weight: Int8
+
+    init(name: String, size: Double) { }
+}
+}
+
+decls {
+func shift(_ point: inout Layout.Point, by amount: Double) { }
+
+func swapEdges(_ layout: Layout) -> Layout { }
+
+func text(_ edge: Layout.Edge) -> String { }
+}
+
+decls {
+var layout: M.Layout = Layout(name: "card", size: 8)
+let swapped: M.Layout = swapEdges(layout)
+let loose: M.Layout.Point = Layout.Point(x: 1.5, y: -2.5)
+}
+
+body @"M.shift(_:by:)"#"(inout M.Layout.Point, Swift.Double) -> ()" {
+  (expr (call ty="()" loc=2:13 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=2:13) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=2:5 (member ty="Swift.Double" lvalue loc=2:11 ref=@"M.Layout.Point.x" base=(var ty="M.Layout.Point" lvalue loc=2:5 ref=@"point"))) (var ty="Swift.Double" loc=2:16 ref=@"amount")))
+  (expr (call ty="()" loc=3:13 ref=@"Swift.Double.-=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=3:13) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=3:5 (member ty="Swift.Double" lvalue loc=3:11 ref=@"M.Layout.Point.y" base=(var ty="M.Layout.Point" lvalue loc=3:5 ref=@"point"))) (var ty="Swift.Double" loc=3:16 ref=@"amount")))
+}
+body @"M.swapEdges(_:)"#"(M.Layout) -> M.Layout" {
+  (let_var loc=7:5 pat=(var ty="M.Layout" var @"result") init=(var ty="M.Layout" loc=7:18 ref=@"layout"))
+  (expr (assign ty="()" loc=8:16 (member ty="M.Layout.Edge" lvalue loc=8:12 ref=@"M.Layout.top" base=(var ty="M.Layout" lvalue loc=8:5 ref=@"result")) (member ty="M.Layout.Edge" loc=8:25 ref=@"M.Layout.bottom" base=(var ty="M.Layout" loc=8:18 ref=@"layout"))))
+  (expr (assign ty="()" loc=9:19 (member ty="M.Layout.Edge" lvalue loc=9:12 ref=@"M.Layout.bottom" base=(var ty="M.Layout" lvalue loc=9:5 ref=@"result")) (member ty="M.Layout.Edge" loc=9:28 ref=@"M.Layout.top" base=(var ty="M.Layout" loc=9:21 ref=@"layout"))))
+  (expr (assign ty="()" loc=10:28 (member ty="Swift.Double" lvalue loc=10:26 ref=@"M.Layout.Point.y" base=(member ty="M.Layout.Point" lvalue loc=10:19 ref=@"M.Layout.Edge.corner" base=(member ty="M.Layout.Edge" lvalue loc=10:12 ref=@"M.Layout.bottom" base=(var ty="M.Layout" lvalue loc=10:5 ref=@"result")))) (float ty="Swift.Double" loc=10:30 text="0.125" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (return loc=11:5 (load ty="M.Layout" loc=11:12 (var ty="M.Layout" lvalue loc=11:12 ref=@"result")))
+}
+body @"M.text(_:)"#"(M.Layout.Edge) -> Swift.String" {
+  (return loc=15:5 (call ty="Swift.String" loc=15:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int16>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:14 ref=@"$interpolation") func="(Swift.Int16) -> ()" (member ty="Swift.Int16" loc=15:20 ref=@"M.Layout.Edge.width" base=(var ty="M.Layout.Edge" loc=15:15 ref=@"edge"))))
+    (expr (call ty="()" loc=15:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:26 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:28 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Bool>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:28 ref=@"$interpolation") func="(Swift.Bool) -> ()" (member ty="Swift.Bool" loc=15:34 ref=@"M.Layout.Edge.visible" base=(var ty="M.Layout.Edge" loc=15:29 ref=@"edge"))))
+    (expr (call ty="()" loc=15:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:42 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:44 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:44 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=15:57 ref=@"M.Layout.Point.x" base=(member ty="M.Layout.Point" loc=15:50 ref=@"M.Layout.Edge.corner" base=(var ty="M.Layout.Edge" loc=15:45 ref=@"edge")))))
+    (expr (call ty="()" loc=15:59 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:59 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:59 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:61 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:61 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=15:74 ref=@"M.Layout.Point.y" base=(member ty="M.Layout.Point" loc=15:67 ref=@"M.Layout.Edge.corner" base=(var ty="M.Layout.Edge" loc=15:62 ref=@"edge")))))
+    (expr (call ty="()" loc=15:76 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:76 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:76 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

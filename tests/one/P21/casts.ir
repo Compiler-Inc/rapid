@@ -1,0 +1,428 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.isClass(_:)"] [ossa] @$s1M7isClassySbAA1CCF : $@convention(thin) (@guaranteed M.C) -> Swift.Bool {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  checked_cast_br M.C in %1 to M.D, bb3, bb4
+
+bb1(%2 : $Builtin.Int1):
+  %3 = function_ref @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  %4 = metatype $@thin Swift.Bool.Type
+  %5 = apply %3(%2, %4) : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  return %5
+
+bb2:
+  %6 = integer_literal $Builtin.Int1, 0
+  br bb1(%6)
+
+bb3(%7 : @owned $M.D):
+  %8 = integer_literal $Builtin.Int1, -1
+  destroy_value %7
+  br bb1(%8)
+
+bb4(%9 : @owned $M.C):
+  destroy_value %9
+  br bb2
+}
+
+sil [raw] [decl=#"Swift.Bool.init(_builtinBooleanLiteral:)"] @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+
+sil hidden [decl=#"M.isAny(_:)"] [ossa] @$s1M5isAnyySbypF : $@convention(thin) (@in_guaranteed Any) -> Swift.Bool {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $Any
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $Swift.Int
+  checked_cast_addr_br take_always Any in %1 to Swift.Int in %2, bb3, bb4
+
+bb1(%3 : $Builtin.Int1):
+  %4 = function_ref @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  %5 = metatype $@thin Swift.Bool.Type
+  %6 = apply %4(%3, %5) : $@convention(method) (Builtin.Int1, @thin Swift.Bool.Type) -> Swift.Bool
+  return %6
+
+bb2:
+  %7 = integer_literal $Builtin.Int1, 0
+  br bb1(%7)
+
+bb3:
+  %8 = integer_literal $Builtin.Int1, -1
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb1(%8)
+
+bb4:
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryClass(_:)"] [ossa] @$s1M8tryClassyAA1DCSgAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Optional<M.D> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  checked_cast_br M.C in %1 to M.D, bb3, bb4
+
+bb1(%2 : @owned $Swift.Optional<M.D>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<M.D>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.D):
+  %5 = enum $Swift.Optional<M.D>, #Swift.Optional.some!enumelt, %4
+  br bb1(%5)
+
+bb4(%6 : @owned $M.C):
+  destroy_value %6
+  br bb2
+}
+
+sil hidden [decl=#"M.tryProtocol(_:)"] [ossa] @$s1M11tryProtocolyAA1K_pSgAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Optional<any M.K> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  checked_cast_br M.C in %1 to any M.K, bb3, bb4
+
+bb1(%2 : @owned $Swift.Optional<any M.K>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<any M.K>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $any M.K):
+  %5 = enum $Swift.Optional<any M.K>, #Swift.Optional.some!enumelt, %4
+  br bb1(%5)
+
+bb4(%6 : @owned $M.C):
+  destroy_value %6
+  br bb2
+}
+
+sil hidden [decl=#"M.tryStruct(_:)"] [ossa] @$s1M9tryStructyAA1SVSgypF : $@convention(thin) (@in_guaranteed Any) -> @owned Swift.Optional<M.S> {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $Any
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $M.S
+  checked_cast_addr_br take_always Any in %1 to M.S in %2, bb3, bb4
+
+bb1(%3 : @owned $Swift.Optional<M.S>):
+  return %3
+
+bb2:
+  %4 = enum $Swift.Optional<M.S>, #Swift.Optional.none!enumelt
+  br bb1(%4)
+
+bb3:
+  %5 = load [take] %2
+  %6 = enum $Swift.Optional<M.S>, #Swift.Optional.some!enumelt, %5
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb1(%6)
+
+bb4:
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryInt(_:)"] [ossa] @$s1M6tryIntySiSgAA1P_pF : $@convention(thin) (@in_guaranteed any M.P) -> Swift.Optional<Swift.Int> {
+bb0(%0 : $*any M.P):
+  %1 = alloc_stack $any M.P
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $Swift.Int
+  checked_cast_addr_br take_always any M.P in %1 to Swift.Int in %2, bb3, bb4
+
+bb1(%3 : $Swift.Optional<Swift.Int>):
+  return %3
+
+bb2:
+  %4 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.none!enumelt
+  br bb1(%4)
+
+bb3:
+  %5 = load [trivial] %2
+  %6 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.some!enumelt, %5
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb1(%6)
+
+bb4:
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryGeneric(_:_:)"] [ossa] @$s1M10tryGenericyq_Sgx_q_tr0_lF : $@convention(thin) <$0_0, $0_1> (@in_guaranteed $0_0, @in_guaranteed $0_1) -> @out Swift.Optional<$0_1> {
+bb0(%0 : $*Swift.Optional<$0_1>, %1 : $*$0_0, %2 : $*$0_1):
+  %3 = alloc_stack $$0_0
+  copy_addr %1 to [init] %3
+  %4 = alloc_stack $$0_1
+  checked_cast_addr_br take_always $0_0 in %3 to $0_1 in %4, bb3, bb4
+
+bb1:
+  return
+
+bb2:
+  inject_enum_addr %0, #Swift.Optional.none!enumelt
+  br bb1
+
+bb3:
+  %5 = init_enum_data_addr %0, #Swift.Optional.some!enumelt
+  copy_addr [take] %4 to [init] %5
+  inject_enum_addr %0, #Swift.Optional.some!enumelt
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb1
+
+bb4:
+  dealloc_stack %4
+  dealloc_stack %3
+  br bb2
+}
+
+sil hidden [decl=#"M.tryIgnored(_:)"] [ossa] @$s1M10tryIgnoredyyypF : $@convention(thin) (@in_guaranteed Any) -> () {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $Any
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $M.S
+  checked_cast_addr_br take_always Any in %1 to M.S in %2, bb3, bb4
+
+bb1:
+  return
+
+bb2:
+  br bb1
+
+bb3:
+  destroy_addr %2
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb1
+
+bb4:
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryOptional(_:)"] [ossa] @$s1M11tryOptionalyAA1DCSgAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> @owned Swift.Optional<M.D> {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : @owned $Swift.Optional<M.D>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<M.D>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.C):
+  checked_cast_br M.C in %4 to M.D, bb5, bb6
+
+bb4:
+  br bb2
+
+bb5(%5 : @owned $M.D):
+  %6 = enum $Swift.Optional<M.D>, #Swift.Optional.some!enumelt, %5
+  br bb1(%6)
+
+bb6(%7 : @owned $M.C):
+  destroy_value %7
+  br bb2
+}
+
+sil hidden [decl=#"M.tryOptionalMemory(_:)"] [ossa] @$s1M17tryOptionalMemoryyAA1SVSgypSgF : $@convention(thin) (@in_guaranteed Swift.Optional<Any>) -> @owned Swift.Optional<M.S> {
+bb0(%0 : $*Swift.Optional<Any>):
+  %1 = alloc_stack $Swift.Optional<Any>
+  copy_addr %0 to [init] %1
+  switch_enum_addr %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : @owned $Swift.Optional<M.S>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<M.S>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3:
+  %4 = take_enum_data_addr %1, #Swift.Optional.some!enumelt
+  %5 = alloc_stack $M.S
+  checked_cast_addr_br take_always Any in %4 to M.S in %5, bb5, bb6
+
+bb4:
+  dealloc_stack %1
+  br bb2
+
+bb5:
+  %6 = load [take] %5
+  %7 = enum $Swift.Optional<M.S>, #Swift.Optional.some!enumelt, %6
+  dealloc_stack %5
+  dealloc_stack %1
+  br bb1(%7)
+
+bb6:
+  dealloc_stack %5
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryError(_:)"] [ossa] @$s1M8tryErroryAA1SVSgs0B0_pF : $@convention(thin) (@guaranteed any Swift.Error) -> @owned Swift.Optional<M.S> {
+bb0(%0 : @guaranteed $any Swift.Error):
+  %1 = copy_value %0
+  %2 = alloc_stack $any Swift.Error
+  store %1 to [init] %2
+  %3 = alloc_stack $M.S
+  checked_cast_addr_br take_always any Swift.Error in %2 to M.S in %3, bb3, bb4
+
+bb1(%4 : @owned $Swift.Optional<M.S>):
+  return %4
+
+bb2:
+  %5 = enum $Swift.Optional<M.S>, #Swift.Optional.none!enumelt
+  br bb1(%5)
+
+bb3:
+  %6 = load [take] %3
+  %7 = enum $Swift.Optional<M.S>, #Swift.Optional.some!enumelt, %6
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb1(%7)
+
+bb4:
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb2
+}
+
+sil hidden [decl=#"M.tryMeta(_:)"] [ossa] @$s1M7tryMetayAA1CCmSgypXpF : $@convention(thin) (@thick any Any.Type) -> Swift.Optional<@thick M.C.Type> {
+bb0(%0 : $@thick any Any.Type):
+  checked_cast_br any Any.Type in %0 to M.C.Type, bb3, bb4
+
+bb1(%1 : $Swift.Optional<@thick M.C.Type>):
+  return %1
+
+bb2:
+  %2 = enum $Swift.Optional<@thick M.C.Type>, #Swift.Optional.none!enumelt
+  br bb1(%2)
+
+bb3(%3 : $@thick M.C.Type):
+  %4 = enum $Swift.Optional<@thick M.C.Type>, #Swift.Optional.some!enumelt, %3
+  br bb1(%4)
+
+bb4(%5 : $@thick any Any.Type):
+  br bb2
+}
+
+sil hidden [decl=#"M.tryThinMeta(_:)"] [ossa] @$s1M11tryThinMetayAA1SVmSgypXpF : $@convention(thin) (@thick any Any.Type) -> Swift.Optional<@thin M.S.Type> {
+bb0(%0 : $@thick any Any.Type):
+  %1 = alloc_stack $@thick any Any.Type
+  store %0 to [trivial] %1
+  %2 = alloc_stack $@thick M.S.Type
+  checked_cast_addr_br take_always any Any.Type in %1 to M.S.Type in %2, bb3, bb4
+
+bb1(%3 : $Swift.Optional<@thin M.S.Type>):
+  return %3
+
+bb2:
+  %4 = enum $Swift.Optional<@thin M.S.Type>, #Swift.Optional.none!enumelt
+  br bb1(%4)
+
+bb3:
+  %5 = metatype $@thin M.S.Type
+  %6 = enum $Swift.Optional<@thin M.S.Type>, #Swift.Optional.some!enumelt, %5
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb1(%6)
+
+bb4:
+  dealloc_stack %2
+  dealloc_stack %1
+  br bb2
+}
+
+sil hidden [decl=#"M.tryBridged(_:)"] [ossa] @$s1M10tryBridgedySSSgyXlF : $@convention(thin) (@guaranteed AnyObject) -> @owned Swift.Optional<Swift.String> {
+bb0(%0 : @guaranteed $AnyObject):
+  %1 = copy_value %0
+  %2 = alloc_stack $AnyObject
+  store %1 to [init] %2
+  %3 = alloc_stack $Swift.String
+  checked_cast_addr_br take_always AnyObject in %2 to Swift.String in %3, bb3, bb4
+
+bb1(%4 : @owned $Swift.Optional<Swift.String>):
+  return %4
+
+bb2:
+  %5 = enum $Swift.Optional<Swift.String>, #Swift.Optional.none!enumelt
+  br bb1(%5)
+
+bb3:
+  %6 = load [take] %3
+  %7 = enum $Swift.Optional<Swift.String>, #Swift.Optional.some!enumelt, %6
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb1(%7)
+
+bb4:
+  dealloc_stack %3
+  dealloc_stack %2
+  br bb2
+}
+
+sil hidden [decl=#"M.tryArray(_:)"] [ossa] @$s1M8tryArrayySaySiGSgSayypGF : $@convention(thin) (@guaranteed Swift.Array<Any>) -> @owned Swift.Optional<Swift.Array<Swift.Int>> {
+bb0(%0 : @guaranteed $Swift.Array<Any>):
+  %1 = function_ref @$ss21_arrayConditionalCastySayq_GSgSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Optional<Swift.Array<$0_1>>
+  %2 = apply %1<Any, Swift.Int>(%0) : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Optional<Swift.Array<$0_1>>
+  return %2
+}
+
+sil [raw] [decl=#"Swift._arrayConditionalCast(_:)"] @$ss21_arrayConditionalCastySayq_GSgSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Optional<Swift.Array<$0_1>>
+
+sil hidden [decl=#"M.tryDict(_:)"] [ossa] @$s1M7tryDictySDySSSiGSgSDySSypGF : $@convention(thin) (@guaranteed Swift.Dictionary<Swift.String, Any>) -> @owned Swift.Optional<Swift.Dictionary<Swift.String, Swift.Int>> {
+bb0(%0 : @guaranteed $Swift.Dictionary<Swift.String, Any>):
+  %1 = function_ref @$ss30_dictionaryDownCastConditionalySDyq0_q1_GSgSDyxq_GSHRzSHR0_r2_lF : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Optional<Swift.Dictionary<$0_2, $0_3>>
+  %2 = apply %1<Swift.String, Any, Swift.String, Swift.Int>(%0) : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Optional<Swift.Dictionary<$0_2, $0_3>>
+  return %2
+}
+
+sil [raw] [decl=#"Swift._dictionaryDownCastConditional(_:)"] @$ss30_dictionaryDownCastConditionalySDyq0_q1_GSgSDyxq_GSHRzSHR0_r2_lF : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Optional<Swift.Dictionary<$0_2, $0_3>>
+
+sil hidden [decl=#"M.forceClass(_:)"] [ossa] @$s1M10forceClassyAA1DCAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned M.D {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = unconditional_checked_cast M.C in %1 to M.D
+  return %2
+}
+
+sil hidden [decl=#"M.forceStruct(_:)"] [ossa] @$s1M11forceStructyAA1SVypF : $@convention(thin) (@in_guaranteed Any) -> @owned M.S {
+bb0(%0 : $*Any):
+  %1 = alloc_stack $Any
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $M.S
+  unconditional_checked_cast_addr Any in %1 to M.S in %2
+  %3 = load [take] %2
+  dealloc_stack %2
+  dealloc_stack %1
+  return %3
+}
+
+sil hidden [decl=#"M.forceGeneric(_:_:)"] [ossa] @$s1M12forceGenericyq_x_q_tr0_lF : $@convention(thin) <$0_0, $0_1> (@in_guaranteed $0_0, @in_guaranteed $0_1) -> @out $0_1 {
+bb0(%0 : $*$0_1, %1 : $*$0_0, %2 : $*$0_1):
+  %3 = alloc_stack $$0_0
+  copy_addr %1 to [init] %3
+  %4 = alloc_stack $$0_1
+  unconditional_checked_cast_addr $0_0 in %3 to $0_1 in %4
+  copy_addr [take] %4 to [init] %0
+  dealloc_stack %4
+  dealloc_stack %3
+  return
+}
+
+sil hidden [decl=#"M.forceArray(_:)"] [ossa] @$s1M10forceArrayySaySiGSayypGF : $@convention(thin) (@guaranteed Swift.Array<Any>) -> @owned Swift.Array<Swift.Int> {
+bb0(%0 : @guaranteed $Swift.Array<Any>):
+  %1 = function_ref @$ss15_arrayForceCastySayq_GSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>
+  %2 = apply %1<Any, Swift.Int>(%0) : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>
+  return %2
+}
+
+sil [raw] [decl=#"Swift._arrayForceCast(_:)"] @$ss15_arrayForceCastySayq_GSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>

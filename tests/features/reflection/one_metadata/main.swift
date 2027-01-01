@@ -1,0 +1,1 @@
+print(ids() == [ObjectIdentifier(S<Int>.self), ObjectIdentifier(C<S<Int>>.self), ObjectIdentifier(N.S<Int>.self), ObjectIdentifier((Int, S<Int>).self), ObjectIdentifier(((S<Int>) -> Void).self), ObjectIdentifier([C<Int>?].self)], ty(Int.self) == S<C<Int>>.self, ty(Int.self) == ty(Int8.self), ty(ty(Int.self) is Any.Type ? Int.self : Int.self))

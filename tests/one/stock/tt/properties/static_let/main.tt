@@ -1,0 +1,44 @@
+decls {
+struct Unit {
+    let symbol: String
+    let factor: Double
+
+    static let gram: M.Unit = Unit(symbol: "g", factor: 1)
+    static let kilo: M.Unit = Unit(symbol: "kg", factor: 1000)
+    static let all: Swift.Array<M.Unit> = [gram, kilo, Unit(symbol: "mg", factor: 0.001)]
+    static let longest: Int = {
+        var best = 0
+        for unit in all where unit.symbol.count > best {
+            best = unit.symbol.count
+        }
+        return best
+    }()
+}
+
+let defaultUnit: M.Unit = Unit.kilo
+let precision: Int8 = -4
+}
+
+decls {
+struct Weight {
+    static let heavy: M.Weight = Weight(amount: 12.5, unit: .kilo)
+    static let feather: M.Weight = Weight(amount: 3, unit: Unit.all[2])
+
+    var amount: Double
+    var unit: Unit = defaultUnit
+
+    var grams: Double { get { } }
+}
+
+func unit(named symbol: String) -> Unit? { }
+}
+
+decls {
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:12 how=erase (var ty="Swift.Int" loc=1:12 ref=@"M.Unit.longest" base=(type ty="M.Unit.Type" loc=1:7))) (convert ty="Any" loc=1:30 how=erase (member ty="Swift.Int" loc=1:30 ref=@"Swift.Array.count" subs="<M.Unit>" base=(var ty="Swift.Array<M.Unit>" loc=1:26 ref=@"M.Unit.all" base=(type ty="M.Unit.Type" loc=1:21)))) (convert ty="Any" loc=1:37 how=erase (var ty="Swift.Int8" loc=1:37 ref=@"M.precision"))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:20 how=erase (member ty="Swift.Double" loc=2:20 ref=@"M.Weight.grams" base=(var ty="M.Weight" loc=2:14 ref=@"M.Weight.heavy" base=(type ty="M.Weight.Type" loc=2:7)))) (convert ty="Any" loc=2:42 how=erase (member ty="Swift.Double" loc=2:42 ref=@"M.Weight.grams" base=(var ty="M.Weight" loc=2:34 ref=@"M.Weight.feather" base=(type ty="M.Weight.Type" loc=2:27)))) (convert ty="Any" loc=2:67 how=erase (member ty="Swift.Double" loc=2:67 ref=@"M.Weight.grams" base=(call ty="M.Weight" loc=2:49 ref=@"M.Weight.init(amount:unit:)"#"(Swift.Double, M.Unit) -> M.Weight" allocating base=(type ty="M.Weight.Type" loc=2:49) func="(Swift.Double, M.Unit) -> M.Weight" (int ty="Swift.Double" loc=2:64 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (default_arg ty="M.Unit" loc=2:55 func=@"M.Weight.init(amount:unit:)"#"(Swift.Double, M.Unit) -> M.Weight" param=1))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (call ty="Any" loc=3:32 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Any>" func="(consuming Swift.Optional<Any>, @autoclosure @noescape () throws -> Any) throws -> Any" (opt_scope ty="Swift.Optional<Any>" loc=3:25 (convert ty="Swift.Optional<Any>" how=wrap (convert ty="Any" loc=3:25 how=erase (member ty="Swift.Double" loc=3:25 ref=@"M.Unit.factor" base=(opt_bind ty="M.Unit" loc=3:23 (call ty="Swift.Optional<M.Unit>" loc=3:7 ref=@"M.unit(named:)"#"(Swift.String) -> Swift.Optional<M.Unit>" func="(Swift.String) -> Swift.Optional<M.Unit>" (string ty="Swift.String" loc=3:19 text="g" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))))) (closure ty="@noescape () throws -> Any" loc=3:35 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (convert ty="Any" loc=3:35 how=erase (int ty="Swift.Int" loc=3:35 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) })) (call ty="Any" loc=3:65 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Any>" func="(consuming Swift.Optional<Any>, @autoclosure @noescape () throws -> Any) throws -> Any" (opt_scope ty="Swift.Optional<Any>" loc=3:58 (convert ty="Swift.Optional<Any>" how=wrap (convert ty="Any" loc=3:58 how=erase (member ty="Swift.Double" loc=3:58 ref=@"M.Unit.factor" base=(opt_bind ty="M.Unit" loc=3:56 (call ty="Swift.Optional<M.Unit>" loc=3:39 ref=@"M.unit(named:)"#"(Swift.String) -> Swift.Optional<M.Unit>" func="(Swift.String) -> Swift.Optional<M.Unit>" (string ty="Swift.String" loc=3:51 text="lb" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))))) (closure ty="@noescape () throws -> Any" loc=3:68 number=1 auto iso="_Concurrency.MainActor" params={ } { (return (convert ty="Any" loc=3:68 how=erase (int ty="Swift.Int" loc=3:68 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) }))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:19 how=erase (member ty="Swift.String" loc=4:19 ref=@"M.Unit.symbol" base=(var ty="M.Unit" loc=4:7 ref=@"M.defaultUnit"))) (convert ty="Any" loc=4:47 how=erase (member ty="Swift.String" loc=4:47 ref=@"M.Unit.symbol" base=(member ty="M.Unit" loc=4:42 ref=@"M.Weight.unit" base=(var ty="M.Weight" loc=4:34 ref=@"M.Weight.feather" base=(type ty="M.Weight.Type" loc=4:27)))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

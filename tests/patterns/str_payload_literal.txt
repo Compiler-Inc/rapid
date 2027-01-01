@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Arg { case flag(String), value(String, String), file(String) }
+func parse(_ s: String) -> Arg {
+    guard s.hasPrefix("--") else { return .file(s) }
+    let parts = s.dropFirst(2).split(separator: "=", maxSplits: 1)
+    if parts.count == 2 { return .value(String(parts[0]), String(parts[1])) }
+    return .flag(String(s.dropFirst(2)))
+}
+//--- b.swift
+func act(_ s: String) -> String {
+    switch parse(s) {
+    case .flag("help"): return "show help"
+    case .flag(let f): return "flag \(f)"
+    case .value("level", "max"): return "level 9"
+    case .value("level", let v): return "level \(v)"
+    case let .value(k, v): return "\(k) is \(v)"
+    case .file(let f): return "file \(f)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["--help", "--fast", "--level=max", "--level=3", "--out=x=y", "in.txt"] { print(act(s)) }
+    }
+}
+//=== expect
+show help
+flag fast
+level 9
+level 3
+out is x=y
+file in.txt

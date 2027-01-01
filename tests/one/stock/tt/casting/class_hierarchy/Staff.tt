@@ -1,0 +1,70 @@
+decls {
+class Person {
+    var name: String
+    init(name: String) { }
+}
+
+class Employee: Person {
+    var salary: Double
+    init(name: String, salary: Double) { }
+}
+
+class Manager: Employee {
+    var reports: [Person] = []
+}
+
+final class Director: Manager {
+    var region: Int8 = -3
+}
+
+class Visitor: Person {}
+}
+
+decls {
+func rank(_ person: Person) -> String { }
+
+func employees(in people: [Person]) -> [Employee]? { }
+
+func payroll(_ people: [Person]) -> Double { }
+
+func promoted(_ person: Person?) -> Manager? { }
+}
+
+decls {
+let eva: M.Employee = Employee(name: "eva", salary: 1200.5)
+let sam: M.Manager = Manager(name: "sam", salary: 3000)
+let zoe: M.Director = Director(name: "zoe", salary: -1)
+let guest: M.Visitor = Visitor(name: "guest")
+let everyone: [Person] = [eva, sam, zoe, guest, Person(name: "pat")]
+}
+
+body @"M.Person.init(name:)"#"(Swift.String) -> M.Person" {
+  (expr (assign ty="()" loc=3:36 (member ty="Swift.String" lvalue loc=3:31 ref=@"M.Person.name" direct base=(var ty="M.Person" loc=3:26 ref=@"self")) (var ty="Swift.String" loc=3:38 ref=@"name")))
+  (return)
+}
+body @"M.Person.deinit" { }
+body @"M.Employee.init(name:salary:)"#"(Swift.String, Swift.Double) -> M.Employee" {
+  (expr (assign ty="()" loc=9:21 (member ty="Swift.Double" lvalue loc=9:14 ref=@"M.Employee.salary" direct base=(var ty="M.Employee" loc=9:9 ref=@"self")) (var ty="Swift.Double" loc=9:23 ref=@"salary")))
+  (expr (call ty="()" loc=10:15 ref=@"M.Person.init(name:)"#"(Swift.String) -> M.Person" base=(convert ty="M.Person" loc=10:9 how=upcast (var ty="M.Employee" loc=10:9 ref=@"self")) func="(Swift.String) -> M.Person" (var ty="Swift.String" loc=10:26 ref=@"name")))
+  (return)
+}
+body @"M.Employee.init(name:)"#"(Swift.String) -> M.Employee" {
+  (expr (call ty="Swift.Never" loc=6:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=6:7 text="M.Employee" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=6:7 text="init(name:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=6:7 text="M/Staff.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=6:7 text="6" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=6:7 text="7" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Employee.deinit" { }
+body @"M.Manager.init(name:salary:)"#"(Swift.String, Swift.Double) -> M.Manager" {
+  (expr (call ty="()" ref=@"M.Employee.init(name:salary:)"#"(Swift.String, Swift.Double) -> M.Employee" base=(convert ty="M.Employee" how=upcast (var ty="M.Manager" ref=@"self")) func="(Swift.String, Swift.Double) -> M.Employee" (var ty="Swift.String" ref=@"name") (var ty="Swift.Double" ref=@"salary")))
+  (return)
+}
+body @"M.Manager.deinit" { }
+body @"M.Director.init(name:salary:)"#"(Swift.String, Swift.Double) -> M.Director" {
+  (expr (call ty="()" ref=@"M.Manager.init(name:salary:)"#"(Swift.String, Swift.Double) -> M.Manager" base=(convert ty="M.Manager" how=upcast (var ty="M.Director" ref=@"self")) func="(Swift.String, Swift.Double) -> M.Manager" (var ty="Swift.String" ref=@"name") (var ty="Swift.Double" ref=@"salary")))
+  (return)
+}
+body @"M.Director.deinit" { }
+body @"M.Visitor.init(name:)"#"(Swift.String) -> M.Visitor" {
+  (expr (call ty="()" ref=@"M.Person.init(name:)"#"(Swift.String) -> M.Person" base=(convert ty="M.Person" how=upcast (var ty="M.Visitor" ref=@"self")) func="(Swift.String) -> M.Person" (var ty="Swift.String" ref=@"name")))
+  (return)
+}
+body @"M.Visitor.deinit" { }

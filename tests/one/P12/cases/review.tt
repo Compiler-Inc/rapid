@@ -1,0 +1,53 @@
+types { @"M.A" @"M.B" @"M.E" @"M.S" }
+global pat=(var ty="Swift.Int" loc=2:75 let @"M.A.kind") loc=2:87 end=2:87 {
+  (return loc=2:87 (int ty="Swift.Int" loc=2:87 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+body @"M.A.init()"#"() -> M.A" loc=2:11 end=2:19 { }
+body @"M.A.make()"#"() -> M.A" loc=2:33 end=2:61 {
+  (return loc=2:47 (call ty="M.A" loc=2:54 ref=@"M.A.make()"#"() -> M.A" dispatch=class base=(var ty="M.A.Type" loc=2:54 ref=@"self") func="() -> M.A"))
+}
+body @"M.B.init()"#"() -> M.B" loc=3:23 end=3:45 {
+  (expr loc=3:32 (call ty="()" loc=3:38 ref=@"M.A.init()"#"() -> M.A" base=(convert ty="M.A" loc=3:38 how=upcast (var ty="M.B" loc=3:38 ref=@"self")) func="() -> M.A"))
+}
+body @"M.B.again()"#"() -> M.A" loc=3:59 end=3:88 {
+  (return loc=3:74 (call ty="M.A" loc=3:81 ref=@"M.A.make()"#"() -> M.A" dispatch=class base=(convert ty="M.A.Type" loc=3:81 how=upcast_meta (var ty="M.B.Type" loc=3:81 ref=@"self")) func="() -> M.A"))
+}
+body @"M.B.sort()"#"() -> Swift.Int" loc=3:103 end=3:131 {
+  (return loc=3:119 (var ty="Swift.Int" loc=3:126 ref=@"M.A.kind" direct base=(convert ty="M.A.Type" loc=3:126 how=upcast_meta (var ty="M.B.Type" loc=3:126 ref=@"self"))))
+}
+body @"M.E.first()"#"() -> M.E" loc=4:32 end=4:58 {
+  (return loc=4:47 (case ty="M.E" loc=4:54 ref=@"M.E.one" func="() -> M.E"))
+}
+body @"M.soft(_:)"#"(Swift.Optional<M.A>) -> Swift.Optional<M.B>" loc=6:6 end=6:43 {
+  (return loc=6:28 (as_opt ty="Swift.Optional<M.B>" loc=6:37 to="M.B" (var ty="Swift.Optional<M.A>" loc=6:35 ref=@"a")))
+}
+body @"M.softer(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<M.B>" loc=7:6 end=7:46 {
+  (return loc=7:31 (as_opt ty="Swift.Optional<M.B>" loc=7:40 to="M.B" (var ty="Swift.Optional<Swift.Optional<M.A>>" loc=7:38 ref=@"a")))
+}
+body @"M.hard(_:)"#"(Swift.Optional<M.A>) -> M.B" loc=8:6 end=8:42 {
+  (return loc=8:27 (as_force ty="M.B" loc=8:36 to="M.B" (var ty="Swift.Optional<M.A>" loc=8:34 ref=@"a")))
+}
+body @"M.asks(_:)"#"(Swift.Optional<M.A>) -> Swift.Bool" loc=9:6 end=9:44 {
+  (return loc=9:30 (is ty="Swift.Bool" loc=9:39 to="M.B" (var ty="Swift.Optional<M.A>" loc=9:37 ref=@"a")))
+}
+body @"M.open(_:_:)"#"(Swift.Optional<M.A>, $0_0.Type) -> Swift.Optional<$0_0>" loc=10:6 end=10:59 {
+  (return loc=10:44 (as_opt ty="Swift.Optional<$0_0>" loc=10:53 to="$0_0" (var ty="Swift.Optional<M.A>" loc=10:51 ref=@"a")))
+}
+body @"M.bound(_:_:)"#"(Swift.Optional<M.A>, $0_0.Type) -> Swift.Optional<$0_0>" loc=11:6 end=11:63 {
+  (return loc=11:48 (as_opt ty="Swift.Optional<$0_0>" loc=11:57 to="$0_0" (var ty="Swift.Optional<M.A>" loc=11:55 ref=@"a")))
+}
+body @"M.some(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<Swift.Optional<M.B>>" loc=12:6 end=12:46 {
+  (return loc=12:30 (as_opt ty="Swift.Optional<Swift.Optional<M.B>>" loc=12:39 to="Swift.Optional<M.B>" (var ty="Swift.Optional<Swift.Optional<M.A>>" loc=12:37 ref=@"a")))
+}
+body @"M.level(_:)"#"(Swift.Optional<M.A>) -> Swift.Optional<Swift.Optional<M.B>>" loc=13:6 end=13:46 {
+  (return loc=13:30 (as_opt ty="Swift.Optional<Swift.Optional<M.B>>" loc=13:39 to="Swift.Optional<M.B>" (var ty="Swift.Optional<M.A>" loc=13:37 ref=@"a")))
+}
+body @"M.more(_:)"#"(Swift.Optional<M.A>) -> Swift.Optional<Swift.Optional<Swift.Optional<M.B>>>" loc=14:6 end=14:47 {
+  (return loc=14:30 (as_opt ty="Swift.Optional<Swift.Optional<Swift.Optional<M.B>>>" loc=14:39 to="Swift.Optional<Swift.Optional<M.B>>" (var ty="Swift.Optional<M.A>" loc=14:37 ref=@"a")))
+}
+body @"M.hardSome(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<M.B>" loc=15:6 end=15:49 {
+  (return loc=15:33 (as_force ty="Swift.Optional<M.B>" loc=15:42 to="Swift.Optional<M.B>" (var ty="Swift.Optional<Swift.Optional<M.A>>" loc=15:40 ref=@"a")))
+}
+body @"M.whole(_:)"#"(Swift.Optional<Swift.Optional<M.A>>) -> Swift.Optional<Any>" loc=16:6 end=16:49 {
+  (return loc=16:32 (as_opt ty="Swift.Optional<Any>" loc=16:41 to="Any" (var ty="Swift.Optional<Swift.Optional<M.A>>" loc=16:39 ref=@"a")))
+}

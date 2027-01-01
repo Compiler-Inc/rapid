@@ -1,0 +1,11 @@
+//=== native Main/d.swift
+//=== Main
+//--- a.swift
+struct X: Error {}
+func f(_ e: Result<Int, X>) -> Int { switch e { case .success(let x): return x; default: return 9 } }
+func go() { print(f(.success(3))); print(f(.failure(X()))) }
+//--- d.swift
+@main struct Drv { static func main() { go() } }
+//=== expect
+3
+9

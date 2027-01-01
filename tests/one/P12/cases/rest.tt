@@ -1,0 +1,75 @@
+types { @"M.Bag" @"M.A" @"M.B" @"M.Point" }
+body @"M.Bag.subscript(dynamicMember:).get"#"(Swift.String) -> Swift.Int" loc=3:50 end=3:65 {
+  (return loc=3:56 (int ty="Swift.Int" loc=3:63 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+body @"M.Bag.subscript(dynamicMember:).set"#"(Swift.String) -> Swift.Int" loc=3:79 end=3:85 { }
+body @"M.bag(_:)"#"(M.Bag) -> Swift.Int" loc=5:6 end=5:43 {
+  (return loc=5:29 (load ty="Swift.Int" loc=5:38 (subscript ty="Swift.Int" lvalue loc=5:38 ref=@"M.Bag.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Bag" loc=5:36 ref=@"b") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=5:18 text="size" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer"))))
+}
+body @"M.bagSet(_:_:)"#"(M.Bag, Swift.Int) -> ()" loc=6:6 end=6:46 {
+  (expr loc=6:35 (assign ty="()" loc=6:42 (subscript ty="Swift.Int" lvalue loc=6:37 ref=@"M.Bag.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Bag" loc=6:35 ref=@"b") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=6:18 text="size" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")) (var ty="Swift.Int" loc=6:42 ref=@"v")))
+}
+body @"M.A.init()"#"() throws -> M.A" loc=9:3 end=9:25 {
+  (expr loc=9:19 (assign ty="()" loc=9:21 (member ty="Swift.Int" lvalue loc=9:19 ref=@"M.A.v" direct base=(var ty="M.A" loc=9:19 ref=@"self")) (int ty="Swift.Int" loc=9:23 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.A.same(_:)"#"($0_0) -> $0_0" loc=10:8 end=10:40 {
+  (return loc=10:31 (var ty="$0_0" loc=10:38 ref=@"x"))
+}
+body @"M.A.me()"#"() -> @dynamic_self M.A" loc=11:8 end=11:35 {
+  (return loc=11:23 (var ty="@dynamic_self M.A" loc=11:30 ref=@"self"))
+}
+body @"M.B.up.get" loc=14:15 end=14:32 {
+  (return loc=14:17 (load ty="Swift.Int" loc=14:30 (member ty="Swift.Int" lvalue loc=14:30 ref=@"M.A.v" dispatch=super base=(convert ty="M.A" loc=14:30 how=upcast (var ty="M.B" loc=14:30 ref=@"self")))))
+}
+body @"M.B.same(_:)"#"($0_0) -> $0_0" loc=15:17 end=15:61 {
+  (return loc=15:40 (call ty="$0_0" loc=15:53 ref=@"M.A.same(_:)"#"($0_0) -> $0_0" subs="<$0_0>" dispatch=super base=(convert ty="M.A" loc=15:53 how=upcast (var ty="M.B" loc=15:53 ref=@"self")) func="($0_0) -> $0_0" (var ty="$0_0" loc=15:58 ref=@"x")))
+}
+body @"M.fails()"#"() throws -> M.A" loc=17:6 end=17:43 {
+  (return loc=17:28 (try ty="M.A" loc=17:35 (call ty="M.A" loc=17:39 ref=@"M.A.init()"#"() throws -> M.A" allocating base=(type ty="M.A.Type" loc=17:39) func="() throws -> M.A" throws)))
+}
+body @"M.myself(_:)"#"(M.B) -> M.B" loc=18:6 end=18:42 {
+  (return loc=18:28 (call ty="M.B" loc=18:37 ref=@"M.A.me()"#"() -> @dynamic_self M.A" dispatch=class base=(var ty="M.B" loc=18:35 ref=@"b") func="() -> M.B"))
+}
+body @"M.later(_:)"#"(Swift.Int) async -> Swift.Int" loc=19:6 end=19:46 {
+  (return loc=19:37 (var ty="Swift.Int" loc=19:44 ref=@"x"))
+}
+body @"M.waits(_:)"#"(Swift.Int) async -> Swift.Int" loc=20:6 end=20:59 {
+  (return loc=20:37 (await ty="Swift.Int" loc=20:44 (call ty="Swift.Int" loc=20:50 ref=@"M.later(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (var ty="Swift.Int" loc=20:56 ref=@"a"))))
+}
+body @"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" loc=21:28 end=21:66 {
+  (expr loc=21:55 (assign ty="()" loc=21:62 (member ty="Swift.Int" lvalue loc=21:60 ref=@"M.Point.x" direct base=(var ty="M.Point" lvalue loc=21:55 ref=@"self")) (var ty="Swift.Int" loc=21:62 ref=@"x")))
+}
+body @"M.point(_:)"#"(Swift.Int) -> M.Point" loc=22:6 end=22:52 {
+  (return loc=22:33 (call ty="M.Point" loc=22:40 ref=@"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" allocating base=(type ty="M.Point.Type" loc=22:40) func="(Swift.Int, Swift.Int) -> M.Point" (var ty="Swift.Int" loc=22:49 ref=@"a") (default_arg ty="Swift.Int" loc=22:40 func=@"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" param=1)))
+}
+body @"M.table(_:)"#"(Swift.Int) -> Swift.Dictionary<Swift.Int, Swift.Int>" loc=23:6 end=23:52 {
+  (return loc=23:38 (dict ty="Swift.Dictionary<Swift.Int, Swift.Int>" loc=23:45 (var ty="Swift.Int" loc=23:46 ref=@"a") (int ty="Swift.Int" loc=23:49 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.packs(_:)"#"(repeat each $0_0) -> ()" loc=24:6 end=24:42 { }
+body @"M.usePack(_:_:)"#"(Swift.Int, Swift.Bool) -> ()" loc=25:6 end=25:46 {
+  (expr loc=25:37 (call ty="()" loc=25:37 ref=@"M.packs(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{Swift.Int}>" func="(Swift.Int) -> ()" pack={ (var ty="Swift.Int" loc=25:43 ref=@"a") }))
+}
+body @"M.zero(_:)"#"($0_0.Type) -> $0_0" loc=27:6 end=27:51 {
+  (return loc=27:37 (var ty="$0_0" loc=27:46 ref=@"M.Q.zero" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q abstract" base=(type ty="$0_0.Type" loc=27:46)))
+}
+body @"M.perhaps(_:_:)"#"($0_0.Type, Swift.Int) -> Swift.Optional<$0_0>" loc=28:6 end=28:63 {
+  (return loc=28:51 (call ty="Swift.Optional<$0_0>" loc=28:58 ref=@"M.Q.init(_:)"#"(Swift.Int) -> Swift.Optional<$0_0>" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q abstract" allocating base=(type ty="$0_0.Type" loc=28:58) func="(Swift.Int) -> Swift.Optional<$0_0>" (var ty="Swift.Int" loc=28:60 ref=@"a")))
+}
+body @"M.nested(_:_:)"#"(Swift.Array<Swift.Array<Swift.Int>>, Swift.Int) -> Swift.Int" loc=29:6 end=29:61 {
+  (return loc=29:46 (subscript ty="Swift.Int" loc=29:53 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(subscript ty="Swift.Array<Swift.Int>" loc=29:53 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Array<Swift.Int>>" loc=29:53 ref=@"x") func="(Swift.Int) -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=29:55 ref=@"i")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=29:58 ref=@"i")))
+}
+body @"M.each(_:_:)"#"(inout Swift.Array<Swift.Array<Swift.Int>>, Swift.Int) -> ()" loc=30:6 end=30:55 {
+  (expr loc=30:43 (assign ty="()" loc=30:51 (subscript ty="Swift.Int" lvalue loc=30:43 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(subscript ty="Swift.Array<Swift.Int>" lvalue loc=30:43 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Array<Swift.Int>>" lvalue loc=30:43 ref=@"x") func="(Swift.Int) -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=30:45 ref=@"i")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=30:48 ref=@"i")) (var ty="Swift.Int" loc=30:51 ref=@"i")))
+}
+body @"M.value(_:_:)"#"(@noescape (Swift.Int) -> Swift.Int, Swift.Int) -> Swift.Int" loc=31:6 end=31:65 {
+  (return loc=31:50 (call ty="Swift.Int" loc=31:57 value=(var ty="@noescape (Swift.Int) -> Swift.Int" loc=31:57 ref=@"f") func="@noescape (Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=31:59 value=(var ty="@noescape (Swift.Int) -> Swift.Int" loc=31:59 ref=@"f") func="@noescape (Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=31:61 ref=@"i"))))
+}
+body @"M.run(_:)"#"(() -> Swift.Int) -> Swift.Int" loc=32:6 end=32:56 {
+  (return loc=32:45 (call ty="Swift.Int" loc=32:52 value=(var ty="() -> Swift.Int" loc=32:52 ref=@"g") func="() -> Swift.Int"))
+}
+body @"M.hold(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" loc=33:6 end=33:79 {
+  (return loc=33:36 (make_escapable ty="Swift.Int" loc=33:43 hole=1 value=(var ty="@noescape () -> Swift.Int" loc=33:67 ref=@"f") body=(call ty="Swift.Int" loc=33:43 value=(convert ty="@noescape (() -> Swift.Int) -> Swift.Int" loc=33:74 how=func (func ty="(() -> Swift.Int) -> Swift.Int" loc=33:74 ref=@"M.run(_:)"#"(() -> Swift.Int) -> Swift.Int")) func="@noescape (() -> Swift.Int) -> Swift.Int" (placeholder ty="() -> Swift.Int" loc=33:43 hole=1))))
+}
+body @"M.holdThrows(_:_:)"#"(@noescape () -> Swift.Int, @noescape (() -> Swift.Int) throws -> Swift.Int) throws -> Swift.Int" loc=34:6 end=34:136 {
+  (return loc=34:91 (try ty="Swift.Int" loc=34:98 (make_escapable ty="Swift.Int" loc=34:102 hole=1 value=(var ty="@noescape () -> Swift.Int" loc=34:126 ref=@"f") body=(call ty="Swift.Int" loc=34:102 value=(var ty="@noescape (() -> Swift.Int) throws -> Swift.Int" loc=34:133 ref=@"r") func="@noescape (() -> Swift.Int) throws -> Swift.Int" throws (placeholder ty="() -> Swift.Int" loc=34:102 hole=1)))))
+}

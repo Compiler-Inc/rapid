@@ -1,0 +1,48 @@
+decls {
+final class Badge {
+    let text: String
+
+    init(_ text: String) { }
+
+    deinit { }
+}
+
+struct Address {
+    var street: String
+    var number: Int16
+}
+
+struct Profile {
+    var age: Int?
+    var ratio: Double?
+    var active: Bool?
+    var small: Int8?
+    var nickname: String?
+    var address: Address?
+    var badge: Badge?
+    var last: Int = 777
+}
+}
+
+decls {
+func numbers(_ profile: Profile) -> String { }
+
+func words(_ profile: Profile) -> String { }
+
+func cleared(_ profile: Profile) -> Profile { }
+}
+
+decls {
+var profile: Profile? = Profile(age: 0, ratio: -0.5, active: false, small: -128, nickname: "")
+}
+
+body @"M.Badge.init(_:)"#"(Swift.String) -> M.Badge" {
+  (expr (assign ty="()" loc=5:19 (member ty="Swift.String" lvalue loc=5:14 ref=@"M.Badge.text" direct base=(var ty="M.Badge" loc=5:9 ref=@"self")) (var ty="Swift.String" loc=5:21 ref=@"text")))
+  (return)
+}
+body @"M.Badge.deinit" {
+  (expr (call ty="()" loc=9:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:15 (convert ty="Any" loc=9:15 how=erase (string ty="Swift.String" loc=9:15 text="badge gone:" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=9:30 how=erase (member ty="Swift.String" loc=9:30 ref=@"M.Badge.text" direct base=(var ty="M.Badge" loc=9:30 ref=@"self")))) (default_arg ty="Swift.String" loc=9:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.Profile.init()"#"() -> M.Profile" {
+  (return)
+}

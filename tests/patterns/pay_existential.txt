@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+protocol Shape { func area() -> Int }
+struct Sq: Shape { var s: Int; func area() -> Int { s * s } }
+struct Big: Shape { var a: Int, b: Int, c: Int, d: Int, e: Int; func area() -> Int { a + b + c + d + e } }
+enum Thing { case shape(any Shape), any(Any), nothing }
+//--- b.swift
+func size(_ t: Thing) -> Int {
+    switch t {
+    case .shape(let s): return s.area()
+    case .any(let a): return (a as? Int) ?? -1
+    case .nothing: return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(size(.shape(Sq(s: 5))))
+        print(size(.shape(Big(a: 1, b: 2, c: 3, d: 4, e: 5))))
+        print(size(.any(77)))
+        print(size(.any("no")))
+        print(size(.nothing))
+    }
+}
+//=== expect
+25
+15
+77
+-1
+0

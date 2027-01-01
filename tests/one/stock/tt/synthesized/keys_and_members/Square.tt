@@ -1,0 +1,46 @@
+decls {
+struct Board {
+    private var pieces: [Square: Piece] = [:]
+    private var visited: Set<Square> = []
+
+    init() { }
+
+    mutating func place(_ piece: Piece, at square: Square) -> Piece? { }
+
+    func piece(at square: Square) -> Piece? { }
+
+    func visitedNames() -> [String] { }
+
+    func tally() -> [Piece: Int] { }
+}
+}
+
+decls {
+struct Square: Hashable {
+    let column: Character
+    let row: Int8
+}
+
+enum Piece: Hashable {
+    case pawn
+    case tower(moved: Bool)
+    case crowned(name: String)
+}
+}
+
+decls {
+var board: M.Board = Board()
+let corner: M.Square = Square(column: "a", row: 1)
+let tally: Swift.Dictionary<M.Piece, Swift.Int> = board.tally()
+}
+
+body @"M.Square.__derived_struct_equals(_:_:)"#"(M.Square, M.Square) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Square.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Square.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Square>" func="(borrowing M.Square) -> Swift.Int" (var ty="M.Square" ref=@"self")))
+}
+body @"M.Piece.__derived_enum_equals(_:_:)"#"(M.Piece, M.Piece) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Piece.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Piece.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Piece>" func="(borrowing M.Piece) -> Swift.Int" (var ty="M.Piece" ref=@"self")))
+}

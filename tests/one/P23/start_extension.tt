@@ -1,0 +1,15 @@
+// library: shared
+// start_extension.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+@main enum App {}
+extension App { @MainActor static func main() async throws { } }
+@concurrent nonisolated func work() async -> Int { }
+}
+
+body @"M.App.main()" {
+  (expr (discard ty="()" loc=2:53 (await ty="Swift.Int" loc=2:55 (call ty="Swift.Int" loc=2:61 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=3:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+types { @"M.App" }

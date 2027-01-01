@@ -1,0 +1,44 @@
+// What init_accessor.tt lowers to before the initialization pass. The pass turns the first assign_or_init into a call of the
+// init accessor, whose result is `radians`, and the second one into a call of the setter.
+sil_stage raw
+decls {
+  struct Angle {
+    var radians: Double
+    var degrees: Double { @storageRestrictions(initializes: radians) init(new) get set }
+    init(degrees: Double)
+  }
+}
+sil hidden [ossa] @$s1M5AngleV7degreesSdvi : $@convention(thin) (Swift.Double, @thin M.Angle.Type) -> @out Swift.Double {
+bb0(%0 : $*Swift.Double, %1 : $Swift.Double, %2 : $@thin M.Angle.Type):
+  %3 = mark_uninit [out] %0
+  %4 = metatype $@thin Swift.Double.Type
+  %5 = integer_literal $Builtin.IntLiteral, 180
+  %6 = metatype $@thin Swift.Double.Type
+  %7 = function_ref @$sSd22_builtinIntegerLiteralSdBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Swift.Double.Type) -> Swift.Double
+  %8 = apply %7(%5, %6) : $@convention(method) (Builtin.IntLiteral, @thin Swift.Double.Type) -> Swift.Double
+  %9 = function_ref @$sSd1doiyS2d_SdtFZ : $@convention(method) (Swift.Double, Swift.Double, @thin Swift.Double.Type) -> Swift.Double
+  %10 = apply %9(%1, %8, %4) : $@convention(method) (Swift.Double, Swift.Double, @thin Swift.Double.Type) -> Swift.Double
+  %11 = begin_access [modify] %3
+  assign %10 to %11
+  end_access %11
+  return
+}
+sil hidden [ossa] @$s1M5AngleV7degreesACSd_tcfC : $@convention(method) (Swift.Double, @thin M.Angle.Type) -> M.Angle {
+bb0(%0 : $Swift.Double, %1 : $@thin M.Angle.Type):
+  %2 = alloc_stack $M.Angle, var, name "self"
+  %3 = mark_uninit [rootself] %2
+  %4 = begin_access [modify] %3
+  assign_or_init #M.Angle.degrees, self %4, value %0, init @$s1M5AngleV7degreesSdvi, set @$s1M5AngleV7degreesSdvs
+  end_access %4
+  %5 = integer_literal $Builtin.IntLiteral, 0
+  %6 = metatype $@thin Swift.Double.Type
+  %7 = function_ref @$sSd22_builtinIntegerLiteralSdBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Swift.Double.Type) -> Swift.Double
+  %8 = apply %7(%5, %6) : $@convention(method) (Builtin.IntLiteral, @thin Swift.Double.Type) -> Swift.Double
+  %9 = begin_access [modify] %3
+  assign_or_init #M.Angle.degrees, self %9, value %8, init @$s1M5AngleV7degreesSdvi, set @$s1M5AngleV7degreesSdvs
+  end_access %9
+  %10 = load [trivial] %3
+  dealloc_stack %2
+  return %10
+}
+sil hidden [ossa] @$s1M5AngleV7degreesSdvs : $@convention(method) (Swift.Double, @inout M.Angle) -> ()

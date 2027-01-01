@@ -1,0 +1,57 @@
+// Enum cases with and without values, in registers and in memory, indirect ones, and tuples.
+decls {
+  class C {}
+  func make() throws -> C
+  enum E { case none; case one(C); case two(C, n: Int); case void(()) }
+  enum G<T> { case none; case one(T); case two(T, C); case f((T) -> Int) }
+  indirect enum Tree { case leaf(Int); case node(Tree, C) }
+  enum Mixed<T> { case none; indirect case box(T) }
+  func plain() -> E
+  func one(_ c: C) -> E
+  func two(_ c: C, _ n: Int) -> E
+  func void() -> E
+  func genericNone<T>(_ t: T) -> G<T>
+  func genericOne<T>(_ t: T) -> G<T>
+  func genericTwo<T>(_ t: T, _ c: C) -> G<T>
+  func genericInt(_ n: Int) -> G<Int>
+  func genericThrow<T>(_ t: T) throws -> G<T>
+  func leaf(_ n: Int) -> Tree
+  func node(_ t: Tree, _ c: C) -> Tree
+  func box<T>(_ t: T) -> Mixed<T>
+  func optional(_ c: C) -> C?
+}
+body @"M.plain()" { (return (case ty="M.E" ref=@"M.E.none" func="() -> M.E")) }
+body @"M.one(_:)" { (return (case ty="M.E" ref=@"M.E.one(_:)" func="(M.C) -> M.E" (var ty="M.C" ref=@"c"))) }
+body @"M.two(_:_:)" {
+  (return (case ty="M.E" ref=@"M.E.two(_:n:)" func="(M.C, Swift.Int) -> M.E"
+                (var ty="M.C" ref=@"c") (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.void()" { (return (case ty="M.E" ref=@"M.E.void(_:)" func="(()) -> M.E" (tuple ty="()"))) }
+body @"M.genericNone(_:)" { (return (case ty="M.G<$0_0>" ref=@"M.G.none" subs="<$0_0>" func="() -> M.G<$0_0>")) }
+body @"M.genericOne(_:)" {
+  (return (case ty="M.G<$0_0>" ref=@"M.G.one(_:)" subs="<$0_0>" func="($0_0) -> M.G<$0_0>" (var ty="$0_0" ref=@"t")))
+}
+body @"M.genericTwo(_:_:)" {
+  (return (case ty="M.G<$0_0>" ref=@"M.G.two(_:_:)" subs="<$0_0>" func="($0_0, M.C) -> M.G<$0_0>"
+                (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c")))
+}
+body @"M.genericInt(_:)" {
+  (return (case ty="M.G<Swift.Int>" ref=@"M.G.one(_:)" subs="<Swift.Int>" func="(Swift.Int) -> M.G<Swift.Int>"
+                (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.genericThrow(_:)" {
+  (return (case ty="M.G<$0_0>" ref=@"M.G.two(_:_:)" subs="<$0_0>" func="($0_0, M.C) -> M.G<$0_0>" order="0 1"
+                (var ty="$0_0" ref=@"t") (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws))))
+}
+body @"M.leaf(_:)" { (return (case ty="M.Tree" ref=@"M.Tree.leaf(_:)" func="(Swift.Int) -> M.Tree" (var ty="Swift.Int" ref=@"n"))) }
+body @"M.node(_:_:)" {
+  (return (case ty="M.Tree" ref=@"M.Tree.node(_:_:)" func="(M.Tree, M.C) -> M.Tree"
+                (var ty="M.Tree" ref=@"t") (var ty="M.C" ref=@"c")))
+}
+body @"M.box(_:)" {
+  (return (case ty="M.Mixed<$0_0>" ref=@"M.Mixed.box(_:)" subs="<$0_0>" func="($0_0) -> M.Mixed<$0_0>" (var ty="$0_0" ref=@"t")))
+}
+body @"M.optional(_:)" {
+  (return (case ty="Swift.Optional<M.C>" ref=@"Swift.Optional.some(_:)" subs="<M.C>" func="(M.C) -> Swift.Optional<M.C>"
+                (var ty="M.C" ref=@"c")))
+}

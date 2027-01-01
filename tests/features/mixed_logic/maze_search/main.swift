@@ -1,0 +1,10 @@
+print(solve("""
+    S.#.....
+    ..#.##.#
+    #...#..E
+    ..#...##
+    """))
+print(solve("S.#E\n..##"))
+print(solve("...\n..\n..."))
+print(solve("..E"))
+print(solve("SE"))

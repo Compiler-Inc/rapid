@@ -1,0 +1,82 @@
+decls {
+struct Page<Element> {
+    let number: Int
+    let elements: [Element]
+}
+
+extension Page: Equatable where Element: Equatable {}
+extension Page: Hashable where Element: Hashable {}
+
+extension Page: Sequence {
+    func makeIterator() -> IndexingIterator<[Element]> { }
+}
+
+struct Paged<Base: Collection>: Sequence, IteratorProtocol {
+    private let base: Base
+    private let size: Int
+    private var position: Base.Index
+    private var number: Swift.Int = 1
+
+    init(_ base: Base, size: Int) { }
+
+    mutating func next() -> Page<Base.Element>? { }
+}
+
+extension Collection {
+    func paged(by size: Int) -> Paged<Self> { }
+}
+}
+
+decls {
+protocol Weighted {
+    associatedtype Weight: Numeric & Comparable
+    var weight: Weight { get }
+}
+
+struct Sack: Weighted, Hashable {
+    var label: String
+    var weight: Double
+}
+
+struct Coin: Weighted, Hashable {
+    var weight: Int
+}
+
+extension Sequence where Element: Weighted {
+    func totalWeight() -> Element.Weight { }
+}
+
+func pageWeights<C: Collection>(_ items: C, size: Int) -> [C.Element.Weight] where C.Element: Weighted { }
+
+func distinctPages(_ coins: [Coin], size: Int) -> Int { }
+}
+
+decls {
+let sacks: Swift.Array<M.Sack> = [2.5, 4, -1, 10.25, 0.5].map { Sack(label: "sack of \($0)", weight: $0) }
+let coins: Swift.Array<M.Coin> = [5, 10, 5, 10, 10, 5, 5, 10].map { Coin(weight: $0) }
+let pages: Swift.Array<M.Page<M.Coin>> = Array(coins.paged(by: 2))
+}
+
+body @"M.Sack.__derived_struct_equals(_:_:)"#"(M.Sack, M.Sack) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Sack.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Sack.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Sack>" func="(borrowing M.Sack) -> Swift.Int" (var ty="M.Sack" ref=@"self")))
+}
+body @"M.Coin.__derived_struct_equals(_:_:)"#"(M.Coin, M.Coin) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Coin.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Coin.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Coin>" func="(borrowing M.Coin) -> Swift.Int" (var ty="M.Coin" ref=@"self")))
+}
+body @"M.(Swift.Sequence).totalWeight()"#"() -> $0_0.[Swift.Sequence]Element.[M.Weighted]Weight" refused="a literal whose value has an unknown type" { }
+body @"M.pageWeights(_:size:)"#"($0_0, Swift.Int) -> Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" {
+  (let_var loc=22:5 pat=(var ty="Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" var @"result") init=(array ty="Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" loc=22:38))
+  (for_in loc=23:5 pat=(var ty="M.Page<$0_0.[Swift.Sequence]Element>" let @"page") iterator=(call ty="M.Paged<$0_0>" loc=23:17 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0" subs="<M.Paged<$0_0>>" base=(call ty="M.Paged<$0_0>" loc=23:23 ref=@"M.(Swift.Collection).paged(by:)"#"(Swift.Int) -> M.Paged<$0_0>" subs="<$0_0>" base=(var ty="$0_0" loc=23:17 ref=@"items") func="(Swift.Int) -> M.Paged<$0_0>" (var ty="Swift.Int" loc=23:33 ref=@"size")) func="() -> M.Paged<$0_0>") hole=1 next=(call ty="Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>" loc=23:5 ref=@"M.Paged.next()"#"() -> Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>" subs="<$0_0>" base=(placeholder ty="M.Paged<$0_0>" lvalue loc=23:5 hole=1) func="() -> Swift.Optional<M.Page<$0_0.[Swift.Sequence]Element>>") do= {
+    (expr (call ty="()" loc=24:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" base=(var ty="Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" lvalue loc=24:9 ref=@"result") func="(consuming $0_0.[Swift.Sequence]Element.[M.Weighted]Weight) -> ()" (call ty="$0_0.[Swift.Sequence]Element.[M.Weighted]Weight" loc=24:28 ref=@"M.(Swift.Sequence).totalWeight()"#"() -> $0_0.[Swift.Sequence]Element.[M.Weighted]Weight" subs="<M.Page<$0_0.[Swift.Sequence]Element>>" base=(var ty="M.Page<$0_0.[Swift.Sequence]Element>" loc=24:23 ref=@"page") func="() -> $0_0.[Swift.Sequence]Element.[M.Weighted]Weight")))
+  })
+  (return loc=26:5 (load ty="Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" loc=26:12 (var ty="Swift.Array<$0_0.[Swift.Sequence]Element.[M.Weighted]Weight>" lvalue loc=26:12 ref=@"result")))
+}
+body @"M.distinctPages(_:size:)"#"(Swift.Array<M.Coin>, Swift.Int) -> Swift.Int" {
+  (return loc=30:5 (member ty="Swift.Int" loc=30:59 ref=@"Swift.Set.count" subs="<Swift.Array<M.Coin>>" base=(call ty="Swift.Set<Swift.Array<M.Coin>>" loc=30:12 ref=@"Swift.Set.init(_:)"#"(consuming $1_0) -> Swift.Set<$0_0>" subs="<Swift.Array<M.Coin>, Swift.Array<Swift.Array<M.Coin>>>" allocating base=(type ty="Swift.Set<Swift.Array<M.Coin>>.Type" loc=30:12) func="(consuming Swift.Array<Swift.Array<M.Coin>>) -> Swift.Set<Swift.Array<M.Coin>>" (call ty="Swift.Array<Swift.Array<M.Coin>>" loc=30:38 ref=@"Swift.Sequence.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<M.Paged<Swift.Array<M.Coin>>, Swift.Array<M.Coin>, Swift.Never>" base=(call ty="M.Paged<Swift.Array<M.Coin>>" loc=30:22 ref=@"M.(Swift.Collection).paged(by:)"#"(Swift.Int) -> M.Paged<$0_0>" subs="<Swift.Array<M.Coin>>" base=(var ty="Swift.Array<M.Coin>" loc=30:16 ref=@"coins") func="(Swift.Int) -> M.Paged<Swift.Array<M.Coin>>" (var ty="Swift.Int" loc=30:32 ref=@"size")) func="(@noescape (M.Page<M.Coin>) -> Swift.Array<M.Coin>) -> Swift.Array<Swift.Array<M.Coin>>" (closure ty="@noescape (M.Page<M.Coin>) -> Swift.Array<M.Coin>" loc=30:42 number=0 iso=none params={ (param @"$0" ty="M.Page<M.Coin>") } {
+    (return (member ty="Swift.Array<M.Coin>" loc=30:47 ref=@"M.Page.elements" subs="<M.Coin>" base=(var ty="M.Page<M.Coin>" loc=30:44 ref=@"$0")))
+  })))))
+}

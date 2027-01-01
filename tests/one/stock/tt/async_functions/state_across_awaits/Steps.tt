@@ -1,0 +1,48 @@
+decls {
+final class Trail {
+    private(set) var marks: [String] = []
+
+    func mark(_ text: String) { }
+}
+
+func pause(_ times: Int) async -> Int { }
+
+func half(_ value: Double) async -> Double { }
+}
+
+decls {
+struct Walk {
+    var name: String
+    var tiny: Int8
+    var distance: Double
+    var stops: [Int]
+    var note: String?
+}
+
+func walk(name: String, legs: [Int]) async -> Walk { }
+
+func nested(_ depth: Int, _ text: String) async -> String { }
+}
+
+decls {
+let result: M.Walk = await walk(name: "north", legs: [2, 0, 3])
+let short: M.Walk = await walk(name: "s", legs: [])
+}
+
+body @"M.Trail.mark(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" loc=5:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=5:9 ref=@"M.Trail.marks" base=(var ty="M.Trail" loc=5:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=5:22 ref=@"text")))
+}
+body @"M.Trail.deinit" { }
+body @"M.Trail.init()"#"() -> M.Trail" {
+  (return)
+}
+body @"M.pause(_:)"#"(Swift.Int) async -> Swift.Int" {
+  (for_in loc=10:5 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=10:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=10:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=10:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=10:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=10:18 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=10:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=10:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (await ty="()" loc=11:9 (call ty="()" loc=11:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=11:15) func="() async -> ()" async)))
+  })
+  (return loc=13:5 (call ty="Swift.Int" loc=13:18 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=13:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=13:12 ref=@"times") (int ty="Swift.Int" loc=13:20 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.half(_:)"#"(Swift.Double) async -> Swift.Double" {
+  (expr (await ty="()" loc=17:5 (call ty="()" loc=17:16 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=17:11) func="() async -> ()" async)))
+  (return loc=18:5 (call ty="Swift.Double" loc=18:18 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=18:18) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=18:12 ref=@"value") (int ty="Swift.Double" loc=18:20 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}

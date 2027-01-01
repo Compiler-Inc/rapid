@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+enum Item { case keep(Int), skip, end }
+//--- b.swift
+func collect(_ xs: [Item]) -> Int {
+    var sum = 0
+    for x in xs {
+        if case .end = x { break }
+        guard case .keep(let n) = x else {
+            print("skip")
+            continue
+        }
+        print("keep", n)
+        sum += n
+    }
+    return sum
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(collect([.keep(1), .skip, .keep(5), .end, .keep(100)]))
+    }
+}
+//=== expect
+keep 1
+skip
+keep 5
+6

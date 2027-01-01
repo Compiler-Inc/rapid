@@ -1,0 +1,72 @@
+decls {
+protocol Tank {
+    associatedtype Drop: Equatable
+    associatedtype Drops: Collection where Drops.Element == Drop
+    var drops: Drops { get }
+    var capacity: Int { get }
+}
+
+struct RainTank: Tank {
+    typealias Drop = Double
+    var capacity: Int
+    var drops: [Double]
+}
+
+struct NameTank: Tank {
+    typealias Drop = String
+    var sealed: Bool
+    var drops: ArraySlice<String>
+    var capacity: Int { get { } }
+}
+
+struct RangeTank: Tank {
+    typealias Drop = Int
+    var drops: Range<Int>
+    let capacity: Swift.Int = 9
+}
+}
+
+decls {
+func occurrences<T: Tank>(of drop: T.Drop, in tank: T) -> Int { }
+
+func room<T: Tank>(_ tank: T) -> Int { }
+
+func sameContents<A: Tank, B: Tank>(_ a: A, _ b: B) -> Bool where A.Drop == B.Drop { }
+
+func firstLetter<T: Tank>(_ tank: T) -> String where T.Drop == String { }
+}
+
+decls {
+let rain: M.RainTank = RainTank(capacity: 6, drops: [0.5, 1.25, 0.5])
+let names: M.NameTank = NameTank(sealed: false, drops: ["skip", "maria", "otto"].dropFirst())
+let range: M.RangeTank = RangeTank(drops: 3..<7)
+}
+
+body @"M.occurrences(of:in:)"#"($0_0.[M.Tank]Drop, $0_0) -> Swift.Int" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"count") init=(int ty="Swift.Int" loc=2:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=3:5 pat=(var ty="$0_0.[M.Tank]Drop" let @"candidate") iterator=(call ty="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator" loc=3:22 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0.[M.Tank]Drops>" dispatch=witness conf="$0_0.[M.Tank]Drops: Swift.Sequence" base=(member ty="$0_0.[M.Tank]Drops" loc=3:27 ref=@"M.Tank.drops" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=3:22 ref=@"tank")) func="() -> $0_0.[M.Tank]Drops.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<$0_0.[M.Tank]Drop>" loc=3:5 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<$0_0.[M.Tank]Drop>") where=(call ty="Swift.Bool" loc=3:49 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[M.Tank]Drop>" dispatch=witness conf="$0_0.[M.Tank]Drop: Swift.Equatable" base=(type ty="$0_0.[M.Tank]Drop.Type" loc=3:49) func="(borrowing $0_0.[M.Tank]Drop, borrowing $0_0.[M.Tank]Drop) -> Swift.Bool" (var ty="$0_0.[M.Tank]Drop" loc=3:39 ref=@"candidate") (var ty="$0_0.[M.Tank]Drop" loc=3:52 ref=@"drop")) do= {
+    (expr (call ty="()" loc=4:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:9 (var ty="Swift.Int" lvalue loc=4:9 ref=@"count")) (int ty="Swift.Int" loc=4:18 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=6:5 (load ty="Swift.Int" loc=6:12 (var ty="Swift.Int" lvalue loc=6:12 ref=@"count")))
+}
+body @"M.room(_:)"#"($0_0) -> Swift.Int" {
+  (return loc=10:5 (call ty="Swift.Int" loc=10:26 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=10:17 ref=@"M.Tank.capacity" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=10:12 ref=@"tank")) (member ty="Swift.Int" loc=10:39 ref=@"Swift.Collection.count" subs="<$0_0.[M.Tank]Drops>" dispatch=witness conf="$0_0.[M.Tank]Drops: Swift.Collection" base=(member ty="$0_0.[M.Tank]Drops" loc=10:33 ref=@"M.Tank.drops" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=10:28 ref=@"tank")))))
+}
+body @"M.sameContents(_:_:)"#"($0_0, $0_1) -> Swift.Bool" {
+  (if loc=14:5 cond=(call ty="Swift.Bool" loc=14:22 ref=@"Swift.Int.!=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=14:16 ref=@"Swift.Collection.count" subs="<$0_0.[M.Tank]Drops>" dispatch=witness conf="$0_0.[M.Tank]Drops: Swift.Collection" base=(member ty="$0_0.[M.Tank]Drops" loc=14:10 ref=@"M.Tank.drops" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=14:8 ref=@"a"))) (member ty="Swift.Int" loc=14:33 ref=@"Swift.Collection.count" subs="<$0_1.[M.Tank]Drops>" dispatch=witness conf="$0_1.[M.Tank]Drops: Swift.Collection" base=(member ty="$0_1.[M.Tank]Drops" loc=14:27 ref=@"M.Tank.drops" subs="<$0_1>" dispatch=witness conf="$0_1: M.Tank" base=(var ty="$0_1" loc=14:25 ref=@"b")))) then= {
+    (return loc=15:9 (bool ty="Swift.Bool" loc=15:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  })
+  (let_var loc=17:5 pat=(var ty="$0_1.[M.Tank]Drops.[Swift.Sequence]Iterator" var @"iterator") init=(call ty="$0_1.[M.Tank]Drops.[Swift.Sequence]Iterator" loc=17:28 ref=@"Swift.Collection.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_1.[M.Tank]Drops>" dispatch=witness conf="$0_1.[M.Tank]Drops: Swift.Collection" base=(member ty="$0_1.[M.Tank]Drops" loc=17:22 ref=@"M.Tank.drops" subs="<$0_1>" dispatch=witness conf="$0_1: M.Tank" base=(var ty="$0_1" loc=17:20 ref=@"b")) func="() -> $0_1.[M.Tank]Drops.[Swift.Sequence]Iterator"))
+  (for_in loc=18:5 pat=(var ty="$0_0.[M.Tank]Drop" let @"drop") iterator=(call ty="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator" loc=18:17 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0.[M.Tank]Drops>" dispatch=witness conf="$0_0.[M.Tank]Drops: Swift.Sequence" base=(member ty="$0_0.[M.Tank]Drops" loc=18:19 ref=@"M.Tank.drops" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=18:17 ref=@"a")) func="() -> $0_0.[M.Tank]Drops.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<$0_0.[M.Tank]Drop>" loc=18:5 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[M.Tank]Drops.[Swift.Sequence]Iterator" lvalue loc=18:5 hole=1) func="() -> Swift.Optional<$0_0.[M.Tank]Drop>") do= {
+    (if loc=19:9 cond=(call ty="Swift.Bool" loc=19:28 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<$0_0.[M.Tank]Drop>>" base=(type ty="Swift.Optional<$0_0.[M.Tank]Drop>.Type" loc=19:28) func="(borrowing Swift.Optional<$0_0.[M.Tank]Drop>, borrowing Swift.Optional<$0_0.[M.Tank]Drop>) -> Swift.Bool" (call ty="Swift.Optional<$0_0.[M.Tank]Drop>" loc=19:21 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_1.[M.Tank]Drops.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_1.[M.Tank]Drops.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(var ty="$0_1.[M.Tank]Drops.[Swift.Sequence]Iterator" lvalue loc=19:12 ref=@"iterator") func="() -> Swift.Optional<$0_0.[M.Tank]Drop>") (convert ty="Swift.Optional<$0_0.[M.Tank]Drop>" how=wrap (var ty="$0_0.[M.Tank]Drop" loc=19:31 ref=@"drop"))) then= {
+      (return loc=20:13 (bool ty="Swift.Bool" loc=20:20 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+    })
+  })
+  (return loc=23:5 (bool ty="Swift.Bool" loc=23:12 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.firstLetter(_:)"#"($0_0) -> Swift.String" {
+  (guard loc=27:5 cond=(match pat=(some ty="Swift.Optional<Swift.String>" (var ty="Swift.String" let @"name")) (member ty="Swift.Optional<Swift.String>" loc=27:33 ref=@"Swift.Collection.first" subs="<$0_0.[M.Tank]Drops>" base=(member ty="$0_0.[M.Tank]Drops" loc=27:27 ref=@"M.Tank.drops" subs="<$0_0>" dispatch=witness conf="$0_0: M.Tank" base=(var ty="$0_0" loc=27:22 ref=@"tank")))) else= {
+    (return loc=28:9 (string ty="Swift.String" loc=28:16 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (return loc=30:5 (call ty="Swift.String" loc=30:12 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=30:12) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=30:24 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=30:19 ref=@"name") func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=30:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

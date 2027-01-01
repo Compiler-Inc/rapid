@@ -1,0 +1,176 @@
+=== class_result_not_self
+protocol P { func f() -> Self }
+class C: P { func f() -> C { self } }
+--- a.swift:2 witness_requires_dynamic_self
+=== right_result_self
+protocol P { func f() -> Self }
+class C: P { func f() -> Self { self } }
+final class D: P { func f() -> D { self } }
+struct S: P { func f() -> S { self } }
+=== sendable_parameter
+protocol P { func f(_ g: @escaping () -> Void); func h(_ g: () -> Void) }
+struct S: P { func f(_ g: @escaping @Sendable () -> Void) {}; func h(_ g: () -> Void) {} }
+---6 a.swift:2 witness_not_as_sendable
+=== right_less_sendable
+protocol P { func f(_ g: @escaping @Sendable () -> Void) }
+struct S: P { func f(_ g: @escaping () -> Void) {} }
+=== private_optional
+import Foundation
+@objc protocol D { @objc optional func go(_ x: Int); @objc optional var v: Int { get } }
+class K: NSObject, D { private func go(_ x: Int) {} }
+class L: NSObject, D { private var v: Int { 1 } }
+class M: NSObject, D { fileprivate func go(_ x: Int) {} }
+--- a.swift:3 witness_not_accessible_proto
+--- a.swift:4 witness_not_accessible_proto
+--- a.swift:5 witness_not_accessible_proto
+=== right_public_optional
+import Foundation
+@objc protocol D { @objc optional func go(_ x: Int) }
+class K: NSObject, D { func go(_ x: Int) {} }
+class L: NSObject, D { @nonobjc private func go(_ x: Int) {} }
+=== settled_by_one_of_two
+protocol A { associatedtype X; associatedtype Y; var y: Y { get } }
+protocol B { associatedtype Y }
+struct S: B, A { typealias X = Int; var y: Int { 4 } }
+--- a.swift:3 type_does_not_conform
+=== settled_by_one_other_order
+protocol A { associatedtype X; associatedtype Y; var y: Y { get } }
+protocol B { associatedtype Y }
+struct S: A, B { typealias X = Int; var y: Int { 4 } }
+=== selector_same
+import Foundation
+@objc protocol P { @objc optional func go(_ x: Int) }
+class K: NSObject, P { @objc(go:) func other(_ x: String) {} }
+class L: NSObject, P { @objc func go(_ x: String) {} }
+@objcMembers class M: NSObject, P { func go(_ x: String) {} }
+class N: NSObject, P {}
+class O: N { @objc func go(_ x: String) {} }
+--- a.swift:3 objc_optional_requirement_conflict
+=== selector_same_property
+import Foundation
+@objc protocol P { @objc optional var v: Int { get } }
+class K: NSObject, P { @objc var v: String { "" } }
+=== selector_same_refined
+import Foundation
+@objc protocol B { @objc optional func go(_ x: Int) }
+@objc protocol P: B { @objc optional func go(_ x: String) }
+class L: NSObject, P { func go(_ x: String) { print("s", x) } }
+--- a.swift:4 objc_optional_requirement_conflict
+=== selector_required
+import Foundation
+@objc protocol P { func go(_ x: Int) }
+class K: NSObject, P { func go(_ x: String) {} }
+--- a.swift:3 type_does_not_conform
+=== selector_header
+import Foundation
+class K: NSObject, NSCacheDelegate { @objc func cache(_ c: NSCache<AnyObject, AnyObject>, willEvictObject o: String) {} }
+=== right_selector_other
+import Foundation
+@objc protocol P { @objc optional func go(_ x: Int) }
+class K: NSObject, P { func go(_ x: String) {} }
+class L: NSObject, P { @objc(other:) func go(_ x: String) {}; func go(_ x: Int) {} }
+=== not_throwing_optional
+import Foundation
+@objc protocol P { @objc optional func u(_ x: Int) throws; func v() throws }
+class K: NSObject, P { func u(_ x: Int) {}; func v() {} }
+class L: NSObject, P { func u(_ x: Int) throws {}; func v() throws {} }
+--- a.swift:3 satisfy_throws_objc
+=== newer_witness
+protocol P { func f() }
+struct S: P { @available(macOS 99, *) func f() {} }
+--- a.swift:2 availability_protocol_requires_version
+=== right_newer_with_default
+protocol P { func f() }
+extension P { func f() {} }
+struct S: P { @available(macOS 99, *) func f() {} }
+=== unavailable_witness
+protocol P { func f() }
+extension P { func f() {} }
+struct S: P { @available(macOS, unavailable) func f() {} }
+struct W: P { @available(macOS, obsoleted: 12) func f() {} }
+struct T: P { @available(*, unavailable) func f() {} }
+struct U: P { @available(iOS, unavailable) func f() {} }
+--- a.swift:3 type_does_not_conform
+--- a.swift:4 type_does_not_conform
+--- a.swift:5 type_does_not_conform
+=== no_synthesis_elsewhere/a.swift
+struct S { var x: Int }
+struct T { var x: Int }
+extension T: Equatable {}
+enum E { case a(Int) }
+enum F { case a, b }
+=== no_synthesis_elsewhere/b.swift
+extension S: Equatable {}
+extension E: Hashable {}
+extension F: CaseIterable {}
+extension T: Codable {}
+--- b.swift:4 cannot_synthesize_in_crossfile_extension
+--- b.swift:1 cannot_synthesize_in_crossfile_extension
+--- b.swift:2 cannot_synthesize_in_crossfile_extension
+--- b.swift:3 cannot_synthesize_in_crossfile_extension
+=== object_argument
+protocol P { associatedtype A: AnyObject }
+struct S: P { typealias A = Int }
+--- a.swift:2 type_does_not_conform
+=== sendable_more
+protocol P {
+    func a(_ x: @escaping @Sendable () -> Void)
+    func b(_ x: (() -> Void)?)
+    func c() -> @Sendable () -> Void
+    func d() -> () -> Void
+    associatedtype T
+    func e(_ x: T)
+}
+struct S: P {
+    func a(_ x: @escaping () -> Void) {}
+    func b(_ x: (@Sendable () -> Void)?) {}
+    func c() -> () -> Void { {} }
+    func d() -> @Sendable () -> Void { {} }
+    func e(_ x: @escaping @Sendable () -> Void) {}
+}
+---6 a.swift:11 witness_not_as_sendable
+---6 a.swift:12 witness_not_as_sendable
+
+=== dynamic_self_more
+protocol P1 { var me: Self { get } }
+protocol P2 { static var one: Self { get } }
+protocol P3 { func maybe() -> Self? }
+protocol P4 { func all() -> [Self] }
+class C1: P1 { var me: C1 { self } }
+class C2: P2 { static var one: C2 { fatalError() } }
+class C3: P3 { func maybe() -> C3? { nil } }
+class C4: P4 { func all() -> [C4] { [] } }
+--- a.swift:5 witness_requires_dynamic_self
+--- a.swift:6 witness_requires_dynamic_self
+--- a.swift:7 witness_requires_dynamic_self
+--- a.swift:8 witness_self_non_subtype
+=== nonobjc_required_witness
+import Foundation
+@objc protocol P { func a(); @objc optional func b() }
+class C: NSObject, P { @nonobjc func a() {} }
+--- a.swift:3 type_does_not_conform
+=== internal_default_public_proto
+public protocol P1 { func a() }
+extension P1 { func a() {} }
+public struct S1: P1 {}
+public protocol P2 { var b: Int { get } }
+extension P2 { var b: Int { 1 } }
+public struct S2: P2 {}
+--- a.swift:3 witness_not_accessible_proto
+--- a.swift:6 witness_not_accessible_proto
+=== struct_anyobject
+struct B: AnyObject {}
+--- a.swift:1 inheritance_from_anyobject
+=== right_public_default_and_self
+public protocol P { func a(); var me: Self { get }; func maybe() -> Self?; func all() -> [Self] }
+public extension P { func a() {} }
+public final class F: P { public var me: F { self }; public func maybe() -> F? { nil }; public func all() -> [F] { [] } }
+=== witness_func_actor_mismatch
+protocol P1 { func f(_ g: @escaping @MainActor () -> Void) }
+struct S1: P1 { func f(_ g: @escaping () -> Void) {} }
+protocol P2 { func f(_ g: @escaping () -> Void) }
+struct S2: P2 { func f(_ g: @escaping @MainActor () -> Void) {} }
+protocol P3 { func f(_ g: @escaping @MainActor @Sendable () -> Void) }
+struct S3: P3 { func f(_ g: @escaping @MainActor () -> Void) {} }
+--- a.swift:2 type_does_not_conform
+--- a.swift:4 type_does_not_conform

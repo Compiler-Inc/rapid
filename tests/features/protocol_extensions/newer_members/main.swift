@@ -1,0 +1,8 @@
+print(describe(Later.self))
+print(describe(Always.self))
+print(describe(Cube.self) == "default family, default name, default name, default 7, -1")
+print(describe(Derived.self))
+print(read(Tape()))
+print(measure(Countdown()))
+print(explain(Failure()))
+print(isAbove(Level(height: 2), Level(height: 1)), isAbove(Level(height: 1), Level(height: 2)))

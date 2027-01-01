@@ -1,0 +1,37 @@
+//=== Main
+//--- a.swift
+enum T { case a, b, c }
+//--- b.swift
+func run(_ ts: [T]) {
+    for t in ts {
+        switch t {
+        case .a:
+            print("a")
+        case .b:
+            if ts.count > 2 { break }
+            print("b short")
+        case .c:
+            print("c")
+        }
+        print("after")
+    }
+    print("end")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run([.a, .b, .c])
+        run([.b])
+    }
+}
+//=== expect
+a
+after
+after
+c
+after
+end
+b short
+after
+end

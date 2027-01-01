@@ -1,0 +1,15 @@
+import Combine
+
+let thermostat = Thermostat()
+let recorder = Recorder()
+thermostat.record([99])
+recorder.follow(thermostat)
+thermostat.raise(by: 2.25)
+thermostat.record([4, 0, -7])
+thermostat.target.send(-1)
+thermostat.unplug(code: 13)
+thermostat.record([5])
+print(recorder.events)
+recorder.stop()
+thermostat.raise(by: 100)
+print(recorder.events.count, thermostat.target.value)

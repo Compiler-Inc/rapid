@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+final class Log { var lines: [String] = [] }
+struct Tag { var s: String; var log: Log }
+func ~= (p: Tag, v: String) -> Bool {
+    p.log.lines.append("\(p.s)?\(v)")
+    return v.hasPrefix(p.s)
+}
+//--- b.swift
+func route(_ path: String, _ log: Log) -> Int {
+    func subject() -> String { log.lines.append("subject"); return path }
+    switch subject() {
+    case Tag(s: "/a", log: log): return 1
+    case Tag(s: "/b", log: log): return 2
+    default: return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let log = Log()
+        print(route("/abc", log), route("/b", log), route("x", log))
+        for l in log.lines { print(l) }
+    }
+}
+//=== expect
+1 2 0
+subject
+/a?/abc
+subject
+/a?/b
+/b?/b
+subject
+/a?x
+/b?x

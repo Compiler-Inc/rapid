@@ -1,0 +1,73 @@
+decls {
+func listing(of sensors: [Sensor]) -> String { }
+
+func same(_ a: Sensor, _ b: Sensor) -> Bool { }
+
+func fill(_ sensor: Sensor, with values: [Double]) async -> Double { }
+}
+
+decls {
+actor Sensor: CustomStringConvertible {
+    nonisolated let id: Int
+    let place: String
+    private var readings: [Double] = []
+
+    init(id: Int, place: String) { }
+
+    nonisolated var description: String { get { } }
+
+    nonisolated func code(prefix: String) -> String { }
+
+    nonisolated func recordTwice(_ value: Double) async -> Int { }
+
+    func record(_ value: Double) -> Int { }
+
+    func highest() -> Double? { }
+}
+}
+
+decls {
+let attic: M.Sensor = Sensor(id: 12, place: "attic")
+let cellar: M.Sensor = Sensor(id: -5, place: "cellar")
+}
+
+body @"M.Sensor.init(id:place:)"#"(Swift.Int, Swift.String) -> M.Sensor" {
+  (expr (assign ty="()" loc=7:17 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Sensor.id" direct base=(var ty="M.Sensor" loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:19 ref=@"id")))
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.Sensor.place" direct base=(var ty="M.Sensor" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:22 ref=@"place")))
+  (return)
+}
+body @"M.Sensor.description.get" {
+  (return loc=12:9 (call ty="Swift.String" loc=12:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=12:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:16 text="sensor " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:25 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:25 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=12:26 ref=@"M.Sensor.id" base=(var ty="M.Sensor" loc=12:26 ref=@"self"))))
+    (expr (call ty="()" loc=12:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:29 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:29 text=" in " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:34 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:34 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=12:35 ref=@"M.Sensor.place" base=(var ty="M.Sensor" loc=12:35 ref=@"self"))))
+    (expr (call ty="()" loc=12:41 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:41 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:41 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Sensor.code(prefix:)"#"(Swift.String) -> Swift.String" {
+  (return loc=16:9 (call ty="Swift.String" loc=16:23 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=16:23) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=16:16 ref=@"prefix") (call ty="Swift.String" loc=16:25 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=16:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:25 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=16:27 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:27 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=16:31 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=16:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=16:28 ref=@"M.Sensor.id" base=(var ty="M.Sensor" loc=16:28 ref=@"self")) (int ty="Swift.Int" loc=16:33 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    (expr (call ty="()" loc=16:36 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=16:36 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=16:36 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+}
+body @"M.Sensor.recordTwice(_:)"#"(Swift.Double) async -> Swift.Int" {
+  (expr (discard ty="()" loc=20:11 (await ty="Swift.Int" loc=20:13 (call ty="Swift.Int" loc=20:19 ref=@"M.Sensor.record(_:)"#"(Swift.Double) -> Swift.Int" dispatch=class base=(var ty="M.Sensor" loc=20:19 ref=@"self") func="(Swift.Double) -> Swift.Int" hop=self actor=(var ty="M.Sensor" loc=20:19 ref=@"self") (var ty="Swift.Double" loc=20:26 ref=@"value")))))
+  (return loc=21:9 (await ty="Swift.Int" loc=21:16 (call ty="Swift.Int" loc=21:22 ref=@"M.Sensor.record(_:)"#"(Swift.Double) -> Swift.Int" dispatch=class base=(var ty="M.Sensor" loc=21:22 ref=@"self") func="(Swift.Double) -> Swift.Int" hop=self actor=(var ty="M.Sensor" loc=21:22 ref=@"self") (call ty="Swift.Double" loc=21:35 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=21:35) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=21:29 ref=@"value") (int ty="Swift.Double" loc=21:37 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+}
+body @"M.Sensor.record(_:)"#"(Swift.Double) -> Swift.Int" {
+  (expr (call ty="()" loc=25:18 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Double>" base=(member ty="Swift.Array<Swift.Double>" lvalue loc=25:9 ref=@"M.Sensor.readings" dispatch=class base=(var ty="M.Sensor" loc=25:9 ref=@"self")) func="(consuming Swift.Double) -> ()" (var ty="Swift.Double" loc=25:25 ref=@"value")))
+  (return loc=26:9 (member ty="Swift.Int" loc=26:25 ref=@"Swift.Array.count" subs="<Swift.Double>" base=(load ty="Swift.Array<Swift.Double>" loc=26:16 (member ty="Swift.Array<Swift.Double>" lvalue loc=26:16 ref=@"M.Sensor.readings" dispatch=class base=(var ty="M.Sensor" loc=26:16 ref=@"self")))))
+}
+body @"M.Sensor.highest()"#"() -> Swift.Optional<Swift.Double>" {
+  (return loc=30:9 (call ty="Swift.Optional<Swift.Double>" loc=30:25 ref=@"Swift.Sequence.max()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(load ty="Swift.Array<Swift.Double>" loc=30:16 (member ty="Swift.Array<Swift.Double>" lvalue loc=30:16 ref=@"M.Sensor.readings" dispatch=class base=(var ty="M.Sensor" loc=30:16 ref=@"self"))) func="() -> Swift.Optional<Swift.Double>"))
+}
+body @"M.Sensor.deinit" { }
+body @"M.Sensor.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.Sensor>" (var ty="M.Sensor" ref=@"self"))))
+}

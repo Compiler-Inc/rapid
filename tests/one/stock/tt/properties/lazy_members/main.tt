@@ -1,0 +1,57 @@
+decls {
+final class Trace {
+    var steps: [String] = []
+
+    func note(_ step: String) -> Int { }
+}
+
+final class Archive {
+    let trace: Trace
+    var base: Int
+
+    lazy var index: Int = trace.note("index") * 100 + base
+    lazy var names: [String] = {
+        _ = self.trace.note("names")
+        return ["n\(self.base)", "tail"]
+    }()
+
+    init(trace: Trace, base: Int) { }
+}
+}
+
+decls {
+struct Shelf {
+    var width: Int
+    let trace: Trace
+
+    lazy var capacity: Int = trace.note("capacity") + width * 10
+
+    init(width: Int, trace: Trace) { }
+}
+
+func readTwice(_ archive: Archive) -> Int { }
+
+func capacity(_ shelf: inout Shelf) -> Int { }
+}
+
+decls {
+let trace: M.Trace = Trace()
+let archive: M.Archive = Archive(trace: trace, base: 7)
+var shelf: M.Shelf = Shelf(width: 3, trace: trace)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Trace" let @"M.trace") init=(call ty="M.Trace" loc=1:13 ref=@"M.Trace.init()"#"() -> M.Trace" allocating base=(type ty="M.Trace.Type" loc=1:13) func="() -> M.Trace"))
+  (let_var loc=2:1 pat=(var ty="M.Archive" let @"M.archive") init=(call ty="M.Archive" loc=2:15 ref=@"M.Archive.init(trace:base:)"#"(M.Trace, Swift.Int) -> M.Archive" allocating base=(type ty="M.Archive.Type" loc=2:15) func="(M.Trace, Swift.Int) -> M.Archive" (var ty="M.Trace" loc=2:30 ref=@"M.trace") (int ty="Swift.Int" loc=2:43 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:13 how=erase (load ty="Swift.Array<Swift.String>" loc=3:13 (member ty="Swift.Array<Swift.String>" lvalue loc=3:13 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=3:7 ref=@"M.trace"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=4:14 (member ty="Swift.Int" lvalue loc=4:9 ref=@"M.Archive.base" base=(var ty="M.Archive" loc=4:1 ref=@"M.archive")) (int ty="Swift.Int" loc=4:16 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.Int" loc=5:7 ref=@"M.readTwice(_:)"#"(M.Archive) -> Swift.Int" func="(M.Archive) -> Swift.Int" (var ty="M.Archive" loc=5:17 ref=@"M.archive"))) (convert ty="Any" loc=5:33 how=erase (load ty="Swift.Array<Swift.String>" loc=5:33 (member ty="Swift.Array<Swift.String>" lvalue loc=5:33 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=5:27 ref=@"M.trace"))))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=6:14 (member ty="Swift.Int" lvalue loc=6:9 ref=@"M.Archive.base" base=(var ty="M.Archive" loc=6:1 ref=@"M.archive")) (int ty="Swift.Int" loc=6:16 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:15 how=erase (load ty="Swift.Int" loc=7:15 (member ty="Swift.Int" lvalue loc=7:15 ref=@"M.Archive.index" base=(var ty="M.Archive" loc=7:7 ref=@"M.archive")))) (convert ty="Any" loc=7:30 how=erase (load ty="Swift.Array<Swift.String>" loc=7:30 (member ty="Swift.Array<Swift.String>" lvalue loc=7:30 ref=@"M.Archive.names" base=(var ty="M.Archive" loc=7:22 ref=@"M.archive")))) (convert ty="Any" loc=7:43 how=erase (load ty="Swift.Array<Swift.String>" loc=7:43 (member ty="Swift.Array<Swift.String>" lvalue loc=7:43 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=7:37 ref=@"M.trace"))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=8:9 ref=@"M.Archive.names" base=(var ty="M.Archive" loc=8:1 ref=@"M.archive")) func="(consuming Swift.String) -> ()" (string ty="Swift.String" loc=8:22 text="added" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:15 how=erase (load ty="Swift.Array<Swift.String>" loc=9:15 (member ty="Swift.Array<Swift.String>" lvalue loc=9:15 ref=@"M.Archive.names" base=(var ty="M.Archive" loc=9:7 ref=@"M.archive")))) (convert ty="Any" loc=9:28 how=erase (load ty="Swift.Array<Swift.String>" loc=9:28 (member ty="Swift.Array<Swift.String>" lvalue loc=9:28 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=9:22 ref=@"M.trace"))))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=10:15 (member ty="Swift.Int" lvalue loc=10:9 ref=@"M.Archive.index" base=(var ty="M.Archive" loc=10:1 ref=@"M.archive")) (int ty="Swift.Int" loc=10:17 text="4" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:7 how=erase (call ty="Swift.Int" loc=11:7 ref=@"M.readTwice(_:)"#"(M.Archive) -> Swift.Int" func="(M.Archive) -> Swift.Int" (var ty="M.Archive" loc=11:17 ref=@"M.archive")))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=12:1 pat=(var ty="M.Shelf" var @"M.shelf") init=(call ty="M.Shelf" loc=12:13 ref=@"M.Shelf.init(width:trace:)"#"(Swift.Int, M.Trace) -> M.Shelf" allocating base=(type ty="M.Shelf.Type" loc=12:13) func="(Swift.Int, M.Trace) -> M.Shelf" (int ty="Swift.Int" loc=12:26 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="M.Trace" loc=12:36 ref=@"M.trace")))
+  (expr (call ty="()" loc=13:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=13:7 (convert ty="Any" loc=13:7 how=erase (call ty="Swift.Int" loc=13:7 ref=@"M.capacity(_:)"#"(inout M.Shelf) -> Swift.Int" func="(inout M.Shelf) -> Swift.Int" (inout ty="M.Shelf" loc=13:16 (var ty="M.Shelf" lvalue loc=13:17 ref=@"M.shelf")))) (convert ty="Any" loc=13:25 how=erase (call ty="Swift.Int" loc=13:25 ref=@"M.capacity(_:)"#"(inout M.Shelf) -> Swift.Int" func="(inout M.Shelf) -> Swift.Int" (inout ty="M.Shelf" loc=13:34 (var ty="M.Shelf" lvalue loc=13:35 ref=@"M.shelf")))) (convert ty="Any" loc=13:49 how=erase (load ty="Swift.Int" loc=13:49 (member ty="Swift.Int" lvalue loc=13:49 ref=@"M.Shelf.width" base=(var ty="M.Shelf" lvalue loc=13:43 ref=@"M.shelf")))) (convert ty="Any" loc=13:62 how=erase (load ty="Swift.Array<Swift.String>" loc=13:62 (member ty="Swift.Array<Swift.String>" lvalue loc=13:62 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=13:56 ref=@"M.trace"))))) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

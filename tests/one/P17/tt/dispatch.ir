@@ -1,0 +1,90 @@
+sil hidden [decl=#"M.inherited(_:)"] [ossa] @$s1M9inheritedySiAA1ACF : $@convention(thin) (@guaranteed M.A) -> Swift.Int {
+bb0(%0 : @guaranteed $M.A):
+  %1 = function_ref @$s1M1AC5fixedSiyF : $@convention(method) (@guaranteed M.A) -> Swift.Int
+  %2 = apply %1(%0) : $@convention(method) (@guaranteed M.A) -> Swift.Int
+  %3 = class_method %0, #M.A.plain : (M.A) -> (Swift.Int) -> Swift.Int, $@convention(method) (Swift.Int, @guaranteed M.A) -> Swift.Int
+  %4 = apply %3(%2, %0) : $@convention(method) (Swift.Int, @guaranteed M.A) -> Swift.Int
+  return %4
+}
+sil hidden [decl=#"M.overridden(_:)"] [ossa] @$s1M10overriddenySiAA1BCF : $@convention(thin) (@guaranteed M.B) -> Swift.Int {
+bb0(%0 : @guaranteed $M.B):
+  %1 = upcast %0 to $M.A
+  %2 = function_ref @$s1M9inheritedySiAA1ACF : $@convention(thin) (@guaranteed M.A) -> Swift.Int
+  %3 = apply %2(%1) : $@convention(thin) (@guaranteed M.A) -> Swift.Int
+  %4 = class_method %0, #M.B.up : (M.B) -> (Swift.Int) -> Swift.Int, $@convention(method) (Swift.Int, @guaranteed M.B) -> Swift.Int
+  %5 = apply %4(%3, %0) : $@convention(method) (Swift.Int, @guaranteed M.B) -> Swift.Int
+  %6 = class_method %0, #M.B.plain : (M.B) -> (Swift.Int) -> Swift.Int, $@convention(method) (Swift.Int, @guaranteed M.B) -> Swift.Int
+  %7 = apply %6(%5, %0) : $@convention(method) (Swift.Int, @guaranteed M.B) -> Swift.Int
+  return %7
+}
+sil hidden [decl=#"M.reabstracted(_:)"] [ossa] @$s1M12reabstractedySiAA1HCF : $@convention(thin) (@guaranteed M.H) -> Swift.Int {
+bb0(%0 : @guaranteed $M.H):
+  %1 = function_ref @$s1M12reabstractedySiAA1HCF : $@convention(thin) (@guaranteed M.H) -> Swift.Int
+  %2 = apply %1(%0) : $@convention(thin) (@guaranteed M.H) -> Swift.Int
+  %3 = class_method %0, #M.H.put : (M.H) -> (Swift.Int) -> Swift.Int, $@convention(method) (@in_guaranteed Swift.Int, @guaranteed M.H) -> @out Swift.Int
+  %4 = alloc_stack $Swift.Int
+  %5 = alloc_stack $Swift.Int
+  store %2 to [trivial] %5
+  apply %3(%4, %5, %0) : $@convention(method) (@in_guaranteed Swift.Int, @guaranteed M.H) -> @out Swift.Int
+  %6 = load [trivial] %4
+  dealloc_stack %5
+  dealloc_stack %4
+  return %6
+}
+sil hidden [decl=#M.B.up] [ossa] @$s1M1BC2upyS2iF : $@convention(method) (Swift.Int, @guaranteed M.B) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $M.B):
+  %2 = upcast %1 to $M.A
+  %3 = function_ref @$s1M1AC5plainyS2iF : $@convention(method) (Swift.Int, @guaranteed M.A) -> Swift.Int
+  %4 = apply %3(%0, %2) : $@convention(method) (Swift.Int, @guaranteed M.A) -> Swift.Int
+  return %4
+}
+sil hidden [decl=#M.B.make] [ossa] @$s1M1BC4makeSiyFZ : $@convention(method) (@thick M.B.Type) -> Swift.Int {
+bb0(%0 : $@thick M.B.Type):
+  %1 = upcast %0 to $@thick M.A.Type
+  %2 = function_ref @$s1M1AC4makeSiyFZ : $@convention(method) (@thick M.A.Type) -> Swift.Int
+  %3 = apply %2(%1) : $@convention(method) (@thick M.A.Type) -> Swift.Int
+  return %3
+}
+sil hidden [decl=#"M.dynamicSelf(_:)"] [ossa] @$s1M11dynamicSelfyAA1BCADF : $@convention(thin) (@guaranteed M.B) -> @owned M.B {
+bb0(%0 : @guaranteed $M.B):
+  %1 = upcast %0 to $M.A
+  %2 = class_method %1, #M.A.same : (M.A) -> () -> @dynamic_self M.A, $@convention(method) (@guaranteed M.A) -> @owned M.A
+  %3 = apply %2(%1) : $@convention(method) (@guaranteed M.A) -> @owned M.A
+  %4 = unchecked_ref_cast %3 to $M.B
+  return %4
+}
+sil hidden [decl=#M.A.same] [ossa] @$s1M1AC4sameACXDyF : $@convention(method) (@guaranteed M.A) -> @owned M.A {
+bb0(%0 : @guaranteed $M.A):
+  %1 = unchecked_ref_cast %0 to $@dynamic_self M.A
+  %2 = copy_value %1
+  %3 = unchecked_ref_cast %2 to $M.A
+  return %3
+}
+sil hidden [decl=#"M.onType(_:)"] [ossa] @$s1M6onTypeySiAA1BCmF : $@convention(thin) (@thick M.B.Type) -> Swift.Int {
+bb0(%0 : $@thick M.B.Type):
+  %1 = class_method %0, #M.B.make : (M.B.Type) -> () -> Swift.Int, $@convention(method) (@thick M.B.Type) -> Swift.Int
+  %2 = apply %1(%0) : $@convention(method) (@thick M.B.Type) -> Swift.Int
+  return %2
+}
+sil hidden [decl=#"M.witness(_:)"] [ossa] @$s1M7witnessySixAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> Swift.Int {
+bb0(%0 : $*$0_0):
+  %1 = function_ref @$s1M7witnessySixAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> Swift.Int
+  %2 = apply %1<$0_0>(%0) : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> Swift.Int
+  %3 = witness_method $$0_0, #M.P.need : ($0_0) -> (Swift.Int) -> Swift.Int : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  %4 = apply %3<$0_0>(%2, %0) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  return %4
+}
+sil hidden [decl=#"M.repeated(_:)"] [ossa] @$s1M8repeatedySixAA1QRzlF : $@convention(thin) <$0_0 where $0_0: M.Q> (@in_guaranteed $0_0) -> Swift.Int {
+bb0(%0 : $*$0_0):
+  %1 = witness_method $$0_0, #M.Q.more : ($0_0) -> () -> Swift.Int : $@convention(witness_method: M.Q) <$0_0 where $0_0: M.Q> (@in_guaranteed $0_0) -> Swift.Int
+  %2 = apply %1<$0_0>(%0) : $@convention(witness_method: M.Q) <$0_0 where $0_0: M.Q> (@in_guaranteed $0_0) -> Swift.Int
+  %3 = witness_method $$0_0, #M.P.need : ($0_0) -> (Swift.Int) -> Swift.Int : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  %4 = apply %3<$0_0>(%2, %0) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @in_guaranteed $0_0) -> Swift.Int
+  return %4
+}
+sil hidden [decl=#"M.ofType(_:)"] [ossa] @$s1M6ofTypeyxxmAA1PRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $@thick $0_0.Type):
+  %2 = witness_method $$0_0, #M.P.of : ($0_0.Type) -> () -> $0_0 : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0
+  apply %2<$0_0>(%0, %1) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0
+  return
+}

@@ -1,0 +1,62 @@
+//=== Main
+//--- a.swift
+enum Cell: Character { case wall = "#", open = ".", key = "k", door = "D", exit = "E" }
+enum Turn: Int { case up, right, down, left }
+struct Grid {
+    var rows: [[Cell]]
+    init(_ s: [String]) { rows = s.map { $0.map { Cell(rawValue: $0) ?? .wall } } }
+    subscript(x: Int, y: Int) -> Cell? {
+        guard rows.indices ~= y, rows[y].indices ~= x else { return nil }
+        return rows[y][x]
+    }
+}
+//--- b.swift
+func step(_ t: Turn) -> (Int, Int) {
+    switch t {
+    case .up: return (0, -1)
+    case .right: return (1, 0)
+    case .down: return (0, 1)
+    case .left: return (-1, 0)
+    }
+}
+func walk(_ g: Grid, _ path: [Turn]) -> String {
+    var x = 0, y = 0, keys = 0
+    for (i, t) in path.enumerated() {
+        let (dx, dy) = step(t)
+        switch g[x + dx, y + dy] {
+        case nil: return "fell off at \(i)"
+        case .wall?: continue
+        case .door? where keys == 0: return "locked at \(i)"
+        case .door?:
+            keys -= 1
+            fallthrough
+        case .open?:
+            x += dx
+            y += dy
+        case .key?:
+            keys += 1
+            x += dx
+            y += dy
+        case .exit?: return "out in \(i + 1)"
+        }
+    }
+    return "at \(x),\(y) keys \(keys)"
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let g = Grid([".k#", ".D.", "#.E"])
+        print(walk(g, [.right, .down, .right, .down]))
+        print(walk(g, [.down, .right]))
+        print(walk(g, [.left]))
+        print(walk(g, [.right, .right, .up]))
+        print(walk(g, [.right, .right, .down, .down]))
+    }
+}
+//=== expect
+out in 4
+locked at 1
+fell off at 0
+fell off at 2
+at 1,2 keys 0

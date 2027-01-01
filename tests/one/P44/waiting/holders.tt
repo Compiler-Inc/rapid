@@ -1,0 +1,72 @@
+// Generic types with packs: made, taken apart, as the element of another pack, and through a method.
+decls {
+  struct Wrap<T> { var t: T; init(_ t: T) }
+  struct Holder<each T> {
+    var all: (repeat each T)
+    init(_ t: repeat each T)
+    func count() -> Int
+    func show()
+  }
+  func take<each T>(_ t: repeat each T)
+  func build<each T>(_ t: repeat each T) -> Holder<repeat each T>
+  func buildOne(_ n: Int, _ s: String) -> Holder<Int, String>
+  func fill<each T>(_ t: repeat each T) -> Holder<repeat Wrap<each T>>
+  func open<each T>(_ h: Holder<repeat each T>)
+  func size<each T>(_ h: Holder<repeat each T>) -> Int
+  func nested<each T>(_ t: repeat each T)
+  func wrapAll<each T>(_ t: repeat each T) -> (repeat Wrap<each T>)
+}
+body @"M.Holder.show()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+              pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)"
+                      (member ty="(repeat each $0_0)" ref=@"M.Holder.all" subs="<Pack{repeat each $0_0}>" direct
+                              base=(var ty="M.Holder<Pack{repeat each $0_0}>" ref=@"self"))))}))
+}
+body @"M.build(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>" {
+  (return (call ty="M.Holder<Pack{repeat each $0_0}>" ref=@"M.Holder.init(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                subs="<Pack{repeat each $0_0}>" allocating base=(type ty="M.Holder<Pack{repeat each $0_0}>.Type")
+                func="(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))}))
+}
+body @"M.buildOne(_:_:)"#"(Swift.Int, Swift.String) -> M.Holder<Pack{Swift.Int, Swift.String}>" {
+  (return (call ty="M.Holder<Pack{Swift.Int, Swift.String}>" ref=@"M.Holder.init(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                subs="<Pack{Swift.Int, Swift.String}>" allocating base=(type ty="M.Holder<Pack{Swift.Int, Swift.String}>.Type")
+                func="(Swift.Int, Swift.String) -> M.Holder<Pack{Swift.Int, Swift.String}>"
+                pack={(var ty="Swift.Int" ref=@"n") (var ty="Swift.String" ref=@"s")}))
+}
+body @"M.fill(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat M.Wrap<each $0_0>}>" {
+  (return (call ty="M.Holder<Pack{repeat M.Wrap<each $0_0>}>" ref=@"M.Holder.init(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                subs="<Pack{repeat M.Wrap<each $0_0>}>" allocating base=(type ty="M.Holder<Pack{repeat M.Wrap<each $0_0>}>.Type")
+                func="(repeat M.Wrap<each $0_0>) -> M.Holder<Pack{repeat M.Wrap<each $0_0>}>"
+                pack={(pack_expand ty="repeat M.Wrap<each $0_0>"
+                        (call ty="M.Wrap<@element(0, each $0_0)>" ref=@"M.Wrap.init(_:)"#"($0_0) -> M.Wrap<$0_0>"
+                              subs="<@element(0, each $0_0)>" allocating base=(type ty="M.Wrap<@element(0, each $0_0)>.Type")
+                              func="(@element(0, each $0_0)) -> M.Wrap<@element(0, each $0_0)>"
+                              (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))}))
+}
+body @"M.open(_:)"#"(M.Holder<Pack{repeat each $0_0}>) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+              pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)"
+                      (member ty="(repeat each $0_0)" ref=@"M.Holder.all" subs="<Pack{repeat each $0_0}>" direct
+                              base=(var ty="M.Holder<Pack{repeat each $0_0}>" ref=@"h"))))}))
+}
+body @"M.size(_:)"#"(M.Holder<Pack{repeat each $0_0}>) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.Holder.count()"#"() -> Swift.Int" subs="<Pack{repeat each $0_0}>" func="() -> Swift.Int"
+                base=(var ty="M.Holder<Pack{repeat each $0_0}>" ref=@"h")))
+}
+body @"M.nested(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{M.Holder<Pack{repeat each $0_0}>, Swift.Int.Type}>"
+              func="(M.Holder<Pack{repeat each $0_0}>, Swift.Int.Type) -> ()"
+              pack={(call ty="M.Holder<Pack{repeat each $0_0}>" ref=@"M.Holder.init(_:)"#"(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                          subs="<Pack{repeat each $0_0}>" allocating base=(type ty="M.Holder<Pack{repeat each $0_0}>.Type")
+                          func="(repeat each $0_0) -> M.Holder<Pack{repeat each $0_0}>"
+                          pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))})
+                    (type ty="Swift.Int.Type")}))
+}
+body @"M.wrapAll(_:)"#"(repeat each $0_0) -> (repeat M.Wrap<each $0_0>)" {
+  (return (tuple ty="(repeat M.Wrap<each $0_0>)" (pack_expand ty="repeat M.Wrap<each $0_0>"
+             (call ty="M.Wrap<@element(0, each $0_0)>" ref=@"M.Wrap.init(_:)"#"($0_0) -> M.Wrap<$0_0>"
+                   subs="<@element(0, each $0_0)>" allocating base=(type ty="M.Wrap<@element(0, each $0_0)>.Type")
+                   func="(@element(0, each $0_0)) -> M.Wrap<@element(0, each $0_0)>"
+                   (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))))
+}

@@ -1,0 +1,24 @@
+//=== Main
+//--- a.swift
+enum Name { case short(String), full(String, String), none }
+//--- b.swift
+func text(_ n: Name) -> String {
+    switch n {
+    case .short(let s): return s
+    case .full(let a, let b): return a + " " + b
+    case .none: return ""
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(text(.short("a string that is too long to be stored inline")))
+        print(text(.full("first", "a second string that is also quite long")))
+        print(text(Name.none).isEmpty)
+    }
+}
+//=== expect
+a string that is too long to be stored inline
+first a second string that is also quite long
+true

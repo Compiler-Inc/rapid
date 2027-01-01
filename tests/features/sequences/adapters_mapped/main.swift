@@ -1,0 +1,5 @@
+print(ticks(1.5), down(5))
+print(paired([1, 2, 3], "xy"), dot([1, 2], [3, 4]))
+print(numbered(["a", "b", "c"]), countdown(4), rest([5, 1, 2]))
+print(spread(stride(from: 9, to: 1, by: -3)) as Any, spread([Int]()) as Any)
+print(firsts([3, 1, 2]), firsts("swift"), firsts([Int]()))

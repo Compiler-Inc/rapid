@@ -1,0 +1,8 @@
+var visits = travel(["Oslo", "Lima", "Oslo", "Pune", "Oslo"])
+print(visits.cities.sorted(), visits.repeats, visits.cities.count)
+print(visits.visit("Cairo"), visits.visit("Lima"), visits.repeats)
+print(visits.forget("Lima") ?? "none", visits.forget("Rome") ?? "none")
+print(visits.cities.sorted(), visits.cities.contains("Oslo"), visits.cities.contains("Lima"))
+print(unique([5, -2, 5, 9, -2, 700, 9]))
+print(firstRepeat([3, 8, -1, 8, 3]) ?? -100, firstRepeat([3, 8]) ?? -100)
+print(vowels(in: "a quiet afternoon"), vowels(in: ""))

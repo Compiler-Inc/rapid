@@ -1,0 +1,63 @@
+decls {
+func advance(_ walker: inout any Walker, steps: Int) { }
+
+func leap(_ walker: any Walker, by distance: Int) -> String { }
+}
+
+decls {
+protocol Walker {
+    var position: Int { get }
+    mutating func step()
+    mutating func jump(by distance: Int) -> Int
+}
+
+struct Rabbit: Walker {
+    var energy: Double = 3
+    var position: Swift.Int = 10
+    var trail: [Int] = []
+
+    mutating func step() { }
+
+    mutating func jump(by distance: Int) -> Int { }
+}
+
+final class Snail: Walker {
+    var position: Swift.Int = 100
+
+    func step() { }
+
+    func jump(by distance: Int) -> Int { }
+}
+}
+
+decls {
+var hopper: any Walker = Rabbit()
+let start: any M.Walker = hopper
+let shell: M.Snail = Snail()
+var crawler: any Walker = shell
+var rabbit: M.Rabbit = Rabbit(energy: 9.25)
+}
+
+body @"M.Rabbit.step()"#"() -> ()" {
+  (expr (call ty="()" loc=13:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=13:9 ref=@"M.Rabbit.trail" base=(var ty="M.Rabbit" lvalue loc=13:9 ref=@"self")) func="(consuming Swift.Int) -> ()" (load ty="Swift.Int" loc=13:22 (member ty="Swift.Int" lvalue loc=13:22 ref=@"M.Rabbit.position" base=(var ty="M.Rabbit" lvalue loc=13:22 ref=@"self")))))
+  (expr (call ty="()" loc=14:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:9 (member ty="Swift.Int" lvalue loc=14:9 ref=@"M.Rabbit.position" base=(var ty="M.Rabbit" lvalue loc=14:9 ref=@"self"))) (int ty="Swift.Int" loc=14:21 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=15:16 ref=@"Swift.Double.-=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=15:16) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=15:9 (member ty="Swift.Double" lvalue loc=15:9 ref=@"M.Rabbit.energy" base=(var ty="M.Rabbit" lvalue loc=15:9 ref=@"self"))) (float ty="Swift.Double" loc=15:19 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+}
+body @"M.Rabbit.jump(by:)"#"(Swift.Int) -> Swift.Int" {
+  (let_var loc=19:9 pat=(var ty="Swift.Int" let @"old") init=(load ty="Swift.Int" loc=19:19 (member ty="Swift.Int" lvalue loc=19:19 ref=@"M.Rabbit.position" base=(var ty="M.Rabbit" lvalue loc=19:19 ref=@"self"))))
+  (expr (call ty="()" loc=20:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=20:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:9 (member ty="Swift.Int" lvalue loc=20:9 ref=@"M.Rabbit.position" base=(var ty="M.Rabbit" lvalue loc=20:9 ref=@"self"))) (call ty="Swift.Int" loc=20:30 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=20:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=20:21 ref=@"distance") (int ty="Swift.Int" loc=20:32 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (return loc=21:9 (var ty="Swift.Int" loc=21:16 ref=@"old"))
+}
+body @"M.Rabbit.init()"#"() -> M.Rabbit" {
+  (return)
+}
+body @"M.Snail.step()"#"() -> ()" {
+  (expr (call ty="()" loc=29:18 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=29:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=29:9 (member ty="Swift.Int" lvalue loc=29:9 ref=@"M.Snail.position" base=(var ty="M.Snail" loc=29:9 ref=@"self"))) (int ty="Swift.Int" loc=29:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Snail.jump(by:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=33:9 (load ty="Swift.Int" loc=33:16 (member ty="Swift.Int" lvalue loc=33:16 ref=@"M.Snail.position" base=(var ty="M.Snail" loc=33:16 ref=@"self"))))
+}
+body @"M.Snail.deinit" { }
+body @"M.Snail.init()"#"() -> M.Snail" {
+  (return)
+}

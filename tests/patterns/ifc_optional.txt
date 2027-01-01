@@ -1,0 +1,28 @@
+//=== Main
+//--- a.swift
+struct Node { var id: Int; var parent: Int? }
+//--- b.swift
+func show(_ n: Node) {
+    if case let p? = n.parent {
+        print(n.id, "under", p)
+    } else {
+        print(n.id, "root")
+    }
+    if case .some(1) = n.parent { print("child of first") }
+    if case nil = n.parent { print("no parent") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        show(Node(id: 1, parent: nil))
+        show(Node(id: 2, parent: 1))
+        show(Node(id: 3, parent: 2))
+    }
+}
+//=== expect
+1 root
+no parent
+2 under 1
+child of first
+3 under 2

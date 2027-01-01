@@ -1,0 +1,158 @@
+decls {
+import Observation
+
+func observed(_ label: String, _ read: () -> String) -> String { }
+
+func watch(_ room: Room) { }
+}
+
+decls {
+import Observation
+
+@Observable
+final class Lamp {
+    var level: Int
+
+    init(level: Int) { }
+}
+
+@Observable
+final class Room {
+    var width: Swift.Double = 4.5
+    var depth: Swift.Double = 2.0
+    var lamp: Lamp?
+    @ObservationIgnored var visits: Int8 = -3
+    private(set) var log: [String] = []
+
+    var area: Double { get { } }
+
+    var brightness: Int { get { } }
+
+    func note(_ text: String) { }
+}
+}
+
+decls {
+let room: M.Room = Room()
+let lamp: M.Lamp = Lamp(level: 6)
+}
+
+body @"M.Lamp.level.init" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Lamp._level" base=(var ty="M.Lamp" ref=@"M.Lamp.level.init.self")) (var ty="Swift.Int" ref=@"M.Lamp.level.init.initialValue")))
+}
+body @"M.Lamp.level.get" {
+  (expr (call ty="()" ref=@"M.Lamp.access(keyPath:)"#"(Swift.KeyPath<M.Lamp, $0_0>) -> ()" subs="<Swift.Int>" base=(var ty="M.Lamp" ref=@"M.Lamp.level.get.self") func="(Swift.KeyPath<M.Lamp, Swift.Int>) -> ()" (open ty="Swift.KeyPath<M.Lamp, Swift.Int>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>" how=erase confs={ "Swift.KeyPath<M.Lamp, Swift.Int>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Lamp, Swift.Int>" root="M.Lamp" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.Lamp.level"))) body=(convert ty="Swift.KeyPath<M.Lamp, Swift.Int>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>)" hole=1)))))
+  (return (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.Lamp._level" base=(var ty="M.Lamp" ref=@"M.Lamp.level.get.self"))))
+}
+body @"M.Lamp.level.set" refused="a name that two members share" { }
+body @"M.Lamp.level.modify" {
+  (expr (call ty="()" ref=@"M.Lamp.access(keyPath:)"#"(Swift.KeyPath<M.Lamp, $0_0>) -> ()" subs="<Swift.Int>" base=(var ty="M.Lamp" ref=@"M.Lamp.level.modify.self") func="(Swift.KeyPath<M.Lamp, Swift.Int>) -> ()" (open ty="Swift.KeyPath<M.Lamp, Swift.Int>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>" how=erase confs={ "Swift.KeyPath<M.Lamp, Swift.Int>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Lamp, Swift.Int>" root="M.Lamp" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.Lamp.level"))) body=(convert ty="Swift.KeyPath<M.Lamp, Swift.Int>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>)" hole=1)))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Lamp, Swift.Int>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Lamp._$observationRegistrar" base=(var ty="M.Lamp" ref=@"M.Lamp.level.modify.self")) func="(M.Lamp, Swift.KeyPath<M.Lamp, Swift.Int>) -> ()" (var ty="M.Lamp" ref=@"M.Lamp.level.modify.self") (open ty="Swift.KeyPath<M.Lamp, Swift.Int>" hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>" how=erase confs={ "Swift.KeyPath<M.Lamp, Swift.Int>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Lamp, Swift.Int>" root="M.Lamp" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.Lamp.level"))) body=(convert ty="Swift.KeyPath<M.Lamp, Swift.Int>" how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>)" hole=2)))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Lamp, Swift.Int>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Lamp._$observationRegistrar" base=(var ty="M.Lamp" ref=@"M.Lamp.level.modify.self")) func="(M.Lamp, Swift.KeyPath<M.Lamp, Swift.Int>) -> ()" (var ty="M.Lamp" ref=@"M.Lamp.level.modify.self") (open ty="Swift.KeyPath<M.Lamp, Swift.Int>" hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>" how=erase confs={ "Swift.KeyPath<M.Lamp, Swift.Int>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Lamp, Swift.Int>" root="M.Lamp" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.Lamp.level"))) body=(convert ty="Swift.KeyPath<M.Lamp, Swift.Int>" how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Lamp, Swift.Int>)" hole=3)))))
+  })
+  (yield (member ty="Swift.Int" lvalue ref=@"M.Lamp._level" base=(var ty="M.Lamp" ref=@"M.Lamp.level.modify.self")))
+}
+body @"M.Lamp.init(level:)"#"(Swift.Int) -> M.Lamp" {
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Lamp.level" base=(var ty="M.Lamp" loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:22 ref=@"level")))
+  (return)
+}
+body @"M.Lamp.access(keyPath:)"#"(Swift.KeyPath<M.Lamp, $0_0>) -> ()" {
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.access(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Lamp, $0_0>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Lamp._$observationRegistrar" base=(var ty="M.Lamp" ref=@"M.Lamp.access(keyPath:).self")) func="(M.Lamp, Swift.KeyPath<M.Lamp, $0_0>) -> ()" (var ty="M.Lamp" ref=@"M.Lamp.access(keyPath:).self") (var ty="Swift.KeyPath<M.Lamp, $0_0>" ref=@"M.Lamp.access(keyPath:).keyPath")))
+}
+body @"M.Lamp.withMutation(keyPath:_:)"#"(Swift.KeyPath<M.Lamp, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" {
+  (return (try ty="$0_1" (call ty="$0_1" ref=@"Observation.ObservationRegistrar.withMutation(of:keyPath:_:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>, @noescape () throws -> $0_2) throws -> $0_2" subs="<M.Lamp, $0_0, $0_1>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Lamp._$observationRegistrar" base=(var ty="M.Lamp" ref=@"M.Lamp.withMutation(keyPath:_:).self")) func="(M.Lamp, Swift.KeyPath<M.Lamp, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" throws (var ty="M.Lamp" ref=@"M.Lamp.withMutation(keyPath:_:).self") (var ty="Swift.KeyPath<M.Lamp, $0_0>" ref=@"M.Lamp.withMutation(keyPath:_:).keyPath") (var ty="@noescape () throws -> $0_1" ref=@"M.Lamp.withMutation(keyPath:_:).mutation"))))
+}
+body @"M.Lamp.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Lamp.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Lamp.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Lamp.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Lamp.deinit" { }
+body @"M.Room.width.init" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Room._width" base=(var ty="M.Room" ref=@"M.Room.width.init.self")) (var ty="Swift.Double" ref=@"M.Room.width.init.initialValue")))
+}
+body @"M.Room.width.get" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Double>" base=(var ty="M.Room" ref=@"M.Room.width.get.self") func="(Swift.KeyPath<M.Room, Swift.Double>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.width"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=1)))))
+  (return (load ty="Swift.Double" (member ty="Swift.Double" lvalue ref=@"M.Room._width" base=(var ty="M.Room" ref=@"M.Room.width.get.self"))))
+}
+body @"M.Room.width.set" refused="a name that two members share" { }
+body @"M.Room.width.modify" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Double>" base=(var ty="M.Room" ref=@"M.Room.width.modify.self") func="(Swift.KeyPath<M.Room, Swift.Double>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.width"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=1)))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Double>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.width.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Double>) -> ()" (var ty="M.Room" ref=@"M.Room.width.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.width"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=2)))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Double>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.width.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Double>) -> ()" (var ty="M.Room" ref=@"M.Room.width.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.width"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=3)))))
+  })
+  (yield (member ty="Swift.Double" lvalue ref=@"M.Room._width" base=(var ty="M.Room" ref=@"M.Room.width.modify.self")))
+}
+body @"M.Room.depth.init" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Room._depth" base=(var ty="M.Room" ref=@"M.Room.depth.init.self")) (var ty="Swift.Double" ref=@"M.Room.depth.init.initialValue")))
+}
+body @"M.Room.depth.get" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Double>" base=(var ty="M.Room" ref=@"M.Room.depth.get.self") func="(Swift.KeyPath<M.Room, Swift.Double>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.depth"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=1)))))
+  (return (load ty="Swift.Double" (member ty="Swift.Double" lvalue ref=@"M.Room._depth" base=(var ty="M.Room" ref=@"M.Room.depth.get.self"))))
+}
+body @"M.Room.depth.set" refused="a name that two members share" { }
+body @"M.Room.depth.modify" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Double>" base=(var ty="M.Room" ref=@"M.Room.depth.modify.self") func="(Swift.KeyPath<M.Room, Swift.Double>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.depth"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=1)))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Double>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.depth.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Double>) -> ()" (var ty="M.Room" ref=@"M.Room.depth.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.depth"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=2)))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Double>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.depth.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Double>) -> ()" (var ty="M.Room" ref=@"M.Room.depth.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Double>" hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Double>" root="M.Room" value="Swift.Double" (computed ty="Swift.Double" ref=@"M.Room.depth"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Double>" how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Double>)" hole=3)))))
+  })
+  (yield (member ty="Swift.Double" lvalue ref=@"M.Room._depth" base=(var ty="M.Room" ref=@"M.Room.depth.modify.self")))
+}
+body @"M.Room.lamp.init" {
+  (expr (assign ty="()" (member ty="Swift.Optional<M.Lamp>" lvalue ref=@"M.Room._lamp" base=(var ty="M.Room" ref=@"M.Room.lamp.init.self")) (var ty="Swift.Optional<M.Lamp>" ref=@"M.Room.lamp.init.initialValue")))
+}
+body @"M.Room.lamp.get" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Optional<M.Lamp>>" base=(var ty="M.Room" ref=@"M.Room.lamp.get.self") func="(Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" root="M.Room" value="Swift.Optional<M.Lamp>" (computed ty="Swift.Optional<M.Lamp>" ref=@"M.Room.lamp"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>)" hole=1)))))
+  (return (load ty="Swift.Optional<M.Lamp>" (member ty="Swift.Optional<M.Lamp>" lvalue ref=@"M.Room._lamp" base=(var ty="M.Room" ref=@"M.Room.lamp.get.self"))))
+}
+body @"M.Room.lamp.set" refused="a name that two members share" { }
+body @"M.Room.lamp.modify" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Optional<M.Lamp>>" base=(var ty="M.Room" ref=@"M.Room.lamp.modify.self") func="(Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" root="M.Room" value="Swift.Optional<M.Lamp>" (computed ty="Swift.Optional<M.Lamp>" ref=@"M.Room.lamp"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>)" hole=1)))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Optional<M.Lamp>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.lamp.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>) -> ()" (var ty="M.Room" ref=@"M.Room.lamp.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" root="M.Room" value="Swift.Optional<M.Lamp>" (computed ty="Swift.Optional<M.Lamp>" ref=@"M.Room.lamp"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>)" hole=2)))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Optional<M.Lamp>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.lamp.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>) -> ()" (var ty="M.Room" ref=@"M.Room.lamp.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" root="M.Room" value="Swift.Optional<M.Lamp>" (computed ty="Swift.Optional<M.Lamp>" ref=@"M.Room.lamp"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>" how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Optional<M.Lamp>>)" hole=3)))))
+  })
+  (yield (member ty="Swift.Optional<M.Lamp>" lvalue ref=@"M.Room._lamp" base=(var ty="M.Room" ref=@"M.Room.lamp.modify.self")))
+}
+body @"M.Room.log.init" {
+  (expr (assign ty="()" (member ty="Swift.Array<Swift.String>" lvalue ref=@"M.Room._log" base=(var ty="M.Room" ref=@"M.Room.log.init.self")) (var ty="Swift.Array<Swift.String>" ref=@"M.Room.log.init.initialValue")))
+}
+body @"M.Room.log.get" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Array<Swift.String>>" base=(var ty="M.Room" ref=@"M.Room.log.get.self") func="(Swift.KeyPath<M.Room, Swift.Array<Swift.String>>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Array<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" root="M.Room" value="Swift.Array<Swift.String>" (computed ty="Swift.Array<Swift.String>" ref=@"M.Room.log"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>)" hole=1)))))
+  (return (load ty="Swift.Array<Swift.String>" (member ty="Swift.Array<Swift.String>" lvalue ref=@"M.Room._log" base=(var ty="M.Room" ref=@"M.Room.log.get.self"))))
+}
+body @"M.Room.log.set" refused="a name that two members share" { }
+body @"M.Room.log.modify" {
+  (expr (call ty="()" ref=@"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" subs="<Swift.Array<Swift.String>>" base=(var ty="M.Room" ref=@"M.Room.log.modify.self") func="(Swift.KeyPath<M.Room, Swift.Array<Swift.String>>) -> ()" (open ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Array<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" root="M.Room" value="Swift.Array<Swift.String>" (computed ty="Swift.Array<Swift.String>" ref=@"M.Room.log"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>)" hole=1)))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Array<Swift.String>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.log.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Array<Swift.String>>) -> ()" (var ty="M.Room" ref=@"M.Room.log.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" hole=2 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Array<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" root="M.Room" value="Swift.Array<Swift.String>" (computed ty="Swift.Array<Swift.String>" ref=@"M.Room.log"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>)" hole=2)))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, Swift.Array<Swift.String>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.log.modify.self")) func="(M.Room, Swift.KeyPath<M.Room, Swift.Array<Swift.String>>) -> ()" (var ty="M.Room" ref=@"M.Room.log.modify.self") (open ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" hole=3 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=erase confs={ "Swift.KeyPath<M.Room, Swift.Array<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" root="M.Room" value="Swift.Array<Swift.String>" (computed ty="Swift.Array<Swift.String>" ref=@"M.Room.log"))) body=(convert ty="Swift.KeyPath<M.Room, Swift.Array<Swift.String>>" how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Room, Swift.Array<Swift.String>>)" hole=3)))))
+  })
+  (yield (member ty="Swift.Array<Swift.String>" lvalue ref=@"M.Room._log" base=(var ty="M.Room" ref=@"M.Room.log.modify.self")))
+}
+body @"M.Room.area.get" {
+  (return (call ty="Swift.Double" loc=20:30 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=20:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=20:24 (member ty="Swift.Double" lvalue loc=20:24 ref=@"M.Room.width" base=(var ty="M.Room" loc=20:24 ref=@"self"))) (load ty="Swift.Double" loc=20:32 (member ty="Swift.Double" lvalue loc=20:32 ref=@"M.Room.depth" base=(var ty="M.Room" loc=20:32 ref=@"self")))))
+}
+body @"M.Room.brightness.get" {
+  (return (call ty="Swift.Int" loc=22:46 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=22:40 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (opt_scope ty="Swift.Optional<Swift.Int>" loc=22:34 (convert ty="Swift.Optional<Swift.Int>" how=wrap (load ty="Swift.Int" loc=22:34 (member ty="Swift.Int" lvalue loc=22:34 ref=@"M.Lamp.level" base=(load ty="M.Lamp" loc=22:32 (opt_bind ty="M.Lamp" lvalue loc=22:32 (member ty="Swift.Optional<M.Lamp>" lvalue loc=22:28 ref=@"M.Room.lamp" base=(var ty="M.Room" loc=22:28 ref=@"self")))))))) (closure ty="@noescape () throws -> Swift.Int" loc=22:43 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=22:43 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })) (int ty="Swift.Int" loc=22:48 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Room.note(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" loc=25:16 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=25:16) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=25:9 (member ty="Swift.Int8" lvalue loc=25:9 ref=@"M.Room.visits" base=(var ty="M.Room" loc=25:9 ref=@"self"))) (int ty="Swift.Int8" loc=25:19 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=26:13 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=26:9 ref=@"M.Room.log" base=(var ty="M.Room" loc=26:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=26:20 ref=@"text")))
+}
+body @"M.Room.access(keyPath:)"#"(Swift.KeyPath<M.Room, $0_0>) -> ()" {
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.access(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.Room, $0_0>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.access(keyPath:).self")) func="(M.Room, Swift.KeyPath<M.Room, $0_0>) -> ()" (var ty="M.Room" ref=@"M.Room.access(keyPath:).self") (var ty="Swift.KeyPath<M.Room, $0_0>" ref=@"M.Room.access(keyPath:).keyPath")))
+}
+body @"M.Room.withMutation(keyPath:_:)"#"(Swift.KeyPath<M.Room, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" {
+  (return (try ty="$0_1" (call ty="$0_1" ref=@"Observation.ObservationRegistrar.withMutation(of:keyPath:_:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>, @noescape () throws -> $0_2) throws -> $0_2" subs="<M.Room, $0_0, $0_1>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.Room._$observationRegistrar" base=(var ty="M.Room" ref=@"M.Room.withMutation(keyPath:_:).self")) func="(M.Room, Swift.KeyPath<M.Room, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" throws (var ty="M.Room" ref=@"M.Room.withMutation(keyPath:_:).self") (var ty="Swift.KeyPath<M.Room, $0_0>" ref=@"M.Room.withMutation(keyPath:_:).keyPath") (var ty="@noescape () throws -> $0_1" ref=@"M.Room.withMutation(keyPath:_:).mutation"))))
+}
+body @"M.Room.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Room.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Room.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Room.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.Room.deinit" { }
+body @"M.Room.init()"#"() -> M.Room" {
+  (return)
+}

@@ -1,0 +1,6 @@
+let counter = Counter(5), other = Counter(50)
+print(await fromNowhere(counter))
+print(await fromMain(counter))
+print(await twoOfThem(counter, other))
+print(await counter.ownValue(), await counter.sum())
+print(await nobody(), await onMain(), await passedOn(counter), await named(counter))

@@ -1,0 +1,39 @@
+decls {
+func quadrant(_ x: Int, _ y: Int) -> String { }
+
+func play(_ first: Bool, _ second: Bool?) -> Int { }
+}
+
+decls {
+struct Version {
+    var major: Int
+    var minor: Int
+    var name: String
+
+    var key: (Int, Int, String) { get { } }
+}
+
+func isOlder(_ left: Version, _ right: Version) -> Bool { }
+
+func isSame(_ left: Version, _ right: Version) -> Bool { }
+}
+
+decls {
+let base: M.Version = Version(major: 2, minor: 9, name: "b")
+let others: Swift.Array<M.Version> = [
+    Version(major: 2, minor: 10, name: "a"),
+    Version(major: 1, minor: 90, name: "z"),
+    Version(major: 2, minor: 9, name: "b"),
+    Version(major: 2, minor: 9, name: "c"),
+]
+}
+
+body @"M.Version.key.get" {
+  (return loc=7:9 (tuple ty="(Swift.Int, Swift.Int, Swift.String)" loc=7:16 (member ty="Swift.Int" loc=7:17 ref=@"M.Version.major" base=(var ty="M.Version" loc=7:17 ref=@"self")) (member ty="Swift.Int" loc=7:24 ref=@"M.Version.minor" base=(var ty="M.Version" loc=7:24 ref=@"self")) (member ty="Swift.String" loc=7:31 ref=@"M.Version.name" base=(var ty="M.Version" loc=7:31 ref=@"self"))))
+}
+body @"M.isOlder(_:_:)"#"(M.Version, M.Version) -> Swift.Bool" {
+  (return loc=12:5 (call ty="Swift.Bool" loc=12:21 ref=@"Swift.<(_:_:)"#"(($0_0, $0_1, $0_2), ($0_0, $0_1, $0_2)) -> Swift.Bool" subs="<Swift.Int, Swift.Int, Swift.String>" func="((Swift.Int, Swift.Int, Swift.String), (Swift.Int, Swift.Int, Swift.String)) -> Swift.Bool" (member ty="(Swift.Int, Swift.Int, Swift.String)" loc=12:17 ref=@"M.Version.key" base=(var ty="M.Version" loc=12:12 ref=@"left")) (member ty="(Swift.Int, Swift.Int, Swift.String)" loc=12:29 ref=@"M.Version.key" base=(var ty="M.Version" loc=12:23 ref=@"right"))))
+}
+body @"M.isSame(_:_:)"#"(M.Version, M.Version) -> Swift.Bool" {
+  (return loc=16:5 (call ty="Swift.Bool" loc=16:21 ref=@"Swift.==(_:_:)"#"(($0_0, $0_1, $0_2), ($0_0, $0_1, $0_2)) -> Swift.Bool" subs="<Swift.Int, Swift.Int, Swift.String>" func="((Swift.Int, Swift.Int, Swift.String), (Swift.Int, Swift.Int, Swift.String)) -> Swift.Bool" (member ty="(Swift.Int, Swift.Int, Swift.String)" loc=16:17 ref=@"M.Version.key" base=(var ty="M.Version" loc=16:12 ref=@"left")) (member ty="(Swift.Int, Swift.Int, Swift.String)" loc=16:30 ref=@"M.Version.key" base=(var ty="M.Version" loc=16:24 ref=@"right"))))
+}

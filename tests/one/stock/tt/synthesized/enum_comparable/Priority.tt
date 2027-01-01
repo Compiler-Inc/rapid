@@ -1,0 +1,62 @@
+decls {
+func ordered(_ tickets: [Ticket]) -> [Ticket] { }
+
+func atLeast(_ floor: Priority, _ priorities: [Priority]) -> Int { }
+
+func text(_ ticket: Ticket) -> String { }
+}
+
+decls {
+enum Priority: Comparable {
+    case low
+    case normal
+    case high
+}
+
+enum Ticket: Comparable {
+    case idea(String)
+    case task(Priority, days: Int)
+    case outage(minutes: Double)
+    case blocked
+}
+}
+
+decls {
+let tickets: [Ticket] = [
+    .blocked, .outage(minutes: 12.5), .task(.high, days: 2), .idea("zebra crossing"),
+    .task(.low, days: 30), .task(.high, days: -1), .outage(minutes: 3), .idea("awning"),
+]
+}
+
+body @"M.Priority.__derived_enum_equals(_:_:)"#"(M.Priority, M.Priority) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Priority" ref=@"a")
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.low") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.normal") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.high") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Priority" ref=@"b")
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.low") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.normal") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Priority" ref=@"M.Priority.high") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Priority.__derived_enum_less_than(_:_:)"#"(M.Priority, M.Priority) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Priority.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Priority.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Priority>" func="(borrowing M.Priority) -> Swift.Int" (var ty="M.Priority" ref=@"self")))
+}
+body @"M.Ticket.__derived_enum_equals(_:_:)"#"(M.Ticket, M.Ticket) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.__derived_enum_less_than(_:_:)"#"(M.Ticket, M.Ticket) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }

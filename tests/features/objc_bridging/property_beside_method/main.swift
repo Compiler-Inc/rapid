@@ -1,0 +1,6 @@
+let e = Entry("hello")
+print(readBridged(e) ?? "nil", readBridged(nil) ?? "nil")
+print(readDirect(e))
+print(readAsAny(e) as? String ?? "bad")
+let fn = readMethod(e)
+print(fn("k") as? String ?? "bad", fn("x") == nil)

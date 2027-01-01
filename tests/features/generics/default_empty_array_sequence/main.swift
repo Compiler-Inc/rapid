@@ -1,0 +1,7 @@
+let a = Filter()
+print(a.names.count, a.counts.count)
+let b = Filter(names: ["x", "y"], counts: [1, 2, 3])
+print(b.names.count, b.counts.count)
+let c = Filter(names: [])
+print(c.names.count, c.counts.count)
+print(show(), show(["one"]))

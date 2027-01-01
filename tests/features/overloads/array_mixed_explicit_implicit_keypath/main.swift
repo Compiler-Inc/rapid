@@ -1,0 +1,1 @@
+print(runMixedArrayKeyPath().joined(separator: ","))

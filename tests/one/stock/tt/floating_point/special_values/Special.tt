@@ -1,0 +1,39 @@
+decls {
+func largest(_ values: [Double]) -> Double { }
+
+func kinds(_ values: [Double]) -> [String] { }
+
+func bits(_ value: Float) -> UInt32 { }
+}
+
+decls {
+func quotient(_ a: Double, _ b: Double) -> Double { }
+
+func kind(_ value: Double) -> String { }
+
+func comparisons(_ a: Double, _ b: Double) -> [Bool] { }
+}
+
+decls {
+let nan: Swift.Double = quotient(0, 0)
+let values: Swift.Array<Swift.Double> = [quotient(1, 0), quotient(-1, 0), nan, quotient(0, -5), quotient(0, 5), 6, quotient(1e-300, 1e10)]
+}
+
+body @"M.quotient(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" {
+  (return loc=2:5 (call ty="Swift.Double" loc=2:14 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=2:14) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=2:12 ref=@"a") (var ty="Swift.Double" loc=2:16 ref=@"b")))
+}
+body @"M.kind(_:)"#"(Swift.Double) -> Swift.String" {
+  (if loc=6:5 cond=(member ty="Swift.Bool" loc=6:14 ref=@"Swift.Double.isNaN" base=(var ty="Swift.Double" loc=6:8 ref=@"value")) then= {
+    (return loc=7:9 (string ty="Swift.String" loc=7:16 text="nan" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (if loc=9:5 cond=(member ty="Swift.Bool" loc=9:14 ref=@"Swift.Double.isInfinite" base=(var ty="Swift.Double" loc=9:8 ref=@"value")) then= {
+    (return loc=10:9 (ternary ty="Swift.String" loc=10:26 (call ty="Swift.Bool" loc=10:22 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=10:22) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=10:16 ref=@"value") (int ty="Swift.Double" loc=10:24 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (string ty="Swift.String" loc=10:28 text="-infinity" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=10:42 text="+infinity" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  })
+  (if loc=12:5 cond=(member ty="Swift.Bool" loc=12:14 ref=@"Swift.Double.isZero" base=(var ty="Swift.Double" loc=12:8 ref=@"value")) then= {
+    (return loc=13:9 (ternary ty="Swift.String" loc=13:37 (call ty="Swift.Bool" loc=13:27 ref=@"Swift.FloatingPointSign.==(_:_:)"#"(Swift.FloatingPointSign, Swift.FloatingPointSign) -> Swift.Bool" base=(type ty="Swift.FloatingPointSign.Type" loc=13:27) func="@Sendable (Swift.FloatingPointSign, Swift.FloatingPointSign) -> Swift.Bool" (member ty="Swift.FloatingPointSign" loc=13:22 ref=@"Swift.Double.sign" base=(var ty="Swift.Double" loc=13:16 ref=@"value")) (case ty="Swift.FloatingPointSign" loc=13:31 ref=@"Swift.FloatingPointSign.minus(_:)" func="() -> Swift.FloatingPointSign")) (string ty="Swift.String" loc=13:39 text="-zero" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=13:49 text="+zero" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  })
+  (return loc=15:5 (ternary ty="Swift.String" loc=15:27 (member ty="Swift.Bool" loc=15:18 ref=@"Swift.Double.isNormal" base=(var ty="Swift.Double" loc=15:12 ref=@"value")) (string ty="Swift.String" loc=15:29 text="normal" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=15:40 text="subnormal" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.comparisons(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Array<Swift.Bool>" {
+  (return loc=19:5 (array ty="Swift.Array<Swift.Bool>" loc=19:12 (call ty="Swift.Bool" loc=19:15 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=19:15) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:13 ref=@"a") (var ty="Swift.Double" loc=19:17 ref=@"b")) (call ty="Swift.Bool" loc=19:22 ref=@"Swift.Comparable.<=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=19:22) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:20 ref=@"a") (var ty="Swift.Double" loc=19:25 ref=@"b")) (call ty="Swift.Bool" loc=19:30 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Equatable" base=(type ty="Swift.Double.Type" loc=19:30) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:28 ref=@"a") (var ty="Swift.Double" loc=19:33 ref=@"b")) (call ty="Swift.Bool" loc=19:38 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" base=(type ty="Swift.Double.Type" loc=19:38) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:36 ref=@"a") (var ty="Swift.Double" loc=19:41 ref=@"b")) (call ty="Swift.Bool" loc=19:46 ref=@"Swift.Comparable.>=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=19:46) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:44 ref=@"a") (var ty="Swift.Double" loc=19:49 ref=@"b")) (call ty="Swift.Bool" loc=19:54 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=19:54) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=19:52 ref=@"a") (var ty="Swift.Double" loc=19:56 ref=@"b"))))
+}

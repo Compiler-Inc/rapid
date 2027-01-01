@@ -1,0 +1,38 @@
+// One thing in each function that has to be refused.
+sil [ossa] @castThinInside : $@convention(thin) (@inout Swift.Optional<Swift.Int>, @inout Swift.Optional<@thin Swift.Int.Type>) -> Swift.Int {
+bb0(%0 : $*Swift.Optional<Swift.Int>, %1 : $*Swift.Optional<@thin Swift.Int.Type>):
+  unconditional_checked_cast_addr Swift.Optional<Swift.Int.Type> in %1 to Swift.Optional<Swift.Int> in %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @castThinInTuple : $@convention(thin) (@inout Swift.Int, @inout (Swift.Int, @thin Swift.Int.Type)) -> Swift.Int {
+bb0(%0 : $*Swift.Int, %1 : $*(Swift.Int, @thin Swift.Int.Type)):
+  unconditional_checked_cast_addr (Swift.Int, Swift.Int.Type) in %1 to Swift.Int in %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @castClosure : $@convention(thin) (@inout Swift.Int, @inout @callee_guaranteed (Swift.Int) -> Swift.Int) -> Swift.Int {
+bb0(%0 : $*Swift.Int, %1 : $*@callee_guaranteed (Swift.Int) -> Swift.Int):
+  unconditional_checked_cast_addr (Swift.Int) -> Swift.Int in %1 to Swift.Int in %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @lookShared : $@convention(thin) (@inout M.Cls, @inout M.Refs) -> Swift.Int {
+bb0(%0 : $*M.Cls, %1 : $*M.Refs):
+  %2 = unchecked_inplace_enum_data_addr %1, #M.Refs.b!enumelt
+  copy_addr %2 to [init] %0
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}
+sil [ossa] @eraseClosure : $@convention(thin) (@inout any Any, @inout @callee_guaranteed (Swift.Int) -> Swift.Int) -> Swift.Int {
+bb0(%0 : $*any Any, %1 : $*@callee_guaranteed (Swift.Int) -> Swift.Int):
+  %2 = init_existential_addr %0, $(Swift.Int) -> Swift.Int as $@callee_guaranteed (Swift.Int) -> Swift.Int
+  copy_addr %1 to [init] %2
+  %90 = integer_literal $Builtin.Int64, 0
+  %91 = struct $Swift.Int (%90)
+  return %91
+}

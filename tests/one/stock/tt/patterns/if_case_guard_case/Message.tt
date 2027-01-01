@@ -1,0 +1,56 @@
+decls {
+enum Message {
+    case text(String)
+    case number(Int, unit: String?)
+    case ping
+}
+
+func textOnly(_ message: Message) -> String { }
+
+func amount(_ message: Message) -> Int { }
+
+func isPing(_ message: Message) -> Bool { }
+}
+
+decls {
+struct Inbox {
+    var messages: [Message]
+    var position: Swift.Int = 0
+
+    mutating func nextNumber() -> String? { }
+
+    mutating func skipTexts() -> Int { }
+}
+
+func inTeens(_ value: Int) -> Bool { }
+
+func sum(_ inbox: Inbox) -> Int { }
+}
+
+decls {
+var inbox: M.Inbox = Inbox(messages: [
+    .text("hello"), .text("you"), .text("stop"),
+    .number(12, unit: nil), .ping, .number(-40, unit: "degrees"),
+    .number(7, unit: "kilometres per hour"), .text("end"),
+])
+}
+
+body @"M.textOnly(_:)"#"(M.Message) -> Swift.String" {
+  (if loc=8:5 cond=(match pat=(case ty="M.Message" ref=@"M.Message.text(_:)" (var ty="Swift.String" let @"body")) (var ty="M.Message" loc=8:31 ref=@"message")) then= {
+    (return loc=9:9 (var ty="Swift.String" loc=9:16 ref=@"body"))
+  })
+  (return loc=11:5 (string ty="Swift.String" loc=11:12 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.amount(_:)"#"(M.Message) -> Swift.Int" {
+  (guard loc=15:5 cond=(match pat=(case ty="M.Message" ref=@"M.Message.number(_:unit:)" (var ty="Swift.Int" let @"value") (any ty="Swift.Optional<Swift.String>")) (var ty="M.Message" loc=15:40 ref=@"message")) cond=(call ty="Swift.Bool" loc=15:55 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=15:55) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=15:49 ref=@"value") (int ty="Swift.Int" loc=15:57 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=16:9 (int ty="Swift.Int" loc=16:16 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  })
+  (return loc=18:5 (var ty="Swift.Int" loc=18:12 ref=@"value"))
+}
+body @"M.isPing(_:)"#"(M.Message) -> Swift.Bool" {
+  (if loc=22:5 cond=(match pat=(case ty="M.Message" ref=@"M.Message.ping") (var ty="M.Message" loc=22:21 ref=@"message")) then= {
+    (return loc=22:31 (bool ty="Swift.Bool" loc=22:38 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  } else= {
+    (return loc=22:52 (bool ty="Swift.Bool" loc=22:59 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  })
+}

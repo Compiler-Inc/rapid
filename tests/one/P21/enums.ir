@@ -1,0 +1,124 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.plain()"] [ossa] @$s1M5plainAA1EOyF : $@convention(thin) () -> @owned M.E {
+bb0:
+  %0 = enum $M.E, #M.E.none!enumelt
+  return %0
+}
+
+sil hidden [decl=#"M.one(_:)"] [ossa] @$s1M3oneyAA1EOAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned M.E {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = enum $M.E, #M.E.one!enumelt, %1
+  return %2
+}
+
+sil hidden [decl=#"M.two(_:_:)"] [ossa] @$s1M3twoyAA1EOAA1CC_SitF : $@convention(thin) (@guaranteed M.C, Swift.Int) -> @owned M.E {
+bb0(%0 : @guaranteed $M.C, %1 : $Swift.Int):
+  %2 = copy_value %0
+  %3 = tuple $(M.C, n: Swift.Int) (%2, %1)
+  %4 = enum $M.E, #M.E.two!enumelt, %3
+  return %4
+}
+
+sil hidden [decl=#"M.void()"] [ossa] @$s1M4voidAA1EOyF : $@convention(thin) () -> @owned M.E {
+bb0:
+  %0 = tuple ()
+  %1 = enum $M.E, #M.E.void!enumelt, %0
+  return %1
+}
+
+sil hidden [decl=#"M.genericNone(_:)"] [ossa] @$s1M11genericNoneyAA1GOyxGxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @out M.G<$0_0> {
+bb0(%0 : $*M.G<$0_0>, %1 : $*$0_0):
+  inject_enum_addr %0, #M.G.none!enumelt
+  return
+}
+
+sil hidden [decl=#"M.genericOne(_:)"] [ossa] @$s1M10genericOneyAA1GOyxGxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @out M.G<$0_0> {
+bb0(%0 : $*M.G<$0_0>, %1 : $*$0_0):
+  %2 = init_enum_data_addr %0, #M.G.one!enumelt
+  copy_addr %1 to [init] %2
+  inject_enum_addr %0, #M.G.one!enumelt
+  return
+}
+
+sil hidden [decl=#"M.genericTwo(_:_:)"] [ossa] @$s1M10genericTwoyAA1GOyxGx_AA1CCtlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0, @guaranteed M.C) -> @out M.G<$0_0> {
+bb0(%0 : $*M.G<$0_0>, %1 : $*$0_0, %2 : @guaranteed $M.C):
+  %3 = init_enum_data_addr %0, #M.G.two!enumelt
+  %4 = tuple_element_addr %3, 0
+  copy_addr %1 to [init] %4
+  %5 = tuple_element_addr %3, 1
+  %6 = copy_value %2
+  store %6 to [init] %5
+  inject_enum_addr %0, #M.G.two!enumelt
+  return
+}
+
+sil hidden [decl=#"M.genericInt(_:)"] [ossa] @$s1M10genericIntyAA1GOySiGSiF : $@convention(thin) (Swift.Int) -> @owned M.G<Swift.Int> {
+bb0(%0 : $Swift.Int):
+  %1 = enum $M.G<Swift.Int>, #M.G.one!enumelt, %0
+  return %1
+}
+
+sil hidden [decl=#"M.genericThrow(_:)"] [ossa] @$s1M12genericThrowyAA1GOyxGxKlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> (@out M.G<$0_0>, @error any Swift.Error) {
+bb0(%0 : $*M.G<$0_0>, %1 : $*$0_0):
+  %2 = init_enum_data_addr %0, #M.G.two!enumelt
+  %3 = tuple_element_addr %2, 0
+  copy_addr %1 to [init] %3
+  %4 = tuple_element_addr %2, 1
+  %5 = function_ref @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+  try_apply %5() : $@convention(thin) () -> (@owned M.C, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%6 : @owned $M.C):
+  store %6 to [init] %4
+  inject_enum_addr %0, #M.G.two!enumelt
+  return
+
+bb2(%7 : @owned $any Swift.Error):
+  destroy_addr %3
+  br bb3(%7)
+
+bb3(%8 : @owned $any Swift.Error):
+  throw %8
+}
+
+sil hidden [raw] [decl=#"M.make()"] @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+
+sil hidden [decl=#"M.leaf(_:)"] [ossa] @$s1M4leafyAA4TreeOSiF : $@convention(thin) (Swift.Int) -> @owned M.Tree {
+bb0(%0 : $Swift.Int):
+  %1 = alloc_box $Swift.Int
+  %2 = project_box %1, $Swift.Int
+  store %0 to [trivial] %2
+  %3 = enum $M.Tree, #M.Tree.leaf!enumelt, %1
+  return %3
+}
+
+sil hidden [decl=#"M.node(_:_:)"] [ossa] @$s1M4nodeyAA4TreeOAD_AA1CCtF : $@convention(thin) (@guaranteed M.Tree, @guaranteed M.C) -> @owned M.Tree {
+bb0(%0 : @guaranteed $M.Tree, %1 : @guaranteed $M.C):
+  %2 = alloc_box $(M.Tree, M.C)
+  %3 = project_box %2, $(M.Tree, M.C)
+  %4 = tuple_element_addr %3, 0
+  %5 = copy_value %0
+  store %5 to [init] %4
+  %6 = tuple_element_addr %3, 1
+  %7 = copy_value %1
+  store %7 to [init] %6
+  %8 = enum $M.Tree, #M.Tree.node!enumelt, %2
+  return %8
+}
+
+sil hidden [decl=#"M.box(_:)"] [ossa] @$s1M3boxyAA5MixedOyxGxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @owned M.Mixed<$0_0> {
+bb0(%0 : $*$0_0):
+  %1 = alloc_box $$0_0
+  %2 = project_box %1, $$0_0
+  copy_addr %0 to [init] %2
+  %3 = enum $M.Mixed<$0_0>, #M.Mixed.box!enumelt, %1
+  return %3
+}
+
+sil hidden [decl=#"M.optional(_:)"] [ossa] @$s1M8optionalyAA1CCSgADF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Optional<M.C> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = enum $Swift.Optional<M.C>, #Swift.Optional.some!enumelt, %1
+  return %2
+}

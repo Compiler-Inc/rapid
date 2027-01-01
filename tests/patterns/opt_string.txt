@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+struct Person { var first: String?; var last: String? }
+//--- b.swift
+func full(_ p: Person) -> String {
+    switch (p.first, p.last) {
+    case let (f?, l?): return f + " " + l
+    case let (f?, nil): return f
+    case let (nil, l?): return "Mx " + l
+    case (nil, nil): return "nobody"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(full(Person(first: "Ann", last: "Lee")))
+        print(full(Person(first: "Ann", last: nil)))
+        print(full(Person(first: nil, last: "Lee")))
+        print(full(Person(first: nil, last: nil)))
+    }
+}
+//=== expect
+Ann Lee
+Ann
+Mx Lee
+nobody

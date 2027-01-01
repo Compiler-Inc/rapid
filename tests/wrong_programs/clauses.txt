@@ -1,0 +1,312 @@
+=== right_clauses
+protocol P {}
+protocol Q: P {}
+protocol R: AnyObject {}
+class A: P {}
+class B: A, R {}
+class C: B, Q {}
+struct S: Q, P, Sendable {}
+extension S: Equatable {}
+enum E: Int, P { case a }
+actor D: P, R {}
+protocol T: A {}
+struct G<X> {}
+extension G: P where X: P {}
+extension G: Q where X: P {}
+extension P where Self: Equatable { var k: Int { 1 } }
+typealias Both = P & Q
+struct U: Both {}
+struct V: ~Copyable { deinit {} }
+enum W: ~Copyable { case a }
+class H: G2<Int> {}
+class G2<X> {}
+=== right_sendable_again
+class A: @unchecked Sendable {}
+final class B: A, @unchecked Sendable {}
+struct S {}
+extension S: Sendable {}
+extension S: @unchecked BitwiseCopyable {}
+=== right_members
+protocol P { var a: Int { get }; static var b: Int { get set }; func c(); init(); static func + (a: Self, b: Self) -> Self }
+extension P { static var k: Int { 1 }; static func - (a: Self, b: Int) -> Self { a } }
+struct S: P {
+  var a: Int { 1 }
+  nonisolated(unsafe) static var b = 1
+  func c() {}
+  static func + (a: S, b: S) -> S { a }
+  static prefix func - (a: S) -> S { a }
+  static func += (a: inout S, b: Int) {}
+  static func == (a: S?, b: S) -> Bool { true }
+}
+extension S { static let z = 1; var y: Int { get { 1 } nonmutating set {} } }
+enum E { static let a = 1; case b; var c: Int { 1 } }
+=== right_required
+public class A { public required init() {} }
+open class B { public required init() {} }
+private class C { required init() {}; fileprivate required init(a: Int) {} }
+class D { required init() {}; private init(x: Int) {} }
+=== right_generic_parameters
+func a<T>(_ x: T.Type) {}
+func b<T>() -> T { fatalError() }
+func c<C, E>(_ c: C) where C: Collection, C.Element == E {}
+func d<T, U: Sequence<T>>(_ u: U) {}
+func e<T>(_ f: (T) -> Void) {}
+func g<T: Error>(_ f: () throws(T) -> Void) throws(T) { try f() }
+struct S<T> { func h() {}; init() {}; init<U>(_ u: U) where T == [U] {} }
+func i<each T>(_ t: repeat each T) {}
+=== right_aliases
+typealias A = Int
+typealias B = [A: C]
+typealias C = (A, String)
+struct S { typealias D = E; typealias E = A; struct F { typealias A = S.A2 }; typealias A2 = Int }
+=== right_roles
+@propertyWrapper struct W<T> { var wrappedValue: T }
+@resultBuilder struct B { static func buildBlock(_ a: Int...) -> Int { 1 } }
+@resultBuilder enum C { static func buildPartialBlock(first: Int) -> Int { 1 }; static func buildPartialBlock(accumulated: Int, next: Int) -> Int { 1 } }
+@dynamicMemberLookup struct D { subscript(dynamicMember a: String) -> Int { 1 } }
+@dynamicCallable struct E { func dynamicallyCall(withArguments a: [Int]) -> Int { 1 } }
+=== extension_again
+protocol P {}
+struct S: P {}
+extension S {}
+
+extension S: P {
+  var a: Int { 1 }
+}
+--- a.swift:5 redundant_conformance
+=== extension_first
+protocol P {}
+extension S: P {}
+struct S: P {}
+--- a.swift:2 redundant_conformance
+=== extension_files/a.swift
+protocol P {}
+struct S {}
+extension S: P {}
+=== extension_files/b.swift
+extension S: P {}
+--- b.swift:1 redundant_conformance
+=== alias_again
+protocol P {}
+typealias Q = P
+struct S:
+  P,
+  Q {}
+--- a.swift:5 redundant_conformance
+=== subclass_again
+protocol P {}
+class A: P {}
+class B: A, P {}
+--- a.swift:3 redundant_conformance
+=== subclass_extension_again
+protocol P {}
+protocol Q: P {}
+class A {}
+extension A: Q {}
+class B: A {}
+class C: B {}
+extension C: Q {}
+extension C: P {}
+--- a.swift:7 redundant_conformance
+--- a.swift:8 redundant_conformance
+=== class_only
+protocol P: AnyObject {}
+protocol Q: P {}
+struct S: Q {}
+enum E { case a }
+extension E: P {}
+struct T:
+  P {}
+--- a.swift:3 non_class_cannot_conform_to_class_protocol
+--- a.swift:5 non_class_cannot_conform_to_class_protocol
+--- a.swift:6 non_class_cannot_conform_to_class_protocol
+=== not_protocols
+struct A {}
+enum E { case a }
+class K {}
+struct B: A {}
+struct C: K {}
+class D: A {}
+extension B: E {}
+protocol P: A {}
+actor F: A {}
+extension B: K {}
+--- a.swift:4 inheritance_from_non_protocol
+--- a.swift:5 inheritance_from_non_protocol
+--- a.swift:6 inheritance_from_non_protocol_or_class
+--- a.swift:7 inheritance_from_non_protocol
+--- a.swift:8 inheritance_from_non_protocol_or_class
+--- a.swift:9 inheritance_from_non_protocol_or_class
+--- a.swift:10 inheritance_from_non_protocol
+=== actors
+actor A {}
+class K {}
+actor B: K {}
+actor C: A {}
+class D: A {}
+--- a.swift:3 actor_inheritance
+--- a.swift:4 actor_inheritance
+--- a.swift:5 actor_inheritance
+=== superclass_place
+protocol P {}
+class A {}
+class B {}
+class C: P, A {}
+class D: P, A, B {}
+class E: A,
+  B {}
+--- a.swift:4 superclass_not_first
+--- a.swift:5 superclass_not_first
+--- a.swift:7 multiple_inheritance
+=== final_classes
+final class A {}
+class B:
+  A {}
+actor C {}
+--- a.swift:2 inheritance_from_final_class
+=== raw_place
+protocol P {}
+enum E: P, Int { case a }
+enum F: Int, String { case a }
+--- a.swift:2 raw_type_not_first
+--- a.swift:3 multiple_enum_raw_types
+=== circles
+class A: C {}
+class B: A {}
+class C: B {}
+class D: D {}
+class E: A {}
+--- a.swift:1 circular_class_inheritance
+--- a.swift:4 circular_class_inheritance
+=== circle_protocols
+protocol A: B {}
+protocol B: A {}
+--- a.swift:2 circular_protocol_def
+---6 a.swift:1 circular_reference
+=== circle_aliases
+typealias A = [B]
+typealias B = C?
+typealias C = A
+typealias D = A
+typealias E = E
+struct S { typealias T = U; typealias U = (T, Int) }
+--- a.swift:1 recursive_decl_reference
+--- a.swift:5 recursive_decl_reference
+--- a.swift:6 recursive_decl_reference
+=== extension_of_protocol
+protocol P {}
+protocol Q {}
+public extension P: Q {}
+--- a.swift:3 extension_protocol_inheritance
+=== protocol_variables
+protocol P {
+  var a: Int
+  let b: Int
+  static var c: Int
+}
+--- a.swift:2 protocol_property_must_be_computed
+--- a.swift:3 protocol_property_must_be_computed_var
+--- a.swift:4 protocol_property_must_be_computed
+=== stored_places
+struct S {}
+class C {}
+extension S {
+  var a = 1
+  let b: Int
+  lazy var c = 1
+  static let d = 1
+}
+extension C { var a = 1 { didSet {} } }
+enum E {
+  case x
+  var a = 1
+  let b: Int
+}
+protocol P {}
+extension P { var z: Int }
+--- a.swift:4 extension_stored_property
+--- a.swift:5 extension_stored_property
+--- a.swift:9 extension_stored_property
+--- a.swift:12 enum_stored_property
+--- a.swift:13 enum_stored_property
+--- a.swift:16 extension_stored_property
+--- a.swift:6 extension_stored_property
+=== functions_without_body
+func a()
+struct S {
+  func b() -> Int
+  init()
+}
+--- a.swift:1 func_decl_without_brace
+--- a.swift:3 func_decl_without_brace
+--- a.swift:4 missing_initializer_def
+=== deinits
+struct S {
+
+  deinit {}
+}
+enum E { deinit {} }
+--- a.swift:3 copyable_illegal_deinit
+--- a.swift:5 copyable_illegal_deinit
+=== deinit_enum
+enum W: ~Copyable { case a; deinit {} }
+--- a.swift:1 destructor_decl_on_noncopyable_enum
+=== required_inits
+class A {
+  private required init() {}
+}
+public class B { required init() {} }
+open class C { required init(a: Int) {}; public required init() {} }
+--- a.swift:2 required_initializer_not_accessible
+--- a.swift:5 required_initializer_not_accessible
+=== operators_in_types
+struct S {
+  static func + (a: Int, b: Int) -> Int { 1 }
+  static func - (a: [S], b: Int) -> Int { 1 }
+  static func * (a: S?, b: Int) -> Int { 1 }
+  static func / (a: S.Type, b: Int) -> Int { 1 }
+}
+protocol P { static func + (a: Int, b: Int) -> Int }
+extension Int { static func + (a: String, b: String) -> Int { 1 } }
+--- a.swift:2 operator_in_unrelated_type
+--- a.swift:3 operator_in_unrelated_type
+--- a.swift:4 operator_in_unrelated_type
+--- a.swift:7 operator_in_unrelated_type
+--- a.swift:8 operator_in_unrelated_type
+=== operators_count
+struct S {
+  static func - (a: S) -> S { a }
+  static func + (a: S, b: S, c: S) -> S { a }
+}
+--- a.swift:2 unary_op_missing_prepos_attribute
+--- a.swift:3 invalid_arg_count_for_operator
+=== unused_parameters
+func a<T>() {}
+func b<T, U>(_ u: U) {}
+func c<T: Equatable>(_ x: Int) -> Int { 1 }
+struct S {
+  func d<T>() where T: Equatable {}
+  init<T>() {}
+  subscript<T>(a: Int) -> Int { 1 }
+}
+--- a.swift:1 unreferenced_generic_parameter
+--- a.swift:2 unreferenced_generic_parameter
+--- a.swift:3 unreferenced_generic_parameter
+--- a.swift:5 unreferenced_generic_parameter
+--- a.swift:6 unreferenced_generic_parameter
+--- a.swift:7 unreferenced_generic_parameter
+=== roles
+@propertyWrapper
+struct W {}
+@propertyWrapper struct V { static var wrappedValue: Int { 1 } }
+@resultBuilder
+struct B {}
+@dynamicMemberLookup
+struct D {}
+@dynamicCallable
+struct E {}
+--- a.swift:2 property_wrapper_no_value_property
+--- a.swift:3 property_wrapper_no_value_property
+--- a.swift:5 result_builder_static_buildblock_or_buildpartialblock
+--- a.swift:6 invalid_dynamic_member_lookup_type
+--- a.swift:8 invalid_dynamic_callable_type

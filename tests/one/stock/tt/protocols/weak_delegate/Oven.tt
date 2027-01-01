@@ -1,0 +1,56 @@
+decls {
+final class Cook: OvenDelegate {
+    let name: String
+    private(set) var readings: [Int] = []
+
+    init(name: String) { }
+
+    deinit { }
+
+    func oven(_ oven: Oven, reached degrees: Int) { }
+
+    func ovenDidFinish(_ oven: Oven) { }
+}
+
+func shift(_ name: String, at oven: Oven, steps: Int) { }
+}
+
+decls {
+protocol OvenDelegate: AnyObject {
+    var name: String { get }
+    func oven(_ oven: Oven, reached degrees: Int)
+    func ovenDidFinish(_ oven: Oven)
+}
+
+final class Oven {
+    let model: String
+    private(set) var degrees: Swift.Int = 20
+    weak var delegate: (any OvenDelegate)?
+
+    init(model: String) { }
+
+    func heat(steps: Int) { }
+
+    var delegateName: String { get { } }
+}
+}
+
+decls {
+let oven: M.Oven = Oven(model: "brick")
+}
+
+body @"M.Oven.init(model:)"#"(Swift.String) -> M.Oven" {
+  (expr (assign ty="()" loc=13:20 (member ty="Swift.String" lvalue loc=13:14 ref=@"M.Oven.model" direct base=(var ty="M.Oven" loc=13:9 ref=@"self")) (var ty="Swift.String" loc=13:22 ref=@"model")))
+  (return)
+}
+body @"M.Oven.heat(steps:)"#"(Swift.Int) -> ()" {
+  (for_in loc=17:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=17:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=17:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=17:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=17:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=17:22 ref=@"steps")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=17:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=17:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=18:21 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=18:21) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:13 (member ty="Swift.Int" lvalue loc=18:13 ref=@"M.Oven.degrees" base=(var ty="M.Oven" loc=18:13 ref=@"self"))) (int ty="Swift.Int" loc=18:24 text="45" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (opt_scope ty="Swift.Optional<()>" loc=19:23 (convert ty="Swift.Optional<()>" how=wrap (open ty="()" loc=19:23 hole=2 opened=1 value=(opt_bind ty="any M.OvenDelegate" loc=19:21 (convert ty="Swift.Optional<any M.OvenDelegate>" loc=19:13 how=lvalue_ref (load ty="@sil_weak Swift.Optional<any M.OvenDelegate>" loc=19:13 (member ty="@sil_weak Swift.Optional<any M.OvenDelegate>" lvalue loc=19:13 ref=@"M.Oven.delegate" base=(var ty="M.Oven" loc=19:13 ref=@"self"))))) body=(call ty="()" loc=19:23 ref=@"M.OvenDelegate.oven(_:reached:)"#"(M.Oven, Swift.Int) -> ()" subs="<@opened(1, any M.OvenDelegate)>" dispatch=witness conf="@opened(1, any M.OvenDelegate): M.OvenDelegate" base=(placeholder ty="@opened(1, any M.OvenDelegate)" loc=19:13 hole=2) func="(M.Oven, Swift.Int) -> ()" (var ty="M.Oven" loc=19:28 ref=@"self") (load ty="Swift.Int" loc=19:43 (member ty="Swift.Int" lvalue loc=19:43 ref=@"M.Oven.degrees" base=(var ty="M.Oven" loc=19:43 ref=@"self"))))))))
+  })
+  (expr (opt_scope ty="Swift.Optional<()>" loc=21:19 (convert ty="Swift.Optional<()>" how=wrap (open ty="()" loc=21:19 hole=3 opened=2 value=(opt_bind ty="any M.OvenDelegate" loc=21:17 (convert ty="Swift.Optional<any M.OvenDelegate>" loc=21:9 how=lvalue_ref (load ty="@sil_weak Swift.Optional<any M.OvenDelegate>" loc=21:9 (member ty="@sil_weak Swift.Optional<any M.OvenDelegate>" lvalue loc=21:9 ref=@"M.Oven.delegate" base=(var ty="M.Oven" loc=21:9 ref=@"self"))))) body=(call ty="()" loc=21:19 ref=@"M.OvenDelegate.ovenDidFinish(_:)"#"(M.Oven) -> ()" subs="<@opened(2, any M.OvenDelegate)>" dispatch=witness conf="@opened(2, any M.OvenDelegate): M.OvenDelegate" base=(placeholder ty="@opened(2, any M.OvenDelegate)" loc=21:9 hole=3) func="(M.Oven) -> ()" (var ty="M.Oven" loc=21:33 ref=@"self"))))))
+}
+body @"M.Oven.delegateName.get" {
+  (return loc=25:9 (call ty="Swift.String" loc=25:31 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (opt_scope ty="Swift.Optional<Swift.String>" loc=25:26 (convert ty="Swift.Optional<Swift.String>" how=wrap (open ty="Swift.String" loc=25:26 hole=1 opened=1 value=(opt_bind ty="any M.OvenDelegate" loc=25:24 (convert ty="Swift.Optional<any M.OvenDelegate>" loc=25:16 how=lvalue_ref (load ty="@sil_weak Swift.Optional<any M.OvenDelegate>" loc=25:16 (member ty="@sil_weak Swift.Optional<any M.OvenDelegate>" lvalue loc=25:16 ref=@"M.Oven.delegate" base=(var ty="M.Oven" loc=25:16 ref=@"self"))))) body=(member ty="Swift.String" loc=25:26 ref=@"M.OvenDelegate.name" subs="<@opened(1, any M.OvenDelegate)>" dispatch=witness conf="@opened(1, any M.OvenDelegate): M.OvenDelegate" base=(placeholder ty="@opened(1, any M.OvenDelegate)" loc=25:16 hole=1))))) (closure ty="@noescape () throws -> Swift.String" loc=25:34 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=25:34 text="none" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))
+}
+body @"M.Oven.deinit" { }

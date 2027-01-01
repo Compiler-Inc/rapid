@@ -1,0 +1,5 @@
+print(outline(Panel(height: 44)))
+print(outline(SidePanel(side: "top")))
+let pinned = PinnedPanel(pin: -2.5)
+print(outline(pinned))
+print(pinned.side, pinned.inset, pinned.pin)

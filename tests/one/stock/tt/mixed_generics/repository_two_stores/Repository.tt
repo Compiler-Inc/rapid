@@ -1,0 +1,105 @@
+decls {
+struct Book: Record {
+    let id: Int
+    var title: String
+    var rating: Double?
+    var isArchived: Swift.Bool = false
+}
+
+struct Librarian {
+    let store: any Repository<Book>
+
+    func rename(_ id: Int, to title: String) -> String { }
+
+    func titles() -> [String] { }
+}
+
+func copyAll<Item>(from source: some Repository<Item>, to target: some Repository<Item>) -> Int { }
+}
+
+decls {
+protocol Record: Identifiable, Equatable where ID == Int {
+    var isArchived: Bool { get }
+}
+
+protocol Repository<Item> {
+    associatedtype Item: Record
+    var all: [Item] { get }
+    func find(_ id: Int) -> Item?
+    @discardableResult
+    func save(_ item: Item) -> Bool
+}
+
+extension Repository {
+    func find(_ id: Int) -> Item? { }
+
+    var active: [Item] { get { } }
+}
+
+final class ListStore<Item: Record>: Repository {
+    private(set) var all: [Item] = []
+
+    @discardableResult
+    func save(_ item: Item) -> Bool { }
+}
+
+final class KeyedStore<Item: Record>: Repository {
+    private var items: [Int: Item] = [:]
+    private(set) var lookups: Swift.Int = 0
+
+    var all: [Item] { get { } }
+
+    func find(_ id: Int) -> Item? { }
+
+    @discardableResult
+    func save(_ item: Item) -> Bool { }
+}
+}
+
+decls {
+let list: M.ListStore<M.Book> = ListStore<Book>()
+let keyed: M.KeyedStore<M.Book> = KeyedStore<Book>()
+}
+
+body @"M.Repository.find(_:)"#"(Swift.Int) -> Swift.Optional<$0_0.[M.Repository]Item>" {
+  (return loc=15:9 (call ty="Swift.Optional<$0_0.[M.Repository]Item>" loc=15:20 ref=@"Swift.Sequence.first(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0.[M.Repository]Item>>" base=(member ty="Swift.Array<$0_0.[M.Repository]Item>" loc=15:16 ref=@"M.Repository.all" subs="<$0_0>" dispatch=witness conf="$0_0: M.Repository" base=(var ty="$0_0" loc=15:16 ref=@"self")) func="(@noescape ($0_0.[M.Repository]Item) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[M.Repository]Item>" (convert ty="@noescape ($0_0.[M.Repository]Item) throws -> Swift.Bool" loc=15:26 how=func (closure ty="@noescape ($0_0.[M.Repository]Item) -> Swift.Bool" loc=15:26 number=0 iso=none params={ (param @"$0" ty="$0_0.[M.Repository]Item") } captures={ (value var=@"id" ty="Swift.Int") } {
+    (return (call ty="Swift.Bool" loc=15:34 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=15:34) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=15:31 ref=@"Swift.Identifiable.id" subs="<$0_0.[M.Repository]Item>" dispatch=witness conf="$0_0.[M.Repository]Item: Swift.Identifiable" base=(var ty="$0_0.[M.Repository]Item" loc=15:28 ref=@"$0")) (var ty="Swift.Int" loc=15:37 ref=@"id")))
+  }))))
+}
+body @"M.Repository.active.get" {
+  (return loc=19:9 (call ty="Swift.Array<$0_0.[M.Repository]Item>" loc=19:20 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0.[M.Repository]Item>, Swift.Never>" base=(member ty="Swift.Array<$0_0.[M.Repository]Item>" loc=19:16 ref=@"M.Repository.all" subs="<$0_0>" dispatch=witness conf="$0_0: M.Repository" base=(var ty="$0_0" loc=19:16 ref=@"self")) func="(@noescape ($0_0.[M.Repository]Item) -> Swift.Bool) -> Swift.Array<$0_0.[M.Repository]Item>" (closure ty="@noescape ($0_0.[M.Repository]Item) -> Swift.Bool" loc=19:27 number=0 iso=none params={ (param @"$0" ty="$0_0.[M.Repository]Item") } {
+    (return (call ty="Swift.Bool" loc=19:29 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=19:29) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=19:33 ref=@"M.Record.isArchived" subs="<$0_0.[M.Repository]Item>" dispatch=witness conf="$0_0.[M.Repository]Item: M.Record" base=(var ty="$0_0.[M.Repository]Item" loc=19:30 ref=@"$0"))))
+  })))
+}
+body @"M.ListStore.save(_:)"#"($0_0) -> Swift.Bool" {
+  (if loc=28:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"index")) (call ty="Swift.Optional<Swift.Int>" loc=28:28 ref=@"Swift.Collection.firstIndex(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<$0_0>>" base=(load ty="Swift.Array<$0_0>" loc=28:24 (member ty="Swift.Array<$0_0>" lvalue loc=28:24 ref=@"M.ListStore.all" subs="<$0_0>" base=(var ty="M.ListStore<$0_0>" loc=28:24 ref=@"self"))) func="(@noescape ($0_0) throws -> Swift.Bool) throws -> Swift.Optional<Swift.Int>" (convert ty="@noescape ($0_0) throws -> Swift.Bool" loc=28:46 how=func (closure ty="@noescape ($0_0) -> Swift.Bool" loc=28:46 number=0 iso=none params={ (param @"$0" ty="$0_0") } captures={ (value var=@"item" ty="$0_0") } {
+    (return (call ty="Swift.Bool" loc=28:54 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=28:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=28:51 ref=@"Swift.Identifiable.id" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Identifiable" base=(var ty="$0_0" loc=28:48 ref=@"$0")) (member ty="Swift.Int" loc=28:62 ref=@"Swift.Identifiable.id" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Identifiable" base=(var ty="$0_0" loc=28:57 ref=@"item"))))
+  })))) then= {
+    (let_var loc=29:13 pat=(var ty="Swift.Bool" let @"changed") init=(call ty="Swift.Bool" loc=29:38 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" base=(type ty="$0_0.Type" loc=29:38) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (load ty="$0_0" loc=29:30 (subscript ty="$0_0" lvalue loc=29:30 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=29:27 ref=@"M.ListStore.all" subs="<$0_0>" base=(var ty="M.ListStore<$0_0>" loc=29:27 ref=@"self")) func="(Swift.Int) -> $0_0" (var ty="Swift.Int" loc=29:31 ref=@"index"))) (var ty="$0_0" loc=29:41 ref=@"item")))
+    (expr (assign ty="()" loc=30:24 (subscript ty="$0_0" lvalue loc=30:16 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=30:13 ref=@"M.ListStore.all" subs="<$0_0>" base=(var ty="M.ListStore<$0_0>" loc=30:13 ref=@"self")) func="(Swift.Int) -> $0_0" (var ty="Swift.Int" loc=30:17 ref=@"index")) (var ty="$0_0" loc=30:26 ref=@"item")))
+    (return loc=31:13 (var ty="Swift.Bool" loc=31:20 ref=@"changed"))
+  })
+  (expr (call ty="()" loc=33:13 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=33:9 ref=@"M.ListStore.all" subs="<$0_0>" base=(var ty="M.ListStore<$0_0>" loc=33:9 ref=@"self")) func="(consuming $0_0) -> ()" (var ty="$0_0" loc=33:20 ref=@"item")))
+  (return loc=34:9 (bool ty="Swift.Bool" loc=34:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.ListStore.deinit" { }
+body @"M.ListStore.init()"#"() -> M.ListStore<$0_0>" {
+  (return)
+}
+body @"M.KeyedStore.all.get" {
+  (return loc=43:9 (call ty="Swift.Array<$0_0>" loc=43:29 ref=@"Swift.Sequence.sorted(by:)"#"(@noescape ($0_0.[Swift.Sequence]Element, $0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Dictionary.Values<Swift.Int, $0_0>>" base=(load ty="Swift.Dictionary.Values<Swift.Int, $0_0>" loc=43:22 (member ty="Swift.Dictionary.Values<Swift.Int, $0_0>" lvalue loc=43:22 ref=@"Swift.Dictionary.values" subs="<Swift.Int, $0_0>" base=(member ty="Swift.Dictionary<Swift.Int, $0_0>" lvalue loc=43:16 ref=@"M.KeyedStore.items" subs="<$0_0>" base=(var ty="M.KeyedStore<$0_0>" loc=43:16 ref=@"self")))) func="(@noescape ($0_0, $0_0) throws -> Swift.Bool) throws -> Swift.Array<$0_0>" (convert ty="@noescape ($0_0, $0_0) throws -> Swift.Bool" loc=43:36 how=func (closure ty="@noescape ($0_0, $0_0) -> Swift.Bool" loc=43:36 number=0 iso=none params={ (param @"$0" ty="$0_0") (param @"$1" ty="$0_0") } {
+    (return (call ty="Swift.Bool" loc=43:44 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=43:44) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=43:41 ref=@"Swift.Identifiable.id" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Identifiable" base=(var ty="$0_0" loc=43:38 ref=@"$0")) (member ty="Swift.Int" loc=43:49 ref=@"Swift.Identifiable.id" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Identifiable" base=(var ty="$0_0" loc=43:46 ref=@"$1"))))
+  }))))
+}
+body @"M.KeyedStore.find(_:)"#"(Swift.Int) -> Swift.Optional<$0_0>" {
+  (expr (call ty="()" loc=47:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=47:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=47:9 (member ty="Swift.Int" lvalue loc=47:9 ref=@"M.KeyedStore.lookups" subs="<$0_0>" base=(var ty="M.KeyedStore<$0_0>" loc=47:9 ref=@"self"))) (int ty="Swift.Int" loc=47:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=48:9 (load ty="Swift.Optional<$0_0>" loc=48:21 (subscript ty="Swift.Optional<$0_0>" lvalue loc=48:21 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.Int, $0_0>" base=(member ty="Swift.Dictionary<Swift.Int, $0_0>" lvalue loc=48:16 ref=@"M.KeyedStore.items" subs="<$0_0>" base=(var ty="M.KeyedStore<$0_0>" loc=48:16 ref=@"self")) func="(Swift.Int) -> Swift.Optional<$0_0>" (var ty="Swift.Int" loc=48:22 ref=@"id"))))
+}
+body @"M.KeyedStore.save(_:)"#"($0_0) -> Swift.Bool" {
+  (let_var loc=53:9 pat=(var ty="Swift.Optional<$0_0>" let @"old") init=(call ty="Swift.Optional<$0_0>" loc=53:25 ref=@"Swift.Dictionary.updateValue(_:forKey:)"#"(consuming $0_1, $0_0) -> Swift.Optional<$0_1>" subs="<Swift.Int, $0_0>" base=(member ty="Swift.Dictionary<Swift.Int, $0_0>" lvalue loc=53:19 ref=@"M.KeyedStore.items" subs="<$0_0>" base=(var ty="M.KeyedStore<$0_0>" loc=53:19 ref=@"self")) func="(consuming $0_0, Swift.Int) -> Swift.Optional<$0_0>" (var ty="$0_0" loc=53:37 ref=@"item") (member ty="Swift.Int" loc=53:56 ref=@"Swift.Identifiable.id" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Identifiable" base=(var ty="$0_0" loc=53:51 ref=@"item"))))
+  (return loc=54:9 (call ty="Swift.Bool" loc=54:20 ref=@"Swift.Equatable.!=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Optional<$0_0>>" base=(type ty="Swift.Optional<$0_0>.Type" loc=54:20) func="(borrowing Swift.Optional<$0_0>, borrowing Swift.Optional<$0_0>) -> Swift.Bool" (var ty="Swift.Optional<$0_0>" loc=54:16 ref=@"old") (convert ty="Swift.Optional<$0_0>" how=wrap (var ty="$0_0" loc=54:23 ref=@"item"))))
+}
+body @"M.KeyedStore.deinit" { }
+body @"M.KeyedStore.init()"#"() -> M.KeyedStore<$0_0>" {
+  (return)
+}

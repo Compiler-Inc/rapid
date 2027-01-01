@@ -1,0 +1,77 @@
+decls {
+@propertyWrapper
+struct Bounded {
+    private var value: Int
+    let low: Int
+    let high: Int16
+
+    init(wrappedValue: Int, low: Int, high: Int16) { }
+
+    init(low: Int, high: Int16) { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct Mixer {
+    @Bounded(low: -10, high: 10) var balance: Int = 3
+    var label: String
+    @Bounded(low: 5, high: 100) var volume: Int
+    @Bounded(wrappedValue: 900, low: 20, high: 400) var tempo: Int
+    @Bounded var pitch: Int
+
+    init(label: String, pitch: Int, range: Int) { }
+
+    mutating func nudge(by n: Int) { }
+}
+
+func levels(_ mixer: Mixer) -> [Int] { }
+}
+
+decls {
+var mixer: M.Mixer = Mixer(label: "left", pitch: 50, range: 12)
+var single: M.Bounded = Bounded(low: 2, high: 9)
+}
+
+body @"M.Mixer.balance.get" {
+  (return (member ty="Swift.Int" ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" ref=@"M.Mixer._balance" direct base=(var ty="M.Mixer" ref=@"self"))))
+}
+body @"M.Mixer.balance.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" lvalue ref=@"M.Mixer._balance" direct base=(var ty="M.Mixer" lvalue ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Mixer.volume.get" {
+  (return (member ty="Swift.Int" ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" ref=@"M.Mixer._volume" direct base=(var ty="M.Mixer" ref=@"self"))))
+}
+body @"M.Mixer.volume.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" lvalue ref=@"M.Mixer._volume" direct base=(var ty="M.Mixer" lvalue ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Mixer.tempo.get" {
+  (return (member ty="Swift.Int" ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" ref=@"M.Mixer._tempo" direct base=(var ty="M.Mixer" ref=@"self"))))
+}
+body @"M.Mixer.tempo.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" lvalue ref=@"M.Mixer._tempo" direct base=(var ty="M.Mixer" lvalue ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Mixer.pitch.get" {
+  (return (member ty="Swift.Int" ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" ref=@"M.Mixer._pitch" direct base=(var ty="M.Mixer" ref=@"self"))))
+}
+body @"M.Mixer.pitch.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Bounded.wrappedValue" base=(member ty="M.Bounded" lvalue ref=@"M.Mixer._pitch" direct base=(var ty="M.Mixer" lvalue ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.Mixer.init(label:pitch:range:)"#"(Swift.String, Swift.Int, Swift.Int) -> M.Mixer" {
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.String" lvalue loc=9:14 ref=@"M.Mixer.label" direct base=(var ty="M.Mixer" lvalue loc=9:9 ref=@"self")) (var ty="Swift.String" loc=9:22 ref=@"label")))
+  (expr (assign ty="()" loc=10:21 (member ty="M.Bounded" lvalue loc=10:14 ref=@"M.Mixer._pitch" direct base=(var ty="M.Mixer" lvalue loc=10:9 ref=@"self")) (call ty="M.Bounded" loc=10:23 ref=@"M.Bounded.init(wrappedValue:low:high:)"#"(Swift.Int, Swift.Int, Swift.Int16) -> M.Bounded" allocating base=(type ty="M.Bounded.Type" loc=10:23) func="(Swift.Int, Swift.Int, Swift.Int16) -> M.Bounded" (var ty="Swift.Int" loc=10:45 ref=@"pitch") (call ty="Swift.Int" loc=10:57 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=10:57) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:58 ref=@"range")) (call ty="Swift.Int16" loc=10:71 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int16, Swift.Int>" allocating base=(type ty="Swift.Int16.Type" loc=10:71) func="(Swift.Int) -> Swift.Int16" (var ty="Swift.Int" loc=10:77 ref=@"range")))))
+  (return)
+}
+body @"M.Mixer.nudge(by:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" loc=14:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:9 (member ty="Swift.Int" lvalue loc=14:9 ref=@"M.Mixer.balance" base=(var ty="M.Mixer" lvalue loc=14:9 ref=@"self"))) (var ty="Swift.Int" loc=14:20 ref=@"n")))
+  (expr (call ty="()" loc=15:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:9 (member ty="Swift.Int" lvalue loc=15:9 ref=@"M.Mixer.volume" base=(var ty="M.Mixer" lvalue loc=15:9 ref=@"self"))) (var ty="Swift.Int" loc=15:19 ref=@"n")))
+  (expr (call ty="()" loc=16:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:9 (member ty="Swift.Int" lvalue loc=16:9 ref=@"M.Mixer.tempo" base=(var ty="M.Mixer" lvalue loc=16:9 ref=@"self"))) (var ty="Swift.Int" loc=16:18 ref=@"n")))
+  (expr (call ty="()" loc=17:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=17:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=17:9 (member ty="Swift.Int" lvalue loc=17:9 ref=@"M.Mixer.pitch" base=(var ty="M.Mixer" lvalue loc=17:9 ref=@"self"))) (var ty="Swift.Int" loc=17:18 ref=@"n")))
+}
+body @"M.levels(_:)"#"(M.Mixer) -> Swift.Array<Swift.Int>" {
+  (return loc=22:5 (array ty="Swift.Array<Swift.Int>" loc=22:12 (member ty="Swift.Int" loc=22:19 ref=@"M.Mixer.balance" base=(var ty="M.Mixer" loc=22:13 ref=@"mixer")) (member ty="Swift.Int" loc=22:34 ref=@"M.Mixer.volume" base=(var ty="M.Mixer" loc=22:28 ref=@"mixer")) (member ty="Swift.Int" loc=22:48 ref=@"M.Mixer.tempo" base=(var ty="M.Mixer" loc=22:42 ref=@"mixer")) (member ty="Swift.Int" loc=22:61 ref=@"M.Mixer.pitch" base=(var ty="M.Mixer" loc=22:55 ref=@"mixer"))))
+}

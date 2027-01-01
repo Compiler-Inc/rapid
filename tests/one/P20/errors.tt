@@ -1,0 +1,56 @@
+// throw, do and catch, typed errors, try? and try!.
+decls {
+  func throwing() throws
+  func throwingTyped() throws(H.Bad)
+  func passing() throws -> H.Obj
+  func catchAll()
+  func catchCase()
+  func catchCaseAll()
+  func catchTyped()
+  func catchWhere() throws
+  func catchSome() throws
+  func catchNothing()
+  func doBlock()
+  func maybe() -> Optional<H.Obj>
+  func maybeOfMaybe() -> Optional<H.Obj>
+  func maybeVoid()
+  func force() -> H.Obj
+  func forceMaybe()
+  func rethrowInCatch() throws
+  func catchInLoop()
+  func deferAndThrow() throws
+  func noError() -> Optional<H.Obj>
+}
+body @"M.throwing()" { (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (if cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") then={ (throw (convert ty="any Swift.Error" how=error confs={"H.Bad: Swift.Error"} (call ty="H.Bad" ref=@"H.makeBad()" func="() -> H.Bad"))) }) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) }
+body @"M.throwingTyped()" { (throw (call ty="H.Bad" ref=@"H.makeBad()" func="() -> H.Bad")) }
+body @"M.passing()" { (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (return (try ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFail()" func="() throws -> H.Obj" throws))) }
+body @"M.catchAll()" { (do thrown="any Swift.Error" exhaustive do={ (let_var pat=(var ty="H.Obj" let @"o") init=(try ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFail()" func="() throws -> H.Obj" throws))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) (expr (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws))) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }
+  (clause pat=(var ty="any Swift.Error" let @"error") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.catchCase()" { (do thrown="any Swift.Error" exhaustive do={ (expr (try ty="()" (call ty="()" ref=@"H.failBad()" func="() throws -> ()" throws))) }
+  (clause pat=(is ty="any Swift.Error" to="H.Bad" (case ty="H.Bad" ref=@"H.Bad.large" (var ty="H.Obj" let @"o"))) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+  (clause pat=(is ty="any Swift.Error" to="H.Bad") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause pat=(var ty="any Swift.Error" let @"error") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.catchCaseAll()" { (do thrown="any Swift.Error" exhaustive do={ (expr (try ty="()" (call ty="()" ref=@"H.failBad()" func="() throws -> ()" throws))) }
+  (clause pat=(is ty="any Swift.Error" to="H.Bad" (var ty="H.Bad" let @"bad")) where=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause pat=(is ty="any Swift.Error" to="H.Bad" (case ty="H.Bad" ref=@"H.Bad.small")) do={ (expr (call ty="()" ref=@"H.c()" func="() -> ()")) })
+  (clause pat=(any ty="any Swift.Error") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.catchTyped()" { (do thrown="H.Bad" exhaustive do={ (let_var pat=(var ty="H.Obj" let @"k") init=(try ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFailBad()" func="() throws(H.Bad) -> H.Obj" throws))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"k")))}
+  (clause pat=(case ty="H.Bad" ref=@"H.Bad.small") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause pat=(case ty="H.Bad" ref=@"H.Bad.large" (var ty="H.Obj" let @"o")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.catchWhere()" { (do thrown="any Swift.Error" do={ (expr (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws))) }
+  (clause pat=(any ty="any Swift.Error") where=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.catchSome()" { (let_var pat=(var ty="H.Obj" let @"k") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (do thrown="any Swift.Error" do={ (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (expr (try ty="()" (call ty="()" ref=@"H.failBad()" func="() throws -> ()" throws))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) }
+  (clause pat=(is ty="any Swift.Error" to="H.Bad" (case ty="H.Bad" ref=@"H.Bad.large" (var ty="H.Obj" let @"p"))) where=(call ty="Swift.Bool" ref=@"H.check(_:)" func="(H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"p")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"p"))) })) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"k"))) }
+body @"M.catchNothing()" { (do do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }
+body @"M.doBlock()" { (do id=1 do={ (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (if cond=(call ty="Swift.Bool" ref=@"H.check(_:)" func="(H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"o")) then={ (break to=1) }) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }
+body @"M.maybe()" { (return (try_opt ty="Swift.Optional<H.Obj>" (convert ty="Swift.Optional<H.Obj>" how=wrap (try ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFail()" func="() throws -> H.Obj" throws))))) }
+body @"M.maybeOfMaybe()" { (return (try_opt ty="Swift.Optional<H.Obj>" (try ty="Swift.Optional<H.Obj>" (call ty="Swift.Optional<H.Obj>" ref=@"H.mayFailMaybe()" func="() throws -> Swift.Optional<H.Obj>" throws)))) }
+body @"M.maybeVoid()" { (expr (discard ty="()" (try_opt ty="Swift.Optional<()>" (convert ty="Swift.Optional<()>" how=wrap (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws)))))) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }
+body @"M.force()" { (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) (return (try_force ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFail()" func="() throws -> H.Obj" throws))) }
+body @"M.forceMaybe()" { (if cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) (try_force ty="Swift.Optional<H.Obj>" (call ty="Swift.Optional<H.Obj>" ref=@"H.mayFailMaybe()" func="() throws -> Swift.Optional<H.Obj>" throws))) then={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) }) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }
+body @"M.rethrowInCatch()" { (do thrown="any Swift.Error" exhaustive do={ (expr (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws))) }
+  (clause pat=(var ty="any Swift.Error" let @"error") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (throw (var ty="any Swift.Error" ref=@"error")) })) }
+body @"M.catchInLoop()" { (while id=1 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (do thrown="any Swift.Error" exhaustive do={ (expr (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws))) (break to=1) }
+  (clause pat=(var ty="any Swift.Error" let @"error") do={ (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) }) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.deferAndThrow()" { (defer { (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (let_var pat=(var ty="H.Obj" let @"o") init=(try ty="H.Obj" (call ty="H.Obj" ref=@"H.mayFail()" func="() throws -> H.Obj" throws))) (defer { (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }) (expr (try ty="()" (call ty="()" ref=@"H.fail()" func="() throws -> ()" throws))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) }
+body @"M.noError()" { (return (try_opt ty="Swift.Optional<H.Obj>" (convert ty="Swift.Optional<H.Obj>" how=wrap (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")))) }

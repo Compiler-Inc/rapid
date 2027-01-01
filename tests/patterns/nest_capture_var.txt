@@ -1,0 +1,24 @@
+//=== Main
+//--- a.swift
+enum Start { case at(Int), zero }
+//--- b.swift
+func counter(_ s: Start) -> () -> Int {
+    switch s {
+    case .at(var n):
+        return { n += 1; return n }
+    case .zero:
+        var n = 0
+        return { n += 2; return n }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let a = counter(.at(10))
+        let b = counter(.zero)
+        print(a(), a(), b(), a(), b())
+    }
+}
+//=== expect
+11 12 2 13 4

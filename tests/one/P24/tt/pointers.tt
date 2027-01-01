@@ -1,0 +1,43 @@
+// Variables, arrays and strings where C wants a pointer.
+decls {
+  import Probe
+  import Foundation
+  func sum(_ a: [Int]) -> Int
+  func fill(_ a: inout [Int])
+  func one(_ n: inout Int)
+  func text(_ s: String)
+  func raw(_ p: UnsafePointer<Int>)
+}
+body @"M.sum(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PSum(_:_:)"#"(Swift.UnsafePointer<Swift.Int>, Swift.Int) -> Swift.Int"
+                func="(Swift.UnsafePointer<Swift.Int>, Swift.Int) -> Swift.Int"
+                (convert ty="Swift.UnsafePointer<Swift.Int>" how=array_to_ptr (var ty="Swift.Array<Swift.Int>" ref=@"a"))
+                (call ty="Swift.Int" ref=@"M.sum(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Int" func="(Swift.Array<Swift.Int>) -> Swift.Int"
+                      (var ty="Swift.Array<Swift.Int>" ref=@"a"))))
+}
+body @"M.fill(_:)"#"(inout Swift.Array<Swift.Int>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PFill(_:_:)"#"(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Int) -> ()"
+              func="(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Int) -> ()"
+              (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" how=array_to_ptr
+                       (inout ty="Swift.Array<Swift.Int>" (var ty="Swift.Array<Swift.Int>" lvalue ref=@"a")))
+              (call ty="Swift.Int" ref=@"M.sum(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Int" func="(Swift.Array<Swift.Int>) -> Swift.Int"
+                    (load ty="Swift.Array<Swift.Int>" (var ty="Swift.Array<Swift.Int>" lvalue ref=@"a")))))
+}
+body @"M.one(_:)"#"(inout Swift.Int) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PFill(_:_:)"#"(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Int) -> ()"
+              func="(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Int) -> ()"
+              (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" how=inout_to_ptr
+                       (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"n")))
+              (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"n"))))
+}
+body @"M.text(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PText(_:)"#"(Swift.UnsafePointer<Swift.Int8>) -> ()"
+              func="(Swift.UnsafePointer<Swift.Int8>) -> ()"
+              (convert ty="Swift.UnsafePointer<Swift.Int8>" how=string_to_ptr (var ty="Swift.String" ref=@"s"))))
+}
+body @"M.raw(_:)"#"(Swift.UnsafePointer<Swift.Int>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PRaw(_:)"#"(Swift.Optional<Swift.UnsafeRawPointer>) -> ()"
+              func="(Swift.Optional<Swift.UnsafeRawPointer>) -> ()"
+              (convert ty="Swift.Optional<Swift.UnsafeRawPointer>" how=wrap
+                (convert ty="Swift.UnsafeRawPointer" how=ptr_to_ptr (var ty="Swift.UnsafePointer<Swift.Int>" ref=@"p")))))
+}

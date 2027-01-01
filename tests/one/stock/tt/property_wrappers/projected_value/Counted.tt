@@ -1,0 +1,89 @@
+decls {
+struct Usage {
+    var writes: Int
+    var last: String?
+}
+
+@propertyWrapper
+struct Counted {
+    private var text: String
+    private var usage: Usage
+
+    init(wrappedValue: String) { }
+
+    var wrappedValue: String {
+        get { }
+        set { }
+    }
+
+    var projectedValue: Usage {
+        get { }
+        set { }
+    }
+}
+
+@propertyWrapper
+struct Positive {
+    var projectedValue: Bool = true
+    private var number: Double = 0.5
+
+    var wrappedValue: Double {
+        get { }
+        set { }
+    }
+
+    init() { }
+}
+}
+
+decls {
+struct Note {
+    let id: Int
+    @Counted var title: String = "blank"
+    @Positive var weight: Double
+
+    init(id: Int) { }
+
+    mutating func rename(_ names: [String]) { }
+
+    mutating func forget() { }
+}
+
+func status(_ note: Note) -> String { }
+}
+
+decls {
+var note: M.Note = Note(id: 31)
+}
+
+body @"M.Counted.init(wrappedValue:)"#"(Swift.String) -> M.Counted" {
+  (expr (assign ty="()" loc=12:14 (member ty="Swift.String" lvalue loc=12:9 ref=@"M.Counted.text" direct base=(var ty="M.Counted" lvalue loc=12:9 ref=@"self")) (var ty="Swift.String" loc=12:16 ref=@"wrappedValue")))
+  (expr (assign ty="()" loc=13:15 (member ty="M.Usage" lvalue loc=13:9 ref=@"M.Counted.usage" direct base=(var ty="M.Counted" lvalue loc=13:9 ref=@"self")) (call ty="M.Usage" loc=13:17 ref=@"M.Usage.init(writes:last:)"#"(Swift.Int, Swift.Optional<Swift.String>) -> M.Usage" allocating base=(type ty="M.Usage.Type" loc=13:17) func="(Swift.Int, Swift.Optional<Swift.String>) -> M.Usage" (int ty="Swift.Int" loc=13:31 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (nil ty="Swift.Optional<Swift.String>" loc=13:40))))
+  (return)
+}
+body @"M.Counted.wrappedValue.get" {
+  (return (member ty="Swift.String" loc=17:15 ref=@"M.Counted.text" base=(var ty="M.Counted" loc=17:15 ref=@"self")))
+}
+body @"M.Counted.wrappedValue.set" {
+  (expr (call ty="()" loc=19:26 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:26) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:13 (member ty="Swift.Int" lvalue loc=19:19 ref=@"M.Usage.writes" base=(member ty="M.Usage" lvalue loc=19:13 ref=@"M.Counted.usage" base=(var ty="M.Counted" lvalue loc=19:13 ref=@"self")))) (int ty="Swift.Int" loc=19:29 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=20:24 (member ty="Swift.Optional<Swift.String>" lvalue loc=20:19 ref=@"M.Usage.last" base=(member ty="M.Usage" lvalue loc=20:13 ref=@"M.Counted.usage" base=(var ty="M.Counted" lvalue loc=20:13 ref=@"self"))) (convert ty="Swift.Optional<Swift.String>" how=wrap (load ty="Swift.String" loc=20:26 (member ty="Swift.String" lvalue loc=20:26 ref=@"M.Counted.text" base=(var ty="M.Counted" lvalue loc=20:26 ref=@"self"))))))
+  (expr (assign ty="()" loc=21:18 (member ty="Swift.String" lvalue loc=21:13 ref=@"M.Counted.text" base=(var ty="M.Counted" lvalue loc=21:13 ref=@"self")) (var ty="Swift.String" loc=21:20 ref=@"newValue")))
+}
+body @"M.Counted.projectedValue.get" {
+  (return (member ty="M.Usage" loc=26:15 ref=@"M.Counted.usage" base=(var ty="M.Counted" loc=26:15 ref=@"self")))
+}
+body @"M.Counted.projectedValue.set" {
+  (expr (assign ty="()" loc=27:21 (member ty="M.Usage" lvalue loc=27:15 ref=@"M.Counted.usage" base=(var ty="M.Counted" lvalue loc=27:15 ref=@"self")) (var ty="M.Usage" loc=27:23 ref=@"newValue")))
+}
+body @"M.Positive.wrappedValue.get" {
+  (return (member ty="Swift.Double" loc=37:15 ref=@"M.Positive.number" base=(var ty="M.Positive" loc=37:15 ref=@"self")))
+}
+body @"M.Positive.wrappedValue.set" {
+  (expr (assign ty="()" loc=39:28 (member ty="Swift.Bool" lvalue loc=39:13 ref=@"M.Positive.projectedValue" base=(var ty="M.Positive" lvalue loc=39:13 ref=@"self")) (call ty="Swift.Bool" loc=39:39 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=39:39) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=39:30 ref=@"newValue") (int ty="Swift.Double" loc=39:41 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+  (if loc=40:13 cond=(load ty="Swift.Bool" loc=40:16 (member ty="Swift.Bool" lvalue loc=40:16 ref=@"M.Positive.projectedValue" base=(var ty="M.Positive" lvalue loc=40:16 ref=@"self"))) then= {
+    (expr (assign ty="()" loc=40:40 (member ty="Swift.Double" lvalue loc=40:33 ref=@"M.Positive.number" base=(var ty="M.Positive" lvalue loc=40:33 ref=@"self")) (var ty="Swift.Double" loc=40:42 ref=@"newValue")))
+  })
+}
+body @"M.Positive.init()"#"() -> M.Positive" {
+  (return)
+}

@@ -1,0 +1,7 @@
+print(parts(47, 6), parts(-47, 6), parts(47, -6), parts(-47, -6))
+print(narrowParts(-128, 10).0, narrowParts(-128, 10).1, narrowParts(127, -2).0)
+print(half(-7), half(7), half(-2_147_483_647))
+print(wrappedIndex(-1, count: 7), wrappedIndex(-14, count: 7), wrappedIndex(9, count: 7))
+let clock = WallClock(minutes: 75).adding(-200)
+print(clock.minutes, clock.hour, clock.minute)
+print(unsignedParts(4_000_000_000, 7), isMultiple(-21, 7), isMultiple(22, 7))

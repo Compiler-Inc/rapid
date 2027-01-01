@@ -1,0 +1,58 @@
+decls {
+final class Journal {
+    private(set) var lines: [String] = []
+
+    func add(_ line: String) { }
+}
+
+@propertyWrapper
+struct Logged {
+    private var value: Int
+    private let name: String
+    private let journal: Journal
+
+    init(wrappedValue: Int, _ name: String, _ journal: Journal) { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+class Meter {
+    let unit: String
+    @Logged var reading: Int
+
+    init(unit: String, start: Int, journal: Journal) { }
+
+    func advance(_ n: Int) -> Int { }
+}
+
+final class DoubleMeter: Meter {
+    override func advance(_ n: Int) -> Int { }
+}
+
+func total(of values: [Int], journal: Journal) -> Int { }
+}
+
+decls {
+let journal: M.Journal = Journal()
+let meter: M.Meter = Meter(unit: "km", start: 7, journal: journal)
+let double: Meter = DoubleMeter(unit: "kg", start: -20, journal: journal)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Journal" let @"M.journal") init=(call ty="M.Journal" loc=1:15 ref=@"M.Journal.init()"#"() -> M.Journal" allocating base=(type ty="M.Journal.Type" loc=1:15) func="() -> M.Journal"))
+  (let_var loc=2:1 pat=(var ty="M.Meter" let @"M.meter") init=(call ty="M.Meter" loc=2:13 ref=@"M.Meter.init(unit:start:journal:)"#"(Swift.String, Swift.Int, M.Journal) -> M.Meter" allocating base=(type ty="M.Meter.Type" loc=2:13) func="(Swift.String, Swift.Int, M.Journal) -> M.Meter" (string ty="Swift.String" loc=2:25 text="km" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=2:38 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="M.Journal" loc=2:50 ref=@"M.journal")))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:13 how=erase (call ty="Swift.Int" loc=3:13 ref=@"M.Meter.advance(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Meter" loc=3:7 ref=@"M.meter") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=3:21 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=4:1 pat=(var ty="M.Meter" let @"M.double") init=(convert ty="M.Meter" loc=4:21 how=upcast (call ty="M.DoubleMeter" loc=4:21 ref=@"M.DoubleMeter.init(unit:start:journal:)"#"(Swift.String, Swift.Int, M.Journal) -> M.DoubleMeter" allocating base=(type ty="M.DoubleMeter.Type" loc=4:21) func="(Swift.String, Swift.Int, M.Journal) -> M.DoubleMeter" (string ty="Swift.String" loc=4:39 text="kg" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=4:52 text="20" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="M.Journal" loc=4:66 ref=@"M.journal"))))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:14 how=erase (call ty="Swift.Int" loc=5:14 ref=@"M.Meter.advance(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Meter" loc=5:7 ref=@"M.double") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=5:22 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=6:16 (member ty="Swift.Int" lvalue loc=6:8 ref=@"M.Meter.reading" dispatch=class base=(var ty="M.Meter" loc=6:1 ref=@"M.double")) (int ty="Swift.Int" loc=6:18 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:14 how=erase (load ty="Swift.Int" loc=7:14 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Meter.reading" dispatch=class base=(var ty="M.Meter" loc=7:7 ref=@"M.double")))) (convert ty="Any" loc=7:29 how=erase (member ty="Swift.String" loc=7:29 ref=@"M.Meter.unit" base=(var ty="M.Meter" loc=7:23 ref=@"M.meter"))) (convert ty="Any" loc=7:42 how=erase (member ty="Swift.String" loc=7:42 ref=@"M.Meter.unit" base=(var ty="M.Meter" loc=7:35 ref=@"M.double")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (call ty="Swift.Int" loc=8:7 ref=@"M.total(of:journal:)"#"(Swift.Array<Swift.Int>, M.Journal) -> Swift.Int" func="(Swift.Array<Swift.Int>, M.Journal) -> Swift.Int" (array ty="Swift.Array<Swift.Int>" loc=8:17 (int ty="Swift.Int" loc=8:18 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=8:21 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=8:24 text="9" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (var ty="M.Journal" loc=8:38 ref=@"M.journal")))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (for_in loc=9:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=9:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" loc=9:21 ref=@"M.Journal.lines" base=(var ty="M.Journal" loc=9:13 ref=@"M.journal")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=9:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=9:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=10:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:11 (convert ty="Any" loc=10:11 how=erase (var ty="Swift.String" loc=10:11 ref=@"line"))) (default_arg ty="Swift.String" loc=10:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+}

@@ -1,0 +1,24 @@
+//=== Main
+//--- a.swift
+struct Code: Error, Equatable { var n: Int; static let io = Code(n: 5) }
+func ~= (p: Code, e: any Error) -> Bool { (e as? Code) == p }
+func act(_ n: Int) throws { throw Code(n: n) }
+//--- b.swift
+func run(_ n: Int) {
+    do { try act(n) }
+    catch Code.io { print("io") }
+    catch Code(n: 6) { print("six") }
+    catch let c as Code { print("code", c.n) }
+    catch { print("else") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in 4...6 { run(n) }
+    }
+}
+//=== expect
+code 4
+io
+six

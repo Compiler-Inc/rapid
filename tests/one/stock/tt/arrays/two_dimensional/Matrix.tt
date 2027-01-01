@@ -1,0 +1,59 @@
+decls {
+struct Matrix {
+    var rows: [[Int]]
+
+    init(rows: Int, columns: Int, filledWith value: Int) { }
+
+    init(_ rows: [[Int]]) { }
+
+    subscript(row: Int, column: Int) -> Int {
+        get { }
+        set { }
+    }
+
+    var columnCount: Int { get { } }
+}
+
+func transposed(_ m: Matrix) -> Matrix { }
+}
+
+decls {
+func product(_ a: Matrix, _ b: Matrix) -> Matrix { }
+
+func neighbours(_ m: Matrix, _ row: Int, _ column: Int) -> Int { }
+
+func bump(_ m: inout Matrix) { }
+}
+
+decls {
+var matrix: M.Matrix = Matrix([[1, 2, 3], [4, 5, 6]])
+let flipped: M.Matrix = transposed(matrix)
+let before: M.Matrix = matrix
+}
+
+body @"M.Matrix.init(rows:columns:filledWith:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Matrix" {
+  (expr (assign ty="()" loc=5:19 (member ty="Swift.Array<Swift.Array<Swift.Int>>" lvalue loc=5:14 ref=@"M.Matrix.rows" direct base=(var ty="M.Matrix" lvalue loc=5:9 ref=@"self")) (call ty="Swift.Array<Swift.Array<Swift.Int>>" loc=5:27 ref=@"Swift.Array.init(repeating:count:)"#"($0_0, Swift.Int) -> Swift.Array<$0_0>" subs="<Swift.Array<Swift.Int>>" allocating base=(type ty="Swift.Array<Swift.Array<Swift.Int>>.Type" loc=5:21) func="(Swift.Array<Swift.Int>, Swift.Int) -> Swift.Array<Swift.Array<Swift.Int>>" (call ty="Swift.Array<Swift.Int>" loc=5:44 ref=@"Swift.Array.init(repeating:count:)"#"($0_0, Swift.Int) -> Swift.Array<$0_0>" subs="<Swift.Int>" allocating base=(type ty="Swift.Array<Swift.Int>.Type" loc=5:40) func="(Swift.Int, Swift.Int) -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=5:57 ref=@"value") (var ty="Swift.Int" loc=5:71 ref=@"columns")) (var ty="Swift.Int" loc=5:88 ref=@"rows"))))
+  (return)
+}
+body @"M.Matrix.init(_:)"#"(Swift.Array<Swift.Array<Swift.Int>>) -> M.Matrix" {
+  (expr (assign ty="()" loc=9:19 (member ty="Swift.Array<Swift.Array<Swift.Int>>" lvalue loc=9:14 ref=@"M.Matrix.rows" direct base=(var ty="M.Matrix" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Array<Swift.Array<Swift.Int>>" loc=9:21 ref=@"rows")))
+  (return)
+}
+body @"M.Matrix.subscript(_:_:).get"#"(Swift.Int, Swift.Int) -> Swift.Int" {
+  (return (subscript ty="Swift.Int" loc=13:24 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(subscript ty="Swift.Array<Swift.Int>" loc=13:19 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Array<Swift.Int>>" loc=13:15 ref=@"M.Matrix.rows" base=(var ty="M.Matrix" loc=13:15 ref=@"self")) func="(Swift.Int) -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=13:20 ref=@"row")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=13:25 ref=@"column")))
+}
+body @"M.Matrix.subscript(_:_:).set"#"(Swift.Int, Swift.Int) -> Swift.Int" {
+  (expr (assign ty="()" loc=14:33 (subscript ty="Swift.Int" lvalue loc=14:24 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(subscript ty="Swift.Array<Swift.Int>" lvalue loc=14:19 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Array<Swift.Int>>" lvalue loc=14:15 ref=@"M.Matrix.rows" base=(var ty="M.Matrix" lvalue loc=14:15 ref=@"self")) func="(Swift.Int) -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=14:20 ref=@"row")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:25 ref=@"column")) (var ty="Swift.Int" loc=14:35 ref=@"newValue")))
+}
+body @"M.Matrix.columnCount.get" {
+  (return (call ty="Swift.Int" loc=17:46 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (opt_scope ty="Swift.Optional<Swift.Int>" loc=17:40 (convert ty="Swift.Optional<Swift.Int>" how=wrap (member ty="Swift.Int" loc=17:40 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(opt_bind ty="Swift.Array<Swift.Int>" loc=17:38 (member ty="Swift.Optional<Swift.Array<Swift.Int>>" loc=17:33 ref=@"Swift.Collection.first" subs="<Swift.Array<Swift.Array<Swift.Int>>>" base=(member ty="Swift.Array<Swift.Array<Swift.Int>>" loc=17:28 ref=@"M.Matrix.rows" base=(var ty="M.Matrix" loc=17:28 ref=@"self"))))))) (closure ty="@noescape () throws -> Swift.Int" loc=17:49 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=17:49 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))
+}
+body @"M.transposed(_:)"#"(M.Matrix) -> M.Matrix" {
+  (let_var loc=21:5 pat=(var ty="M.Matrix" var @"out") init=(call ty="M.Matrix" loc=21:15 ref=@"M.Matrix.init(rows:columns:filledWith:)"#"(Swift.Int, Swift.Int, Swift.Int) -> M.Matrix" allocating base=(type ty="M.Matrix.Type" loc=21:15) func="(Swift.Int, Swift.Int, Swift.Int) -> M.Matrix" (member ty="Swift.Int" loc=21:30 ref=@"M.Matrix.columnCount" base=(var ty="M.Matrix" loc=21:28 ref=@"m")) (member ty="Swift.Int" loc=21:59 ref=@"Swift.Array.count" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Array<Swift.Int>>" loc=21:54 ref=@"M.Matrix.rows" base=(var ty="M.Matrix" loc=21:52 ref=@"m"))) (int ty="Swift.Int" loc=21:78 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (for_in loc=22:5 pat=(var ty="Swift.Int" let @"r") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=22:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=22:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=22:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=22:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (member ty="Swift.Int" loc=22:25 ref=@"Swift.Array.count" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Array<Swift.Int>>" loc=22:20 ref=@"M.Matrix.rows" base=(var ty="M.Matrix" loc=22:18 ref=@"m")))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=22:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=22:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (for_in loc=23:9 pat=(var ty="Swift.Int" let @"c") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=23:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=23:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=23:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=23:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (member ty="Swift.Int" loc=23:24 ref=@"M.Matrix.columnCount" base=(var ty="M.Matrix" loc=23:22 ref=@"m"))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=2 next=(call ty="Swift.Optional<Swift.Int>" loc=23:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=23:9 hole=2) func="() -> Swift.Optional<Swift.Int>") do= {
+      (expr (assign ty="()" loc=24:23 (subscript ty="Swift.Int" lvalue loc=24:16 ref=@"M.Matrix.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(var ty="M.Matrix" lvalue loc=24:13 ref=@"out") func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=24:17 ref=@"c") (var ty="Swift.Int" loc=24:20 ref=@"r")) (subscript ty="Swift.Int" loc=24:26 ref=@"M.Matrix.subscript(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(var ty="M.Matrix" loc=24:25 ref=@"m") func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=24:27 ref=@"r") (var ty="Swift.Int" loc=24:30 ref=@"c"))))
+    })
+  })
+  (return loc=27:5 (load ty="M.Matrix" loc=27:12 (var ty="M.Matrix" lvalue loc=27:12 ref=@"out")))
+}

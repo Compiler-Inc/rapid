@@ -1,0 +1,41 @@
+decls {
+enum Light {
+    case red
+    case amber
+    case green
+}
+}
+
+decls {
+func next(_ light: Light) -> Light { }
+
+func seconds(_ light: Light) -> Int { }
+}
+
+decls {
+}
+
+body @"M.next(_:)"#"(M.Light) -> M.Light" {
+  (switch loc=2:5 subject=(var ty="M.Light" loc=2:12 ref=@"light")
+    (clause loc=3:5 pat=(case ty="M.Light" ref=@"M.Light.red") do= {
+      (return loc=3:16 (case ty="M.Light" loc=3:24 ref=@"M.Light.green" func="() -> M.Light"))
+    })
+    (clause loc=4:5 pat=(case ty="M.Light" ref=@"M.Light.amber") do= {
+      (return loc=4:18 (case ty="M.Light" loc=4:26 ref=@"M.Light.red" func="() -> M.Light"))
+    })
+    (clause loc=5:5 pat=(case ty="M.Light" ref=@"M.Light.green") do= {
+      (return loc=5:18 (case ty="M.Light" loc=5:26 ref=@"M.Light.amber" func="() -> M.Light"))
+    }))
+}
+body @"M.seconds(_:)"#"(M.Light) -> Swift.Int" {
+  (switch loc=10:5 subject=(var ty="M.Light" loc=10:12 ref=@"light")
+    (clause loc=11:5 pat=(case ty="M.Light" ref=@"M.Light.red") do= {
+      (return loc=11:16 (int ty="Swift.Int" loc=11:23 text="45" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=12:5 pat=(case ty="M.Light" ref=@"M.Light.amber") do= {
+      (return loc=12:18 (int ty="Swift.Int" loc=12:25 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=13:5 pat=(case ty="M.Light" ref=@"M.Light.green") do= {
+      (return loc=13:18 (int ty="Swift.Int" loc=13:25 text="30" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    }))
+}

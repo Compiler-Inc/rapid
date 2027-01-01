@@ -1,0 +1,86 @@
+// Methods, class methods, inits, C functions; values that both sides have and values that are bridged.
+decls {
+  import Probe
+  import Foundation
+  func title(_ o: PObj) -> String
+  func setTitle(_ o: PObj, _ s: String?)
+  func count(_ o: PObj) -> Int
+  func flip(_ o: PObj)
+  func thing(_ o: PObj) -> Any
+  func take(_ o: PObj, _ x: Any)
+  func child(_ o: PObj) -> PObj
+  func names(_ o: PObj) -> [String]
+  func setNames(_ o: PObj, _ n: [String])
+  func reset()
+  func resetIt(_ t: PObj.Type)
+  func named(_ s: String) -> PObj
+  func numbered(_ n: Int) -> PObj?
+  func tagged(_ n: Int) -> PObj
+  func make(_ s: String) -> String
+  func name(_ o: PObj) -> Selector
+}
+body @"M.title(_:)"#"(Probe.PObj) -> Swift.String" {
+  (return (call ty="Swift.String" ref=@"Probe.PObj.title()"#"() -> Swift.String" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.String"))
+}
+body @"M.setTitle(_:_:)"#"(Probe.PObj, Swift.Optional<Swift.String>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.setTitle(_:)"#"(Swift.Optional<Swift.String>) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<Swift.String>) -> ()" (var ty="Swift.Optional<Swift.String>" ref=@"s")))
+}
+body @"M.count(_:)"#"(Probe.PObj) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PObj.count()"#"() -> Swift.Int" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.Int"))
+}
+body @"M.flip(_:)"#"(Probe.PObj) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.turn(_:)"#"(Swift.Bool) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Bool) -> ()"
+              (call ty="Swift.Bool" ref=@"Probe.PObj.isOn()"#"() -> Swift.Bool" dispatch=objc
+                    base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.Bool")))
+}
+body @"M.thing(_:)"#"(Probe.PObj) -> Any" {
+  (return (call ty="Any" ref=@"Probe.PObj.thing()"#"() -> Any" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Any"))
+}
+body @"M.take(_:_:)"#"(Probe.PObj, Any) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.take(_:)"#"(Any) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Any) -> ()" (var ty="Any" ref=@"x")))
+}
+body @"M.child(_:)"#"(Probe.PObj) -> Probe.PObj" {
+  (return (call ty="Probe.PObj" ref=@"Probe.PObj.newChild()"#"() -> Probe.PObj" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Probe.PObj"))
+}
+body @"M.reset()"#"() -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.reset()"#"() -> ()" dispatch=objc base=(type ty="Probe.PObj.Type") func="() -> ()"))
+}
+body @"M.resetIt(_:)"#"(Probe.PObj.Type) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.reset()"#"() -> ()" dispatch=objc base=(var ty="Probe.PObj.Type" ref=@"t") func="() -> ()"))
+}
+body @"M.named(_:)"#"(Swift.String) -> Probe.PObj" {
+  (return (call ty="Probe.PObj" ref=@"Probe.PObj.init(name:)"#"(Swift.String) -> Probe.PObj" dispatch=objc allocating
+                base=(type ty="Probe.PObj.Type") func="(Swift.String) -> Probe.PObj" (var ty="Swift.String" ref=@"s")))
+}
+body @"M.numbered(_:)"#"(Swift.Int) -> Swift.Optional<Probe.PObj>" {
+  (return (call ty="Swift.Optional<Probe.PObj>" ref=@"Probe.PObj.init(number:)"#"(Swift.Int) -> Swift.Optional<Probe.PObj>" dispatch=objc allocating
+                base=(type ty="Probe.PObj.Type") func="(Swift.Int) -> Swift.Optional<Probe.PObj>" (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.tagged(_:)"#"(Swift.Int) -> Probe.PObj" {
+  (return (call ty="Probe.PObj" ref=@"Probe.PObj.init(tag:)"#"(Swift.Int) -> Probe.PObj" dispatch=objc allocating
+                base=(type ty="Probe.PObj.Type") func="(Swift.Int) -> Probe.PObj" (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.make(_:)"#"(Swift.String) -> Swift.String" {
+  (return (call ty="Swift.String" ref=@"Probe.PMake(_:)"#"(Swift.String) -> Swift.String" func="(Swift.String) -> Swift.String"
+                (var ty="Swift.String" ref=@"s")))
+}
+body @"M.name(_:)"#"(Probe.PObj) -> ObjectiveC.Selector" {
+  (return (selector ty="ObjectiveC.Selector" ref=@"Probe.PObj.setTitle(_:)"#"(Swift.Optional<Swift.String>) -> ()" dispatch=objc))
+}
+body @"M.names(_:)"#"(Probe.PObj) -> Swift.Array<Swift.String>" {
+  (return (call ty="Swift.Array<Swift.String>" ref=@"Probe.PObj.names()"#"() -> Swift.Array<Swift.String>" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.Array<Swift.String>"))
+}
+body @"M.setNames(_:_:)"#"(Probe.PObj, Swift.Array<Swift.String>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PObj.setNames(_:)"#"(Swift.Optional<Swift.Array<Swift.String>>) -> ()" dispatch=objc
+              base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<Swift.Array<Swift.String>>) -> ()"
+              (convert ty="Swift.Optional<Swift.Array<Swift.String>>" how=wrap
+                       (var ty="Swift.Array<Swift.String>" ref=@"n"))))
+}

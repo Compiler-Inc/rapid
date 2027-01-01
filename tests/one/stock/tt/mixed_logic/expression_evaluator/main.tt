@@ -1,0 +1,52 @@
+decls {
+func evaluate(_ expression: Expression, _ variables: [String: Int]) throws -> Int { }
+
+func printed(_ expression: Expression) -> String { }
+
+func answer(_ source: String, _ variables: [String: Int]) -> String { }
+}
+
+decls {
+indirect enum Expression {
+    case number(Int)
+    case variable(String)
+    case binary(Expression, Character, Expression)
+    case negate(Expression)
+}
+
+enum MathError: Error {
+    case syntax(String)
+    case divisionByZero
+    case unbound(String)
+}
+
+struct Parser {
+    private var rest: Substring
+
+    init(_ source: String) { }
+
+    static func parse(_ source: String) throws -> Expression { }
+
+    private mutating func sum() throws -> Expression { }
+
+    private mutating func product() throws -> Expression { }
+
+    private mutating func atom() throws -> Expression { }
+}
+}
+
+decls {
+let variables: Swift.Dictionary<Swift.String, Swift.Int> = ["x": 7, "total": -120]
+let sources: Swift.Array<Swift.String> = [
+    "1 + 2 * 3 - 4", "(1 + 2) * (3 - 14)", "-x * -(x + 1)", "total / x / 2", "8 / (x - 7)",
+    "y + 1", "3 +", "(4 * 5", "4 5 ) 6", "2 $ 2", "",
+]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Dictionary<Swift.String, Swift.Int>" let @"M.variables") init=(dict ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=1:17 (string ty="Swift.String" loc=1:18 text="x" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=1:23 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=1:26 text="total" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=1:35 text="120" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="Swift.Array<Swift.String>" let @"M.sources") init=(array ty="Swift.Array<Swift.String>" loc=2:15 (string ty="Swift.String" loc=3:5 text="1 + 2 * 3 - 4" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:22 text="(1 + 2) * (3 - 14)" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:44 text="-x * -(x + 1)" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:61 text="total / x / 2" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=3:78 text="8 / (x - 7)" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:5 text="y + 1" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:14 text="3 +" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:21 text="(4 * 5" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:31 text="4 5 ) 6" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:42 text="2 $ 2" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=4:51 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (for_in loc=6:1 pat=(var ty="Swift.String" let @"source") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=6:15 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=6:15 ref=@"M.sources") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=6:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=6:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=7:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:11 (convert ty="Any" loc=7:11 how=erase (call ty="Swift.String" loc=7:11 ref=@"M.answer(_:_:)"#"(Swift.String, Swift.Dictionary<Swift.String, Swift.Int>) -> Swift.String" func="(Swift.String, Swift.Dictionary<Swift.String, Swift.Int>) -> Swift.String" (var ty="Swift.String" loc=7:18 ref=@"source") (var ty="Swift.Dictionary<Swift.String, Swift.Int>" loc=7:26 ref=@"M.variables")))) (default_arg ty="Swift.String" loc=7:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+}

@@ -1,0 +1,5 @@
+print(direct(), caller(), Number().number(x: 3), Number().number(y: 4))
+print(Outer.test(), outside(), plain(), fromOutside())
+print(Outer.callTop(), Outer.noBuilder(), Outer.witness())
+print(Table()[1], Table()[column: 2])
+print(Shadow().number(x: 1), Extended().number(x: 2))

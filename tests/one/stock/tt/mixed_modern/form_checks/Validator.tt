@@ -1,0 +1,116 @@
+decls {
+struct Form {
+    var name: String
+    var age: Int
+    var agreed: Bool
+    var email: String?
+}
+
+struct Check {
+    let label: String
+    let passes: (Form) -> Bool
+}
+
+func longer(_ path: KeyPath<Form, String>, than count: Int, _ label: String) -> Check { }
+
+func present<Value>(_ path: KeyPath<Form, Value?>, _ label: String) -> Check { }
+
+func holds(_ path: KeyPath<Form, Bool>, _ label: String) -> Check { }
+}
+
+decls {
+@resultBuilder
+enum CheckBuilder {
+    static func buildExpression(_ check: Check) -> [Check] { }
+    static func buildBlock(_ parts: [Check]...) -> [Check] { }
+    static func buildOptional(_ part: [Check]?) -> [Check] { }
+    static func buildArray(_ parts: [[Check]]) -> [Check] { }
+}
+
+@dynamicMemberLookup
+struct Reviewed {
+    let form: Form
+    let problems: [String]
+
+    subscript<Value>(dynamicMember path: KeyPath<Form, Value>) -> Value { get { } }
+}
+
+struct Validator {
+    private let checks: [Check]
+
+    init(@CheckBuilder _ checks: () -> [Check]) { }
+
+    func callAsFunction(_ form: Form) -> Reviewed { }
+}
+
+func signUp(strict: Bool, ages: [Int]) -> Validator { }
+}
+
+decls {
+let forms: Swift.Array<M.Form> = [
+    Form(name: "al", age: 15, agreed: false),
+    Form(name: "beatrix", age: 47, agreed: true, email: "b@example.org"),
+]
+}
+
+body @"M.CheckBuilder.buildExpression(_:)"#"(M.Check) -> Swift.Array<M.Check>" {
+  (return (array ty="Swift.Array<M.Check>" loc=3:62 (var ty="M.Check" loc=3:63 ref=@"check")))
+}
+body @"M.CheckBuilder.buildBlock(_:)"#"(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" {
+  (return (call ty="Swift.Array<M.Check>" loc=4:68 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Array<M.Check>>, Swift.Array<M.Check>>" base=(var ty="Swift.Array<Swift.Array<M.Check>>" loc=4:62 ref=@"parts") func="(@noescape (Swift.Array<M.Check>) throws -> Swift.Array<M.Check>) throws -> Swift.Array<M.Check>" (convert ty="@noescape (Swift.Array<M.Check>) throws -> Swift.Array<M.Check>" loc=4:76 how=func (closure ty="@noescape (Swift.Array<M.Check>) -> Swift.Array<M.Check>" loc=4:76 number=0 iso=none params={ (param @"$0" ty="Swift.Array<M.Check>") } {
+    (return (var ty="Swift.Array<M.Check>" loc=4:78 ref=@"$0"))
+  }))))
+}
+body @"M.CheckBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" {
+  (return (call ty="Swift.Array<M.Check>" loc=5:67 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Array<M.Check>>" func="(consuming Swift.Optional<Swift.Array<M.Check>>, @autoclosure @noescape () throws -> Swift.Array<M.Check>) throws -> Swift.Array<M.Check>" (var ty="Swift.Optional<Swift.Array<M.Check>>" loc=5:62 ref=@"part") (closure ty="@noescape () throws -> Swift.Array<M.Check>" loc=5:70 number=0 auto iso=none params={ } { (return (array ty="Swift.Array<M.Check>" loc=5:70)) })))
+}
+body @"M.CheckBuilder.buildArray(_:)"#"(Swift.Array<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" {
+  (return (call ty="Swift.Array<M.Check>" loc=6:67 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Array<M.Check>>, Swift.Array<M.Check>>" base=(var ty="Swift.Array<Swift.Array<M.Check>>" loc=6:61 ref=@"parts") func="(@noescape (Swift.Array<M.Check>) throws -> Swift.Array<M.Check>) throws -> Swift.Array<M.Check>" (convert ty="@noescape (Swift.Array<M.Check>) throws -> Swift.Array<M.Check>" loc=6:75 how=func (closure ty="@noescape (Swift.Array<M.Check>) -> Swift.Array<M.Check>" loc=6:75 number=0 iso=none params={ (param @"$0" ty="Swift.Array<M.Check>") } {
+    (return (var ty="Swift.Array<M.Check>" loc=6:77 ref=@"$0"))
+  }))))
+}
+body @"M.Reviewed.subscript(dynamicMember:).get"#"(Swift.KeyPath<M.Form, $0_0>) -> $0_0" {
+  (return loc=15:9 (apply_keypath ty="$0_0" loc=15:20 (member ty="M.Form" loc=15:16 ref=@"M.Reviewed.form" base=(var ty="M.Reviewed" loc=15:16 ref=@"self")) (var ty="Swift.KeyPath<M.Form, $0_0>" loc=15:30 ref=@"path")))
+}
+body @"M.Validator.init(_:)"#"(@noescape () -> Swift.Array<M.Check>) -> M.Validator" {
+  (expr (assign ty="()" loc=23:21 (member ty="Swift.Array<M.Check>" lvalue loc=23:14 ref=@"M.Validator.checks" direct base=(var ty="M.Validator" lvalue loc=23:9 ref=@"self")) (call ty="Swift.Array<M.Check>" loc=23:23 value=(var ty="@noescape () -> Swift.Array<M.Check>" loc=23:23 ref=@"checks") func="@noescape () -> Swift.Array<M.Check>")))
+  (return)
+}
+body @"M.Validator.callAsFunction(_:)"#"(M.Form) -> M.Reviewed" {
+  (let_var loc=27:9 pat=(var ty="Swift.Array<Swift.String>" let @"problems") init=(call ty="Swift.Array<Swift.String>" loc=27:59 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Check>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Check>" loc=27:31 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Check>, Swift.Never>" base=(member ty="Swift.Array<M.Check>" loc=27:24 ref=@"M.Validator.checks" base=(var ty="M.Validator" loc=27:24 ref=@"self")) func="(@noescape (M.Check) -> Swift.Bool) -> Swift.Array<M.Check>" (closure ty="@noescape (M.Check) -> Swift.Bool" loc=27:38 number=0 iso=none params={ (param @"$0" ty="M.Check") } captures={ (value var=@"form" ty="M.Form") } {
+    (return (call ty="Swift.Bool" loc=27:40 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=27:40) func="@Sendable (Swift.Bool) -> Swift.Bool" (call ty="Swift.Bool" loc=27:44 value=(member ty="(M.Form) -> Swift.Bool" loc=27:44 ref=@"M.Check.passes" base=(var ty="M.Check" loc=27:41 ref=@"$0")) func="(M.Form) -> Swift.Bool" (var ty="M.Form" loc=27:51 ref=@"form"))))
+  })) func="(@noescape (M.Check) -> Swift.String) -> Swift.Array<Swift.String>" (convert ty="@noescape (M.Check) -> Swift.String" loc=27:63 how=func (closure ty="(M.Check) -> Swift.String" loc=27:63 number=0 auto iso=none params={ (param @"$0~2" ty="M.Check") } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.Check, Swift.String>" init=(keypath ty="Swift.KeyPath<M.Check, Swift.String>" loc=27:63 root="M.Check" value="Swift.String" (stored ty="Swift.String" ref=@"M.Check.label"))) } { (return (apply_keypath ty="Swift.String" loc=27:63 (var ty="M.Check" loc=27:63 ref=@"$0~2") (var ty="Swift.KeyPath<M.Check, Swift.String>" loc=27:63 ref=@"$kp$"))) }))))
+  (return loc=28:9 (call ty="M.Reviewed" loc=28:16 ref=@"M.Reviewed.init(form:problems:)"#"(M.Form, Swift.Array<Swift.String>) -> M.Reviewed" allocating base=(type ty="M.Reviewed.Type" loc=28:16) func="(M.Form, Swift.Array<Swift.String>) -> M.Reviewed" (var ty="M.Form" loc=28:31 ref=@"form") (var ty="Swift.Array<Swift.String>" loc=28:47 ref=@"problems")))
+}
+body @"M.signUp(strict:ages:)"#"(Swift.Bool, Swift.Array<Swift.Int>) -> M.Validator" {
+  (return loc=33:5 (call ty="M.Validator" loc=33:12 ref=@"M.Validator.init(_:)"#"(@noescape () -> Swift.Array<M.Check>) -> M.Validator" allocating base=(type ty="M.Validator.Type" loc=33:12) func="(@noescape () -> Swift.Array<M.Check>) -> M.Validator" (closure ty="@noescape () -> Swift.Array<M.Check>" loc=33:22 number=0 iso=none params={ } captures={ (value var=@"ages" ty="Swift.Array<Swift.Int>") (value var=@"strict" ty="Swift.Bool") } {
+    (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder0") init=(call ty="Swift.Array<M.Check>" loc=34:9 ref=@"M.CheckBuilder.buildExpression(_:)"#"(M.Check) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=34:9) func="(M.Check) -> Swift.Array<M.Check>" (call ty="M.Check" loc=34:9 ref=@"M.longer(_:than:_:)"#"(Swift.KeyPath<M.Form, Swift.String>, Swift.Int, Swift.String) -> M.Check" func="(Swift.KeyPath<M.Form, Swift.String>, Swift.Int, Swift.String) -> M.Check" (open ty="Swift.KeyPath<M.Form, Swift.String>" loc=34:16 hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Form, Swift.String>" loc=34:16 how=erase confs={ "Swift.KeyPath<M.Form, Swift.String>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Form, Swift.String>" loc=34:16 root="M.Form" value="Swift.String" (stored ty="Swift.String" ref=@"M.Form.name"))) body=(convert ty="Swift.KeyPath<M.Form, Swift.String>" loc=34:16 how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Form, Swift.String>)" loc=34:16 hole=1))) (int ty="Swift.Int" loc=34:30 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=34:33 text="name too short" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+    (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder1"))
+    (do do= {
+      (let_var pat=(var ty="Swift.Array<Swift.Array<M.Check>>" var @"$__builder2") init=(array ty="Swift.Array<Swift.Array<M.Check>>" loc=35:9))
+      (for_in loc=35:9 pat=(var ty="Swift.Int" let @"age") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=35:20 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=35:20 ref=@"ages") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=2 next=(call ty="Swift.Optional<Swift.Int>" loc=35:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=35:9 hole=2) func="() -> Swift.Optional<Swift.Int>") do= {
+        (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder3") init=(call ty="Swift.Array<M.Check>" loc=36:13 ref=@"M.CheckBuilder.buildExpression(_:)"#"(M.Check) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=36:13) func="(M.Check) -> Swift.Array<M.Check>" (call ty="M.Check" loc=36:13 ref=@"M.Check.init(label:passes:)"#"(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" allocating base=(type ty="M.Check.Type" loc=36:13) func="(Swift.String, (M.Form) -> Swift.Bool) -> M.Check" (call ty="Swift.String" loc=36:26 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=36:27 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:27 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=36:26 text="not over " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=36:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:37 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=36:38 ref=@"age")))
+          (expr (call ty="()" loc=36:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=36:42 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+        }))) (closure ty="(M.Form) -> Swift.Bool" loc=36:45 number=0 iso=none params={ (param @"$0" ty="M.Form") } captures={ (value var=@"age" ty="Swift.Int") } {
+          (return (call ty="Swift.Bool" loc=36:54 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=36:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=36:50 ref=@"M.Form.age" base=(var ty="M.Form" loc=36:47 ref=@"$0")) (var ty="Swift.Int" loc=36:56 ref=@"age")))
+        }))))
+        (expr (call ty="()" loc=37:9 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Array<M.Check>>" base=(var ty="Swift.Array<Swift.Array<M.Check>>" lvalue loc=37:9 ref=@"$__builder2") func="(consuming Swift.Array<M.Check>) -> ()" (call ty="Swift.Array<M.Check>" loc=35:25 ref=@"M.CheckBuilder.buildBlock(_:)"#"(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=35:25) func="(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" variadic=(array ty="Swift.Array<Swift.Array<M.Check>>" loc=36:13 (load ty="Swift.Array<M.Check>" loc=36:13 (var ty="Swift.Array<M.Check>" lvalue loc=36:13 ref=@"$__builder3"))))))
+      })
+      (expr (assign ty="()" loc=37:9 (var ty="Swift.Array<M.Check>" lvalue ref=@"$__builder1") (call ty="Swift.Array<M.Check>" loc=37:9 ref=@"M.CheckBuilder.buildArray(_:)"#"(Swift.Array<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=37:9) func="(Swift.Array<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" (load ty="Swift.Array<Swift.Array<M.Check>>" loc=37:9 (var ty="Swift.Array<Swift.Array<M.Check>>" lvalue loc=37:9 ref=@"$__builder2")))))
+    })
+    (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder4"))
+    (if loc=38:9 cond=(var ty="Swift.Bool" loc=38:12 ref=@"strict") then= {
+      (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder5") init=(call ty="Swift.Array<M.Check>" loc=39:13 ref=@"M.CheckBuilder.buildExpression(_:)"#"(M.Check) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=39:13) func="(M.Check) -> Swift.Array<M.Check>" (call ty="M.Check" loc=39:13 ref=@"M.present(_:_:)"#"(Swift.KeyPath<M.Form, Swift.Optional<$0_0>>, Swift.String) -> M.Check" subs="<Swift.String>" func="(Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>, Swift.String) -> M.Check" (open ty="Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>" loc=39:21 hole=3 opened=2 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>" loc=39:21 how=erase confs={ "Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>" loc=39:21 root="M.Form" value="Swift.Optional<Swift.String>" (stored ty="Swift.Optional<Swift.String>" ref=@"M.Form.email"))) body=(convert ty="Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>" loc=39:21 how=upcast (placeholder ty="@opened(2, any Swift.Sendable & Swift.KeyPath<M.Form, Swift.Optional<Swift.String>>)" loc=39:21 hole=3))) (string ty="Swift.String" loc=39:30 text="email missing" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+      (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder6") init=(call ty="Swift.Array<M.Check>" loc=40:13 ref=@"M.CheckBuilder.buildExpression(_:)"#"(M.Check) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=40:13) func="(M.Check) -> Swift.Array<M.Check>" (call ty="M.Check" loc=40:13 ref=@"M.holds(_:_:)"#"(Swift.KeyPath<M.Form, Swift.Bool>, Swift.String) -> M.Check" func="(Swift.KeyPath<M.Form, Swift.Bool>, Swift.String) -> M.Check" (open ty="Swift.KeyPath<M.Form, Swift.Bool>" loc=40:19 hole=4 opened=3 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Form, Swift.Bool>" loc=40:19 how=erase confs={ "Swift.KeyPath<M.Form, Swift.Bool>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Form, Swift.Bool>" loc=40:19 root="M.Form" value="Swift.Bool" (stored ty="Swift.Bool" ref=@"M.Form.agreed"))) body=(convert ty="Swift.KeyPath<M.Form, Swift.Bool>" loc=40:19 how=upcast (placeholder ty="@opened(3, any Swift.Sendable & Swift.KeyPath<M.Form, Swift.Bool>)" loc=40:19 hole=4))) (string ty="Swift.String" loc=40:29 text="not agreed" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+      (let_var pat=(var ty="Swift.Array<M.Check>" var @"$__builder7") init=(call ty="Swift.Array<M.Check>" loc=38:19 ref=@"M.CheckBuilder.buildBlock(_:)"#"(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=38:19) func="(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" variadic=(array ty="Swift.Array<Swift.Array<M.Check>>" loc=39:13 (load ty="Swift.Array<M.Check>" loc=39:13 (var ty="Swift.Array<M.Check>" lvalue loc=39:13 ref=@"$__builder5")) (load ty="Swift.Array<M.Check>" loc=40:13 (var ty="Swift.Array<M.Check>" lvalue loc=40:13 ref=@"$__builder6")))))
+      (expr (assign ty="()" loc=38:9 (var ty="Swift.Array<M.Check>" lvalue loc=38:9 ref=@"$__builder4") (call ty="Swift.Array<M.Check>" loc=38:19 ref=@"M.CheckBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=38:19) func="(Swift.Optional<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" (case ty="Swift.Optional<Swift.Array<M.Check>>" loc=38:19 ref=@"Swift.Optional.some(_:)" subs="<Swift.Array<M.Check>>" func="@Sendable (Swift.Array<M.Check>) -> Swift.Optional<Swift.Array<M.Check>>" (load ty="Swift.Array<M.Check>" loc=38:19 (var ty="Swift.Array<M.Check>" lvalue loc=38:19 ref=@"$__builder7"))))))
+    } else= {
+      (expr (assign ty="()" loc=38:9 (var ty="Swift.Array<M.Check>" lvalue loc=38:9 ref=@"$__builder4") (call ty="Swift.Array<M.Check>" loc=41:9 ref=@"M.CheckBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=41:9) func="(Swift.Optional<Swift.Array<M.Check>>) -> Swift.Array<M.Check>" (nil ty="Swift.Optional<Swift.Array<M.Check>>" loc=41:9))))
+    })
+    (return (call ty="Swift.Array<M.Check>" loc=33:22 ref=@"M.CheckBuilder.buildBlock(_:)"#"(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" base=(type ty="M.CheckBuilder.Type" loc=33:22) func="(Swift.Array<M.Check>...) -> Swift.Array<M.Check>" variadic=(array ty="Swift.Array<Swift.Array<M.Check>>" loc=34:9 (load ty="Swift.Array<M.Check>" loc=34:9 (var ty="Swift.Array<M.Check>" lvalue loc=34:9 ref=@"$__builder0")) (load ty="Swift.Array<M.Check>" loc=35:9 (var ty="Swift.Array<M.Check>" lvalue loc=35:9 ref=@"$__builder1")) (load ty="Swift.Array<M.Check>" loc=38:9 (var ty="Swift.Array<M.Check>" lvalue loc=38:9 ref=@"$__builder4")))))
+  })))
+}

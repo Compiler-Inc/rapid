@@ -1,0 +1,27 @@
+// The deinits of structs, and who calls them. The rest of the module is in main.swift.
+body @"M.D.deinit" {
+  (expr (call ty="()" ref=@"M.body()"#"() -> ()" func="() -> ()"))
+  (expr (call ty="()" ref=@"M.number(_:)" func="(Swift.Int) -> ()" (member ty="Swift.Int" ref=@"M.D.n" direct base=(var ty="M.D" ref=@"self"))))
+  (expr (call ty="()" ref=@"M.look(_:)" func="(borrowing M.N) -> ()" (member ty="M.N" ref=@"M.D.m" direct base=(var ty="M.D" ref=@"self"))))
+}
+body @"M.Eater.deinit" {
+  (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (member ty="M.N" ref=@"M.Eater.m" direct base=(var ty="M.Eater" ref=@"self"))))
+  (expr (call ty="()" ref=@"M.body()"#"() -> ()" func="() -> ()"))
+}
+body @"M.Early.deinit" {
+  (if cond=(member ty="Swift.Bool" ref=@"M.Early.on" direct base=(var ty="M.Early" ref=@"self")) then={
+    (expr (call ty="()" ref=@"M.body()"#"() -> ()" func="() -> ()"))
+    (return)
+  })
+  (expr (call ty="()" ref=@"M.after()"#"() -> ()" func="() -> ()"))
+}
+body @"M.drop(_:)"#"(consuming M.D) -> ()" { (expr (call ty="()" ref=@"M.after()"#"() -> ()" func="() -> ()")) }
+body @"M.dropHolder(_:)"#"(consuming M.Holder) -> ()" { (expr (call ty="()" ref=@"M.after()"#"() -> ()" func="() -> ()")) }
+body @"M.Token.deinit" { (expr (call ty="()" ref=@"M.body()"#"() -> ()" func="() -> ()")) }
+body @"M.Num.deinit" {
+  (expr (call ty="()" ref=@"M.number(_:)" func="(Swift.Int) -> ()" (member ty="Swift.Int" ref=@"M.Num.n" direct base=(var ty="M.Num" ref=@"self"))))
+}
+body @"M.Both.deinit" { (expr (call ty="()" ref=@"M.after()"#"() -> ()" func="() -> ()")) }
+body @"M.dropBoth(_:_:_:)"#"(consuming M.Both, consuming M.Token, consuming M.Num) -> ()" {
+  (expr (call ty="()" ref=@"M.after()"#"() -> ()" func="() -> ()"))
+}

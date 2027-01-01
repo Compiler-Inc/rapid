@@ -1,0 +1,87 @@
+decls {
+final class Trace {
+    var steps: [String] = []
+
+    func note(_ step: String) -> Int { }
+}
+
+final class Archive {
+    let trace: Trace
+    var base: Int
+
+    lazy var index: Int = trace.note("index") * 100 + base
+    lazy var names: [String] = {
+        _ = self.trace.note("names")
+        return ["n\(self.base)", "tail"]
+    }()
+
+    init(trace: Trace, base: Int) { }
+}
+}
+
+decls {
+struct Shelf {
+    var width: Int
+    let trace: Trace
+
+    lazy var capacity: Int = trace.note("capacity") + width * 10
+
+    init(width: Int, trace: Trace) { }
+}
+
+func readTwice(_ archive: Archive) -> Int { }
+
+func capacity(_ shelf: inout Shelf) -> Int { }
+}
+
+decls {
+let trace: M.Trace = Trace()
+let archive: M.Archive = Archive(trace: trace, base: 7)
+var shelf: M.Shelf = Shelf(width: 3, trace: trace)
+}
+
+body @"M.Trace.note(_:)"#"(Swift.String) -> Swift.Int" {
+  (expr (call ty="()" loc=5:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=5:9 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=5:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=5:22 ref=@"step")))
+  (return loc=6:9 (member ty="Swift.Int" loc=6:22 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=6:16 (member ty="Swift.Array<Swift.String>" lvalue loc=6:16 ref=@"M.Trace.steps" base=(var ty="M.Trace" loc=6:16 ref=@"self")))))
+}
+body @"M.Trace.deinit" { }
+body @"M.Trace.init()"#"() -> M.Trace" {
+  (return)
+}
+body @"M.Archive.index.get" {
+  (if cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"tmp1")) (member ty="Swift.Optional<Swift.Int>" ref=@"M.Archive.$__lazy_storage_$_index" direct base=(var ty="M.Archive" ref=@"self"))) then= {
+    (return (var ty="Swift.Int" ref=@"tmp1"))
+  })
+  (let_var pat=(var ty="Swift.Int" let @"tmp2") init=(call ty="Swift.Int" loc=14:53 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:53) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=14:47 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=14:33 ref=@"M.Trace.note(_:)"#"(Swift.String) -> Swift.Int" base=(member ty="M.Trace" loc=14:27 ref=@"M.Archive.trace" base=(var ty="M.Archive" loc=14:27 ref=@"self")) func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=14:38 text="index" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int" loc=14:49 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (load ty="Swift.Int" loc=14:55 (member ty="Swift.Int" lvalue loc=14:55 ref=@"M.Archive.base" base=(var ty="M.Archive" loc=14:55 ref=@"self")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Archive.$__lazy_storage_$_index" direct base=(var ty="M.Archive" ref=@"self")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" ref=@"tmp2" direct))))
+  (return (var ty="Swift.Int" ref=@"tmp2" direct))
+}
+body @"M.Archive.index.set" {
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Archive.$__lazy_storage_$_index" direct base=(var ty="M.Archive" ref=@"self")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" ref=@"newValue"))))
+}
+body @"M.Archive.names.get" {
+  (if cond=(match pat=(some ty="Swift.Optional<Swift.Array<Swift.String>>" (var ty="Swift.Array<Swift.String>" let @"tmp1")) (member ty="Swift.Optional<Swift.Array<Swift.String>>" ref=@"M.Archive.$__lazy_storage_$_names" direct base=(var ty="M.Archive" ref=@"self"))) then= {
+    (return (var ty="Swift.Array<Swift.String>" ref=@"tmp1"))
+  })
+  (let_var pat=(var ty="Swift.Array<Swift.String>" let @"tmp2") init=(call ty="Swift.Array<Swift.String>" loc=15:32 value=(closure ty="@noescape () -> Swift.Array<Swift.String>" loc=15:32 number=0 iso=none params={ } captures={ (value var=@"self" ty="M.Archive") } {
+    (expr (discard ty="()" loc=16:11 (call ty="Swift.Int" loc=16:24 ref=@"M.Trace.note(_:)"#"(Swift.String) -> Swift.Int" base=(member ty="M.Trace" loc=16:18 ref=@"M.Archive.trace" base=(var ty="M.Archive" loc=16:13 ref=@"self")) func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=16:29 text="names" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+    (return loc=17:9 (array ty="Swift.Array<Swift.String>" loc=17:16 (call ty="Swift.String" loc=17:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=17:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:18 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:17 text="n" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=17:20 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:20 ref=@"$interpolation") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=17:26 (member ty="Swift.Int" lvalue loc=17:26 ref=@"M.Archive.base" base=(var ty="M.Archive" loc=17:21 ref=@"self")))))
+      (expr (call ty="()" loc=17:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:31 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))) (string ty="Swift.String" loc=17:34 text="tail" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  }) func="@noescape () -> Swift.Array<Swift.String>"))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Array<Swift.String>>" lvalue ref=@"M.Archive.$__lazy_storage_$_names" direct base=(var ty="M.Archive" ref=@"self")) (convert ty="Swift.Optional<Swift.Array<Swift.String>>" how=wrap (var ty="Swift.Array<Swift.String>" ref=@"tmp2" direct))))
+  (return (var ty="Swift.Array<Swift.String>" ref=@"tmp2" direct))
+}
+body @"M.Archive.names.set" {
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Array<Swift.String>>" lvalue ref=@"M.Archive.$__lazy_storage_$_names" direct base=(var ty="M.Archive" ref=@"self")) (convert ty="Swift.Optional<Swift.Array<Swift.String>>" how=wrap (var ty="Swift.Array<Swift.String>" ref=@"newValue"))))
+}
+body @"M.Archive.init(trace:base:)"#"(M.Trace, Swift.Int) -> M.Archive" {
+  (expr (assign ty="()" loc=21:20 (member ty="M.Trace" lvalue loc=21:14 ref=@"M.Archive.trace" direct base=(var ty="M.Archive" loc=21:9 ref=@"self")) (var ty="M.Trace" loc=21:22 ref=@"trace")))
+  (expr (assign ty="()" loc=22:19 (member ty="Swift.Int" lvalue loc=22:14 ref=@"M.Archive.base" direct base=(var ty="M.Archive" loc=22:9 ref=@"self")) (var ty="Swift.Int" loc=22:21 ref=@"base")))
+  (return)
+}
+body @"M.Archive.deinit" { }

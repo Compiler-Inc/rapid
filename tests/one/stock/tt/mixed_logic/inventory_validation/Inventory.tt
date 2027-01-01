@@ -1,0 +1,87 @@
+decls {
+enum InventoryError: Error {
+    case unknownItem(String)
+    case notEnough(item: String, wanted: Int, available: Int)
+    case invalidQuantity(Int)
+}
+
+struct Entry {
+    var count: Int
+    var unitPrice: Double
+    var shelf: Int8?
+}
+
+struct Inventory {
+    private(set) var entries: [String: Entry] = [:]
+    private(set) var history: [String] = []
+
+    mutating func receive(_ name: String, _ count: Int, price: Double, shelf: Int8? = nil) throws { }
+
+    mutating func ship(_ name: String, _ count: Int) throws -> Double { }
+}
+}
+
+decls {
+struct OrderLine {
+    let item: String
+    let quantity: Int
+}
+
+func fulfil(_ order: [OrderLine], from inventory: inout Inventory) throws -> Double { }
+
+func process(_ order: [OrderLine], _ inventory: inout Inventory) -> String { }
+
+func overview(_ inventory: Inventory) -> [String] { }
+}
+
+decls {
+var inventory: M.Inventory = Inventory()
+}
+
+body @"M.Inventory.receive(_:_:price:shelf:)"#"(Swift.String, Swift.Int, Swift.Double, Swift.Optional<Swift.Int8>) throws -> ()" {
+  (guard loc=18:9 cond=(call ty="Swift.Bool" loc=18:21 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=18:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=18:15 ref=@"count") (int ty="Swift.Int" loc=18:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (throw loc=18:32 (convert ty="any Swift.Error" loc=18:53 how=erase confs={ "M.InventoryError: Swift.Error" } (case ty="M.InventoryError" loc=18:53 ref=@"M.InventoryError.invalidQuantity(_:)" func="(Swift.Int) -> M.InventoryError" (var ty="Swift.Int" loc=18:69 ref=@"count"))))
+  })
+  (if loc=19:9 cond=(match pat=(some ty="Swift.Optional<M.Entry>" (var ty="M.Entry" var @"entry")) (load ty="Swift.Optional<M.Entry>" loc=19:31 (subscript ty="Swift.Optional<M.Entry>" lvalue loc=19:31 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Entry>" base=(member ty="Swift.Dictionary<Swift.String, M.Entry>" lvalue loc=19:24 ref=@"M.Inventory.entries" base=(var ty="M.Inventory" lvalue loc=19:24 ref=@"self")) func="(Swift.String) -> Swift.Optional<M.Entry>" (var ty="Swift.String" loc=19:32 ref=@"name")))) then= {
+    (expr (call ty="()" loc=20:25 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=20:25) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:13 (member ty="Swift.Int" lvalue loc=20:19 ref=@"M.Entry.count" base=(var ty="M.Entry" lvalue loc=20:13 ref=@"entry"))) (var ty="Swift.Int" loc=20:28 ref=@"count")))
+    (expr (assign ty="()" loc=21:29 (member ty="Swift.Double" lvalue loc=21:19 ref=@"M.Entry.unitPrice" base=(var ty="M.Entry" lvalue loc=21:13 ref=@"entry")) (var ty="Swift.Double" loc=21:31 ref=@"price")))
+    (expr (assign ty="()" loc=22:25 (member ty="Swift.Optional<Swift.Int8>" lvalue loc=22:19 ref=@"M.Entry.shelf" base=(var ty="M.Entry" lvalue loc=22:13 ref=@"entry")) (call ty="Swift.Optional<Swift.Int8>" loc=22:33 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> Swift.Optional<$0_0>) throws -> Swift.Optional<$0_0>" subs="<Swift.Int8>" func="(consuming Swift.Optional<Swift.Int8>, @autoclosure @noescape () throws -> Swift.Optional<Swift.Int8>) throws -> Swift.Optional<Swift.Int8>" (var ty="Swift.Optional<Swift.Int8>" loc=22:27 ref=@"shelf") (closure ty="@noescape () throws -> Swift.Optional<Swift.Int8>" loc=22:36 number=0 auto iso=none params={ } captures={ (address var=@"entry" ty="M.Entry") } { (return (load ty="Swift.Optional<Swift.Int8>" loc=22:42 (member ty="Swift.Optional<Swift.Int8>" lvalue loc=22:42 ref=@"M.Entry.shelf" base=(var ty="M.Entry" lvalue loc=22:36 ref=@"entry")))) }))))
+    (expr (assign ty="()" loc=23:27 (subscript ty="Swift.Optional<M.Entry>" lvalue loc=23:20 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Entry>" base=(member ty="Swift.Dictionary<Swift.String, M.Entry>" lvalue loc=23:13 ref=@"M.Inventory.entries" base=(var ty="M.Inventory" lvalue loc=23:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<M.Entry>" (var ty="Swift.String" loc=23:21 ref=@"name")) (convert ty="Swift.Optional<M.Entry>" how=wrap (load ty="M.Entry" loc=23:29 (var ty="M.Entry" lvalue loc=23:29 ref=@"entry")))))
+  } else= {
+    (expr (assign ty="()" loc=25:27 (subscript ty="Swift.Optional<M.Entry>" lvalue loc=25:20 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Entry>" base=(member ty="Swift.Dictionary<Swift.String, M.Entry>" lvalue loc=25:13 ref=@"M.Inventory.entries" base=(var ty="M.Inventory" lvalue loc=25:13 ref=@"self")) func="(Swift.String) -> Swift.Optional<M.Entry>" (var ty="Swift.String" loc=25:21 ref=@"name")) (convert ty="Swift.Optional<M.Entry>" how=wrap (call ty="M.Entry" loc=25:29 ref=@"M.Entry.init(count:unitPrice:shelf:)"#"(Swift.Int, Swift.Double, Swift.Optional<Swift.Int8>) -> M.Entry" allocating base=(type ty="M.Entry.Type" loc=25:29) func="(Swift.Int, Swift.Double, Swift.Optional<Swift.Int8>) -> M.Entry" (var ty="Swift.Int" loc=25:42 ref=@"count") (var ty="Swift.Double" loc=25:60 ref=@"price") (var ty="Swift.Optional<Swift.Int8>" loc=25:74 ref=@"shelf")))))
+  })
+  (expr (call ty="()" loc=27:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=27:9 ref=@"M.Inventory.history" base=(var ty="M.Inventory" lvalue loc=27:9 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=27:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=27:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=27:24 text="+" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=27:27 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:27 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=27:28 ref=@"count")))
+    (expr (call ty="()" loc=27:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=27:34 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=27:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:36 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=27:37 ref=@"name")))
+    (expr (call ty="()" loc=27:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=27:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=27:42 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+}
+body @"M.Inventory.ship(_:_:)"#"(Swift.String, Swift.Int) throws -> Swift.Double" {
+  (guard loc=31:9 cond=(call ty="Swift.Bool" loc=31:21 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=31:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=31:15 ref=@"count") (int ty="Swift.Int" loc=31:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (throw loc=31:32 (convert ty="any Swift.Error" loc=31:53 how=erase confs={ "M.InventoryError: Swift.Error" } (case ty="M.InventoryError" loc=31:53 ref=@"M.InventoryError.invalidQuantity(_:)" func="(Swift.Int) -> M.InventoryError" (var ty="Swift.Int" loc=31:69 ref=@"count"))))
+  })
+  (guard loc=32:9 cond=(match pat=(some ty="Swift.Optional<M.Entry>" (var ty="M.Entry" let @"entry")) (load ty="Swift.Optional<M.Entry>" loc=32:34 (subscript ty="Swift.Optional<M.Entry>" lvalue loc=32:34 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Entry>" base=(member ty="Swift.Dictionary<Swift.String, M.Entry>" lvalue loc=32:27 ref=@"M.Inventory.entries" base=(var ty="M.Inventory" lvalue loc=32:27 ref=@"self")) func="(Swift.String) -> Swift.Optional<M.Entry>" (var ty="Swift.String" loc=32:35 ref=@"name")))) else= {
+    (throw loc=32:48 (convert ty="any Swift.Error" loc=32:69 how=erase confs={ "M.InventoryError: Swift.Error" } (case ty="M.InventoryError" loc=32:69 ref=@"M.InventoryError.unknownItem(_:)" func="(Swift.String) -> M.InventoryError" (var ty="Swift.String" loc=32:81 ref=@"name"))))
+  })
+  (guard loc=33:9 cond=(call ty="Swift.Bool" loc=33:27 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=33:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=33:21 ref=@"M.Entry.count" base=(var ty="M.Entry" loc=33:15 ref=@"entry")) (var ty="Swift.Int" loc=33:30 ref=@"count")) else= {
+    (throw loc=34:13 (convert ty="any Swift.Error" loc=34:34 how=erase confs={ "M.InventoryError: Swift.Error" } (case ty="M.InventoryError" loc=34:34 ref=@"M.InventoryError.notEnough(item:wanted:available:)" func="(Swift.String, Swift.Int, Swift.Int) -> M.InventoryError" (var ty="Swift.String" loc=34:50 ref=@"name") (var ty="Swift.Int" loc=34:64 ref=@"count") (member ty="Swift.Int" loc=34:88 ref=@"M.Entry.count" base=(var ty="M.Entry" loc=34:82 ref=@"entry")))))
+  })
+  (expr (opt_scope ty="Swift.Optional<()>" loc=36:30 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=36:30 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=36:30) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=36:9 (member ty="Swift.Int" lvalue loc=36:24 ref=@"M.Entry.count" base=(opt_bind ty="M.Entry" lvalue loc=36:22 (subscript ty="Swift.Optional<M.Entry>" lvalue loc=36:16 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Entry>" base=(member ty="Swift.Dictionary<Swift.String, M.Entry>" lvalue loc=36:9 ref=@"M.Inventory.entries" base=(var ty="M.Inventory" lvalue loc=36:9 ref=@"self")) func="(Swift.String) -> Swift.Optional<M.Entry>" (var ty="Swift.String" loc=36:17 ref=@"name"))))) (var ty="Swift.Int" loc=36:33 ref=@"count")))))
+  (expr (call ty="()" loc=37:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=37:9 ref=@"M.Inventory.history" base=(var ty="M.Inventory" lvalue loc=37:9 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=37:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=37:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=37:24 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=37:27 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:27 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=37:28 ref=@"count")))
+    (expr (call ty="()" loc=37:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=37:34 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=37:36 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:36 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=37:37 ref=@"name")))
+    (expr (call ty="()" loc=37:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=37:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=37:42 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+  (return loc=38:9 (call ty="Swift.Double" loc=38:30 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=38:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=38:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=38:16) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=38:23 ref=@"count")) (member ty="Swift.Double" loc=38:38 ref=@"M.Entry.unitPrice" base=(var ty="M.Entry" loc=38:32 ref=@"entry"))))
+}
+body @"M.Inventory.init()"#"() -> M.Inventory" {
+  (return)
+}

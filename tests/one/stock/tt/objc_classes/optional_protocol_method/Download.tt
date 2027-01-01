@@ -1,0 +1,57 @@
+decls {
+import Foundation
+
+@objc protocol DownloadObserver {
+    func downloadDidStart(_ name: String)
+    @objc optional func download(_ name: String, didReceive bytes: Int)
+    @objc optional func shouldRetry(_ name: String, attempt: Int) -> Bool
+    @objc optional var limit: Int { get }
+}
+
+final class Download {
+    let name: String
+    let chunks: [Int]
+
+    init(name: String, chunks: [Int]) { }
+
+    func run(observer: any DownloadObserver) -> String { }
+}
+}
+
+decls {
+import Foundation
+
+final class QuietObserver: NSObject, DownloadObserver {
+    var started: [String] = []
+
+    func downloadDidStart(_ name: String) { }
+}
+
+final class FullObserver: NSObject, DownloadObserver {
+    var events: [String] = []
+    let limit: Int
+
+    init(limit: Int) { }
+
+    func downloadDidStart(_ name: String) { }
+
+    func download(_ name: String, didReceive bytes: Int) { }
+
+    func shouldRetry(_ name: String, attempt: Int) -> Bool { }
+}
+}
+
+decls {
+let download: M.Download = Download(name: "atlas", chunks: [40, 900, 25, 300])
+let quiet: M.QuietObserver = QuietObserver()
+let full: M.FullObserver = FullObserver(limit: 80)
+let observers: [any DownloadObserver] = [quiet, full]
+}
+
+body @"M.Download.init(name:chunks:)"#"(Swift.String, Swift.Array<Swift.Int>) -> M.Download" {
+  (expr (assign ty="()" loc=15:19 (member ty="Swift.String" lvalue loc=15:14 ref=@"M.Download.name" direct base=(var ty="M.Download" loc=15:9 ref=@"self")) (var ty="Swift.String" loc=15:21 ref=@"name")))
+  (expr (assign ty="()" loc=16:21 (member ty="Swift.Array<Swift.Int>" lvalue loc=16:14 ref=@"M.Download.chunks" direct base=(var ty="M.Download" loc=16:9 ref=@"self")) (var ty="Swift.Array<Swift.Int>" loc=16:23 ref=@"chunks")))
+  (return)
+}
+body @"M.Download.run(observer:)"#"(any M.DownloadObserver) -> Swift.String" refused="an expression dynamic_member_ref_expr" { }
+body @"M.Download.deinit" { }

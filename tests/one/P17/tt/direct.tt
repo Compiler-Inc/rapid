@@ -1,0 +1,26 @@
+// Functions that are called directly: observers of an overriding property, and members where every type parameter is fixed.
+decls {
+  class A { var p: Int = 1; init() { }; var c: Int { get { } set { } } }
+  class B: A { override var p: Int { didSet { } }; override var c: Int { willSet { } } }
+  struct Box<T> { var t: T }
+  extension Box where T == Int { func add(_ n: Int) -> Int { }; mutating func bump() { }; static func st(_ n: Int) -> Int { } }
+  func concrete(_ g: Box<Int>) -> Int { }
+  func asValue(_ g: Box<Int>) -> Int { }
+}
+body @"M.B.p.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.A.p" dispatch=super base=(convert ty="M.A" how=upcast (var ty="M.B" ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+  (expr (call ty="()" ref=@"M.B.p.didSet" dispatch=class base=(var ty="M.B" ref=@"self") func="() -> ()"))
+}
+body @"M.B.c.set" {
+  (expr (call ty="()" ref=@"M.B.c.willSet" dispatch=class base=(var ty="M.B" ref=@"self") func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"newValue")))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.A.c" dispatch=super base=(convert ty="M.A" how=upcast (var ty="M.B" ref=@"self"))) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.concrete(_:)"#"(M.Box<Swift.Int>) -> Swift.Int" {
+  (let_var pat=(var ty="M.Box<Swift.Int>" var @"h") init=(var ty="M.Box<Swift.Int>" ref=@"g"))
+  (expr (call ty="()" ref=@"M.Box.bump()"#"() -> ()" subs="<Swift.Int>" base=(var ty="M.Box<Swift.Int>" lvalue ref=@"h") func="() -> ()"))
+  (return (call ty="Swift.Int" ref=@"M.Box.add(_:)"#"(Swift.Int) -> Swift.Int" subs="<Swift.Int>" base=(load ty="M.Box<Swift.Int>" (var ty="M.Box<Swift.Int>" lvalue ref=@"h")) func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.Box.st(_:)"#"(Swift.Int) -> Swift.Int" subs="<Swift.Int>" base=(type ty="M.Box<Swift.Int>.Type") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.asValue(_:)"#"(M.Box<Swift.Int>) -> Swift.Int" {
+  (let_var pat=(var ty="@Sendable (Swift.Int) -> Swift.Int" let @"u") init=(closure ty="@Sendable (Swift.Int) -> Swift.Int" number=0 auto iso=none params={ (param @"n" ty="Swift.Int") } { (return (call ty="Swift.Int" ref=@"M.Box.st(_:)"#"(Swift.Int) -> Swift.Int" subs="<Swift.Int>" base=(type ty="M.Box<Swift.Int>.Type") func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n"))) }))
+  (return (call ty="Swift.Int" value=(var ty="@Sendable (Swift.Int) -> Swift.Int" ref=@"u") func="@Sendable (Swift.Int) -> Swift.Int" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

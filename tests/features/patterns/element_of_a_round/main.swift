@@ -1,0 +1,6 @@
+partsWithoutName()
+print("boxes"); partsOfBoxes()
+print("all"); allParts()
+print("changed"); changedVariables()
+print("generic"); someParts(Rounds(left: 2, make: pair))
+print("end")

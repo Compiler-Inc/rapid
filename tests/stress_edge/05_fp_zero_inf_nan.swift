@@ -1,0 +1,21 @@
+@inline(never) func id<T>(_ x: T) -> T { x }
+
+let pz: Double = id(0.0)
+let nz: Double = id(-0.0)
+print("z_eq:\(pz == nz) z_lt:\(pz < nz) z_gt:\(pz > nz)")
+print("z_bits:\(pz.bitPattern) nz_bits:\(nz.bitPattern)")
+print("z_sign:\(pz.sign == .minus) nz_sign:\(nz.sign == .minus)")
+print("z_inv:\(1.0 / pz) nz_inv:\(1.0 / nz)")
+print("z_sqrt_bits:\(pz.squareRoot().bitPattern) nz_sqrt_bits:\(nz.squareRoot().bitPattern)")
+
+let nan = id(Double(-1.0)).squareRoot()
+let inf = id(Double.infinity)
+let ninf = id(-Double.infinity)
+print("nan_isNaN:\(nan.isNaN)")
+print("nan_eq:\(nan == nan) nan_ne:\(nan != nan)")
+print("nan_lt:\(nan < 1.0) n_nan_lt:\(!(nan < 1.0))")
+print("nan_le:\(nan <= 1.0) nan_gt:\(nan > 1.0) nan_ge:\(nan >= 1.0)")
+print("nan_eq_z:\(nan == 0.0) nan_min:\(min(nan, 5.0).isNaN) nan_min2:\(min(5.0, nan).isNaN)")
+print("inf_sub:\((inf - inf).isNaN) inf_mul0:\((inf * 0.0).isNaN) inf_div:\((inf / inf).isNaN)")
+print("inf_cmp:\(ninf < inf) \(inf == inf) \(ninf == -inf)")
+print("nan_add:\((nan + 1.0).isNaN) neg_nan:\((-nan).isNaN)")

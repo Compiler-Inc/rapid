@@ -1,0 +1,55 @@
+decls {
+func exchange<T>(_ a: inout T, _ b: inout T) { }
+
+func update<T, R>(_ value: inout T, _ body: (inout T) -> R) -> R { }
+
+func converted<In, Out>(_ values: [In], _ body: (In) throws -> Out) rethrows -> [Out] { }
+
+func chained<A, B, C>(_ first: @escaping (A) -> B, _ second: @escaping (B) -> C) -> (A) -> C { }
+}
+
+decls {
+struct Plank {
+    var length: Double
+    var wood: String
+    var knots: Int8
+}
+
+enum PlankError: Error {
+    case tooShort(Double)
+}
+
+func trim(_ plank: inout Plank, by amount: Double) -> String { }
+
+func lengths(of planks: [Plank], minimum: Double) throws -> [Double] { }
+
+func labelMaker(prefix: String) -> (Plank) -> String { }
+}
+
+decls {
+var oak: M.Plank = Plank(length: 8.5, wood: "oak", knots: 2)
+var pine: M.Plank = Plank(length: 3.25, wood: "pine from the northern slope", knots: -6)
+let label: (M.Plank) -> Swift.String = labelMaker(prefix: "no. ")
+var x: Swift.Int = 5, y: Swift.Int = -9
+}
+
+body @"M.exchange(_:_:)"#"(inout $0_0, inout $0_0) -> ()" {
+  (let_var loc=2:5 pat=(var ty="$0_0" let @"held") init=(load ty="$0_0" loc=2:16 (var ty="$0_0" lvalue loc=2:16 ref=@"a")))
+  (expr (assign ty="()" loc=3:7 (var ty="$0_0" lvalue loc=3:5 ref=@"a") (load ty="$0_0" loc=3:9 (var ty="$0_0" lvalue loc=3:9 ref=@"b"))))
+  (expr (assign ty="()" loc=4:7 (var ty="$0_0" lvalue loc=4:5 ref=@"b") (var ty="$0_0" loc=4:9 ref=@"held")))
+}
+body @"M.update(_:_:)"#"(inout $0_0, @noescape (inout $0_0) -> $0_1) -> $0_1" {
+  (return loc=8:5 (call ty="$0_1" loc=8:12 value=(var ty="@noescape (inout $0_0) -> $0_1" loc=8:12 ref=@"body") func="@noescape (inout $0_0) -> $0_1" (inout ty="$0_0" loc=8:17 (var ty="$0_0" lvalue loc=8:18 ref=@"value"))))
+}
+body @"M.converted(_:_:)"#"(Swift.Array<$0_0>, @noescape ($0_0) throws -> $0_1) throws -> Swift.Array<$0_1>" {
+  (let_var loc=12:5 pat=(var ty="Swift.Array<$0_1>" var @"result") init=(array ty="Swift.Array<$0_1>" loc=12:25))
+  (for_in loc=13:5 pat=(var ty="$0_0" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0>>" loc=13:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=13:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<$0_0>>") hole=1 next=(call ty="Swift.Optional<$0_0>" loc=13:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0>>" lvalue loc=13:5 hole=1) func="() -> Swift.Optional<$0_0>") do= {
+    (expr (call ty="()" loc=14:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_1>" base=(var ty="Swift.Array<$0_1>" lvalue loc=14:9 ref=@"result") func="(consuming $0_1) -> ()" (try ty="$0_1" loc=14:27 (call ty="$0_1" loc=14:27 value=(var ty="@noescape ($0_0) throws -> $0_1" loc=14:27 ref=@"body") func="@noescape ($0_0) throws -> $0_1" throws (var ty="$0_0" loc=14:32 ref=@"value")))))
+  })
+  (return loc=16:5 (load ty="Swift.Array<$0_1>" loc=16:12 (var ty="Swift.Array<$0_1>" lvalue loc=16:12 ref=@"result")))
+}
+body @"M.chained(_:_:)"#"(($0_0) -> $0_1, ($0_1) -> $0_2) -> ($0_0) -> $0_2" {
+  (return loc=20:5 (closure ty="($0_0) -> $0_2" loc=20:12 number=0 iso=none params={ (param @"$0" ty="$0_0") } captures={ (value var=@"second" ty="($0_1) -> $0_2") (value var=@"first" ty="($0_0) -> $0_1") } {
+    (return (call ty="$0_2" loc=20:14 value=(var ty="($0_1) -> $0_2" loc=20:14 ref=@"second") func="($0_1) -> $0_2" (call ty="$0_1" loc=20:21 value=(var ty="($0_0) -> $0_1" loc=20:21 ref=@"first") func="($0_0) -> $0_1" (var ty="$0_0" loc=20:27 ref=@"$0"))))
+  }))
+}

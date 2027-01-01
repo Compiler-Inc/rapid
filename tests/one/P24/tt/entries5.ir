@@ -1,0 +1,77 @@
+sil private [thunk] [decl=#M.S.tap] [ossa] @$s1M1SC3tapyySSFTo : $@convention(objc_method) (@guaranteed Probe.NSString, @guaranteed M.S) -> () {
+bb0(%0 : @guaranteed $Probe.NSString, %1 : @guaranteed $M.S):
+  %2 = copy_value %0, loc 6:16
+  %3 = copy_value %1, loc 6:16
+  %4 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %2, loc 6:16
+  %5 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 6:16
+  %6 = metatype $@thin Swift.String.Type, loc 6:16
+  %7 = apply %5(%4, %6) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 6:16
+  %8 = function_ref @$s1M1SC3tapyySSF : $@convention(method) (@guaranteed Swift.String, @guaranteed M.S) -> (), loc 6:16
+  apply %8(%7, %3) : $@convention(method) (@guaranteed Swift.String, @guaranteed M.S) -> (), loc 6:16
+  destroy_value %7, loc 6:16
+  destroy_value %4, loc 6:16
+  destroy_value %3, loc 6:16
+  return, loc 6:16
+}
+sil private [thunk] [decl=#M.S.work] [ossa] @$s1M1SC4workyS2SYaKFTo : $@convention(objc_method) (@guaranteed Probe.NSString, @guaranteed @convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed M.S) -> () {
+bb0(%0 : @guaranteed $Probe.NSString, %1 : @guaranteed $@convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), %2 : @guaranteed $M.S):
+  %3 = copy_value %0, loc 7:16
+  %4 = copy_block %1, loc 7:16
+  %5 = copy_value %2, loc 7:16
+  %6 = function_ref @$s1M1SC4workyS2SYaKFTo.task.0 : $@convention(thin) @Sendable @async (@guaranteed Probe.NSString, @guaranteed @convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed M.S) -> (), loc 7:16
+  %7 = partial_apply %6(%3, %4, %5) : $@convention(thin) @Sendable @async (@guaranteed Probe.NSString, @guaranteed @convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed M.S) -> (), loc 7:16
+  %8 = function_ref @$ss29_runTaskForBridgedAsyncMethodyyyyYaYbcnF : $@convention(thin) (@owned @Sendable @async @callee_guaranteed () -> ()) -> (), loc 7:16
+  apply %8(%7) : $@convention(thin) (@owned @Sendable @async @callee_guaranteed () -> ()) -> (), loc 7:16
+  return, loc 7:16
+}
+sil private [thunk] [ossa] @$s1M1SC4workyS2SYaKFTo.task.0 : $@convention(thin) @Sendable @async (@guaranteed Probe.NSString, @guaranteed @convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), @guaranteed M.S) -> () {
+bb0(%0 : @guaranteed $Probe.NSString, %1 : @guaranteed $@convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), %2 : @guaranteed $M.S):
+  %3 = metatype $@thick _Concurrency.MainActor.Type, loc 7:16
+  %4 = function_ref @$sScM6sharedScMvgZ : $@convention(method) (@thick _Concurrency.MainActor.Type) -> @owned _Concurrency.MainActor, loc 7:16
+  %5 = apply %4(%3) : $@convention(method) (@thick _Concurrency.MainActor.Type) -> @owned _Concurrency.MainActor, loc 7:16
+  %6 = begin_borrow %5, loc 7:16
+  hop_to_executor %6, loc 7:16
+  end_borrow %6, loc 7:16
+  %7 = copy_value %0, loc 7:16
+  %8 = copy_value %2, loc 7:16
+  %9 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %7, loc 7:16
+  %10 = function_ref @$sSS5ProbeE36_unconditionallyBridgeFromObjectiveCySSSo8NSStringCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 7:16
+  %11 = metatype $@thin Swift.String.Type, loc 7:16
+  %12 = apply %10(%9, %11) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSString>, @thin Swift.String.Type) -> @owned Swift.String, loc 7:16
+  %13 = function_ref @$s1M1SC4workyS2SYaKF : $@convention(method) @async (@guaranteed Swift.String, @guaranteed M.S) -> (@owned Swift.String, @error any Swift.Error), loc 7:16
+  try_apply %13(%12, %8) : $@convention(method) @async (@guaranteed Swift.String, @guaranteed M.S) -> (@owned Swift.String, @error any Swift.Error), normal bb2, error bb3, loc 7:16
+
+bb1(%14 : @owned $any Swift.Error):
+  %15 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.none!enumelt, loc 7:16
+  %16 = function_ref @$s10Foundation22_convertErrorToNSErrorySo0E0Cs0C0_pF : $@convention(thin) (@guaranteed any Swift.Error) -> @owned Foundation.NSError, loc 7:16
+  %17 = apply %16(%14) : $@convention(thin) (@guaranteed any Swift.Error) -> @owned Foundation.NSError, loc 7:16
+  %18 = enum $Swift.Optional<Foundation.NSError>, #Swift.Optional.some!enumelt, %17, loc 7:16
+  apply %1(%15, %18) : $@convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), loc 7:16
+  destroy_value %18, loc 7:16
+  destroy_value %14, loc 7:16
+  br bb4, loc 7:16
+
+bb2(%19 : @owned $Swift.String):
+  %20 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 7:16
+  %21 = apply %20(%19) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString, loc 7:16
+  %22 = enum $Swift.Optional<Probe.NSString>, #Swift.Optional.some!enumelt, %21, loc 7:16
+  %23 = enum $Swift.Optional<Foundation.NSError>, #Swift.Optional.none!enumelt, loc 7:16
+  apply %1(%22, %23) : $@convention(block) (@guaranteed Swift.Optional<Probe.NSString>, @guaranteed Swift.Optional<Foundation.NSError>) -> (), loc 7:16
+  destroy_value %22, loc 7:16
+  destroy_value %19, loc 7:16
+  destroy_value %12, loc 7:16
+  destroy_value %9, loc 7:16
+  destroy_value %8, loc 7:16
+  destroy_value %5, loc 7:16
+  br bb4, loc 7:16
+
+bb3(%24 : @owned $any Swift.Error):
+  destroy_value %12, loc 7:16
+  destroy_value %9, loc 7:16
+  destroy_value %8, loc 7:16
+  destroy_value %5, loc 7:16
+  br bb1(%24), loc 7:16
+
+bb4:
+  return, loc 7:16
+}

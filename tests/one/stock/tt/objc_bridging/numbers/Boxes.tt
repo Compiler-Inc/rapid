@@ -1,0 +1,37 @@
+decls {
+import Foundation
+
+struct Sample {
+    var small: Int8
+    var wide: UInt64
+    var ratio: Double
+    var on: Bool
+
+    var boxes: [NSNumber] { get { } }
+
+    var bridged: [Any] { get { } }
+}
+}
+
+decls {
+import Foundation
+
+func views(of number: NSNumber) -> String { }
+
+func exact(_ number: NSNumber) -> String { }
+
+func largest(_ numbers: [NSNumber]) -> NSNumber? { }
+}
+
+decls {
+import Foundation
+
+let sample: M.Sample = Sample(small: -100, wide: 5_000_000_000, ratio: 2.5, on: true)
+}
+
+body @"M.Sample.boxes.get" {
+  (return loc=10:9 (array ty="Swift.Array<__C.NSNumber>" loc=10:16 (call ty="__C.NSNumber" loc=11:13 ref=@"Foundation.NSNumber.init(value:)"#"(Swift.Int8) -> __C.NSNumber" dispatch=objc allocating base=(type ty="__C.NSNumber.Type" loc=11:13) func="(Swift.Int8) -> __C.NSNumber" (member ty="Swift.Int8" loc=11:29 ref=@"M.Sample.small" base=(var ty="M.Sample" loc=11:29 ref=@"self"))) (call ty="__C.NSNumber" loc=12:13 ref=@"Foundation.NSNumber.init(value:)"#"(Swift.UInt64) -> __C.NSNumber" dispatch=objc allocating base=(type ty="__C.NSNumber.Type" loc=12:13) func="(Swift.UInt64) -> __C.NSNumber" (member ty="Swift.UInt64" loc=12:29 ref=@"M.Sample.wide" base=(var ty="M.Sample" loc=12:29 ref=@"self"))) (call ty="__C.NSNumber" loc=13:13 ref=@"Foundation.NSNumber.init(value:)"#"(Swift.Double) -> __C.NSNumber" dispatch=objc allocating base=(type ty="__C.NSNumber.Type" loc=13:13) func="(Swift.Double) -> __C.NSNumber" (member ty="Swift.Double" loc=13:29 ref=@"M.Sample.ratio" base=(var ty="M.Sample" loc=13:29 ref=@"self"))) (call ty="__C.NSNumber" loc=14:13 ref=@"Foundation.NSNumber.init(value:)"#"(Swift.Bool) -> __C.NSNumber" dispatch=objc allocating base=(type ty="__C.NSNumber.Type" loc=14:13) func="(Swift.Bool) -> __C.NSNumber" (member ty="Swift.Bool" loc=14:29 ref=@"M.Sample.on" base=(var ty="M.Sample" loc=14:29 ref=@"self")))))
+}
+body @"M.Sample.bridged.get" {
+  (return loc=19:9 (array ty="Swift.Array<Any>" loc=19:16 (convert ty="Any" loc=19:23 how=erase (convert ty="__C.NSNumber" loc=19:17 how=bridge_to_objc explicit (member ty="Swift.Int8" loc=19:17 ref=@"M.Sample.small" base=(var ty="M.Sample" loc=19:17 ref=@"self")))) (convert ty="Any" loc=19:41 how=erase (convert ty="__C.NSNumber" loc=19:36 how=bridge_to_objc explicit (member ty="Swift.UInt64" loc=19:36 ref=@"M.Sample.wide" base=(var ty="M.Sample" loc=19:36 ref=@"self")))) (convert ty="Any" loc=19:60 how=erase (convert ty="__C.NSNumber" loc=19:54 how=bridge_to_objc explicit (member ty="Swift.Double" loc=19:54 ref=@"M.Sample.ratio" base=(var ty="M.Sample" loc=19:54 ref=@"self")))) (convert ty="Any" loc=19:76 how=erase (convert ty="__C.NSNumber" loc=19:73 how=bridge_to_objc explicit (member ty="Swift.Bool" loc=19:73 ref=@"M.Sample.on" base=(var ty="M.Sample" loc=19:73 ref=@"self"))))))
+}

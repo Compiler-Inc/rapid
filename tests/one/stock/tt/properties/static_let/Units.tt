@@ -1,0 +1,62 @@
+decls {
+struct Unit {
+    let symbol: String
+    let factor: Double
+
+    static let gram: M.Unit = Unit(symbol: "g", factor: 1)
+    static let kilo: M.Unit = Unit(symbol: "kg", factor: 1000)
+    static let all: Swift.Array<M.Unit> = [gram, kilo, Unit(symbol: "mg", factor: 0.001)]
+    static let longest: Int = {
+        var best = 0
+        for unit in all where unit.symbol.count > best {
+            best = unit.symbol.count
+        }
+        return best
+    }()
+}
+
+let defaultUnit: M.Unit = Unit.kilo
+let precision: Int8 = -4
+}
+
+decls {
+struct Weight {
+    static let heavy: M.Weight = Weight(amount: 12.5, unit: .kilo)
+    static let feather: M.Weight = Weight(amount: 3, unit: Unit.all[2])
+
+    var amount: Double
+    var unit: Unit = defaultUnit
+
+    var grams: Double { get { } }
+}
+
+func unit(named symbol: String) -> Unit? { }
+}
+
+decls {
+}
+
+global pat=(var ty="M.Unit" let @"M.Unit.gram") {
+  (return (call ty="M.Unit" loc=5:23 ref=@"M.Unit.init(symbol:factor:)"#"(Swift.String, Swift.Double) -> M.Unit" allocating base=(type ty="M.Unit.Type" loc=5:23) func="(Swift.String, Swift.Double) -> M.Unit" (string ty="Swift.String" loc=5:36 text="g" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Double" loc=5:49 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="M.Unit" let @"M.Unit.kilo") {
+  (return (call ty="M.Unit" loc=6:23 ref=@"M.Unit.init(symbol:factor:)"#"(Swift.String, Swift.Double) -> M.Unit" allocating base=(type ty="M.Unit.Type" loc=6:23) func="(Swift.String, Swift.Double) -> M.Unit" (string ty="Swift.String" loc=6:36 text="kg" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Double" loc=6:50 text="1000" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Array<M.Unit>" let @"M.Unit.all") {
+  (return (array ty="Swift.Array<M.Unit>" loc=7:22 (var ty="M.Unit" loc=7:23 ref=@"M.Unit.gram" base=(type ty="M.Unit.Type" loc=7:23)) (var ty="M.Unit" loc=7:29 ref=@"M.Unit.kilo" base=(type ty="M.Unit.Type" loc=7:29)) (call ty="M.Unit" loc=7:35 ref=@"M.Unit.init(symbol:factor:)"#"(Swift.String, Swift.Double) -> M.Unit" allocating base=(type ty="M.Unit.Type" loc=7:35) func="(Swift.String, Swift.Double) -> M.Unit" (string ty="Swift.String" loc=7:48 text="mg" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=7:62 text="0.001" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))
+}
+global pat=(var ty="Swift.Int" let @"M.Unit.longest") {
+  (return (call ty="Swift.Int" loc=8:31 value=(closure ty="@noescape () -> Swift.Int" loc=8:31 number=0 iso=none params={ } {
+    (let_var loc=9:9 pat=(var ty="Swift.Int" var @"best") init=(int ty="Swift.Int" loc=9:20 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    (for_in loc=10:9 pat=(var ty="M.Unit" let @"unit") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Unit>>" loc=10:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Unit>>" base=(var ty="Swift.Array<M.Unit>" loc=10:21 ref=@"M.Unit.all" base=(type ty="M.Unit.Type" loc=10:21)) func="() -> Swift.IndexingIterator<Swift.Array<M.Unit>>") hole=1 next=(call ty="Swift.Optional<M.Unit>" loc=10:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Unit>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Unit>>" lvalue loc=10:9 hole=1) func="() -> Swift.Optional<M.Unit>") where=(call ty="Swift.Bool" loc=10:49 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=10:49) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=10:43 ref=@"Swift.String.count" base=(member ty="Swift.String" loc=10:36 ref=@"M.Unit.symbol" base=(var ty="M.Unit" loc=10:31 ref=@"unit"))) (load ty="Swift.Int" loc=10:51 (var ty="Swift.Int" lvalue loc=10:51 ref=@"best"))) do= {
+      (expr (assign ty="()" loc=11:18 (var ty="Swift.Int" lvalue loc=11:13 ref=@"best") (member ty="Swift.Int" loc=11:32 ref=@"Swift.String.count" base=(member ty="Swift.String" loc=11:25 ref=@"M.Unit.symbol" base=(var ty="M.Unit" loc=11:20 ref=@"unit")))))
+    })
+    (return loc=13:9 (load ty="Swift.Int" loc=13:16 (var ty="Swift.Int" lvalue loc=13:16 ref=@"best")))
+  }) func="@noescape () -> Swift.Int"))
+}
+global pat=(var ty="M.Unit" let @"M.defaultUnit") {
+  (return (var ty="M.Unit" loc=17:24 ref=@"M.Unit.kilo" base=(type ty="M.Unit.Type" loc=17:19)))
+}
+global pat=(var ty="Swift.Int8" let @"M.precision") {
+  (return (int ty="Swift.Int8" loc=18:23 text="4" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))
+}

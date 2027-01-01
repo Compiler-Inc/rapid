@@ -1,0 +1,87 @@
+decls {
+class Thermostat {
+    static let lowest: Swift.Int = -40
+    static let label: String = "thermostat"
+    static var range: Int { get { } }
+    static var highest: Int { get { } }
+    class var kind: String { get { } }
+
+    var celsius: Double
+
+    init(celsius: Double) { }
+
+    var fahrenheit: Double {
+        get { }
+        set { }
+    }
+
+    var isFreezing: Bool { get { } }
+
+    static func clamp(_ value: Int) -> Int { }
+
+    class func make(at degrees: Int) -> Thermostat { }
+}
+}
+
+decls {
+final class WallThermostat: Thermostat {
+    override class var kind: String { get { } }
+
+    override class func make(at degrees: Int) -> Thermostat { }
+}
+
+func report(_ item: Thermostat) -> String { }
+
+func warm(_ item: Thermostat, byFahrenheit delta: Double) { }
+
+func limits() -> String { }
+}
+
+decls {
+let plain: M.Thermostat = Thermostat(celsius: 10)
+}
+
+body @"M.WallThermostat.kind.get" {
+  (return (string ty="Swift.String" loc=2:39 text="wall" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.WallThermostat.make(at:)"#"(Swift.Int) -> M.Thermostat" {
+  (return loc=5:9 (convert ty="M.Thermostat" loc=5:16 how=upcast (call ty="M.WallThermostat" loc=5:16 ref=@"M.WallThermostat.init(celsius:)"#"(Swift.Double) -> M.WallThermostat" allocating base=(type ty="M.WallThermostat.Type" loc=5:16) func="(Swift.Double) -> M.WallThermostat" (call ty="Swift.Double" loc=5:63 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=5:63) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=5:40 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=5:40) func="(Swift.Int) -> Swift.Double" (call ty="Swift.Int" loc=5:47 ref=@"M.Thermostat.clamp(_:)"#"(Swift.Int) -> Swift.Int" base=(convert ty="M.Thermostat.Type" loc=5:47 how=upcast_meta (var ty="M.WallThermostat.Type" loc=5:47 ref=@"self")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=5:53 ref=@"degrees"))) (float ty="Swift.Double" loc=5:65 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))))
+}
+body @"M.WallThermostat.init(celsius:)"#"(Swift.Double) -> M.WallThermostat" {
+  (expr (call ty="()" ref=@"M.Thermostat.init(celsius:)"#"(Swift.Double) -> M.Thermostat" base=(convert ty="M.Thermostat" how=upcast (var ty="M.WallThermostat" ref=@"self")) func="(Swift.Double) -> M.Thermostat" (var ty="Swift.Double" ref=@"celsius")))
+  (return)
+}
+body @"M.WallThermostat.deinit" { }
+body @"M.report(_:)"#"(M.Thermostat) -> Swift.String" {
+  (return loc=10:5 (call ty="Swift.String" loc=10:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=10:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:14 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=10:30 ref=@"M.Thermostat.kind" dispatch=class base=(type_of ty="M.Thermostat.Type" loc=10:15 (var ty="M.Thermostat" loc=10:24 ref=@"item")))))
+    (expr (call ty="()" loc=10:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:35 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:37 ref=@"$interpolation") func="(Swift.Double) -> ()" (load ty="Swift.Double" loc=10:43 (member ty="Swift.Double" lvalue loc=10:43 ref=@"M.Thermostat.celsius" dispatch=class base=(var ty="M.Thermostat" loc=10:38 ref=@"item")))))
+    (expr (call ty="()" loc=10:51 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:51 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:51 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:53 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:53 ref=@"$interpolation") func="(Swift.Double) -> ()" (load ty="Swift.Double" loc=10:59 (member ty="Swift.Double" lvalue loc=10:59 ref=@"M.Thermostat.fahrenheit" dispatch=class base=(var ty="M.Thermostat" loc=10:54 ref=@"item")))))
+    (expr (call ty="()" loc=10:70 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:70 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:70 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:72 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Bool>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:72 ref=@"$interpolation") func="(Swift.Bool) -> ()" (member ty="Swift.Bool" loc=10:78 ref=@"M.Thermostat.isFreezing" dispatch=class base=(var ty="M.Thermostat" loc=10:73 ref=@"item"))))
+    (expr (call ty="()" loc=10:89 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:89 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:89 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.warm(_:byFahrenheit:)"#"(M.Thermostat, Swift.Double) -> ()" {
+  (expr (call ty="()" loc=14:21 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=14:21) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=14:5 (member ty="Swift.Double" lvalue loc=14:10 ref=@"M.Thermostat.fahrenheit" dispatch=class base=(var ty="M.Thermostat" loc=14:5 ref=@"item"))) (var ty="Swift.Double" loc=14:24 ref=@"delta")))
+}
+body @"M.limits()"#"() -> Swift.String" {
+  (return loc=18:5 (call ty="Swift.String" loc=18:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=18:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:14 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=18:26 ref=@"M.Thermostat.label" base=(type ty="M.Thermostat.Type" loc=18:15))))
+    (expr (call ty="()" loc=18:32 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:32 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:32 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:34 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:34 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=18:46 ref=@"M.Thermostat.lowest" base=(type ty="M.Thermostat.Type" loc=18:35))))
+    (expr (call ty="()" loc=18:53 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:53 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:53 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:55 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:55 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=18:67 ref=@"M.Thermostat.highest" base=(type ty="M.Thermostat.Type" loc=18:56))))
+    (expr (call ty="()" loc=18:75 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:75 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:75 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:77 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:77 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=18:89 ref=@"M.Thermostat.range" base=(type ty="M.Thermostat.Type" loc=18:78))))
+    (expr (call ty="()" loc=18:95 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:95 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:95 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

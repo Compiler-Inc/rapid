@@ -1,0 +1,54 @@
+decls {
+struct Station {
+    var name: String
+    var inside: Thermometer
+    var outside: Thermometer
+
+    var both: (Double, Double) {
+        get { }
+        set { }
+    }
+}
+
+func warm(_ value: inout Double) { }
+
+func warmUp(_ station: inout Station) { }
+}
+
+decls {
+struct Thermometer {
+    var celsius: Double
+    var offset: Int8
+
+    var fahrenheit: Double {
+        get { }
+        set { }
+    }
+
+    var reading: Int {
+        get { }
+        set(shown) { }
+    }
+}
+}
+
+decls {
+var station: M.Station = Station(
+    name: "roof",
+    inside: Thermometer(celsius: 20, offset: 3),
+    outside: Thermometer(celsius: -5, offset: -2)
+)
+}
+
+body @"M.Thermometer.fahrenheit.get" {
+  (return loc=7:13 (call ty="Swift.Double" loc=7:36 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:36) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=7:32 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=7:28 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:28) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=7:20 ref=@"M.Thermometer.celsius" base=(var ty="M.Thermometer" loc=7:20 ref=@"self")) (int ty="Swift.Double" loc=7:30 text="9" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (int ty="Swift.Double" loc=7:34 text="5" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (int ty="Swift.Double" loc=7:38 text="32" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Thermometer.fahrenheit.set" {
+  (expr (assign ty="()" loc=10:21 (member ty="Swift.Double" lvalue loc=10:13 ref=@"M.Thermometer.celsius" base=(var ty="M.Thermometer" lvalue loc=10:13 ref=@"self")) (call ty="Swift.Double" loc=10:43 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=10:43) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=10:39 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=10:39) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=10:33 ref=@"Swift.Double.-(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=10:33) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=10:24 ref=@"newValue") (int ty="Swift.Double" loc=10:35 text="32" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (int ty="Swift.Double" loc=10:41 text="5" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (int ty="Swift.Double" loc=10:45 text="9" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.Thermometer.reading.get" {
+  (return (call ty="Swift.Int" loc=15:28 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:28) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=15:15 ref=@"Swift.Int.init(_:)"#"(Swift.Double) -> Swift.Int" allocating base=(type ty="Swift.Int.Type" loc=15:15) func="(Swift.Double) -> Swift.Int" (member ty="Swift.Double" loc=15:19 ref=@"M.Thermometer.celsius" base=(var ty="M.Thermometer" loc=15:19 ref=@"self"))) (call ty="Swift.Int" loc=15:30 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=15:30) func="(Swift.Int8) -> Swift.Int" (member ty="Swift.Int8" loc=15:34 ref=@"M.Thermometer.offset" base=(var ty="M.Thermometer" loc=15:34 ref=@"self")))))
+}
+body @"M.Thermometer.reading.set" {
+  (expr (assign ty="()" loc=16:30 (member ty="Swift.Double" lvalue loc=16:22 ref=@"M.Thermometer.celsius" base=(var ty="M.Thermometer" lvalue loc=16:22 ref=@"self")) (call ty="Swift.Double" loc=16:32 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=16:32) func="(Swift.Int) -> Swift.Double" (call ty="Swift.Int" loc=16:45 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=16:45) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=16:39 ref=@"shown") (call ty="Swift.Int" loc=16:47 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=16:47) func="(Swift.Int8) -> Swift.Int" (load ty="Swift.Int8" loc=16:51 (member ty="Swift.Int8" lvalue loc=16:51 ref=@"M.Thermometer.offset" base=(var ty="M.Thermometer" lvalue loc=16:51 ref=@"self"))))))))
+}

@@ -1,0 +1,75 @@
+decls {
+struct Song {
+    var title: String
+    var seconds: Int
+    var rating: Int8
+}
+
+extension Song {
+    static let silence: M.Song = Song(title: "silence", seconds: 273, rating: -1)
+
+    init(title: String, minutes: Int) { }
+
+    var clock: String { get { } }
+}
+}
+
+decls {
+extension Song {
+    enum Length {
+        case short, long
+    }
+
+    var length: Length { get { } }
+
+    mutating func rate(_ amount: Int8) { }
+
+    func extended(by extra: Int) -> Song { }
+
+    subscript(position: Int) -> Bool { get { } }
+}
+}
+
+decls {
+var song: M.Song = Song(title: "rain", minutes: 3)
+let longer: M.Song = song.extended(by: 65)
+}
+
+body @"M.Song.Length.__derived_enum_equals(_:_:)"#"(M.Song.Length, M.Song.Length) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Song.Length" ref=@"a")
+    (clause pat=(case ty="M.Song.Length" ref=@"M.Song.Length.short") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Song.Length" ref=@"M.Song.Length.long") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Song.Length" ref=@"b")
+    (clause pat=(case ty="M.Song.Length" ref=@"M.Song.Length.short") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Song.Length" ref=@"M.Song.Length.long") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Song.Length.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Song.Length.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Song.Length>" func="(borrowing M.Song.Length) -> Swift.Int" (var ty="M.Song.Length" ref=@"self")))
+}
+body @"M.Song.length.get" {
+  (return loc=7:9 (ternary ty="M.Song.Length" loc=7:30 (call ty="Swift.Bool" loc=7:24 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=7:16 ref=@"M.Song.seconds" base=(var ty="M.Song" loc=7:16 ref=@"self")) (int ty="Swift.Int" loc=7:26 text="200" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (case ty="M.Song.Length" loc=7:33 ref=@"M.Song.Length.short" func="() -> M.Song.Length") (case ty="M.Song.Length" loc=7:42 ref=@"M.Song.Length.long" func="() -> M.Song.Length")))
+}
+body @"M.Song.rate(_:)"#"(Swift.Int8) -> ()" {
+  (expr (call ty="()" loc=11:16 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=11:16) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=11:9 (member ty="Swift.Int8" lvalue loc=11:9 ref=@"M.Song.rating" base=(var ty="M.Song" lvalue loc=11:9 ref=@"self"))) (var ty="Swift.Int8" loc=11:19 ref=@"amount")))
+}
+body @"M.Song.extended(by:)"#"(Swift.Int) -> M.Song" {
+  (let_var loc=15:9 pat=(var ty="M.Song" var @"copy") init=(var ty="M.Song" loc=15:20 ref=@"self"))
+  (expr (call ty="()" loc=16:22 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:22) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:9 (member ty="Swift.Int" lvalue loc=16:14 ref=@"M.Song.seconds" base=(var ty="M.Song" lvalue loc=16:9 ref=@"copy"))) (var ty="Swift.Int" loc=16:25 ref=@"extra")))
+  (expr (call ty="()" loc=17:14 ref=@"M.Song.rate(_:)"#"(Swift.Int8) -> ()" base=(var ty="M.Song" lvalue loc=17:9 ref=@"copy") func="(Swift.Int8) -> ()" (int ty="Swift.Int8" loc=17:19 text="7" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (return loc=18:9 (load ty="M.Song" loc=18:16 (var ty="M.Song" lvalue loc=18:16 ref=@"copy")))
+}
+body @"M.Song.subscript(_:).get"#"(Swift.Int) -> Swift.Bool" {
+  (return loc=22:9 (call ty="Swift.Bool" loc=22:30 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=22:30) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=22:25 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=22:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=22:16 ref=@"position") (int ty="Swift.Int" loc=22:28 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (closure ty="@noescape () throws -> Swift.Bool" loc=22:33 number=0 auto iso=none params={ } captures={ (value var=@"position" ty="Swift.Int") (value var=@"self" ty="M.Song") } { (return (call ty="Swift.Bool" loc=22:42 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=22:42) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=22:33 ref=@"position") (member ty="Swift.Int" loc=22:44 ref=@"M.Song.seconds" base=(var ty="M.Song" loc=22:44 ref=@"self")))) })))
+}

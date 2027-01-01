@@ -1,0 +1,22 @@
+sil_stage raw
+
+decls {
+public final class C {}
+public enum E { case two(Swift.Int, M.C); case one(M.C); case f((Swift.Int) -> Swift.Int); case u(()) }
+public enum G<T> { case some(T, M.C); case fn((T) -> T); case none }
+}
+
+sil [ossa] @f : $@convention(thin) (@guaranteed M.E) -> () {
+bb0(%0 : @guaranteed $M.E):
+  %1 = unchecked_enum_data %0, #M.E.two!enumelt
+  %2 = unchecked_enum_data %0, #M.E.f!enumelt
+  %3 = unchecked_enum_data %0, #M.E.u!enumelt
+  return
+}
+
+sil [ossa] @g : $@convention(thin) (@in M.G<Swift.Int>) -> () {
+bb0(%0 : $*M.G<Swift.Int>):
+  %1 = take_enum_data_addr %0, #M.G.fn!enumelt
+  %2 = take_enum_data_addr %0, #M.G.some!enumelt
+  return
+}

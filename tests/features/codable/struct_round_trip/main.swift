@@ -1,0 +1,8 @@
+let sensor = Sensor(id: 4021, offset: -7, name: "north gate", active: true, level: 12.25, ticks: 4_000_000_000)
+let text = try encodedText(sensor)
+print(text)
+let back = try decodedSensor(text)
+print(back == sensor, back.id, back.offset, back.name, back.active, back.level, back.ticks)
+let other = try decodedSensor(#"{"ticks":9,"level":-0.5,"active":false,"name":"","offset":127,"id":-3}"#)
+print(other == sensor, other.scaled, other.offset, other.id, other.name.isEmpty)
+print(try encodedText(other))

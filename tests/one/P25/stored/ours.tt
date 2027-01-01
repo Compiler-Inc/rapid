@@ -1,0 +1,75 @@
+body @"M.sA()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int8>" root="M.S" value="Swift.Int8"
+    (stored ty="Swift.Int8" ref=@"M.S.a" direct)))
+}
+body @"M.sK()" {
+  (return (keypath ty="Swift.KeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+    (stored ty="Swift.Int" ref=@"M.S.k" direct)))
+}
+body @"M.sName()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.S, Swift.String>" root="M.S" value="Swift.String"
+    (stored ty="M.Inner" ref=@"M.S.n" direct)
+    (stored ty="Swift.String" ref=@"M.Inner.name" direct)))
+}
+body @"M.sChain()" {
+  (return (keypath ty="Swift.KeyPath<M.S, Swift.Optional<Swift.Int>>" root="M.S" value="Swift.Optional<Swift.Int>"
+    (stored ty="Swift.Optional<M.Inner>" ref=@"M.S.o" direct)
+    (chain ty="M.Inner")
+    (stored ty="Swift.Int" ref=@"M.Inner.b" direct)
+    (wrap ty="Swift.Optional<Swift.Int>")))
+}
+body @"M.sForce()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+    (stored ty="Swift.Optional<M.Inner>" ref=@"M.S.o" direct)
+    (force ty="M.Inner")
+    (stored ty="Swift.Int" ref=@"M.Inner.b" direct)))
+}
+body @"M.sTuple()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.S, Swift.String>" root="M.S" value="Swift.String"
+    (stored ty="(Swift.Int, Swift.String)" ref=@"M.S.t" direct)
+    (tuple ty="Swift.String" index=1)))
+}
+body @"M.sSelf()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.S, M.S>" root="M.S" value="M.S"))
+}
+body @"M.baseW()" {
+  (return (keypath ty="Swift.ReferenceWritableKeyPath<M.Base, Swift.Int>" root="M.Base" value="Swift.Int"
+    (stored ty="Swift.Int" ref=@"M.Base.w" direct)))
+}
+body @"M.baseZ()" {
+  (return (keypath ty="Swift.KeyPath<M.Base, Swift.String>" root="M.Base" value="Swift.String"
+    (stored ty="Swift.String" ref=@"M.Base.z" direct)))
+}
+body @"M.baseSI()" {
+  (return (keypath ty="Swift.ReferenceWritableKeyPath<M.Base, Swift.Int>" root="M.Base" value="Swift.Int"
+    (stored ty="M.S" ref=@"M.Base.s" direct)
+    (stored ty="Swift.Int" ref=@"M.S.i" direct)))
+}
+body @"M.extra()" {
+  (return (keypath ty="Swift.ReferenceWritableKeyPath<M.Derived, Swift.String>" root="M.Derived" value="Swift.String"
+    (stored ty="Swift.String" ref=@"M.Derived.extra" direct)))
+}
+body @"M.boxT()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.Box<Swift.String>, Swift.String>" root="M.Box<Swift.String>" value="Swift.String"
+    (stored ty="Swift.String" ref=@"M.Box.t" subs="<Swift.String>" direct)))
+}
+body @"M.boxLast()" {
+  (return (keypath ty="Swift.WritableKeyPath<M.Box<Swift.String>, Swift.Int>" root="M.Box<Swift.String>" value="Swift.Int"
+    (stored ty="Swift.Int" ref=@"M.Box.last" subs="<Swift.String>" direct)))
+}
+body @"M.gboxT()" {
+  (return (keypath ty="Swift.ReferenceWritableKeyPath<M.GBox<Swift.String>, Swift.String>" root="M.GBox<Swift.String>" value="Swift.String"
+    (stored ty="Swift.String" ref=@"M.GBox.t" subs="<Swift.String>" direct)))
+}
+body @"M.gboxN()" {
+  (return (keypath ty="Swift.ReferenceWritableKeyPath<M.GBox<Swift.String>, Swift.Int>" root="M.GBox<Swift.String>" value="Swift.Int"
+    (stored ty="Swift.Int" ref=@"M.GBox.n" subs="<Swift.String>" direct)))
+}
+body @"M.read(_:_:)" { (return (apply_keypath ty="Swift.String" (var ty="M.S" ref=@"s") (var ty="Swift.KeyPath<M.S, Swift.String>" ref=@"k"))) }
+body @"M.readInt(_:_:)" { (return (load ty="Swift.Int" (apply_keypath ty="Swift.Int" lvalue (var ty="M.Base" ref=@"c") (var ty="Swift.ReferenceWritableKeyPath<M.Base, Swift.Int>" ref=@"k")))) }
+body @"M.write(_:_:_:)" { (expr (assign ty="()" (apply_keypath ty="Swift.String" lvalue (var ty="M.S" lvalue ref=@"s") (var ty="Swift.WritableKeyPath<M.S, Swift.String>" ref=@"k")) (var ty="Swift.String" ref=@"v"))) }
+body @"M.writeInt(_:_:_:)" { (expr (assign ty="()" (apply_keypath ty="Swift.Int" lvalue (var ty="M.Base" ref=@"c") (var ty="Swift.ReferenceWritableKeyPath<M.Base, Swift.Int>" ref=@"k")) (var ty="Swift.Int" ref=@"v"))) }
+body @"M.change(_:_:)" { (expr (call ty="()" ref=@"M.bump(_:)" func="(inout Swift.Int) -> ()" (inout ty="Swift.Int" (apply_keypath ty="Swift.Int" lvalue (var ty="M.S" lvalue ref=@"s") (var ty="Swift.WritableKeyPath<M.S, Swift.Int>" ref=@"k"))))) }
+body @"M.changeObject(_:_:)" { (expr (call ty="()" ref=@"M.bump(_:)" func="(inout Swift.Int) -> ()" (inout ty="Swift.Int" (apply_keypath ty="Swift.Int" lvalue (var ty="M.Base" ref=@"c") (var ty="Swift.ReferenceWritableKeyPath<M.Base, Swift.Int>" ref=@"k"))))) }
+body @"M.readAny(_:_:)" { (return (apply_keypath ty="$0_1" (var ty="$0_0" ref=@"r") (var ty="Swift.KeyPath<$0_0, $0_1>" ref=@"k"))) }
+body @"M.writeAny(_:_:_:)" { (expr (assign ty="()" (apply_keypath ty="$0_1" lvalue (var ty="$0_0" lvalue ref=@"r") (var ty="Swift.WritableKeyPath<$0_0, $0_1>" ref=@"k")) (var ty="$0_1" ref=@"v"))) }

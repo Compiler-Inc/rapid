@@ -1,0 +1,70 @@
+//=== Main
+//--- a.swift
+final class Conn {
+    let id: Int
+    init(_ id: Int) { self.id = id; print("connect", id) }
+    deinit { print("disconnect", id) }
+}
+enum State { case idle, connecting(tries: Int), live(Conn, sent: Int), failed(String) }
+enum Event { case start, up, send(Int), down }
+//--- b.swift
+final class Client {
+    private var state = State.idle
+    private var nextId = 1
+    func on(_ e: Event) {
+        switch (state, e) {
+        case (.idle, .start), (.failed, .start): state = .connecting(tries: 1)
+        case (.connecting(let t), .down) where t >= 2: state = .failed("gave up after \(t)")
+        case (.connecting(let t), .down): state = .connecting(tries: t + 1)
+        case (.connecting, .up):
+            state = .live(Conn(nextId), sent: 0)
+            nextId += 1
+        case (.live(let c, let sent), .send(let n)): state = .live(c, sent: sent + n)
+        case (.live, .down): state = .idle
+        case (_, let other):
+            if case .send(let n) = other { print("dropped", n) } else { print("ignored") }
+        }
+    }
+    var text: String {
+        switch state {
+        case .idle: "idle"
+        case .connecting(tries: 1): "connecting"
+        case .connecting(let t): "retry \(t)"
+        case .live(let c, sent: let n): "live \(c.id) sent \(n)"
+        case .failed(let why): why
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let c = Client()
+        for e in [Event.send(1), .start, .up, .send(5), .send(6), .down, .start, .down, .down, .up, .start, .up] {
+            c.on(e)
+            print(c.text)
+        }
+        c.on(.down)
+        print("end")
+    }
+}
+//=== expect
+dropped 1
+idle
+connecting
+connect 1
+live 1 sent 0
+live 1 sent 5
+live 1 sent 11
+disconnect 1
+idle
+connecting
+retry 2
+gave up after 2
+ignored
+gave up after 2
+connecting
+connect 2
+live 2 sent 0
+disconnect 2
+end

@@ -1,0 +1,54 @@
+decls {
+@propertyWrapper
+struct NonNegative {
+    private var stored: Int
+    private(set) var rejected: Int8
+
+    init() { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct Shelf {
+    var open: Bool
+    @NonNegative var count: Int
+    var price: Double
+
+    init(open: Bool, price: Double) { }
+
+    var worth: Double { get { } }
+
+    var refusals: Int8 { get { } }
+
+    mutating func remove(_ n: Int) { }
+}
+
+func describe(_ shelf: Shelf) -> String { }
+}
+
+decls {
+var shelf: M.Shelf = Shelf(open: true, price: 2.5)
+let before: M.Shelf = shelf
+}
+
+body @"M.NonNegative.init()"#"() -> M.NonNegative" {
+  (expr (assign ty="()" loc=7:16 (member ty="Swift.Int" lvalue loc=7:9 ref=@"M.NonNegative.stored" direct base=(var ty="M.NonNegative" lvalue loc=7:9 ref=@"self")) (int ty="Swift.Int" loc=7:18 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=8:18 (member ty="Swift.Int8" lvalue loc=8:9 ref=@"M.NonNegative.rejected" direct base=(var ty="M.NonNegative" lvalue loc=8:9 ref=@"self")) (int ty="Swift.Int8" loc=8:20 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.NonNegative.wrappedValue.get" {
+  (return (member ty="Swift.Int" loc=12:15 ref=@"M.NonNegative.stored" base=(var ty="M.NonNegative" loc=12:15 ref=@"self")))
+}
+body @"M.NonNegative.wrappedValue.set" {
+  (if loc=14:13 cond=(call ty="Swift.Bool" loc=14:25 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=14:16 ref=@"newValue") (int ty="Swift.Int" loc=14:27 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (expr (call ty="()" loc=15:26 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=15:26) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=15:17 (member ty="Swift.Int8" lvalue loc=15:17 ref=@"M.NonNegative.rejected" base=(var ty="M.NonNegative" lvalue loc=15:17 ref=@"self"))) (int ty="Swift.Int8" loc=15:29 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+    (expr (assign ty="()" loc=16:24 (member ty="Swift.Int" lvalue loc=16:17 ref=@"M.NonNegative.stored" base=(var ty="M.NonNegative" lvalue loc=16:17 ref=@"self")) (int ty="Swift.Int" loc=16:26 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  } else= {
+    (expr (assign ty="()" loc=18:24 (member ty="Swift.Int" lvalue loc=18:17 ref=@"M.NonNegative.stored" base=(var ty="M.NonNegative" lvalue loc=18:17 ref=@"self")) (var ty="Swift.Int" loc=18:26 ref=@"newValue")))
+  })
+}

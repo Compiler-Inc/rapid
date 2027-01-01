@@ -1,0 +1,33 @@
+// Ends that no path reaches, ends that may be reached or not, and an end that is reached without a value.
+decls {
+  class C { init() { }; func ok() -> Bool { }; func m(_ a: inout Int, _ b: Int = dflt(1), c: inout Int) -> Int { } }
+  func dflt(_ n: Int) -> Int { }
+  func endless(_ c: C) -> C { }
+  func always(_ c: C) -> C { }
+  func folded(_ c: C) -> C { }
+  func missing(_ c: C, _ b: Bool) -> C { }
+}
+body @"M.endless(_:)"#"(M.C) -> M.C" {
+  (while cond=(bool ty="Swift.Bool" text="true" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") do= {
+    (if cond=(call ty="Swift.Bool" ref=@"M.C.ok()"#"() -> Swift.Bool" dispatch=class base=(var ty="M.C" ref=@"c") func="() -> Swift.Bool") then= {
+      (return (var ty="M.C" ref=@"c"))
+    })
+  })
+}
+body @"M.always(_:)"#"(M.C) -> M.C" {
+  (if cond=(bool ty="Swift.Bool" text="true" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") then= {
+    (return (var ty="M.C" ref=@"c"))
+  })
+}
+body @"M.folded(_:)"#"(M.C) -> M.C" {
+  (while cond=(call ty="Swift.Bool" ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type") func="@Sendable (Swift.Bool) -> Swift.Bool" (bool ty="Swift.Bool" text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")) do= {
+    (if cond=(call ty="Swift.Bool" ref=@"M.C.ok()"#"() -> Swift.Bool" dispatch=class base=(var ty="M.C" ref=@"c") func="() -> Swift.Bool") then= {
+      (return (var ty="M.C" ref=@"c"))
+    })
+  })
+}
+body @"M.missing(_:_:)"#"(M.C, Swift.Bool) -> M.C" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type") func="@Sendable (Swift.Bool) -> Swift.Bool" (var ty="Swift.Bool" ref=@"b")) then= {
+    (return (var ty="M.C" ref=@"c"))
+  })
+}

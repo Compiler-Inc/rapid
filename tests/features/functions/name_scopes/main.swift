@@ -1,0 +1,5 @@
+print(Derived().go(), Holder().all(), Holder().inClosure(), Holder.go())
+print(Plain().go(), Choice.make(), Choice.first())
+print(Outer.Inner().all(), Outer.Inner.Deep().all(), Outer.Added().doubled, Box<Int>.Part().name())
+print(Worker().hidden(), Worker().shown(), localThing(), localPick())
+print(size, kind, run(), tag(), pick(1), Thing().text)

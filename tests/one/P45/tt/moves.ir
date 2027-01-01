@@ -1,0 +1,124 @@
+sil hidden [decl=#"M.branch(_:)"] [ossa] @$s1M6branchyySbF : $@convention(thin) (Swift.Bool) -> () {
+bb0(%0 : $Swift.Bool):
+  %1 = alloc_stack $M.N, let, name "x"
+  %2 = mark_unresolved_non_copyable_value [consumable_and_assignable] %1
+  %3 = function_ref @$s1M4makeAA1NVyF : $@convention(thin) () -> @owned M.N
+  %4 = apply %3() : $@convention(thin) () -> @owned M.N
+  store %4 to [init] %2
+  %5 = struct_extract %0, #Swift.Bool._value
+  cond_br %5, bb3, bb2
+
+bb1:
+  %6 = function_ref @$s1M3sayyyF : $@convention(thin) () -> ()
+  apply %6() : $@convention(thin) () -> ()
+  destroy_addr %2
+  dealloc_stack %1
+  return
+
+bb2:
+  %7 = load_borrow %2
+  %8 = function_ref @$s1M4lookyyAA1NVF : $@convention(thin) (@guaranteed M.N) -> ()
+  apply %8(%7) : $@convention(thin) (@guaranteed M.N) -> ()
+  end_borrow %7
+  br bb1
+
+bb3:
+  %9 = load [take] %2
+  %10 = function_ref @$s1M3eatyyAA1NVnF : $@convention(thin) (@owned M.N) -> ()
+  apply %10(%9) : $@convention(thin) (@owned M.N) -> ()
+  br bb1
+}
+sil hidden [decl=#"M.param(_:_:)"] [ossa] @$s1M5paramyySb_AA1NVntF : $@convention(thin) (Swift.Bool, @owned M.N) -> () {
+bb0(%0 : $Swift.Bool, %1 : @owned $M.N):
+  %2 = alloc_stack $M.N, var, name "x", argno 1
+  %3 = mark_unresolved_non_copyable_value [consumable_and_assignable] %2
+  store %1 to [init] %3
+  %4 = struct_extract %0, #Swift.Bool._value
+  cond_br %4, bb2, bb1
+
+bb1:
+  %5 = function_ref @$s1M3sayyyF : $@convention(thin) () -> ()
+  apply %5() : $@convention(thin) () -> ()
+  destroy_addr %3
+  dealloc_stack %2
+  return
+
+bb2:
+  %6 = begin_access [modify] %3
+  %7 = load [take] %6
+  end_access %6
+  %8 = function_ref @$s1M3eatyyAA1NVnF : $@convention(thin) (@owned M.N) -> ()
+  apply %8(%7) : $@convention(thin) (@owned M.N) -> ()
+  br bb1
+}
+sil hidden [decl=#"M.parts()"] [ossa] @$s1M5partsyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = alloc_stack $M.Pair, let, name "p"
+  %1 = mark_unresolved_non_copyable_value [consumable_and_assignable] %0
+  %2 = function_ref @$s1M4pairAA4PairVyF : $@convention(thin) () -> @owned M.Pair
+  %3 = apply %2() : $@convention(thin) () -> @owned M.Pair
+  store %3 to [init] %1
+  %4 = struct_element_addr %1, #M.Pair.a
+  %5 = load_borrow %4
+  %6 = function_ref @$s1M4lookyyAA1NVF : $@convention(thin) (@guaranteed M.N) -> ()
+  apply %6(%5) : $@convention(thin) (@guaranteed M.N) -> ()
+  end_borrow %5
+  %7 = struct_element_addr %1, #M.Pair.a
+  %8 = load [take] %7
+  %9 = function_ref @$s1M3eatyyAA1NVnF : $@convention(thin) (@owned M.N) -> ()
+  apply %9(%8) : $@convention(thin) (@owned M.N) -> ()
+  %10 = function_ref @$s1M3sayyyF : $@convention(thin) () -> ()
+  apply %10() : $@convention(thin) () -> ()
+  destroy_addr %1
+  dealloc_stack %0
+  return
+}
+sil hidden [decl=#"M.again(_:)"] [ossa] @$s1M5againyyAA1NVzF : $@convention(thin) (@inout M.N) -> () {
+bb0(%0 : $*M.N):
+  %1 = mark_unresolved_non_copyable_value [consumable_and_assignable] %0
+  %2 = begin_access [modify] %1
+  %3 = load [take] %2
+  end_access %2
+  %4 = function_ref @$s1M3eatyyAA1NVnF : $@convention(thin) (@owned M.N) -> ()
+  apply %4(%3) : $@convention(thin) (@owned M.N) -> ()
+  %5 = function_ref @$s1M4makeAA1NVyF : $@convention(thin) () -> @owned M.N
+  %6 = apply %5() : $@convention(thin) () -> @owned M.N
+  %7 = begin_access [modify] %1
+  assign %6 to %7
+  end_access %7
+  %8 = begin_access [modify] %1
+  %9 = function_ref @$s1M6changeyyAA1NVzF : $@convention(thin) (@inout M.N) -> ()
+  apply %9(%8) : $@convention(thin) (@inout M.N) -> ()
+  end_access %8
+  return
+}
+sil hidden [decl=#"M.taken(_:)"] [ossa] @$s1M5takenyAA1RCADnF : $@convention(thin) (@owned M.R) -> @owned M.R {
+bb0(%0 : @owned $M.R):
+  %1 = alloc_stack $M.R, var, name "x", argno 0
+  %2 = mark_unresolved_non_copyable_value [consumable_and_assignable] %1
+  store %0 to [init] %2
+  %3 = begin_access [modify] %2
+  %4 = load [take] %3
+  end_access %3
+  destroy_addr %2
+  dealloc_stack %1
+  return %4
+}
+sil hidden [decl=#"M.local(_:)"] [ossa] @$s1M5localyAA1RCADF : $@convention(thin) (@guaranteed M.R) -> @owned M.R {
+bb0(%0 : @guaranteed $M.R):
+  %1 = alloc_stack $M.R, let, name "y"
+  %2 = mark_unresolved_non_copyable_value [consumable_and_assignable] %1
+  %3 = copy_value %0
+  store %3 to [init] %2
+  %4 = load [take] %2
+  destroy_addr %2
+  dealloc_stack %1
+  return %4
+}
+sil hidden [decl=#"M.copied(_:)"] [ossa] @$s1M6copiedyAA1RCADF : $@convention(thin) (@guaranteed M.R) -> @owned M.R {
+bb0(%0 : @guaranteed $M.R):
+  %1 = copy_value %0
+  return %1
+}
+// wrong
+// refused: source, ownership: a value is moved that is only borrowed

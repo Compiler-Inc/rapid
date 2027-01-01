@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+enum Oops: Error { case small(Int), big }
+func check(_ n: Int) -> Result<Int, Oops> {
+    if n < 0 { return .failure(.small(n)) }
+    if n > 100 { return .failure(.big) }
+    return .success(n * 2)
+}
+//--- b.swift
+func text(_ n: Int) -> String {
+    switch check(n) {
+    case .success(0): return "zero"
+    case .success(let v): return "ok \(v)"
+    case .failure(.small(let v)): return "small \(v)"
+    case .failure(.big): return "big"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [0, 4, -4, 400] { print(text(n)) }
+    }
+}
+//=== expect
+zero
+ok 8
+small -4
+big

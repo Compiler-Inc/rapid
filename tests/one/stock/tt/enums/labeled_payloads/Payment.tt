@@ -1,0 +1,41 @@
+decls {
+enum Payment {
+    case cash(amount: Double)
+    case card(number: String, expiresIn: Int16)
+    case transfer(from: Int, to: Int, note: String?)
+    case split(first: Double, second: Double)
+}
+
+func refund(_ payment: Payment) -> Payment { }
+}
+
+decls {
+func receipt(_ payment: Payment) -> String { }
+}
+
+decls {
+let payments: [Payment] = [
+    .cash(amount: 12.5),
+    .card(number: "4-digit", expiresIn: 1),
+    .card(number: "other", expiresIn: 300),
+    .transfer(from: 81, to: -92, note: nil),
+    .transfer(from: 5, to: 6, note: "rent for the month of march"),
+    .split(first: 0.75, second: 100),
+]
+}
+
+body @"M.refund(_:)"#"(M.Payment) -> M.Payment" {
+  (switch loc=9:5 subject=(var ty="M.Payment" loc=9:12 ref=@"payment")
+    (clause loc=10:5 pat=(case ty="M.Payment" ref=@"M.Payment.cash(amount:)" (var ty="Swift.Double" let @"amount")) do= {
+      (return loc=11:9 (case ty="M.Payment" loc=11:17 ref=@"M.Payment.cash(amount:)" func="(Swift.Double) -> M.Payment" (call ty="Swift.Double" loc=11:30 ref=@"Swift.Double.-(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=11:30) func="@Sendable (Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=11:31 ref=@"amount"))))
+    })
+    (clause loc=12:5 pat=(case ty="M.Payment" ref=@"M.Payment.card(number:expiresIn:)" (var ty="Swift.String" let @"number") (var ty="Swift.Int16" let @"months")) do= {
+      (return loc=13:9 (case ty="M.Payment" loc=13:17 ref=@"M.Payment.card(number:expiresIn:)" func="(Swift.String, Swift.Int16) -> M.Payment" (var ty="Swift.String" loc=13:30 ref=@"number") (call ty="Swift.Int16" loc=13:56 ref=@"Swift.Int16.-(_:_:)"#"(Swift.Int16, Swift.Int16) -> Swift.Int16" base=(type ty="Swift.Int16.Type" loc=13:56) func="@Sendable (Swift.Int16, Swift.Int16) -> Swift.Int16" (var ty="Swift.Int16" loc=13:49 ref=@"months") (int ty="Swift.Int16" loc=13:58 text="1" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral"))))
+    })
+    (clause loc=14:5 pat=(case ty="M.Payment" ref=@"M.Payment.transfer(from:to:note:)" (var ty="Swift.Int" let @"source") (var ty="Swift.Int" let @"target") (var ty="Swift.Optional<Swift.String>" let @"note")) do= {
+      (return loc=15:9 (case ty="M.Payment" loc=15:17 ref=@"M.Payment.transfer(from:to:note:)" func="(Swift.Int, Swift.Int, Swift.Optional<Swift.String>) -> M.Payment" (var ty="Swift.Int" loc=15:32 ref=@"target") (var ty="Swift.Int" loc=15:44 ref=@"source") (var ty="Swift.Optional<Swift.String>" loc=15:58 ref=@"note")))
+    })
+    (clause loc=16:5 pat=(case ty="M.Payment" ref=@"M.Payment.split(first:second:)" (var ty="Swift.Double" let @"first") (var ty="Swift.Double" let @"second")) do= {
+      (return loc=17:9 (case ty="M.Payment" loc=17:17 ref=@"M.Payment.split(first:second:)" func="(Swift.Double, Swift.Double) -> M.Payment" (call ty="Swift.Double" loc=17:30 ref=@"Swift.Double.-(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:30) func="@Sendable (Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=17:31 ref=@"second")) (call ty="Swift.Double" loc=17:47 ref=@"Swift.Double.-(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=17:47) func="@Sendable (Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=17:48 ref=@"first"))))
+    }))
+}

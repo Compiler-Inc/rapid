@@ -1,0 +1,7 @@
+print(eq(Plain(x: 1), Plain(x: 2)), eq(Plain(x: 1), Plain(x: 1)))
+print(eq(PlainHash(x: 1), PlainHash(x: 2)), PlainHash(x: 1).hashValue == PlainHash(x: 1).hashValue)
+print(eq(Described(x: 1), Described(x: 2)))
+print(eq(TaggedHash(x: 1), TaggedHash(x: 2)), TaggedHash(x: 1).hashValue == TaggedHash(x: 1).hashValue)
+print(eq(BothAmbig(x: 1), BothAmbig(x: 2)), eq(BothAmbig(x: 1), BothAmbig(x: 1)))
+print(lt(PlainOrder.a, PlainOrder.b), lt(PlainOrder.b, PlainOrder.a))
+print(lt(TaggedOrder.a, TaggedOrder.b), lt(TaggedOrder.b, TaggedOrder.a))

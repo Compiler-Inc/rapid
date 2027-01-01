@@ -1,0 +1,47 @@
+decls {
+func runAll<M: Machine>(_ machine: M, _ inputs: [M.Input]) -> [M.Output] { }
+
+func slipLines(_ names: [String], code: Int8) -> [String] { }
+}
+
+decls {
+protocol Machine {
+    associatedtype Input
+    associatedtype Output
+    func run(_ input: Input) -> Output
+}
+
+struct Doubler: Machine {
+    func run(_ input: Int) -> Double { }
+}
+
+struct Slip {
+    var code: Int8
+    var text: String
+    var paid: Bool
+}
+
+struct Printer: Machine {
+    var header: String
+
+    func run(_ input: Slip) -> String { }
+}
+
+struct Stamper: Machine {
+    var code: Int8
+
+    func run(_ input: String) -> Slip { }
+}
+}
+
+decls {
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:7 how=erase (call ty="Swift.Array<Swift.Double>" loc=1:7 ref=@"M.runAll(_:_:)"#"($0_0, Swift.Array<$0_0.[M.Machine]Input>) -> Swift.Array<$0_0.[M.Machine]Output>" subs="<M.Doubler>" func="(M.Doubler, Swift.Array<Swift.Int>) -> Swift.Array<Swift.Double>" (call ty="M.Doubler" loc=1:14 ref=@"M.Doubler.init()"#"() -> M.Doubler" allocating base=(type ty="M.Doubler.Type" loc=1:14) func="() -> M.Doubler") (array ty="Swift.Array<Swift.Int>" loc=1:25 (int ty="Swift.Int" loc=1:26 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:29 text="8" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:33 text="101" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (for_in loc=2:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=2:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=2:13 ref=@"M.slipLines(_:code:)"#"(Swift.Array<Swift.String>, Swift.Int8) -> Swift.Array<Swift.String>" func="(Swift.Array<Swift.String>, Swift.Int8) -> Swift.Array<Swift.String>" (array ty="Swift.Array<Swift.String>" loc=2:23 (string ty="Swift.String" loc=2:24 text="bread" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:33 text="a dozen speckled eggs" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int8" loc=2:65 text="19" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=2:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=2:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=3:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:11 (convert ty="Any" loc=3:11 how=erase (var ty="Swift.String" loc=3:11 ref=@"line"))) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.Array<Swift.String>" loc=5:7 ref=@"M.slipLines(_:code:)"#"(Swift.Array<Swift.String>, Swift.Int8) -> Swift.Array<Swift.String>" func="(Swift.Array<Swift.String>, Swift.Int8) -> Swift.Array<Swift.String>" (array ty="Swift.Array<Swift.String>" loc=5:17 (string ty="Swift.String" loc=5:18 text="milk" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int8" loc=5:33 text="2" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:29 how=erase (member ty="Swift.Bool" loc=6:29 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.Double>>" base=(call ty="Swift.Array<Swift.Double>" loc=6:7 ref=@"M.runAll(_:_:)"#"($0_0, Swift.Array<$0_0.[M.Machine]Input>) -> Swift.Array<$0_0.[M.Machine]Output>" subs="<M.Doubler>" func="(M.Doubler, Swift.Array<Swift.Int>) -> Swift.Array<Swift.Double>" (call ty="M.Doubler" loc=6:14 ref=@"M.Doubler.init()"#"() -> M.Doubler" allocating base=(type ty="M.Doubler.Type" loc=6:14) func="() -> M.Doubler") (array ty="Swift.Array<Swift.Int>" loc=6:25)))) (convert ty="Any" loc=6:64 how=erase (member ty="Swift.Int8" loc=6:64 ref=@"M.Slip.code" base=(call ty="M.Slip" loc=6:55 ref=@"M.Stamper.run(_:)"#"(Swift.String) -> M.Slip" base=(call ty="M.Stamper" loc=6:38 ref=@"M.Stamper.init(code:)"#"(Swift.Int8) -> M.Stamper" allocating base=(type ty="M.Stamper.Type" loc=6:38) func="(Swift.Int8) -> M.Stamper" (int ty="Swift.Int8" loc=6:52 text="6" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) func="(Swift.String) -> M.Slip" (string ty="Swift.String" loc=6:59 text="x" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

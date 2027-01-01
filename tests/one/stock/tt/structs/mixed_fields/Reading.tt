@@ -1,0 +1,32 @@
+decls {
+struct Reading {
+    var channel: Int8
+    var value: Double
+    var valid: Bool
+    var count: Int32
+    var flags: UInt16
+    var label: String
+    var level: UInt8
+    var total: Int
+}
+
+func makeReading(channel: Int8, label: String) -> Reading { }
+}
+
+decls {
+func firstHalf(_ reading: Reading) -> String { }
+
+func secondHalf(_ reading: Reading) -> String { }
+
+func relabeled(_ reading: Reading, _ label: String) -> Reading { }
+}
+
+decls {
+let low: M.Reading = makeReading(channel: -7, label: "north")
+let high: M.Reading = makeReading(channel: 113, label: "a label that is much too long to be stored inline")
+let changed: M.Reading = relabeled(high, "")
+}
+
+body @"M.makeReading(channel:label:)"#"(Swift.Int8, Swift.String) -> M.Reading" {
+  (return loc=13:5 (call ty="M.Reading" loc=13:12 ref=@"M.Reading.init(channel:value:valid:count:flags:label:level:total:)"#"(Swift.Int8, Swift.Double, Swift.Bool, Swift.Int32, Swift.UInt16, Swift.String, Swift.UInt8, Swift.Int) -> M.Reading" allocating base=(type ty="M.Reading.Type" loc=13:12) func="(Swift.Int8, Swift.Double, Swift.Bool, Swift.Int32, Swift.UInt16, Swift.String, Swift.UInt8, Swift.Int) -> M.Reading" (var ty="Swift.Int8" loc=14:18 ref=@"channel") (call ty="Swift.Double" loc=15:32 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=15:16 ref=@"Swift.Double.init(_:)"#"($0_0) -> Swift.Double" subs="<Swift.Int8>" allocating base=(type ty="Swift.Double.Type" loc=15:16) func="(Swift.Int8) -> Swift.Double" (var ty="Swift.Int8" loc=15:23 ref=@"channel")) (float ty="Swift.Double" loc=15:34 text="1.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (call ty="Swift.Bool" loc=16:24 ref=@"Swift.Int8.<(_:_:)"#"(Swift.Int8, Swift.Int8) -> Swift.Bool" base=(type ty="Swift.Int8.Type" loc=16:24) func="@Sendable (Swift.Int8, Swift.Int8) -> Swift.Bool" (var ty="Swift.Int8" loc=16:16 ref=@"channel") (int ty="Swift.Int8" loc=16:26 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) (call ty="Swift.Int32" loc=17:31 ref=@"Swift.Int32.*(_:_:)"#"(Swift.Int32, Swift.Int32) -> Swift.Int32" base=(type ty="Swift.Int32.Type" loc=17:31) func="@Sendable (Swift.Int32, Swift.Int32) -> Swift.Int32" (call ty="Swift.Int32" loc=17:16 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int32, Swift.Int8>" allocating base=(type ty="Swift.Int32.Type" loc=17:16) func="(Swift.Int8) -> Swift.Int32" (var ty="Swift.Int8" loc=17:22 ref=@"channel")) (int ty="Swift.Int32" loc=17:33 text="1000" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")) (int ty="Swift.UInt16" loc=18:16 text="0xBEEF" conf="Swift.UInt16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt16" raw="Builtin.IntLiteral") (var ty="Swift.String" loc=19:16 ref=@"label") (int ty="Swift.UInt8" loc=20:16 text="200" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=21:29 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=21:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=21:16 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=21:16) func="(Swift.Int8) -> Swift.Int" (var ty="Swift.Int8" loc=21:20 ref=@"channel")) (int ty="Swift.Int" loc=21:31 text="1000000000000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

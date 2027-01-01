@@ -1,0 +1,14 @@
+// refused: a function conversion inside a tuple element needs a thunk, which a collection cast does not make.
+decls {
+  class C {}
+  class D: C {}
+  func bad(_ a: Array<(Int, (C) -> ())>) -> Array<(n: Int, f: (D) -> ())>
+}
+body @"M.bad(_:)" {
+  (return (convert ty="Swift.Array<(n: Swift.Int, f: (M.D) -> ())>" how=collection hole=1
+    inner=(convert ty="(n: Swift.Int, f: (M.D) -> ())" how=tuple hole=2
+      elems={(elem ty="Swift.Int" index=0 (placeholder ty="(Swift.Int, (M.C) -> ())" hole=2))
+             (convert ty="(M.D) -> ()" how=func (elem ty="(M.C) -> ()" index=1 (placeholder ty="(Swift.Int, (M.C) -> ())" hole=2)))}
+      (placeholder ty="(Swift.Int, (M.C) -> ())" hole=1))
+    (var ty="Swift.Array<(Swift.Int, (M.C) -> ())>" ref=@"a")))
+}

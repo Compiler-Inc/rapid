@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+enum I8 { case n(Int), none, other }
+enum D8 { case d(Double), i(Int), u(UInt64) }
+//--- b.swift
+func t(_ v: I8) -> Int {
+    switch v {
+    case .n(let n): return n
+    case .none: return -1
+    case .other: return -2
+    }
+}
+func t(_ v: D8) -> String {
+    switch v {
+    case .d(let d): return "d\(d)"
+    case .i(let i): return "i\(i)"
+    case .u(let u): return "u\(u)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(t(I8.n(0)), t(I8.n(.max)), t(I8.none), t(I8.other))
+        print(t(.d(1.25)), t(.i(-1)), t(.u(.max)))
+        print(MemoryLayout<I8>.size, MemoryLayout<I8>.stride, MemoryLayout<D8>.size)
+    }
+}
+//=== expect
+0 9223372036854775807 -1 -2
+d1.25 i-1 u18446744073709551615
+9 16 9

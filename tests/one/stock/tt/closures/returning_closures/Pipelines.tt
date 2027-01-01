@@ -1,0 +1,47 @@
+decls {
+func multiplier(_ factor: Int) -> (Int) -> Int { }
+
+func compose(_ outer: @escaping (Int) -> Int, _ inner: @escaping (Int) -> Int) -> (Int) -> Int { }
+
+func curriedLine(_ prefix: String) -> (Double) -> (Bool) -> String { }
+}
+
+decls {
+func pipeline(_ name: String) -> ((Int) -> Int)? { }
+
+func repeated(_ count: Int, _ change: @escaping (Int) -> Int) -> (Int) -> Int { }
+}
+
+decls {
+let partial: (Swift.Bool) -> Swift.String = curriedLine("cell")(-0.125)
+let grow: (Swift.Int) -> Swift.Int = repeated(3) { $0 * 2 + 1 }
+}
+
+body @"M.pipeline(_:)"#"(Swift.String) -> Swift.Optional<(Swift.Int) -> Swift.Int>" {
+  (switch loc=2:5 subject=(var ty="Swift.String" loc=2:12 ref=@"name")
+    (clause loc=3:5 pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" loc=3:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=3:10 text="scale" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=3:10 hole=1))) do= {
+      (return loc=4:9 (convert ty="Swift.Optional<(Swift.Int) -> Swift.Int>" how=wrap (call ty="(Swift.Int) -> Swift.Int" loc=4:16 ref=@"M.multiplier(_:)"#"(Swift.Int) -> (Swift.Int) -> Swift.Int" func="(Swift.Int) -> (Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=4:27 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    })
+    (clause loc=5:5 pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" loc=5:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=5:10 text="shift" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=5:10 hole=2))) do= {
+      (return loc=6:9 (convert ty="Swift.Optional<(Swift.Int) -> Swift.Int>" how=wrap (closure ty="(Swift.Int) -> Swift.Int" loc=6:16 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+        (return (call ty="Swift.Int" loc=6:21 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=6:18 ref=@"$0") (int ty="Swift.Int" loc=6:23 text="40" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      })))
+    })
+    (clause loc=7:5 pat=(expr ty="Swift.String" hole=3 (call ty="Swift.Bool" loc=7:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=7:10 text="both" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=7:10 hole=3))) do= {
+      (return loc=8:9 (convert ty="Swift.Optional<(Swift.Int) -> Swift.Int>" how=wrap (call ty="(Swift.Int) -> Swift.Int" loc=8:16 ref=@"M.compose(_:_:)"#"((Swift.Int) -> Swift.Int, (Swift.Int) -> Swift.Int) -> (Swift.Int) -> Swift.Int" func="((Swift.Int) -> Swift.Int, (Swift.Int) -> Swift.Int) -> (Swift.Int) -> Swift.Int" (call ty="(Swift.Int) -> Swift.Int" loc=8:24 ref=@"M.multiplier(_:)"#"(Swift.Int) -> (Swift.Int) -> Swift.Int" func="(Swift.Int) -> (Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=8:35 text="2" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (closure ty="(Swift.Int) -> Swift.Int" loc=8:40 number=1 iso=none params={ (param @"$0~2" ty="Swift.Int") } {
+        (return (call ty="Swift.Int" loc=8:45 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=8:45) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=8:42 ref=@"$0~2") (int ty="Swift.Int" loc=8:47 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      }))))
+    })
+    (clause loc=9:5 default do= {
+      (return loc=10:9 (nil ty="Swift.Optional<(Swift.Int) -> Swift.Int>" loc=10:16))
+    }))
+}
+body @"M.repeated(_:_:)"#"(Swift.Int, (Swift.Int) -> Swift.Int) -> (Swift.Int) -> Swift.Int" {
+  (let_var loc=15:5 pat=(var ty="(Swift.Int) -> Swift.Int" var @"result") init=(closure ty="(Swift.Int) -> Swift.Int" loc=15:32 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (var ty="Swift.Int" loc=15:34 ref=@"$0"))
+  }))
+  (for_in loc=16:5 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=16:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=16:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=16:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=16:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=16:18 ref=@"count")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=16:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=16:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (assign ty="()" loc=17:16 (var ty="(Swift.Int) -> Swift.Int" lvalue loc=17:9 ref=@"result") (call ty="(Swift.Int) -> Swift.Int" loc=17:18 ref=@"M.compose(_:_:)"#"((Swift.Int) -> Swift.Int, (Swift.Int) -> Swift.Int) -> (Swift.Int) -> Swift.Int" func="((Swift.Int) -> Swift.Int, (Swift.Int) -> Swift.Int) -> (Swift.Int) -> Swift.Int" (var ty="(Swift.Int) -> Swift.Int" loc=17:26 ref=@"change") (load ty="(Swift.Int) -> Swift.Int" loc=17:34 (var ty="(Swift.Int) -> Swift.Int" lvalue loc=17:34 ref=@"result")))))
+  })
+  (return loc=19:5 (load ty="(Swift.Int) -> Swift.Int" loc=19:12 (var ty="(Swift.Int) -> Swift.Int" lvalue loc=19:12 ref=@"result")))
+}

@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+enum M { case d(Double), f(Float) }
+//--- b.swift
+func run(_ m: M) -> String {
+    switch m {
+    case .d(0): return "d zero"
+    case .d(.infinity): return "d inf"
+    case .d(1.5): return "d one and a half"
+    case .d(let x) where x.isNaN: return "d nan"
+    case .d(let x) where x < 0: return "d negative"
+    case .d(let x): return "d \(x)"
+    case .f(0.25): return "f quarter"
+    case .f(1...2): return "f one to two"
+    case .f(let x): return "f \(x)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let ms: [M] = [.d(0), .d(-0.0), .d(.infinity), .d(1.5), .d(.nan), .d(-3), .d(2.5), .f(0.25), .f(1.75), .f(8)]
+        for m in ms { print(run(m)) }
+    }
+}
+//=== expect
+d zero
+d zero
+d inf
+d one and a half
+d nan
+d negative
+d 2.5
+f quarter
+f one to two
+f 8.0

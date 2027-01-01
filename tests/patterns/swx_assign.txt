@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum Op { case add(Int), mul(Int), neg }
+//--- b.swift
+func apply(_ ops: [Op], to start: Int) -> Int {
+    var v = start
+    for op in ops {
+        let next = switch op {
+        case .add(let n): v + n
+        case .mul(let n): v * n
+        case .neg: -v
+        }
+        print(v, "->", next)
+        v = next
+    }
+    return v
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(apply([.add(3), .mul(4), .neg, .add(1)], to: 2))
+    }
+}
+//=== expect
+2 -> 5
+5 -> 20
+20 -> -20
+-20 -> -19
+-19

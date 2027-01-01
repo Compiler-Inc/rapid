@@ -1,0 +1,8 @@
+let attic = Sensor(id: 12, place: "attic")
+let cellar = Sensor(id: -5, place: "cellar")
+print(listing(of: [attic, cellar]))
+print("\(attic)", cellar.id, cellar.place)
+print(same(attic, attic), same(attic, cellar))
+print(await fill(attic, with: [1.25, 30, -8]))
+print(await fill(cellar, with: []))
+print(await attic.recordTwice(4))

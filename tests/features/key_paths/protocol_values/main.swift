@@ -1,0 +1,2 @@
+readBoxes()
+change(Counter())

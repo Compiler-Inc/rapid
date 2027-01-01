@@ -1,0 +1,12 @@
+// refused: the functions in the inner arrays would need thunks, which a cast does not make.
+decls {
+  class C {}
+  class D: C {}
+  func bad(_ a: Array<Array<(C) -> ()>>) -> Array<Array<(D) -> ()>>
+}
+body @"M.bad(_:)" {
+  (return (convert ty="Swift.Array<Swift.Array<(M.D) -> ()>>" how=collection hole=1
+    inner=(convert ty="Swift.Array<(M.D) -> ()>" how=collection hole=2
+      inner=(convert ty="(M.D) -> ()" how=func (placeholder ty="(M.C) -> ()" hole=2)) (placeholder ty="Swift.Array<(M.C) -> ()>" hole=1))
+    (var ty="Swift.Array<Swift.Array<(M.C) -> ()>>" ref=@"a")))
+}

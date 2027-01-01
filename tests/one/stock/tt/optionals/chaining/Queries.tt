@@ -1,0 +1,59 @@
+decls {
+final class Person {
+    var name: String
+    var age: Int
+    var manager: Person?
+    var desk: Desk?
+
+    init(name: String, age: Int, manager: Person? = nil) { }
+
+    func greeting(_ word: String) -> String? { }
+}
+
+struct Desk {
+    var floor: Int
+    var items: [String]
+    var lamp: Lamp?
+
+    struct Lamp {
+        var watts: Double
+    }
+
+    mutating func add(_ item: String) { }
+}
+}
+
+decls {
+func topManagerName(_ person: Person?) -> String? { }
+
+func lampPower(_ person: Person?) -> Double? { }
+
+func firstItemLength(_ person: Person) -> Int? { }
+
+func moveUp(_ person: Person) -> Bool { }
+
+func managerGreeting(_ person: Person) -> String? { }
+}
+
+decls {
+let boss: M.Person = Person(name: "ines", age: 61)
+let lead: M.Person = Person(name: "omar", age: 29, manager: boss)
+let dev: M.Person = Person(name: "petra", age: 34, manager: lead)
+}
+
+body @"M.topManagerName(_:)"#"(Swift.Optional<M.Person>) -> Swift.Optional<Swift.String>" {
+  (return loc=2:5 (opt_scope ty="Swift.Optional<Swift.String>" loc=2:38 (convert ty="Swift.Optional<Swift.String>" how=wrap (load ty="Swift.String" loc=2:38 (member ty="Swift.String" lvalue loc=2:38 ref=@"M.Person.name" base=(load ty="M.Person" loc=2:36 (opt_bind ty="M.Person" lvalue loc=2:36 (member ty="Swift.Optional<M.Person>" lvalue loc=2:29 ref=@"M.Person.manager" base=(load ty="M.Person" loc=2:27 (opt_bind ty="M.Person" lvalue loc=2:27 (member ty="Swift.Optional<M.Person>" lvalue loc=2:20 ref=@"M.Person.manager" base=(opt_bind ty="M.Person" loc=2:18 (var ty="Swift.Optional<M.Person>" loc=2:12 ref=@"person")))))))))))))
+}
+body @"M.lampPower(_:)"#"(Swift.Optional<M.Person>) -> Swift.Optional<Swift.Double>" {
+  (return loc=6:5 (opt_scope ty="Swift.Optional<Swift.Double>" loc=6:32 (convert ty="Swift.Optional<Swift.Double>" how=wrap (load ty="Swift.Double" loc=6:32 (member ty="Swift.Double" lvalue loc=6:32 ref=@"M.Desk.Lamp.watts" base=(opt_bind ty="M.Desk.Lamp" lvalue loc=6:30 (member ty="Swift.Optional<M.Desk.Lamp>" lvalue loc=6:26 ref=@"M.Desk.lamp" base=(opt_bind ty="M.Desk" lvalue loc=6:24 (member ty="Swift.Optional<M.Desk>" lvalue loc=6:20 ref=@"M.Person.desk" base=(opt_bind ty="M.Person" loc=6:18 (var ty="Swift.Optional<M.Person>" loc=6:12 ref=@"person")))))))))))
+}
+body @"M.firstItemLength(_:)"#"(M.Person) -> Swift.Optional<Swift.Int>" {
+  (return loc=10:5 (opt_scope ty="Swift.Optional<Swift.Int>" loc=10:47 (convert ty="Swift.Optional<Swift.Int>" how=wrap (member ty="Swift.Int" loc=10:47 ref=@"Swift.String.count" base=(opt_bind ty="Swift.String" loc=10:45 (member ty="Swift.Optional<Swift.String>" loc=10:40 ref=@"Swift.Collection.first" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=10:34 (member ty="Swift.Array<Swift.String>" lvalue loc=10:34 ref=@"M.Desk.items" base=(opt_bind ty="M.Desk" lvalue loc=10:32 (member ty="Swift.Optional<M.Desk>" lvalue loc=10:28 ref=@"M.Person.desk" base=(load ty="M.Person" loc=10:26 (opt_bind ty="M.Person" lvalue loc=10:26 (member ty="Swift.Optional<M.Person>" lvalue loc=10:19 ref=@"M.Person.manager" base=(var ty="M.Person" loc=10:12 ref=@"person"))))))))))))))
+}
+body @"M.moveUp(_:)"#"(M.Person) -> Swift.Bool" {
+  (let_var loc=14:5 pat=(var ty="Swift.Optional<()>" let @"moved") init=(opt_scope ty="Swift.Optional<()>" loc=14:52 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=14:52 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:52) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:24 (member ty="Swift.Int" lvalue loc=14:46 ref=@"M.Desk.floor" base=(opt_bind ty="M.Desk" lvalue loc=14:44 (member ty="Swift.Optional<M.Desk>" lvalue loc=14:40 ref=@"M.Person.desk" base=(load ty="M.Person" loc=14:38 (opt_bind ty="M.Person" lvalue loc=14:38 (member ty="Swift.Optional<M.Person>" lvalue loc=14:31 ref=@"M.Person.manager" base=(var ty="M.Person" loc=14:24 ref=@"person")))))))) (int ty="Swift.Int" loc=14:55 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+  (return loc=15:5 (call ty="Swift.Bool" loc=15:18 ref=@"Swift.Optional.!=(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<()>" base=(type ty="Swift.Optional<()>.Type" loc=15:18) func="@Sendable (borrowing Swift.Optional<()>, Swift._OptionalNilComparisonType) -> Swift.Bool" (var ty="Swift.Optional<()>" loc=15:12 ref=@"moved") (nil ty="Swift._OptionalNilComparisonType" loc=15:21 conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")))
+}
+body @"M.managerGreeting(_:)"#"(M.Person) -> Swift.Optional<Swift.String>" {
+  (return loc=19:5 (opt_scope ty="Swift.Optional<Swift.String>" loc=19:28 (call ty="Swift.Optional<Swift.String>" loc=19:28 ref=@"M.Person.greeting(_:)"#"(Swift.String) -> Swift.Optional<Swift.String>" base=(load ty="M.Person" loc=19:26 (opt_bind ty="M.Person" lvalue loc=19:26 (member ty="Swift.Optional<M.Person>" lvalue loc=19:19 ref=@"M.Person.manager" base=(var ty="M.Person" loc=19:12 ref=@"person")))) func="(Swift.String) -> Swift.Optional<Swift.String>" (string ty="Swift.String" loc=19:37 text="hi" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+}

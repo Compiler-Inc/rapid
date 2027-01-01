@@ -1,0 +1,73 @@
+decls {
+struct Gauge {
+    var value: Int
+
+    var summary: String { get { } }
+
+    var clamped: Int { get { } }
+
+    mutating func step() { }
+}
+}
+
+decls {
+enum Level: Int {
+    case low = 3
+    case middle = 20
+    case high = 700
+}
+
+func level(for value: Int) -> Level { }
+
+func label(_ level: Level) -> String { }
+
+func weight(_ level: Level, doubled: Bool) -> Double { }
+}
+
+decls {
+var gauge: M.Gauge = Gauge(value: -7)
+}
+
+body @"M.Level.init(rawValue:)"#"(Swift.Int) -> Swift.Optional<M.Level>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Level.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.level(for:)"#"(Swift.Int) -> M.Level" {
+  (return (stmt ty="M.Level" loc=8:5 (if loc=8:5 cond=(call ty="Swift.Bool" loc=8:14 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=8:14) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=8:8 ref=@"value") (int ty="Swift.Int" loc=8:16 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+      (yield_value (case ty="M.Level" loc=8:22 ref=@"M.Level.low" func="() -> M.Level"))
+    } else={
+      (if loc=8:33 cond=(call ty="Swift.Bool" loc=8:42 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=8:42) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=8:36 ref=@"value") (int ty="Swift.Int" loc=8:44 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+        (yield_value (case ty="M.Level" loc=8:51 ref=@"M.Level.middle" func="() -> M.Level"))
+      } else= {
+        (yield_value (case ty="M.Level" loc=8:68 ref=@"M.Level.high" func="() -> M.Level"))
+      })
+    })))
+}
+body @"M.label(_:)"#"(M.Level) -> Swift.String" {
+  (return (stmt ty="Swift.String" loc=12:5 (switch loc=12:5 subject=(var ty="M.Level" loc=12:12 ref=@"level")
+      (clause loc=13:5 pat=(case ty="M.Level" ref=@"M.Level.low") do= {
+        (yield_value (string ty="Swift.String" loc=13:16 text="low" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      })
+      (clause loc=14:5 pat=(case ty="M.Level" ref=@"M.Level.middle") do= {
+        (yield_value (string ty="Swift.String" loc=14:19 text="in the middle of the scale" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      })
+      (clause loc=15:5 pat=(case ty="M.Level" ref=@"M.Level.high") do= {
+        (yield_value (string ty="Swift.String" loc=15:17 text="high" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      }))))
+}
+body @"M.weight(_:doubled:)"#"(M.Level, Swift.Bool) -> Swift.Double" {
+  (let_var loc=20:5 pat=(var ty="Swift.Double" let @"base") init=(stmt ty="Swift.Double" loc=20:16 (switch loc=20:16 subject=(var ty="M.Level" loc=20:23 ref=@"level")
+      (clause loc=21:5 pat=(case ty="M.Level" ref=@"M.Level.low") do= {
+        (yield_value (float ty="Swift.Double" loc=21:16 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+      })
+      (clause loc=22:5 pat=(case ty="M.Level" ref=@"M.Level.middle") do= {
+        (yield_value (float ty="Swift.Double" loc=22:19 text="1.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+      })
+      (clause loc=23:5 pat=(case ty="M.Level" ref=@"M.Level.high") do= {
+        (yield_value (float ty="Swift.Double" loc=23:17 text="8.0" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+      }))))
+  (let_var loc=25:5 pat=(var ty="Swift.Double" let @"factor") init=(stmt ty="Swift.Double" loc=25:26 (if loc=25:26 cond=(var ty="Swift.Bool" loc=25:29 ref=@"doubled") then= {
+      (yield_value (int ty="Swift.Double" loc=25:39 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))
+    } else= {
+      (yield_value (int ty="Swift.Double" loc=25:50 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))
+    })))
+  (return loc=26:5 (call ty="Swift.Double" loc=26:17 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=26:17) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=26:12 ref=@"base") (var ty="Swift.Double" loc=26:19 ref=@"factor")))
+}

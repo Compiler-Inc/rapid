@@ -1,0 +1,83 @@
+// library: shared
+// sequences.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+// Asynchronous sequences that throw, with every way out of the loop.
+@MainActor func ui() -> Int { }
+@concurrent nonisolated func work() async -> Int { }
+nonisolated struct Steps: AsyncSequence, AsyncIteratorProtocol, Sendable {
+    typealias Element = Int
+    mutating func next(isolation actor: isolated (any Actor)?) async throws -> Int? { }
+    func makeAsyncIterator() -> Steps { }
+}
+@concurrent nonisolated func ways(_ s: Steps, _ a: Bool, _ b: Bool) async throws -> Int { }
+@MainActor func onMain(_ s: Steps) async -> Int { }
+@concurrent nonisolated func nested(_ s: Steps) async throws { }
+@MainActor func filtered(_ s: Steps) async throws { }
+actor Reader { var n: Swift.Int = 0; func read(_ s: Steps) async throws { } }
+}
+
+body @"M.ui()" {
+  (return (int ty="Swift.Int" loc=2:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=3:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Steps.next(isolation:)" {
+  (return (nil ty="Swift.Optional<Swift.Int>" loc=6:87))
+}
+body @"M.Steps.makeAsyncIterator()" {
+  (return (var ty="M.Steps" loc=7:41 ref=@"self"))
+}
+body @"M.Steps.init()"#"() -> M.Steps" {
+  (return)
+}
+body @"M.ways(_:_:_:)" {
+  (for_in loc=10:5 id=1 async pat=(var ty="Swift.Int" let @"x") iterator=(call ty="M.Steps" loc=10:24 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=10:24 ref=@"s") func="() -> M.Steps") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=10:5 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=10:5 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=10:5)) do= {
+    (if loc=11:9 cond=(var ty="Swift.Bool" loc=11:12 ref=@"a") then= {
+      (continue loc=11:16 to=1)
+    })
+    (if loc=12:9 cond=(var ty="Swift.Bool" loc=12:12 ref=@"b") then= {
+      (break loc=12:16 to=1)
+    })
+    (async_let loc=13:15 pat=(var ty="Swift.Int" let @"c") init=(closure ty="() async -> Swift.Int" loc=13:23 number=0 auto iso=none params={ } { (return (call ty="Swift.Int" loc=13:23 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)) }))
+    (if loc=14:9 cond=(var ty="Swift.Bool" loc=14:12 ref=@"a") then= {
+      (return loc=14:16 (await ty="Swift.Int" loc=14:23 (load ty="Swift.Int" loc=14:29 async (var ty="Swift.Int" loc=14:29 ref=@"c"))))
+    })
+    (expr (discard ty="()" loc=15:11 (await ty="Swift.Int" loc=15:13 (call ty="Swift.Int" loc=15:19 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+  })
+  (return loc=17:5 (int ty="Swift.Int" loc=17:12 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.onMain(_:)" {
+  (do loc=20:5 thrown="any Swift.Error" exhaustive do= {
+    (for_in loc=20:10 async pat=(var ty="Swift.Int" let @"x") iterator=(call ty="M.Steps" loc=20:29 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=20:29 ref=@"s") func="() -> M.Steps") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=20:10 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=20:10 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=20:10)) do= {
+      (expr (discard ty="()" loc=20:35 (await ty="Swift.Int" loc=20:37 (call ty="Swift.Int" loc=20:43 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+      (return loc=20:51 (var ty="Swift.Int" loc=20:58 ref=@"x"))
+    })
+  }
+    (clause loc=20:64 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=20:72 (call ty="Swift.Int" loc=20:79 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int"))
+    }))
+  (return loc=21:5 (int ty="Swift.Int" loc=21:12 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.nested(_:)" {
+  (for_in loc=24:5 id=1 async pat=(any ty="Swift.Int") iterator=(call ty="M.Steps" loc=24:31 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=24:31 ref=@"s") func="() -> M.Steps") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=24:12 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=24:12 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=24:12)) do= {
+    (for_in loc=24:35 async pat=(any ty="Swift.Int") iterator=(call ty="M.Steps" loc=24:54 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=24:54 ref=@"s") func="() -> M.Steps") hole=2 next=(call ty="Swift.Optional<Swift.Int>" loc=24:35 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=24:35 hole=2) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=24:35)) do= {
+      (expr (discard ty="()" loc=24:60 (await ty="Swift.Int" loc=24:62 (call ty="Swift.Int" loc=24:68 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+      (continue loc=24:74 to=1)
+    })
+  })
+}
+body @"M.filtered(_:)" {
+  (for_in loc=26:53 async pat=(var ty="Swift.Int" let @"x") iterator=(call ty="M.Steps" loc=26:72 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=26:72 ref=@"s") func="() -> M.Steps") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=26:53 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=26:53 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=26:53)) do= {
+    (expr (discard ty="()" loc=26:78 (await ty="Swift.Int" loc=26:80 (call ty="Swift.Int" loc=26:86 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  })
+}
+body @"M.Reader.read(_:)" {
+  (for_in loc=27:64 async pat=(var ty="Swift.Int" let @"x") iterator=(call ty="M.Steps" loc=27:83 ref=@"M.Steps.makeAsyncIterator()"#"() -> M.Steps" base=(var ty="M.Steps" loc=27:83 ref=@"s") func="() -> M.Steps") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=27:64 ref=@"M.Steps.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" base=(placeholder ty="M.Steps" lvalue loc=27:64 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async throws -> Swift.Optional<Swift.Int>" throws async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=27:64)) do= {
+    (expr (assign ty="()" loc=27:89 (member ty="Swift.Int" lvalue loc=27:87 ref=@"M.Reader.n" dispatch=class base=(var ty="M.Reader" loc=27:87 ref=@"self")) (var ty="Swift.Int" loc=27:91 ref=@"x")))
+  })
+}
+body @"M.Reader.deinit" { }
+body @"M.Reader.init()"#"() -> M.Reader" {
+  (return)
+}

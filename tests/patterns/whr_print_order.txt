@@ -1,0 +1,40 @@
+//=== Main
+//--- a.swift
+enum V { case a(Int), b(Int) }
+func ok(_ s: String, _ r: Bool) -> Bool { print("where", s, r); return r }
+//--- b.swift
+func run(_ v: V) -> Int {
+    switch v {
+    case .a(let n) where ok("a1", n == 1): return 1
+    case .b(let n) where ok("b1", n == 1): return 2
+    case .a(let n) where ok("a2", n == 2), .b(let n) where ok("b2", n == 2): return 3 + n
+    case _ where ok("any", false): return 4
+    case .a, .b: return 5
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for v in [V.a(1), .b(1), .a(2), .b(2), .a(3), .b(3)] { print(run(v)) }
+    }
+}
+//=== expect
+where a1 true
+1
+where b1 true
+2
+where a1 false
+where a2 true
+5
+where b1 false
+where b2 true
+5
+where a1 false
+where a2 false
+where any false
+5
+where b1 false
+where b2 false
+where any false
+5

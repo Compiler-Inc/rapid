@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum Conf { case map([String: Int]), list([String]) }
+//--- b.swift
+func lookup(_ c: Conf, _ k: String) -> Int {
+    switch c {
+    case .map(let m):
+        switch m[k] {
+        case let v?: return v
+        case nil: return -1
+        }
+    case .list(let l):
+        for (i, s) in l.enumerated() where s == k { return i }
+        return -2
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(lookup(.map(["a": 1, "b": 2]), "b"))
+        print(lookup(.map(["a": 1, "b": 2]), "c"))
+        print(lookup(.list(["x", "y"]), "y"))
+        print(lookup(.list(["x", "y"]), "z"))
+    }
+}
+//=== expect
+2
+-1
+1
+-2

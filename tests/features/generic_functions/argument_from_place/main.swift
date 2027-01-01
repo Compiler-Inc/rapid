@@ -1,0 +1,6 @@
+all()
+moreClosures()
+print(log.suffix(15))
+print(f([1: Sub()]).count, g([1: Sub()]).count, h([1: Sub()]).count, i([1: Sub()])!.count, j([4: Sub()]), l([2]))
+print(type(of: h([1: Sub()])))
+print(both())

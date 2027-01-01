@@ -1,0 +1,46 @@
+decls {
+actor Counter {
+    private var step: Int8
+    private(set) var total: Int
+    private var names: [String] = []
+    var ratio: Double = 0.5
+
+    init(step: Int8, total: Int = 100) { }
+
+    func advance(_ name: String) -> Int { }
+
+    func reverse() { }
+
+    func summary() -> String { }
+}
+}
+
+decls {
+func drive(_ counter: Counter, names: [String]) async -> [Int] { }
+
+func hammer(_ counter: Counter, times: Int) async -> Int { }
+}
+
+decls {
+let counter: M.Counter = Counter(step: 7)
+}
+
+body @"M.drive(_:names:)"#"(M.Counter, Swift.Array<Swift.String>) async -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Array<Swift.Int>" var @"totals") init=(array ty="Swift.Array<Swift.Int>" loc=2:25))
+  (for_in loc=3:5 pat=(var ty="Swift.String" let @"name") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=3:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=3:17 ref=@"names") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=4:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=4:9 ref=@"totals") func="(consuming Swift.Int) -> ()" (await ty="Swift.Int" loc=4:23 (call ty="Swift.Int" loc=4:37 ref=@"M.Counter.advance(_:)"#"(Swift.String) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=4:29 ref=@"counter") func="(Swift.String) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=4:29 ref=@"counter") (var ty="Swift.String" loc=4:45 ref=@"name")))))
+  })
+  (expr (await ty="()" loc=6:5 (call ty="()" loc=6:19 ref=@"M.Counter.reverse()"#"() -> ()" dispatch=class base=(var ty="M.Counter" loc=6:11 ref=@"counter") func="() -> ()" hop=self actor=(var ty="M.Counter" loc=6:11 ref=@"counter"))))
+  (expr (call ty="()" loc=7:12 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=7:5 ref=@"totals") func="(consuming Swift.Int) -> ()" (await ty="Swift.Int" loc=7:19 (call ty="Swift.Int" loc=7:33 ref=@"M.Counter.advance(_:)"#"(Swift.String) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=7:25 ref=@"counter") func="(Swift.String) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=7:25 ref=@"counter") (string ty="Swift.String" loc=7:41 text="back" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (return loc=8:5 (load ty="Swift.Array<Swift.Int>" loc=8:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=8:12 ref=@"totals")))
+}
+body @"M.hammer(_:times:)"#"(M.Counter, Swift.Int) async -> Swift.Int" {
+  (expr (await ty="()" loc=12:5 (call ty="()" loc=12:11 ref=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" subs="<(), ()>" func="(().Type, ().Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<()>) async -> ()) async -> ()" order="0 3 1 2" async (type ty="().Type" loc=12:29) (default_arg ty="().Type" loc=12:24 func=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" param=1 subs="<(), ()>") (default_arg ty="Swift.Optional<any _Concurrency.Actor>" loc=12:24 func=@"_Concurrency.withTaskGroup(of:returning:isolation:body:)"#"($0_0.Type, $0_1.Type, isolated Swift.Optional<any _Concurrency.Actor>, @noescape (inout _Concurrency.TaskGroup<$0_0>) async -> $0_1) async -> $0_1" param=2 subs="<(), ()>") (closure ty="@noescape (inout _Concurrency.TaskGroup<()>) async -> ()" loc=12:40 number=0 iso=none params={ (param @"group" ty="_Concurrency.TaskGroup<()>" own=inout) } captures={ (value var=@"times" ty="Swift.Int") (value var=@"counter" ty="M.Counter") } {
+    (for_in loc=13:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=13:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=13:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=13:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=13:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=13:22 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=13:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=13:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+      (expr (call ty="()" loc=14:19 ref=@"_Concurrency.TaskGroup.addTask(priority:operation:)"#"(Swift.Optional<_Concurrency.TaskPriority>, consuming @isolated(any) () async -> $0_0) -> ()" subs="<()>" base=(var ty="_Concurrency.TaskGroup<()>" lvalue loc=14:13 ref=@"group") func="(Swift.Optional<_Concurrency.TaskPriority>, sending consuming @isolated(any) () async -> ()) -> ()" order="1 0" (default_arg ty="Swift.Optional<_Concurrency.TaskPriority>" loc=14:27 func=@"_Concurrency.TaskGroup.addTask(priority:operation:)"#"(Swift.Optional<_Concurrency.TaskPriority>, consuming @isolated(any) () async -> $0_0) -> ()" param=0 subs="<()>") (convert ty="@isolated(any) () async -> ()" loc=14:27 how=func (closure ty="() async -> ()" loc=14:27 number=0 iso=none params={ } captures={ (value var=@"counter" ty="M.Counter") } {
+        (return (discard ty="()" loc=14:31 (await ty="Swift.Int" loc=14:33 (call ty="Swift.Int" loc=14:47 ref=@"M.Counter.advance(_:)"#"(Swift.String) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=14:39 ref=@"counter") func="(Swift.String) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=14:39 ref=@"counter") (string ty="Swift.String" loc=14:55 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+      }))))
+    })
+  }))))
+  (return loc=17:5 (await ty="Swift.Int" loc=17:12 (load ty="Swift.Int" loc=17:26 hop=self actor=(var ty="M.Counter" loc=17:18 ref=@"counter") (member ty="Swift.Int" loc=17:26 ref=@"M.Counter.total" dispatch=class base=(var ty="M.Counter" loc=17:18 ref=@"counter")))))
+}

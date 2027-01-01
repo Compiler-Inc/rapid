@@ -1,0 +1,104 @@
+decls {
+protocol CacheObserver: AnyObject {
+    func cacheDropped(_ description: String)
+}
+
+struct CacheKey<Owner: Hashable>: Hashable {
+    let owner: Owner
+    let page: Int8
+}
+
+final class Cache<Key: Hashable, Value> {
+    private var values: [Key: Value] = [:]
+    private var order: [Key] = []
+    private(set) var misses: Swift.Int = 0
+    let capacity: Int
+    weak var observer: (any CacheObserver)?
+
+    init(capacity: Int) { }
+
+    func value(for key: Key, make: (Key) throws -> Value) rethrows -> Value { }
+
+    subscript(key: Key) -> Value? { get { } }
+}
+
+extension Cache where Value: Comparable {
+    var largest: Value? { get { } }
+}
+}
+
+decls {
+enum Shelf: Hashable {
+    case fiction
+    case numbered(Int)
+}
+
+enum PageError: Error {
+    case missing(Int8)
+}
+
+final class DropLog: CacheObserver {
+    private(set) var lines: [String] = []
+
+    func cacheDropped(_ description: String) { }
+}
+
+struct PageLoader {
+    let cache: M.Cache<M.CacheKey<M.Shelf>, Swift.String> = Cache<CacheKey<Shelf>, String>(capacity: 2)
+
+    func load(_ shelf: Shelf, page: Int8) throws -> String { }
+}
+}
+
+decls {
+let log: M.DropLog = DropLog()
+let loader: M.PageLoader = PageLoader()
+let requests: [(Shelf, Int8)] = [
+    (.fiction, 4), (.numbered(12), 4), (.fiction, 4), (.numbered(13), 4), (.fiction, 4), (.fiction, -9),
+]
+let squares: M.Cache<Swift.Int, Swift.Int> = Cache<Int, Int>(capacity: 10)
+}
+
+body @"M.Shelf.__derived_enum_equals(_:_:)"#"(M.Shelf, M.Shelf) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Shelf.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Shelf.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Shelf>" func="(borrowing M.Shelf) -> Swift.Int" (var ty="M.Shelf" ref=@"self")))
+}
+body @"M.DropLog.cacheDropped(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" loc=14:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=14:9 ref=@"M.DropLog.lines" base=(var ty="M.DropLog" loc=14:9 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=14:33 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:33) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=14:22 text="dropped " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="Swift.String" loc=14:35 ref=@"description"))))
+}
+body @"M.DropLog.deinit" { }
+body @"M.DropLog.init()"#"() -> M.DropLog" {
+  (return)
+}
+body @"M.PageLoader.load(_:page:)"#"(M.Shelf, Swift.Int8) throws -> Swift.String" {
+  (return loc=22:9 (try ty="Swift.String" loc=22:26 (call ty="Swift.String" loc=22:26 ref=@"M.Cache.value(for:make:)"#"($0_0, @noescape ($0_0) throws -> $0_1) throws -> $0_1" subs="<M.CacheKey<M.Shelf>, Swift.String>" base=(member ty="M.Cache<M.CacheKey<M.Shelf>, Swift.String>" loc=22:20 ref=@"M.PageLoader.cache" base=(var ty="M.PageLoader" loc=22:20 ref=@"self")) func="(M.CacheKey<M.Shelf>, @noescape (M.CacheKey<M.Shelf>) throws -> Swift.String) throws -> Swift.String" throws (call ty="M.CacheKey<M.Shelf>" loc=22:37 ref=@"M.CacheKey.init(owner:page:)"#"($0_0, Swift.Int8) -> M.CacheKey<$0_0>" subs="<M.Shelf>" allocating base=(type ty="M.CacheKey<M.Shelf>.Type" loc=22:37) func="(M.Shelf, Swift.Int8) -> M.CacheKey<M.Shelf>" (var ty="M.Shelf" loc=22:53 ref=@"shelf") (var ty="Swift.Int8" loc=22:66 ref=@"page")) (closure ty="@noescape (M.CacheKey<M.Shelf>) throws -> Swift.String" loc=22:73 number=0 iso=none params={ (param @"key" ty="M.CacheKey<M.Shelf>") } {
+    (if loc=23:13 cond=(call ty="Swift.Bool" loc=23:25 ref=@"Swift.Int8.<(_:_:)"#"(Swift.Int8, Swift.Int8) -> Swift.Bool" base=(type ty="Swift.Int8.Type" loc=23:25) func="@Sendable (Swift.Int8, Swift.Int8) -> Swift.Bool" (member ty="Swift.Int8" loc=23:20 ref=@"M.CacheKey.page" subs="<M.Shelf>" base=(var ty="M.CacheKey<M.Shelf>" loc=23:16 ref=@"key")) (int ty="Swift.Int8" loc=23:27 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) then= {
+      (throw loc=24:17 (convert ty="any Swift.Error" loc=24:33 how=erase confs={ "M.PageError: Swift.Error" } (case ty="M.PageError" loc=24:33 ref=@"M.PageError.missing(_:)" func="(Swift.Int8) -> M.PageError" (member ty="Swift.Int8" loc=24:45 ref=@"M.CacheKey.page" subs="<M.Shelf>" base=(var ty="M.CacheKey<M.Shelf>" loc=24:41 ref=@"key")))))
+    })
+    (switch loc=26:13 subject=(member ty="M.Shelf" loc=26:24 ref=@"M.CacheKey.owner" subs="<M.Shelf>" base=(var ty="M.CacheKey<M.Shelf>" loc=26:20 ref=@"key"))
+      (clause loc=27:13 pat=(case ty="M.Shelf" ref=@"M.Shelf.fiction") do= {
+        (return loc=28:17 (call ty="Swift.String" loc=28:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="13" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=28:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=28:24 text="fiction page " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=28:39 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:39 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=28:44 ref=@"M.CacheKey.page" subs="<M.Shelf>" base=(var ty="M.CacheKey<M.Shelf>" loc=28:40 ref=@"key"))))
+          (expr (call ty="()" loc=28:49 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=28:49 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=28:49 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+        }))))
+      })
+      (clause loc=29:13 pat=(case ty="M.Shelf" ref=@"M.Shelf.numbered(_:)" (var ty="Swift.Int" let @"number")) do= {
+        (return loc=30:17 (call ty="Swift.String" loc=30:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=30:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:25 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=30:24 text="shelf " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=30:32 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:32 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=30:33 ref=@"number")))
+          (expr (call ty="()" loc=30:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:40 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=30:40 text=" page " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=30:47 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:47 ref=@"$interpolation~2") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=30:52 ref=@"M.CacheKey.page" subs="<M.Shelf>" base=(var ty="M.CacheKey<M.Shelf>" loc=30:48 ref=@"key"))))
+          (expr (call ty="()" loc=30:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:57 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=30:57 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+        }))))
+      }))
+  }))))
+}
+body @"M.PageLoader.init()"#"() -> M.PageLoader" {
+  (return)
+}

@@ -1,0 +1,50 @@
+decls {
+import Combine
+
+final class Player: ObservableObject {
+    @Published var volume: Int = 40
+    @Published private(set) var title: String
+    @Published var position: Double?
+    var plays: Int8 = 0
+
+    init(title: String) { }
+
+    func play(_ next: String) { }
+}
+}
+
+decls {
+import Combine
+
+final class PlayerLog {
+    private(set) var changes: Swift.Int = 0
+    private(set) var lines: [String] = []
+    private var subscriptions: [AnyCancellable] = []
+
+    init(player: Player) { }
+
+    func cancelFirst() { }
+}
+}
+
+decls {
+import Combine
+
+let player: M.Player = Player(title: "intro")
+let log: M.PlayerLog = PlayerLog(player: player)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=3:1 pat=(var ty="M.Player" let @"M.player") init=(call ty="M.Player" loc=3:14 ref=@"M.Player.init(title:)"#"(Swift.String) -> M.Player" allocating base=(type ty="M.Player.Type" loc=3:14) func="(Swift.String) -> M.Player" (string ty="Swift.String" loc=3:28 text="intro" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=4:1 pat=(var ty="M.PlayerLog" let @"M.log") init=(call ty="M.PlayerLog" loc=4:11 ref=@"M.PlayerLog.init(player:)"#"(M.Player) -> M.PlayerLog" allocating base=(type ty="M.PlayerLog.Type" loc=4:11) func="(M.Player) -> M.PlayerLog" (var ty="M.Player" loc=4:29 ref=@"M.player")))
+  (expr (assign ty="()" loc=5:15 (member ty="Swift.Int" lvalue loc=5:8 ref=@"M.Player.volume" base=(var ty="M.Player" loc=5:1 ref=@"M.player")) (int ty="Swift.Int" loc=5:17 text="55" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=6:15 (member ty="Swift.Int" lvalue loc=6:8 ref=@"M.Player.volume" base=(var ty="M.Player" loc=6:1 ref=@"M.player")) (int ty="Swift.Int" loc=6:17 text="55" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=7:15 (member ty="Swift.Int" lvalue loc=7:8 ref=@"M.Player.volume" base=(var ty="M.Player" loc=7:1 ref=@"M.player")) (int ty="Swift.Int" loc=7:17 text="3" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=8:8 ref=@"M.Player.play(_:)"#"(Swift.String) -> ()" base=(var ty="M.Player" loc=8:1 ref=@"M.player") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:13 text="verse" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (assign ty="()" loc=9:14 (member ty="Swift.Int8" lvalue loc=9:8 ref=@"M.Player.plays" base=(var ty="M.Player" loc=9:1 ref=@"M.player")) (int ty="Swift.Int8" loc=9:16 text="100" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:11 how=erase (member ty="Swift.Array<Swift.String>" loc=10:11 ref=@"M.PlayerLog.lines" base=(var ty="M.PlayerLog" loc=10:7 ref=@"M.log")))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:11 how=erase (member ty="Swift.Int" loc=11:11 ref=@"M.PlayerLog.changes" base=(var ty="M.PlayerLog" loc=11:7 ref=@"M.log"))) (convert ty="Any" loc=11:27 how=erase (load ty="Swift.Int" loc=11:27 (member ty="Swift.Int" lvalue loc=11:27 ref=@"M.Player.volume" base=(var ty="M.Player" loc=11:20 ref=@"M.player")))) (convert ty="Any" loc=11:42 how=erase (member ty="Swift.String" loc=11:42 ref=@"M.Player.title" base=(var ty="M.Player" loc=11:35 ref=@"M.player"))) (convert ty="Any" loc=11:65 how=erase (call ty="Swift.Double" loc=11:65 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Double>" func="(consuming Swift.Optional<Swift.Double>, @autoclosure @noescape () throws -> Swift.Double) throws -> Swift.Double" (load ty="Swift.Optional<Swift.Double>" loc=11:56 (member ty="Swift.Optional<Swift.Double>" lvalue loc=11:56 ref=@"M.Player.position" base=(var ty="M.Player" loc=11:49 ref=@"M.player"))) (closure ty="@noescape () throws -> Swift.Double" loc=11:68 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (int ty="Swift.Double" loc=11:68 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) }))) (convert ty="Any" loc=11:78 how=erase (load ty="Swift.Int8" loc=11:78 (member ty="Swift.Int8" lvalue loc=11:78 ref=@"M.Player.plays" base=(var ty="M.Player" loc=11:71 ref=@"M.player"))))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=12:5 ref=@"M.PlayerLog.cancelFirst()"#"() -> ()" base=(var ty="M.PlayerLog" loc=12:1 ref=@"M.log") func="() -> ()"))
+  (expr (call ty="()" loc=13:8 ref=@"M.Player.play(_:)"#"(Swift.String) -> ()" base=(var ty="M.Player" loc=13:1 ref=@"M.player") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:13 text="chorus" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=14:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=14:7 (convert ty="Any" loc=14:11 how=erase (member ty="Swift.Int" loc=14:11 ref=@"M.PlayerLog.changes" base=(var ty="M.PlayerLog" loc=14:7 ref=@"M.log"))) (convert ty="Any" loc=14:30 how=erase (member ty="Swift.Int" loc=14:30 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=14:24 ref=@"M.PlayerLog.lines" base=(var ty="M.PlayerLog" loc=14:20 ref=@"M.log")))) (convert ty="Any" loc=14:52 how=erase (call ty="Swift.String" loc=14:52 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (member ty="Swift.Optional<Swift.String>" loc=14:47 ref=@"Swift.BidirectionalCollection.last" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" loc=14:41 ref=@"M.PlayerLog.lines" base=(var ty="M.PlayerLog" loc=14:37 ref=@"M.log"))) (closure ty="@noescape () throws -> Swift.String" loc=14:55 number=1 auto iso="_Concurrency.MainActor" params={ } { (return (string ty="Swift.String" loc=14:55 text="none" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) }))) (convert ty="Any" loc=14:70 how=erase (load ty="Swift.Int8" loc=14:70 (member ty="Swift.Int8" lvalue loc=14:70 ref=@"M.Player.plays" base=(var ty="M.Player" loc=14:63 ref=@"M.player"))))) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

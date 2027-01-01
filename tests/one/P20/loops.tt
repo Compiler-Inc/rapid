@@ -1,0 +1,124 @@
+// if, guard, loops, for-in, defer, and values chosen by ? : and by statements.
+decls {
+  func ifElse()
+  func ifLet()
+  func ifSeveral()
+  func ifCase()
+  func guardLet() -> H.Obj
+  func guardCase()
+  func countDown()
+  func whileLet()
+  func repeatUntil()
+  func labelled()
+  func forIn()
+  func forCaseWhere()
+  func deferred()
+  func deferredInLoop()
+  func deferredReturn() -> H.Obj
+  func pick() -> H.Obj
+  func pickNumber() -> Int
+  func value()
+  func valueOfSwitch() -> Int
+  func nestedValue() -> H.Obj
+  func pickAny<T>(_ x: T, _ y: T) -> T
+}
+body @"M.ifElse()" { (if cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) } else={ (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) } else={ (expr (call ty="()" ref=@"H.c()" func="() -> ()")) }) }) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.ifLet()" {
+  (if cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>")) then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.c()" func="() -> ()"))
+}
+body @"M.ifSeveral()" {
+  (if cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>")) cond=(call ty="Swift.Bool" ref=@"H.check(_:)" func="(H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"o"))
+      cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" var @"p")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>"))
+      then={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (load ty="H.Obj" (var ty="H.Obj" lvalue ref=@"p")))) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })
+}
+body @"M.ifCase()" {
+  (if cond=(match pat=(case ty="H.Shape" ref=@"H.Shape.two" (any ty="H.Obj") (var ty="H.Obj" let @"o")) (call ty="H.Shape" ref=@"H.makeShape()" func="() -> H.Shape")) then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })
+  (if cond=(match pat=(case ty="H.Shape" ref=@"H.Shape.num" (var ty="Swift.Int" let @"n")) (call ty="H.Shape" ref=@"H.makeShape()" func="() -> H.Shape")) then={ (expr (call ty="()" ref=@"H.useInt(_:)" func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"n"))) })
+  (if cond=(match pat=(case ty="H.Shape" ref=@"H.Shape.two") (call ty="H.Shape" ref=@"H.makeShape()" func="() -> H.Shape")) then={ (expr (call ty="()" ref=@"H.c()" func="() -> ()")) })
+  (if cond=(match pat=(case ty="H.Shape" ref=@"H.Shape.two" (var ty="(H.Obj, H.Obj)" let @"both")) (call ty="H.Shape" ref=@"H.makeShape()" func="() -> H.Shape")) then={ (expr (call ty="()" ref=@"H.d()" func="() -> ()")) })
+}
+body @"M.guardLet()" {
+  (guard cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>")) cond=(call ty="Swift.Bool" ref=@"H.check(_:)" func="(H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"o")) else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) (return (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) })
+  (expr (call ty="()" ref=@"H.a()" func="() -> ()"))
+  (return (var ty="H.Obj" ref=@"o"))
+}
+body @"M.guardCase()" {
+  (guard cond=(match pat=(tuple ty="(H.Shape, H.Shape)" (case ty="H.Shape" ref=@"H.Shape.one" (var ty="H.Obj" let @"x")) (case ty="H.Shape" ref=@"H.Shape.one" (var ty="H.Obj" let @"y"))) (call ty="(H.Shape, H.Shape)" ref=@"H.makePair()" func="() -> (H.Shape, H.Shape)")) else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) (return) })
+  (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"x"))) (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"y")))
+}
+body @"M.countDown()" {
+  (while id=1 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) }) (expr (call ty="()" ref=@"H.b()" func="() -> ()")) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) }) (expr (call ty="()" ref=@"H.c()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.d()" func="() -> ()"))
+}
+body @"M.whileLet()" {
+  (while id=1 cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) }) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.b()" func="() -> ()"))
+}
+body @"M.repeatUntil()" {
+  (repeat id=1 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) }) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) }) (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.c()" func="() -> ()"))
+}
+body @"M.labelled()" {
+  (while id=1 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={
+    (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj"))
+    (while id=2 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={
+      (let_var pat=(var ty="H.Obj" let @"p") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj"))
+      (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) })
+      (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) })
+      (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"p"))) })
+    (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+  (expr (call ty="()" ref=@"H.d()" func="() -> ()"))
+}
+body @"M.forIn()" {
+  (for_in id=1 iterator=(call ty="H.Items" ref=@"H.makeItems()" func="() -> H.Items") hole=1
+          next=(call ty="Swift.Optional<H.Obj>" ref=@"H.Items.next()" func="() -> Swift.Optional<H.Obj>"
+                     base=(placeholder ty="H.Items" lvalue hole=1))
+          pat=(var ty="H.Obj" let @"o")
+          do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) }) (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) }) (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.b()" func="() -> ()"))
+}
+body @"M.forCaseWhere()" {
+  (for_in iterator=(call ty="H.Items" ref=@"H.makeItems()" func="() -> H.Items") hole=1
+          next=(call ty="Swift.Optional<H.Obj>" ref=@"H.Items.next()" func="() -> Swift.Optional<H.Obj>"
+                     base=(placeholder ty="H.Items" lvalue hole=1))
+          pat=(var ty="H.Obj" let @"o") where=(call ty="Swift.Bool" ref=@"H.check(_:)" func="(H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"o")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+}
+body @"M.deferred()" {
+  (defer { (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (defer { (expr (call ty="()" ref=@"H.b()" func="() -> ()")) (if cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") then={ (expr (call ty="()" ref=@"H.c()" func="() -> ()")) }) })
+  (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (return) })
+  (expr (call ty="()" ref=@"H.d()" func="() -> ()"))
+}
+body @"M.deferredInLoop()" {
+  (while id=1 cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={
+    (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj"))
+    (defer { (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+    (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (continue to=1) })
+    (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (break to=1) })
+    (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (expr (call ty="()" ref=@"H.d()" func="() -> ()"))
+}
+body @"M.deferredReturn()" {
+  (let_var pat=(var ty="H.Obj" let @"o") init=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj"))
+  (defer { (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (return (var ty="H.Obj" ref=@"o"))
+}
+body @"M.pick()" { (return (ternary ty="H.Obj" (call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj") (ternary ty="H.Obj" (call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj") (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")))) }
+body @"M.pickNumber()" { (return (ternary ty="Swift.Int" (call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") (call ty="Swift.Int" ref=@"H.makeInt()" func="() -> Swift.Int") (call ty="Swift.Int" ref=@"H.makeInt()" func="() -> Swift.Int"))) }
+body @"M.value()" {
+  (let_var pat=(var ty="H.Obj" let @"o") init=(stmt ty="H.Obj" (if cond=(match pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"m")) (call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>"))
+     then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (yield_value (var ty="H.Obj" ref=@"m")) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) (yield_value (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) })))
+  (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o")))
+}
+body @"M.valueOfSwitch()" {
+  (return (stmt ty="Swift.Int" (switch subject=(call ty="H.Plain" ref=@"H.makePlain()" func="() -> H.Plain")
+    (clause pat=(case ty="H.Plain" ref=@"H.Plain.red") do={ (yield_value (call ty="Swift.Int" ref=@"H.makeInt()" func="() -> Swift.Int")) })
+    (clause pat=(case ty="H.Plain" ref=@"H.Plain.green") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (yield_value (call ty="Swift.Int" ref=@"H.makeInt()" func="() -> Swift.Int")) })
+    (clause pat=(case ty="H.Plain" ref=@"H.Plain.blue") do={ (expr (call ty="Swift.Never" ref=@"H.stop()" func="() -> Swift.Never")) }))))
+}
+body @"M.nestedValue()" {
+  (return (stmt ty="H.Obj" (if cond=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") then={ (yield_value (stmt ty="H.Obj" (if cond=(call ty="Swift.Bool" ref=@"H.no()" func="() -> Swift.Bool") then={ (yield_value (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) }
+     else={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) (yield_value (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) }))) } else={ (yield_value (call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj")) })))
+}
+body @"M.pickAny(_:_:)" { (return (ternary ty="$0_0" (call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") (var ty="$0_0" ref=@"x") (var ty="$0_0" ref=@"y"))) }

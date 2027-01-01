@@ -1,0 +1,53 @@
+decls {
+struct Ring: Collection {
+    private var storage: [String]
+    private var head: Int
+
+    init(_ storage: [String], head: Int) { }
+
+    var startIndex: Int { get { } }
+    var endIndex: Int { get { } }
+
+    func index(after i: Int) -> Int { }
+
+    subscript(position: Int) -> String { get { } }
+
+    mutating func rotate(by n: Int) { }
+}
+}
+
+decls {
+func joined(_ ring: Ring) -> String { }
+
+func facts(_ ring: Ring) -> String { }
+
+func position(_ ring: Ring, of name: String) -> Int { }
+
+func pieces(_ ring: Ring) -> [String] { }
+}
+
+decls {
+var ring: M.Ring = Ring(["north", "east", "south", "west"], head: 3)
+let saved: M.Ring = ring
+}
+
+body @"M.Ring.init(_:head:)"#"(Swift.Array<Swift.String>, Swift.Int) -> M.Ring" {
+  (expr (assign ty="()" loc=6:22 (member ty="Swift.Array<Swift.String>" lvalue loc=6:14 ref=@"M.Ring.storage" direct base=(var ty="M.Ring" lvalue loc=6:9 ref=@"self")) (var ty="Swift.Array<Swift.String>" loc=6:24 ref=@"storage")))
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Ring.head" direct base=(var ty="M.Ring" lvalue loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:21 ref=@"head")))
+  (return)
+}
+body @"M.Ring.startIndex.get" {
+  (return (int ty="Swift.Int" loc=10:27 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Ring.endIndex.get" {
+  (return (member ty="Swift.Int" loc=11:33 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=11:25 ref=@"M.Ring.storage" base=(var ty="M.Ring" loc=11:25 ref=@"self"))))
+}
+body @"M.Ring.index(after:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=14:9 (call ty="Swift.Int" loc=14:18 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:16 ref=@"i") (int ty="Swift.Int" loc=14:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Ring.subscript(_:).get"#"(Swift.Int) -> Swift.String" {
+  (return loc=18:9 (subscript ty="Swift.String" loc=18:23 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=18:16 ref=@"M.Ring.storage" base=(var ty="M.Ring" loc=18:16 ref=@"self")) func="(Swift.Int) -> Swift.String" (call ty="Swift.Int" loc=18:42 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:42) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=18:30 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=18:25 ref=@"M.Ring.head" base=(var ty="M.Ring" loc=18:25 ref=@"self")) (var ty="Swift.Int" loc=18:32 ref=@"position")) (member ty="Swift.Int" loc=18:52 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=18:44 ref=@"M.Ring.storage" base=(var ty="M.Ring" loc=18:44 ref=@"self"))))))
+}
+body @"M.Ring.rotate(by:)"#"(Swift.Int) -> ()" {
+  (expr (assign ty="()" loc=22:14 (member ty="Swift.Int" lvalue loc=22:9 ref=@"M.Ring.head" base=(var ty="M.Ring" lvalue loc=22:9 ref=@"self")) (call ty="Swift.Int" loc=22:27 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=22:22 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=22:17 (member ty="Swift.Int" lvalue loc=22:17 ref=@"M.Ring.head" base=(var ty="M.Ring" lvalue loc=22:17 ref=@"self"))) (var ty="Swift.Int" loc=22:24 ref=@"n")) (member ty="Swift.Int" loc=22:37 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=22:29 (member ty="Swift.Array<Swift.String>" lvalue loc=22:29 ref=@"M.Ring.storage" base=(var ty="M.Ring" lvalue loc=22:29 ref=@"self")))))))
+}

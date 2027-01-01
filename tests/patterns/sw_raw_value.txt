@@ -1,0 +1,39 @@
+//=== Main
+//--- a.swift
+enum Planet: Int { case mercury = 1, venus, earth, mars }
+enum Unit: String { case meter = "m", second = "s", gram }
+//--- b.swift
+func info(_ n: Int) -> String {
+    switch Planet(rawValue: n) {
+    case .some(.earth): return "home"
+    case .some(let p): return "planet \(p.rawValue)"
+    case .none: return "no planet"
+    }
+}
+func unit(_ s: String) -> String {
+    switch Unit(rawValue: s) {
+    case .meter?: return "length"
+    case .second?: return "time"
+    case .gram?: return "mass"
+    case nil: return "?"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for i in 0...5 { print(info(i)) }
+        for s in ["m", "s", "g", "gram"] { print(unit(s)) }
+    }
+}
+//=== expect
+no planet
+planet 1
+planet 2
+home
+planet 4
+no planet
+length
+time
+?
+mass

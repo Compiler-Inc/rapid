@@ -1,0 +1,96 @@
+decls {
+final class Canvas {
+    var text: Swift.String = ""
+    var zoom: Swift.Double = 1.5
+}
+
+class Command {
+    var title: String { get { } }
+    func apply(to canvas: Canvas) { }
+    func revert(on canvas: Canvas) { }
+}
+
+final class AppendCommand: Command {
+    let piece: String
+
+    init(_ piece: String) { }
+
+    override var title: String { get { } }
+
+    override func apply(to canvas: Canvas) { }
+
+    override func revert(on canvas: Canvas) { }
+}
+
+final class ZoomCommand: Command {
+    let zoom: Double
+    private var previous: Double?
+
+    init(zoom: Double) { }
+
+    override var title: String { get { } }
+
+    override func apply(to canvas: Canvas) { }
+
+    override func revert(on canvas: Canvas) { }
+}
+}
+
+decls {
+final class UndoStack {
+    private let canvas: Canvas
+    private var done: [Command] = []
+    private var undone: [Command] = []
+    let limit: Int
+    var onChange: ((String, Int) -> Void)?
+
+    init(canvas: Canvas, limit: Int = 3) { }
+
+    func perform(_ command: Command) { }
+
+    @discardableResult
+    func undo() -> Bool { }
+
+    @discardableResult
+    func redo() -> Bool { }
+}
+}
+
+decls {
+let canvas: M.Canvas = Canvas()
+let stack: M.UndoStack = UndoStack(canvas: canvas)
+func show(_ canvas: Canvas) { }
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Canvas" let @"M.canvas") init=(call ty="M.Canvas" loc=1:14 ref=@"M.Canvas.init()"#"() -> M.Canvas" allocating base=(type ty="M.Canvas.Type" loc=1:14) func="() -> M.Canvas"))
+  (let_var loc=2:1 pat=(var ty="M.UndoStack" let @"M.stack") init=(call ty="M.UndoStack" loc=2:13 ref=@"M.UndoStack.init(canvas:limit:)"#"(M.Canvas, Swift.Int) -> M.UndoStack" allocating base=(type ty="M.UndoStack.Type" loc=2:13) func="(M.Canvas, Swift.Int) -> M.UndoStack" (var ty="M.Canvas" loc=2:31 ref=@"M.canvas") (default_arg ty="Swift.Int" loc=2:22 func=@"M.UndoStack.init(canvas:limit:)"#"(M.Canvas, Swift.Int) -> M.UndoStack" param=1)))
+  (expr (assign ty="()" loc=4:16 (member ty="Swift.Optional<(Swift.String, Swift.Int) -> ()>" lvalue loc=4:7 ref=@"M.UndoStack.onChange" base=(var ty="M.UndoStack" loc=4:1 ref=@"M.stack")) (convert ty="Swift.Optional<(Swift.String, Swift.Int) -> ()>" how=wrap (closure ty="(Swift.String, Swift.Int) -> ()" loc=4:18 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="Swift.String") (param @"$1" ty="Swift.Int") } {
+    (return (call ty="()" loc=4:20 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:26 (convert ty="Any" loc=4:26 how=erase (var ty="Swift.String" loc=4:26 ref=@"$0")) (convert ty="Any" loc=4:30 how=erase (var ty="Swift.Int" loc=4:30 ref=@"$1"))) (default_arg ty="Swift.String" loc=4:25 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:25 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  }))))
+  (expr (call ty="()" loc=5:7 ref=@"M.UndoStack.perform(_:)"#"(M.Command) -> ()" base=(var ty="M.UndoStack" loc=5:1 ref=@"M.stack") func="(M.Command) -> ()" (convert ty="M.Command" loc=5:15 how=upcast (call ty="M.AppendCommand" loc=5:15 ref=@"M.AppendCommand.init(_:)"#"(Swift.String) -> M.AppendCommand" allocating base=(type ty="M.AppendCommand.Type" loc=5:15) func="(Swift.String) -> M.AppendCommand" (string ty="Swift.String" loc=5:29 text="red " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (expr (call ty="()" loc=6:7 ref=@"M.UndoStack.perform(_:)"#"(M.Command) -> ()" base=(var ty="M.UndoStack" loc=6:1 ref=@"M.stack") func="(M.Command) -> ()" (convert ty="M.Command" loc=6:15 how=upcast (call ty="M.ZoomCommand" loc=6:15 ref=@"M.ZoomCommand.init(zoom:)"#"(Swift.Double) -> M.ZoomCommand" allocating base=(type ty="M.ZoomCommand.Type" loc=6:15) func="(Swift.Double) -> M.ZoomCommand" (int ty="Swift.Double" loc=6:33 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+  (expr (call ty="()" loc=7:7 ref=@"M.UndoStack.perform(_:)"#"(M.Command) -> ()" base=(var ty="M.UndoStack" loc=7:1 ref=@"M.stack") func="(M.Command) -> ()" (convert ty="M.Command" loc=7:15 how=upcast (call ty="M.AppendCommand" loc=7:15 ref=@"M.AppendCommand.init(_:)"#"(Swift.String) -> M.AppendCommand" allocating base=(type ty="M.AppendCommand.Type" loc=7:15) func="(Swift.String) -> M.AppendCommand" (string ty="Swift.String" loc=7:29 text="green" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (expr (call ty="()" loc=8:1 ref=@"M.show(_:)"#"(M.Canvas) -> ()" func="(M.Canvas) -> ()" (var ty="M.Canvas" loc=8:6 ref=@"M.canvas")))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:13 how=erase (call ty="Swift.Bool" loc=9:13 ref=@"M.UndoStack.undo()"#"() -> Swift.Bool" base=(var ty="M.UndoStack" loc=9:7 ref=@"M.stack") func="() -> Swift.Bool")) (convert ty="Any" loc=9:27 how=erase (call ty="Swift.Bool" loc=9:27 ref=@"M.UndoStack.undo()"#"() -> Swift.Bool" base=(var ty="M.UndoStack" loc=9:21 ref=@"M.stack") func="() -> Swift.Bool"))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=10:1 ref=@"M.show(_:)"#"(M.Canvas) -> ()" func="(M.Canvas) -> ()" (var ty="M.Canvas" loc=10:6 ref=@"M.canvas")))
+  (expr (call ty="Swift.Bool" loc=11:7 ref=@"M.UndoStack.redo()"#"() -> Swift.Bool" base=(var ty="M.UndoStack" loc=11:1 ref=@"M.stack") func="() -> Swift.Bool"))
+  (expr (call ty="()" loc=12:1 ref=@"M.show(_:)"#"(M.Canvas) -> ()" func="(M.Canvas) -> ()" (var ty="M.Canvas" loc=12:6 ref=@"M.canvas")))
+  (expr (call ty="()" loc=13:7 ref=@"M.UndoStack.perform(_:)"#"(M.Command) -> ()" base=(var ty="M.UndoStack" loc=13:1 ref=@"M.stack") func="(M.Command) -> ()" (convert ty="M.Command" loc=13:15 how=upcast (call ty="M.AppendCommand" loc=13:15 ref=@"M.AppendCommand.init(_:)"#"(Swift.String) -> M.AppendCommand" allocating base=(type ty="M.AppendCommand.Type" loc=13:15) func="(Swift.String) -> M.AppendCommand" (string ty="Swift.String" loc=13:29 text="blue" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (expr (call ty="()" loc=14:7 ref=@"M.UndoStack.perform(_:)"#"(M.Command) -> ()" base=(var ty="M.UndoStack" loc=14:1 ref=@"M.stack") func="(M.Command) -> ()" (convert ty="M.Command" loc=14:15 how=upcast (call ty="M.ZoomCommand" loc=14:15 ref=@"M.ZoomCommand.init(zoom:)"#"(Swift.Double) -> M.ZoomCommand" allocating base=(type ty="M.ZoomCommand.Type" loc=14:15) func="(Swift.Double) -> M.ZoomCommand" (float ty="Swift.Double" loc=14:33 text="0.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))))
+  (expr (call ty="()" loc=15:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=15:7 (convert ty="Any" loc=15:13 how=erase (call ty="Swift.Bool" loc=15:13 ref=@"M.UndoStack.redo()"#"() -> Swift.Bool" base=(var ty="M.UndoStack" loc=15:7 ref=@"M.stack") func="() -> Swift.Bool"))) (default_arg ty="Swift.String" loc=15:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=15:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=16:1 ref=@"M.show(_:)"#"(M.Canvas) -> ()" func="(M.Canvas) -> ()" (var ty="M.Canvas" loc=16:6 ref=@"M.canvas")))
+  (while loc=17:1 cond=(call ty="Swift.Bool" loc=17:13 ref=@"M.UndoStack.undo()"#"() -> Swift.Bool" base=(var ty="M.UndoStack" loc=17:7 ref=@"M.stack") func="() -> Swift.Bool") do= { })
+  (expr (call ty="()" loc=18:1 ref=@"M.show(_:)"#"(M.Canvas) -> ()" func="(M.Canvas) -> ()" (var ty="M.Canvas" loc=18:6 ref=@"M.canvas")))
+}
+body @"M.show(_:)"#"(M.Canvas) -> ()" {
+  (expr (call ty="()" loc=3:31 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:37 (convert ty="Any" loc=3:37 how=erase (call ty="Swift.String" loc=3:37 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=3:38 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:38 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=3:37 text="[" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=3:40 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:40 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=3:48 (member ty="Swift.String" lvalue loc=3:48 ref=@"M.Canvas.text" base=(var ty="M.Canvas" loc=3:41 ref=@"canvas")))))
+    (expr (call ty="()" loc=3:53 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:53 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=3:53 text="] " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=3:56 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:56 ref=@"$interpolation") func="(Swift.Double) -> ()" (load ty="Swift.Double" loc=3:64 (member ty="Swift.Double" lvalue loc=3:64 ref=@"M.Canvas.zoom" base=(var ty="M.Canvas" loc=3:57 ref=@"canvas")))))
+    (expr (call ty="()" loc=3:69 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=3:69 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=3:69 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=3:36 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:36 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

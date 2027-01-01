@@ -1,0 +1,141 @@
+/*
+ * tt_nodes.def: every node of the typed tree.
+ *
+ * TT_EXPR(ID, name, CAP)   expression; lowered by  bool lw_expr_<name>(LwFn *, const TtExpr *, LwWant, LwVal *)
+ * TT_STMT(ID, name, CAP)   statement;  lowered by  bool lw_stmt_<name>(LwFn *, const TtStmt *)
+ * TT_CONV(ID, name)        conversion; lowered by  bool lw_conv_<name>(LwFn *, const TtExpr *, LwWant, LwVal *)
+ *
+ * `name` is also the word in the text form. CAP is the capability (one_caps.def) that the lowering driver notes and
+ * tests with one_use before it calls the handler. Add lines at the end of a group; never reorder or remove.
+ * Members named in the comments are those of TtExpr.as and TtStmt.as (tt.h).
+ */
+#ifndef TT_EXPR
+#define TT_EXPR(ID, name, cap)
+#endif
+#ifndef TT_STMT
+#define TT_STMT(ID, name, cap)
+#endif
+#ifndef TT_CONV
+#define TT_CONV(ID, name)
+#endif
+
+/* Literals: as.lit. The init that takes the value is explicit. */
+TT_EXPR(INT,          int,          BASE)
+TT_EXPR(FLOAT,        float,        BASE)
+TT_EXPR(BOOL,         bool,         BASE)
+TT_EXPR(STRING,       string,       STRINGS)
+TT_EXPR(NIL,          nil,          OPTIONALS)
+TT_EXPR(REGEX,        regex,        REGEX)
+TT_EXPR(ARRAY,        array,        COLLECTIONS)    /* as.list */
+TT_EXPR(DICT,         dict,         COLLECTIONS)    /* as.list: key, value, key, value */
+/* Names and storage. All of these are places when `lvalue` is set. */
+TT_EXPR(VAR,          var,          BASE)           /* as.ref: local, parameter (self too), global, static */
+TT_EXPR(FUNC,         func,         CLOSURES)       /* as.ref: function used as a value, bound to as.ref.base if any */
+TT_EXPR(TYPE,         type,         BASE)           /* a metatype value: `ty` is its type */
+TT_EXPR(MEMBER,       member,       BASE)           /* as.ref: property of as.ref.base */
+TT_EXPR(SUBSCRIPT,    subscript,    ACCESSORS)      /* as.call: callee.base and args */
+TT_EXPR(ELEM,         elem,         TUPLES)         /* as.elem: element of a tuple */
+TT_EXPR(PLACEHOLDER,  placeholder,  BASE)           /* as.hole: the value that an enclosing node provides */
+/* Calls */
+TT_EXPR(CALL,         call,         BASE)           /* as.call */
+TT_EXPR(CASE,         case,         ENUMS)          /* as.call: callee is the enum case; no args if it has none */
+TT_EXPR(CLOSURE,      closure,      CLOSURES)       /* as.closure */
+TT_EXPR(KEYPATH,      keypath,      KEYPATHS)       /* as.keypath */
+TT_EXPR(APPLY_KEYPATH, apply_keypath, KEYPATHS)     /* as.binary: base[keyPath: path]; a place if lvalue */
+TT_EXPR(SELECTOR,     selector,     OBJC_CALLS)     /* as.ref */
+/* Operators of the language itself */
+TT_EXPR(ASSIGN,       assign,       BASE)           /* as.binary: place = value; value `()` */
+TT_EXPR(DISCARD,      discard,      BASE)           /* as.unary: `_ = x` */
+TT_EXPR(LOAD,         load,         BASE)           /* as.load: the value in a place, with hop and effects */
+TT_EXPR(INOUT,        inout,        ACCESSORS)      /* as.unary: `&place` as argument */
+TT_EXPR(TUPLE,        tuple,        TUPLES)         /* as.list */
+TT_EXPR(TERNARY,      ternary,      CONTROL)        /* as.ternary */
+TT_EXPR(STMT,         stmt,         CONTROL)        /* as.stmt: if, switch, do used as a value; see YIELD_VALUE */
+TT_EXPR(OPT_SCOPE,    opt_scope,    OPTIONALS)      /* as.unary: ends a chain; nil if an OPT_BIND inside found nil. The
+                                                     * operand has the type of the node already: the WRAP is inside */
+TT_EXPR(OPT_BIND,     opt_bind,     OPTIONALS)      /* as.unary: `x?` inside an OPT_SCOPE; a place if lvalue */
+TT_EXPR(FORCE,        force,        OPTIONALS)      /* as.unary: `x!`; a place if lvalue */
+TT_EXPR(TRY,          try,          ERRORS)         /* as.unary: marks where errors pass; no code of its own */
+TT_EXPR(TRY_OPT,      try_opt,      ERRORS)         /* as.unary: nil after an error. The operand has the type of the node:
+                                                     * a WRAP is inside, or none if it was an Optional already */
+TT_EXPR(TRY_FORCE,    try_force,    ERRORS)         /* as.unary */
+TT_EXPR(AWAIT,        await,        ASYNC)          /* as.unary: no code of its own; the calls and loads inside
+                                                     * carry the hops */
+TT_EXPR(IS,           is,           CASTS)          /* as.cast */
+TT_EXPR(AS_OPT,       as_opt,       CASTS)          /* as.cast */
+TT_EXPR(AS_FORCE,     as_force,     CASTS)          /* as.cast */
+TT_EXPR(CONVERT,      convert,      BASE)           /* as.convert: one implicit or explicit conversion */
+TT_EXPR(OPEN,         open,         EXISTENTIALS)   /* as.open: bind the opened value, evaluate the body */
+TT_EXPR(LET,          let,          BASE)           /* as.open: evaluate once, use through PLACEHOLDER */
+TT_EXPR(TYPE_OF,      type_of,      CASTS)          /* as.unary: `type(of: x)` */
+TT_EXPR(AVAILABLE,    available,    AVAILABILITY)   /* as.available: a Bool */
+TT_EXPR(CONSUME,      consume,      OWNERSHIP)      /* as.unary */
+TT_EXPR(COPY,         copy,         OWNERSHIP)      /* as.unary */
+TT_EXPR(PACK_EXPAND,  pack_expand,  PACKS)          /* as.unary: `repeat pattern` */
+TT_EXPR(PACK_EACH,    pack_each,    PACKS)          /* as.unary: `each x` */
+TT_EXPR(DEFAULT_ARG,  default_arg,  BASE)           /* as.default_arg: call the generator that a library exports */
+TT_EXPR(CURRENT_ISO,  current_iso,  ISOLATION)      /* #isolation: an (any Actor)? */
+TT_EXPR(IMAGE_HANDLE, image_handle, BASE)           /* #dsohandle: an UnsafeRawPointer to the image this code is linked into */
+TT_EXPR(NEVER,        never,        BASE)           /* as.unary: evaluates to Never, stands for a value of `ty` */
+TT_EXPR(MAKE_ESCAPABLE, make_escapable, CLOSURES)   /* as.open: withoutActuallyEscaping: `value` is the closure, the
+                                                     * PLACEHOLDER in the body may escape; traps if it did */
+TT_EXPR(BUILTIN,      builtin,      CLIENT_BODIES)  /* as.builtin */
+TT_EXPR(TYPE_VALUE,   type_value,   GENERIC_TYPES)  /* as.unary: a TYPE that is a value parameter or a number, `N` in
+                                                     * `struct Ring<let N: Int>`; the value is an Int */
+
+TT_STMT(EXPR,         expr,         BASE)           /* as.expr */
+TT_STMT(LET_VAR,      let_var,      BASE)           /* as.let_var. A local variable with accessors: this one for its storage
+                                                     * if it has any, then a FUNC for each accessor body */
+TT_STMT(FUNC,         func,         CLOSURES)       /* as.func: a local function */
+TT_STMT(TYPE,         type,         BASE)           /* as.decl: a local type; no code */
+TT_STMT(RETURN,       return,       BASE)           /* as.expr, NULL for none */
+TT_STMT(THROW,        throw,        ERRORS)         /* as.expr */
+TT_STMT(BREAK,        break,        CONTROL)        /* as.target */
+TT_STMT(CONTINUE,     continue,     CONTROL)        /* as.target */
+TT_STMT(FALLTHROUGH,  fallthrough,  PATTERNS)       /* as.fall: index of the clause */
+TT_STMT(DEFER,        defer,        CONTROL)        /* as.block */
+TT_STMT(BLOCK,        block,        BASE)           /* as.block: a scope */
+TT_STMT(IF,           if,           CONTROL)        /* as.if_ */
+TT_STMT(GUARD,        guard,        CONTROL)        /* as.if_: the conditions bind in the scope around it */
+TT_STMT(WHILE,        while,        CONTROL)        /* as.loop */
+TT_STMT(REPEAT,       repeat,       CONTROL)        /* as.loop */
+TT_STMT(FOR_IN,       for_in,       CONTROL)        /* as.for_in: also `for await` */
+TT_STMT(SWITCH,       switch,       PATTERNS)       /* as.switch_ */
+TT_STMT(DO,           do,           ERRORS)         /* as.do_: with or without catches */
+TT_STMT(YIELD_VALUE,  yield_value,  CONTROL)        /* as.expr: the value of the enclosing STMT expression */
+TT_STMT(ASYNC_LET,    async_let,    STRUCTURED)     /* as.let_var: init is a CLOSURE with `autoclosure` set, of type
+                                                     * @Sendable () async -> T, throwing if the value does */
+TT_STMT(YIELD,        yield,        ACCESSORS)      /* as.expr: `yield`. In _modify the place itself (lvalue, no INOUT
+                                                     * node), in _read a value */
+TT_STMT(DISCARD,      discard,      OWNERSHIP)      /* as.expr: `discard self` in a consuming method */
+
+TT_CONV(WRAP,            wrap)              /* T to T? */
+TT_CONV(MAP_OPTIONAL,    map_optional)      /* T? to U?: `inner` converts one PLACEHOLDER */
+TT_CONV(TUPLE,           tuple)             /* element by element: `elems` */
+TT_CONV(UPCAST,          upcast)            /* class to superclass, also Self to the class */
+TT_CONV(ERASE,           erase)             /* value to existential: `confs` */
+TT_CONV(EXIST_TO_EXIST,  exist_to_exist)    /* any P & Q to any P; also any (P & Q).Type to any P.Type */
+TT_CONV(ERASE_META,      erase_meta)        /* T.Type to any P.Type */
+TT_CONV(UPCAST_META,     upcast_meta)
+TT_CONV(FUNC,            func)              /* any change of a function type that the source allows; also a
+                                             * function of n values as one of a single tuple of n */
+TT_CONV(COLLECTION,      collection)        /* [T] to [U], also Dictionary and Set: `inner`, `inner2` */
+TT_CONV(HASHABLE,        hashable)          /* to AnyHashable */
+TT_CONV(BRIDGE_TO_OBJC,  bridge_to_objc)    /* `as` between a Swift type and its Objective-C class */
+TT_CONV(BRIDGE_FROM_OBJC, bridge_from_objc)
+TT_CONV(CF,              cf)                /* toll-free, no code */
+TT_CONV(INOUT_TO_PTR,    inout_to_ptr)
+TT_CONV(ARRAY_TO_PTR,    array_to_ptr)
+TT_CONV(STRING_TO_PTR,   string_to_ptr)
+TT_CONV(PTR_TO_PTR,      ptr_to_ptr)
+TT_CONV(DOUBLE_CGFLOAT,  double_cgfloat)    /* either way; the types tell which */
+TT_CONV(TO_OPAQUE,       to_opaque)         /* the underlying value as `some P` */
+TT_CONV(FROM_OPAQUE,     from_opaque)       /* where this file may look through it */
+TT_CONV(META_TO_OBJECT,  meta_to_object)    /* class metatype to AnyObject */
+TT_CONV(IUO,             iuo)               /* use of a T! as T: like FORCE */
+TT_CONV(LVALUE_REF,      lvalue_ref)        /* weak or unowned storage to a strong value and back */
+TT_CONV(ERROR,           error)             /* thrown concrete error to any Error and back to the typed one */
+
+#undef TT_EXPR
+#undef TT_STMT
+#undef TT_CONV

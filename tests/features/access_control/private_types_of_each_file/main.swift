@@ -1,0 +1,6 @@
+var list = List()
+print(list.show(), list.flip(), list.flip())
+print(swappedText(), chainSum(), caughtHere())
+let tree = Tree()
+print(tree.show(), tree.hasNumber())
+print(pairs(), treeDepth(), caughtThere())

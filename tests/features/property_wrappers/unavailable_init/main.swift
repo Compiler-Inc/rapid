@@ -1,0 +1,7 @@
+let model = Model("one")
+let card = Card(model: model, isLive: true)
+print(card.model.name, card.isLive, card.made)
+print(type(of: Card.init))
+let sheet = Sheet(model: Outside(wrappedValue: model), isLive: false)
+print(sheet.model.name, sheet.isLive, sheet.made)
+print(type(of: Sheet.init))

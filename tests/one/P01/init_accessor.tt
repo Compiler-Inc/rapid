@@ -1,0 +1,36 @@
+// `self.degrees = degrees` calls the init accessor the first time and the setter the second time. The tree says ASSIGN twice.
+decls {
+  struct Angle {
+    var radians: Double
+    var degrees: Double { @storageRestrictions(initializes: radians) init(new) get set }
+    init(degrees: Double)
+  }
+}
+body @"M.Angle.degrees.init" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Angle.radians" direct base=(var ty="M.Angle" lvalue ref=@"self"))
+    (call ty="Swift.Double" ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double"
+          base=(type ty="Swift.Double.Type") func="(Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" ref=@"new")
+          (int ty="Swift.Double" text="180" conf="Swift.Double: Swift.ExpressibleByIntegerLiteral"
+               init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" allocating raw="Builtin.IntLiteral"))))
+}
+body @"M.Angle.degrees.get" {
+  (return (call ty="Swift.Double" ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double"
+          base=(type ty="Swift.Double.Type") func="(Swift.Double, Swift.Double) -> Swift.Double"
+          (member ty="Swift.Double" ref=@"M.Angle.radians" direct base=(var ty="M.Angle" ref=@"self"))
+          (int ty="Swift.Double" text="180" conf="Swift.Double: Swift.ExpressibleByIntegerLiteral"
+               init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.Angle.degrees.set" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Angle.radians" direct base=(var ty="M.Angle" lvalue ref=@"self"))
+    (call ty="Swift.Double" ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double"
+          base=(type ty="Swift.Double.Type") func="(Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" ref=@"newValue")
+          (int ty="Swift.Double" text="180" conf="Swift.Double: Swift.ExpressibleByIntegerLiteral"
+               init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" allocating raw="Builtin.IntLiteral"))))
+}
+body @"M.Angle.init(degrees:)"#"(Swift.Double) -> M.Angle" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Angle.degrees" base=(var ty="M.Angle" lvalue ref=@"self"))
+                        (var ty="Swift.Double" ref=@"degrees")))
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Angle.degrees" base=(var ty="M.Angle" lvalue ref=@"self"))
+          (int ty="Swift.Double" text="0" conf="Swift.Double: Swift.ExpressibleByIntegerLiteral"
+               init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" allocating raw="Builtin.IntLiteral")))
+}

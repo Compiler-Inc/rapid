@@ -1,0 +1,48 @@
+decls {
+func countMatches<A, B>(_ left: A, _ right: B) -> Int
+where A: Sequence, B: Sequence, A.Element == B.Element, A.Element: Equatable { }
+
+func sum<C>(_ values: C) -> Int where C: Collection, C.Element == Int { }
+
+func spread<C: Collection>(_ values: C) -> (low: C.Element, high: C.Element)? where C.Element: Comparable { }
+}
+
+decls {
+struct Reading: Equatable {
+    var station: String
+    var degrees: Int
+}
+
+func sharedReadings(_ a: [Reading], _ b: [Reading]) -> Int { }
+
+func rangeText(_ readings: [Reading]) -> String { }
+}
+
+decls {
+let monday: Swift.Array<M.Reading> = [Reading(station: "hill", degrees: -4), Reading(station: "port", degrees: 11), Reading(station: "dam", degrees: 6)]
+let tuesday: Swift.Array<M.Reading> = [Reading(station: "port", degrees: 11), Reading(station: "hill", degrees: 4), Reading(station: "dam", degrees: 6)]
+}
+
+body @"M.Reading.__derived_struct_equals(_:_:)"#"(M.Reading, M.Reading) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.sharedReadings(_:_:)"#"(Swift.Array<M.Reading>, Swift.Array<M.Reading>) -> Swift.Int" {
+  (return loc=7:5 (call ty="Swift.Int" loc=7:12 ref=@"M.countMatches(_:_:)"#"($0_0, $0_1) -> Swift.Int" subs="<Swift.Array<M.Reading>, Swift.Array<M.Reading>>" func="(Swift.Array<M.Reading>, Swift.Array<M.Reading>) -> Swift.Int" (var ty="Swift.Array<M.Reading>" loc=7:25 ref=@"a") (var ty="Swift.Array<M.Reading>" loc=7:28 ref=@"b")))
+}
+body @"M.rangeText(_:)"#"(Swift.Array<M.Reading>) -> Swift.String" {
+  (let_var loc=11:5 pat=(var ty="Swift.Array<Swift.Int>" let @"degrees") init=(call ty="Swift.Array<Swift.Int>" loc=11:28 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Reading>, Swift.Int, Swift.Never>" base=(var ty="Swift.Array<M.Reading>" loc=11:19 ref=@"readings") func="(@noescape (M.Reading) -> Swift.Int) -> Swift.Array<Swift.Int>" (closure ty="@noescape (M.Reading) -> Swift.Int" loc=11:32 number=0 iso=none params={ (param @"$0" ty="M.Reading") } {
+    (return (member ty="Swift.Int" loc=11:37 ref=@"M.Reading.degrees" base=(var ty="M.Reading" loc=11:34 ref=@"$0")))
+  })))
+  (guard loc=12:5 cond=(match pat=(some ty="Swift.Optional<(low: Swift.Int, high: Swift.Int)>" (var ty="(low: Swift.Int, high: Swift.Int)" let @"range")) (call ty="Swift.Optional<(low: Swift.Int, high: Swift.Int)>" loc=12:23 ref=@"M.spread(_:)"#"($0_0) -> Swift.Optional<(low: $0_0.[Swift.Sequence]Element, high: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<Swift.Int>>" func="(Swift.Array<Swift.Int>) -> Swift.Optional<(low: Swift.Int, high: Swift.Int)>" (var ty="Swift.Array<Swift.Int>" loc=12:30 ref=@"degrees"))) else= {
+    (return loc=13:9 (string ty="Swift.String" loc=13:16 text="no readings" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (return loc=15:5 (call ty="Swift.String" loc=15:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:14 ref=@"$interpolation") func="(Swift.Int) -> ()" (elem ty="Swift.Int" loc=15:21 index=0 (var ty="(low: Swift.Int, high: Swift.Int)" loc=15:15 ref=@"range"))))
+    (expr (call ty="()" loc=15:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:25 text=" to " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:30 ref=@"$interpolation") func="(Swift.Int) -> ()" (elem ty="Swift.Int" loc=15:37 index=1 (var ty="(low: Swift.Int, high: Swift.Int)" loc=15:31 ref=@"range"))))
+    (expr (call ty="()" loc=15:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:42 text=", sum " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:49 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:49 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=15:50 ref=@"M.sum(_:)"#"($0_0) -> Swift.Int" subs="<Swift.Array<Swift.Int>>" func="(Swift.Array<Swift.Int>) -> Swift.Int" (var ty="Swift.Array<Swift.Int>" loc=15:54 ref=@"degrees"))))
+    (expr (call ty="()" loc=15:63 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:63 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:63 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

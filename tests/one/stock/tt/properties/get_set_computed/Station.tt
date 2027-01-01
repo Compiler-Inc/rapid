@@ -1,0 +1,56 @@
+decls {
+struct Station {
+    var name: String
+    var inside: Thermometer
+    var outside: Thermometer
+
+    var both: (Double, Double) {
+        get { }
+        set { }
+    }
+}
+
+func warm(_ value: inout Double) { }
+
+func warmUp(_ station: inout Station) { }
+}
+
+decls {
+struct Thermometer {
+    var celsius: Double
+    var offset: Int8
+
+    var fahrenheit: Double {
+        get { }
+        set { }
+    }
+
+    var reading: Int {
+        get { }
+        set(shown) { }
+    }
+}
+}
+
+decls {
+var station: M.Station = Station(
+    name: "roof",
+    inside: Thermometer(celsius: 20, offset: 3),
+    outside: Thermometer(celsius: -5, offset: -2)
+)
+}
+
+body @"M.Station.both.get" {
+  (return (tuple ty="(Swift.Double, Swift.Double)" loc=7:15 (member ty="Swift.Double" loc=7:23 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" loc=7:16 ref=@"M.Station.inside" base=(var ty="M.Station" loc=7:16 ref=@"self"))) (member ty="Swift.Double" loc=7:43 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" loc=7:35 ref=@"M.Station.outside" base=(var ty="M.Station" loc=7:35 ref=@"self")))))
+}
+body @"M.Station.both.set" {
+  (expr (assign ty="()" loc=9:31 (member ty="Swift.Double" lvalue loc=9:20 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" lvalue loc=9:13 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=9:13 ref=@"self"))) (elem ty="Swift.Double" loc=9:42 index=0 (var ty="(Swift.Double, Swift.Double)" loc=9:33 ref=@"newValue"))))
+  (expr (assign ty="()" loc=10:32 (member ty="Swift.Double" lvalue loc=10:21 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" lvalue loc=10:13 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=10:13 ref=@"self"))) (elem ty="Swift.Double" loc=10:43 index=1 (var ty="(Swift.Double, Swift.Double)" loc=10:34 ref=@"newValue"))))
+}
+body @"M.warm(_:)"#"(inout Swift.Double) -> ()" {
+  (expr (call ty="()" loc=16:11 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=16:11) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=16:5 (var ty="Swift.Double" lvalue loc=16:5 ref=@"value")) (int ty="Swift.Double" loc=16:14 text="18" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.warmUp(_:)"#"(inout M.Station) -> ()" {
+  (expr (call ty="()" loc=20:5 ref=@"M.warm(_:)"#"(inout Swift.Double) -> ()" func="(inout Swift.Double) -> ()" (inout ty="Swift.Double" loc=20:10 (member ty="Swift.Double" lvalue loc=20:26 ref=@"M.Thermometer.fahrenheit" base=(member ty="M.Thermometer" lvalue loc=20:19 ref=@"M.Station.inside" base=(var ty="M.Station" lvalue loc=20:11 ref=@"station"))))))
+  (expr (call ty="()" loc=21:29 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=21:29) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=21:5 (member ty="Swift.Int" lvalue loc=21:21 ref=@"M.Thermometer.reading" base=(member ty="M.Thermometer" lvalue loc=21:13 ref=@"M.Station.outside" base=(var ty="M.Station" lvalue loc=21:5 ref=@"station")))) (int ty="Swift.Int" loc=21:32 text="40" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

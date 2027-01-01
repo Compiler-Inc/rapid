@@ -1,0 +1,159 @@
+in @"M.Node.name.get"
+body @"M.Node.name.get"
+expr 6 "1" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Node.name.set"
+body @"M.Node.name.set"
+expr 6 "log(newValue)" type="()" keeps (call (ref @"M.Node.log(_:)" self of="M.Node" self=@"self") func="(Swift.Int) -> ()")
+expr 6 "newValue" type="Swift.Int" keeps (ref @"newValue")
+in @"M.Node.seen.didSet"
+body @"M.Node.seen.didSet"
+expr 7 "log(seen)" type="()" keeps (call (ref @"M.Node.log(_:)" self of="M.Node" self=@"self") func="(Swift.Int) -> ()")
+expr 7 "seen" type="Swift.Int" lvalue keeps (ref @"M.Node.seen" self of="M.Node" self=@"self")
+in @"M.Node.init(_:)"
+body @"M.Node.init(_:)"
+expr 8 "root = r" type="()" keeps
+expr 8 "root" type="M.Node" lvalue keeps (ref @"M.Node.root" self of="M.Node" self=@"self")
+expr 8 "r" type="M.Node" keeps (ref @"r")
+in @"M.Node.run()"
+body @"M.Node.run()"
+in @"M.Node.log(_:)"
+body @"M.Node.log(_:)"
+in @"M.Table.size.get"
+body @"M.Table.size.get"
+expr 13 "8" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Table.subscript(_:by:).get"
+body @"M.Table.subscript(_:by:).get"
+expr 15 "rows[row]" type="Swift.Int" keeps
+  (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>")
+        func="(Swift.Int) -> Swift.Int")
+expr 15 "rows" type="Swift.Array<Swift.Int>" keeps (ref @"M.Table.rows" self of="M.Table" self=@"self")
+expr 15 "row" type="Swift.Int" keeps (ref @"row")
+in @"M.Table.subscript(_:by:).set"
+body @"M.Table.subscript(_:by:).set"
+in @"M.weakRead(_:)"
+body @"M.weakRead(_:)"
+expr 17 "n.up" type="Swift.Optional<M.Node>" lvalue keeps (ref @"M.Node.up" expr of="M.Node")
+expr 17 "n" type="M.Node" keeps (ref @"n")
+in @"M.weakWrite(_:_:)"
+body @"M.weakWrite(_:_:)"
+expr 18 "n.up = m" type="()" keeps
+expr 18 "n.up" type="Swift.Optional<M.Node>" lvalue keeps (ref @"M.Node.up" expr of="M.Node")
+expr 18 "n" type="M.Node" keeps (ref @"n")
+expr 18 "m" type="M.Node" want="Swift.Optional<M.Node>" keeps (ref @"m")
+in @"M.unownedRead(_:)"
+body @"M.unownedRead(_:)"
+expr 19 "n.root" type="M.Node" lvalue keeps (ref @"M.Node.root" expr of="M.Node")
+expr 19 "n" type="M.Node" keeps (ref @"n")
+in @"M.unownedWrite(_:_:)"
+body @"M.unownedWrite(_:_:)"
+expr 20 "n.root = m" type="()" keeps
+expr 20 "n.root" type="M.Node" lvalue keeps (ref @"M.Node.root" expr of="M.Node")
+expr 20 "n" type="M.Node" keeps (ref @"n")
+expr 20 "m" type="M.Node" keeps (ref @"m")
+in @"M.chain(_:)"
+body @"M.chain(_:)"
+expr 21 "n?.next?.run()" type="Swift.Optional<()>" keeps (call (ref @"M.Node.run()" expr of="M.Node") func="() -> ()")
+expr 21 "n?.next?" type="M.Node" lvalue keeps
+expr 21 "n?.next" type="Swift.Optional<M.Node>" lvalue keeps (ref @"M.Node.next" expr of="M.Node")
+expr 21 "n?" type="M.Node" keeps
+expr 21 "n" type="Swift.Optional<M.Node>" keeps (ref @"n")
+in @"M.forcedCall(_:)"
+body @"M.forcedCall(_:)"
+expr 22 "n.next!.run()" type="()" keeps (call (ref @"M.Node.run()" expr of="M.Node") func="() -> ()")
+expr 22 "n.next!" type="M.Node" keeps
+expr 22 "n.next" type="Swift.Optional<M.Node>" lvalue keeps (ref @"M.Node.next" expr of="M.Node")
+expr 22 "n" type="M.Node" keeps (ref @"n")
+in @"M.setter(_:)"
+body @"M.setter(_:)"
+expr 23 "n.name = 5" type="()" keeps
+expr 23 "n.name" type="Swift.Int" lvalue keeps (ref @"M.Node.name" expr of="M.Node")
+expr 23 "n" type="M.Node" keeps (ref @"n")
+expr 23 "5" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.observed(_:)"
+body @"M.observed(_:)"
+expr 24 "n.seen += 5" type="()" keeps
+  (call (ref @"Swift.Int.+=(_:_:)" type of="Swift.Int.Type") func="@Sendable (inout Swift.Int, Swift.Int) -> ()")
+expr 24 "n.seen" type="Swift.Int" lvalue keeps (ref @"M.Node.seen" expr of="M.Node")
+expr 24 "n" type="M.Node" keeps (ref @"n")
+expr 24 "5" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+expr 7 "0" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.size()"
+body @"M.size()"
+expr 25 "Table.size" type="Swift.Int" keeps (ref @"M.Table.size" type of="M.Table.Type")
+expr 25 "Table" type="M.Table.Type" keeps (ref @"M.Table")
+in @"M.withDefault(_:)"
+body @"M.withDefault(_:)"
+expr 26 "t[3]" type="Swift.Int" lvalue keeps
+  (call (ref @"M.Table.subscript(_:by:)" expr of="M.Table") func="(Swift.Int, Swift.Int) -> Swift.Int" args={0 default})
+expr 26 "t" type="M.Table" keeps (ref @"t")
+expr 26 "3" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.setThrough(_:)"
+body @"M.setThrough(_:)"
+expr 27 "t[3, by: 4] = 5" type="()" keeps
+expr 27 "t[3, by: 4]" type="Swift.Int" lvalue keeps
+  (call (ref @"M.Table.subscript(_:by:)" expr of="M.Table") func="(Swift.Int, Swift.Int) -> Swift.Int")
+expr 27 "t" type="M.Table" keeps (ref @"t")
+expr 27 "3" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+expr 27 "4" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+expr 27 "5" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.local(_:)"
+body @"M.local(_:)"
+let 28 "b" type="Swift.Int"
+type 28 "Int" nth=3 is="Swift.Int"
+pattern 28 "b" type="Swift.Int" var=@"b"
+let 28 "c" type="Swift.Int"
+type 28 "Int" nth=4 is="Swift.Int"
+pattern 28 "c" type="Swift.Int" var=@"c"
+expr 28 "a" type="Swift.Int" keeps (ref @"a")
+expr 28 "c = b" type="()" keeps
+expr 28 "c" type="Swift.Int" lvalue keeps (ref @"c")
+expr 28 "b" type="Swift.Int" keeps (ref @"b")
+expr 28 "c" nth=2 type="Swift.Int" lvalue keeps (ref @"c")
+in @"M.pairs(_:)"
+body @"M.pairs(_:)"
+expr 29 "(a, x: a)" type="(Swift.Int, x: Swift.Int)" keeps
+expr 29 "a" type="Swift.Int" keeps (ref @"a")
+expr 29 "a" nth=2 type="Swift.Int" keeps (ref @"a")
+in @"M.isSame(_:)"
+body @"M.isSame(_:)"
+type 30 "Node" nth=2 is="M.Node"
+expr 30 "a is Node" type="Swift.Bool" keeps
+expr 30 "a" type="M.Node" keeps (ref @"a")
+in @"M.lift(_:)"
+body @"M.lift(_:)"
+type 31 "Any" nth=2 is="Any"
+expr 31 "x as Any" type="Any" keeps
+expr 31 "x" type="Swift.Int" want="Any" keeps (ref @"x")
+in @"M.wrapped(_:)"
+body @"M.wrapped(_:)"
+type 32 "Int?" nth=2 is="Swift.Optional<Swift.Int>"
+expr 32 "x as Int?" type="Swift.Optional<Swift.Int>" keeps
+expr 32 "x" type="Swift.Int" want="Swift.Optional<Swift.Int>" keeps (ref @"x")
+in @"M.pick(_:_:_:)"
+body @"M.pick(_:_:_:)"
+expr 33 "f ? a : b" type="M.Node" keeps
+expr 33 "f" type="Swift.Bool" keeps (ref @"f")
+expr 33 "a" type="M.Node" keeps (ref @"a")
+expr 33 "b" type="M.Node" keeps (ref @"b")
+in @"M.twice(_:)"
+body @"M.twice(_:)"
+expr 34 "x + x" type="Swift.Int" keeps
+  (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int.Type") func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int")
+expr 34 "x" type="Swift.Int" keeps (ref @"x")
+expr 34 "x" nth=2 type="Swift.Int" keeps (ref @"x")
+in @"M.nothing(_:)"
+body @"M.nothing(_:)"
+expr 35 "_ = (x, x)" type="()" keeps
+expr 35 "_" type="(Swift.Int, Swift.Int)" lvalue keeps
+expr 35 "(x, x)" type="(Swift.Int, Swift.Int)" keeps
+expr 35 "x" type="Swift.Int" keeps (ref @"x")
+expr 35 "x" nth=2 type="Swift.Int" keeps (ref @"x")

@@ -1,0 +1,91 @@
+decls {
+final class FileNode: TreeNode {
+    let bytes: Int
+
+    init(_ name: String, bytes: Int) { }
+
+    override var size: Int { get { } }
+}
+
+func sampleTree() -> TreeNode { }
+
+func listing(_ root: TreeNode) -> [String] { }
+
+func find(_ name: String, in root: TreeNode) -> TreeNode? { }
+}
+
+decls {
+class TreeNode {
+    let name: String
+    private(set) weak var parent: TreeNode?
+    private(set) var children: [TreeNode] = []
+
+    init(_ name: String, children: [TreeNode] = []) { }
+
+    func add(_ child: TreeNode) { }
+
+    func remove(_ child: TreeNode) -> TreeNode? { }
+
+    var depth: Int { get { } }
+    var path: String { get { } }
+    var size: Int { get { } }
+
+    func visit(_ body: (TreeNode) -> Void) { }
+
+    deinit { }
+}
+}
+
+decls {
+var root: TreeNode? = sampleTree()
+var photos: TreeNode? = root.flatMap { find("photos", in: $0) }
+}
+
+body @"M.TreeNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.TreeNode.name" direct base=(var ty="M.TreeNode" loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (for_in loc=8:9 pat=(var ty="M.TreeNode" let @"child") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" loc=8:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.TreeNode>>" base=(var ty="Swift.Array<M.TreeNode>" loc=8:22 ref=@"children") func="() -> Swift.IndexingIterator<Swift.Array<M.TreeNode>>") hole=1 next=(call ty="Swift.Optional<M.TreeNode>" loc=8:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.TreeNode>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" lvalue loc=8:9 hole=1) func="() -> Swift.Optional<M.TreeNode>") do= {
+    (expr (call ty="()" loc=9:13 ref=@"M.TreeNode.add(_:)"#"(M.TreeNode) -> ()" dispatch=class base=(var ty="M.TreeNode" loc=9:13 ref=@"self") func="(M.TreeNode) -> ()" (var ty="M.TreeNode" loc=9:17 ref=@"child")))
+  })
+  (return)
+}
+body @"M.TreeNode.add(_:)"#"(M.TreeNode) -> ()" {
+  (expr (assign ty="()" loc=14:22 (member ty="@sil_weak Swift.Optional<M.TreeNode>" lvalue loc=14:15 ref=@"M.TreeNode.parent" dispatch=class base=(var ty="M.TreeNode" loc=14:9 ref=@"child")) (convert ty="@sil_weak Swift.Optional<M.TreeNode>" loc=14:22 how=lvalue_ref (convert ty="Swift.Optional<M.TreeNode>" how=wrap (var ty="M.TreeNode" loc=14:24 ref=@"self")))))
+  (expr (call ty="()" loc=15:18 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.TreeNode>" base=(member ty="Swift.Array<M.TreeNode>" lvalue loc=15:9 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=15:9 ref=@"self")) func="(consuming M.TreeNode) -> ()" (var ty="M.TreeNode" loc=15:25 ref=@"child")))
+}
+body @"M.TreeNode.remove(_:)"#"(M.TreeNode) -> Swift.Optional<M.TreeNode>" {
+  (guard loc=19:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"index")) (call ty="Swift.Optional<Swift.Int>" loc=19:36 ref=@"Swift.Collection.firstIndex(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<M.TreeNode>>" base=(load ty="Swift.Array<M.TreeNode>" loc=19:27 (member ty="Swift.Array<M.TreeNode>" lvalue loc=19:27 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=19:27 ref=@"self"))) func="(@noescape (M.TreeNode) throws -> Swift.Bool) throws -> Swift.Optional<Swift.Int>" (convert ty="@noescape (M.TreeNode) throws -> Swift.Bool" loc=19:54 how=func (closure ty="@noescape (M.TreeNode) -> Swift.Bool" loc=19:54 number=0 iso=none params={ (param @"$0" ty="M.TreeNode") } captures={ (value var=@"child" ty="M.TreeNode") } {
+    (return (call ty="Swift.Bool" loc=19:59 ref=@"Swift.===(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=19:56 how=erase (var ty="M.TreeNode" loc=19:56 ref=@"$0"))) (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=19:63 how=erase (var ty="M.TreeNode" loc=19:63 ref=@"child")))))
+  })))) else= {
+    (return loc=19:79 (nil ty="Swift.Optional<M.TreeNode>" loc=19:86))
+  })
+  (expr (assign ty="()" loc=20:22 (member ty="@sil_weak Swift.Optional<M.TreeNode>" lvalue loc=20:15 ref=@"M.TreeNode.parent" dispatch=class base=(var ty="M.TreeNode" loc=20:9 ref=@"child")) (convert ty="@sil_weak Swift.Optional<M.TreeNode>" loc=20:22 how=lvalue_ref (nil ty="Swift.Optional<M.TreeNode>" loc=20:24))))
+  (return loc=21:9 (convert ty="Swift.Optional<M.TreeNode>" how=wrap (call ty="M.TreeNode" loc=21:25 ref=@"Swift.Array.remove(at:)"#"(Swift.Int) -> $0_0" subs="<M.TreeNode>" base=(member ty="Swift.Array<M.TreeNode>" lvalue loc=21:16 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=21:16 ref=@"self")) func="(Swift.Int) -> M.TreeNode" (var ty="Swift.Int" loc=21:36 ref=@"index"))))
+}
+body @"M.TreeNode.depth.get" {
+  (return (call ty="Swift.Int" loc=24:44 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:44) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=24:37 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (opt_scope ty="Swift.Optional<Swift.Int>" loc=24:31 (convert ty="Swift.Optional<Swift.Int>" how=wrap (member ty="Swift.Int" loc=24:31 ref=@"M.TreeNode.depth" dispatch=class base=(opt_bind ty="M.TreeNode" loc=24:29 (convert ty="Swift.Optional<M.TreeNode>" loc=24:23 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.TreeNode>" loc=24:23 (member ty="@sil_weak Swift.Optional<M.TreeNode>" lvalue loc=24:23 ref=@"M.TreeNode.parent" dispatch=class base=(var ty="M.TreeNode" loc=24:23 ref=@"self")))))))) (closure ty="@noescape () throws -> Swift.Int" loc=24:40 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=24:40 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })) (int ty="Swift.Int" loc=24:46 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.TreeNode.path.get" {
+  (return (call ty="Swift.String" loc=25:61 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=25:61) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=25:54 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (call ty="Swift.Optional<Swift.String>" loc=25:32 ref=@"Swift.Optional.map(_:)"#"(@noescape ($0_0) throws($1_0) -> $1_1) throws($1_0) -> Swift.Optional<$1_1>" subs="<M.TreeNode, Swift.Never, Swift.String>" base=(convert ty="Swift.Optional<M.TreeNode>" loc=25:25 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.TreeNode>" loc=25:25 (member ty="@sil_weak Swift.Optional<M.TreeNode>" lvalue loc=25:25 ref=@"M.TreeNode.parent" dispatch=class base=(var ty="M.TreeNode" loc=25:25 ref=@"self")))) func="(@noescape (M.TreeNode) -> Swift.String) -> Swift.Optional<Swift.String>" (closure ty="@noescape (M.TreeNode) -> Swift.String" loc=25:36 number=0 iso=none params={ (param @"$0" ty="M.TreeNode") } {
+    (return (call ty="Swift.String" loc=25:46 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=25:46) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (member ty="Swift.String" loc=25:41 ref=@"M.TreeNode.path" dispatch=class base=(var ty="M.TreeNode" loc=25:38 ref=@"$0")) (string ty="Swift.String" loc=25:48 text="/" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  })) (closure ty="@noescape () throws -> Swift.String" loc=25:57 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=25:57 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })) (member ty="Swift.String" loc=25:63 ref=@"M.TreeNode.name" base=(var ty="M.TreeNode" loc=25:63 ref=@"self"))))
+}
+body @"M.TreeNode.size.get" {
+  (return (call ty="Swift.Int" loc=26:30 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<M.TreeNode>, Swift.Int>" base=(load ty="Swift.Array<M.TreeNode>" loc=26:21 (member ty="Swift.Array<M.TreeNode>" lvalue loc=26:21 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=26:21 ref=@"self"))) func="(Swift.Int, @noescape (Swift.Int, M.TreeNode) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=26:37 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, M.TreeNode) throws -> Swift.Int" loc=26:40 how=func (closure ty="@noescape (Swift.Int, M.TreeNode) -> Swift.Int" loc=26:40 number=0 iso=none params={ (param @"$0" ty="Swift.Int") (param @"$1" ty="M.TreeNode") } {
+    (return (call ty="Swift.Int" loc=26:45 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=26:45) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=26:42 ref=@"$0") (member ty="Swift.Int" loc=26:50 ref=@"M.TreeNode.size" dispatch=class base=(var ty="M.TreeNode" loc=26:47 ref=@"$1"))))
+  }))))
+}
+body @"M.TreeNode.visit(_:)"#"(@noescape (M.TreeNode) -> ()) -> ()" {
+  (expr (call ty="()" loc=29:9 value=(var ty="@noescape (M.TreeNode) -> ()" loc=29:9 ref=@"body") func="@noescape (M.TreeNode) -> ()" (var ty="M.TreeNode" loc=29:14 ref=@"self")))
+  (for_in loc=30:9 pat=(var ty="M.TreeNode" let @"child") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" loc=30:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.TreeNode>>" base=(load ty="Swift.Array<M.TreeNode>" loc=30:22 (member ty="Swift.Array<M.TreeNode>" lvalue loc=30:22 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=30:22 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.Array<M.TreeNode>>") hole=1 next=(call ty="Swift.Optional<M.TreeNode>" loc=30:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.TreeNode>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" lvalue loc=30:9 hole=1) func="() -> Swift.Optional<M.TreeNode>") do= {
+    (expr (call ty="()" loc=31:19 ref=@"M.TreeNode.visit(_:)"#"(@noescape (M.TreeNode) -> ()) -> ()" dispatch=class base=(var ty="M.TreeNode" loc=31:13 ref=@"child") func="(@noescape (M.TreeNode) -> ()) -> ()" (var ty="@noescape (M.TreeNode) -> ()" loc=31:25 ref=@"body")))
+  })
+}
+body @"M.TreeNode.deinit" {
+  (expr (call ty="()" loc=36:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=36:15 (convert ty="Any" loc=36:15 how=erase (call ty="Swift.String" loc=36:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=36:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=36:15 text="free " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=36:22 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:22 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=36:23 ref=@"M.TreeNode.name" direct base=(var ty="M.TreeNode" loc=36:23 ref=@"self"))))
+    (expr (call ty="()" loc=36:28 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=36:28 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=36:28 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=36:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=36:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

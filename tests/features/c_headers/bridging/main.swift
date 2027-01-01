@@ -1,0 +1,7 @@
+let log = Log()
+log.add(2, 0.5)
+log.add(3, 0.25)
+print(log.total, log.last?.x ?? 0, log.last?.y ?? 0, made())
+let numbers = Numbers(from: 41)
+print(numbers.next(), numbers.next())
+print(make_reading(1, 1).x, made())

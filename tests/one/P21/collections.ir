@@ -1,0 +1,215 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.none()"] [ossa] @$s1M4noneSayAA1CCGyF : $@convention(thin) () -> @owned Swift.Array<M.C> {
+bb0:
+  %0 = integer_literal $Builtin.Word, 0
+  %1 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%2, %3) = apply %1<M.C>(%0) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  return %2
+}
+
+sil [raw] [decl=#"Swift._allocateUninitializedArray(_:)"] @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+
+sil hidden [decl=#"M.two(_:_:)"] [ossa] @$s1M3twoySayAA1CCGAD_ADtF : $@convention(thin) (@guaranteed M.C, @guaranteed M.C) -> @owned Swift.Array<M.C> {
+bb0(%0 : @guaranteed $M.C, %1 : @guaranteed $M.C):
+  %2 = integer_literal $Builtin.Word, 2
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%4, %5) = apply %3<M.C>(%2) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %6 = pointer_to_address %5 to $*M.C
+  %7 = copy_value %0
+  store %7 to [init] %6
+  %8 = integer_literal $Builtin.Word, 1
+  %9 = index_addr %6, %8
+  %10 = copy_value %1
+  store %10 to [init] %9
+  %11 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %12 = apply %11<M.C>(%4) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %12
+}
+
+sil [raw] [decl=#"Swift._finalizeUninitializedArray(_:)"] @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+
+sil hidden [decl=#"M.throwing(_:)"] [ossa] @$s1M8throwingySayAA1CCGADKF : $@convention(thin) (@guaranteed M.C) -> (@owned Swift.Array<M.C>, @error any Swift.Error) {
+bb0(%0 : @guaranteed $M.C):
+  %1 = integer_literal $Builtin.Word, 2
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<M.C>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*M.C
+  %6 = copy_value %0
+  store %6 to [init] %5
+  %7 = integer_literal $Builtin.Word, 1
+  %8 = index_addr %5, %7
+  %9 = function_ref @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+  try_apply %9() : $@convention(thin) () -> (@owned M.C, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%10 : @owned $M.C):
+  store %10 to [init] %8
+  %11 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %12 = apply %11<M.C>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %12
+
+bb2(%13 : @owned $any Swift.Error):
+  destroy_addr %5
+  %14 = function_ref @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  apply %14<M.C>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+  br bb3(%13)
+
+bb3(%15 : @owned $any Swift.Error):
+  throw %15
+}
+
+sil hidden [raw] [decl=#"M.make()"] @$s1M4makeAA1CCyKF : $@convention(thin) () -> (@owned M.C, @error any Swift.Error)
+
+sil [raw] [decl=#"Swift._deallocateUninitializedArray(_:)"] @$ss29_deallocateUninitializedArrayyySayxGnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> ()
+
+sil hidden [decl=#"M.generic(_:)"] [ossa] @$s1M7genericySayxGxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @owned Swift.Array<$0_0> {
+bb0(%0 : $*$0_0):
+  %1 = integer_literal $Builtin.Word, 2
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<$0_0>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*$0_0
+  copy_addr %0 to [init] %5
+  %6 = integer_literal $Builtin.Word, 1
+  %7 = index_addr %5, %6
+  copy_addr %0 to [init] %7
+  %8 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %9 = apply %8<$0_0>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %9
+}
+
+sil hidden [decl=#"M.any(_:)"] [ossa] @$s1M3anyySayypGAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Array<Any> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = integer_literal $Builtin.Word, 1
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<Any>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*Any
+  %6 = init_existential_addr %5, $M.C
+  %7 = copy_value %0
+  store %7 to [init] %6
+  %8 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %9 = apply %8<Any>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %9
+}
+
+sil hidden [decl=#"M.set(_:)"] [ossa] @$s1M3setyShySSGSSF : $@convention(thin) (@guaranteed Swift.String) -> @owned Swift.Set<Swift.String> {
+bb0(%0 : @guaranteed $Swift.String):
+  %1 = integer_literal $Builtin.Word, 1
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<Swift.String>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*Swift.String
+  %6 = copy_value %0
+  store %6 to [init] %5
+  %7 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %8 = apply %7<Swift.String>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %9 = function_ref @$sSh12arrayLiteralShyxGxd_tcfC : $@convention(method) <$0_0 where $0_0: Swift.Hashable> (@owned Swift.Array<$0_0>, @thin Swift.Set<$0_0>.Type) -> @owned Swift.Set<$0_0>
+  %10 = metatype $@thin Swift.Set<Swift.String>.Type
+  %11 = apply %9<Swift.String>(%8, %10) : $@convention(method) <$0_0 where $0_0: Swift.Hashable> (@owned Swift.Array<$0_0>, @thin Swift.Set<$0_0>.Type) -> @owned Swift.Set<$0_0>
+  return %11
+}
+
+sil [raw] [decl=#Swift.Set.init] @$sSh12arrayLiteralShyxGxd_tcfC : $@convention(method) <$0_0 where $0_0: Swift.Hashable> (@owned Swift.Array<$0_0>, @thin Swift.Set<$0_0>.Type) -> @owned Swift.Set<$0_0>
+
+sil hidden [decl=#"M.dict(_:_:)"] [ossa] @$s1M4dictySDySSSiGSS_SitF : $@convention(thin) (@guaranteed Swift.String, Swift.Int) -> @owned Swift.Dictionary<Swift.String, Swift.Int> {
+bb0(%0 : @guaranteed $Swift.String, %1 : $Swift.Int):
+  %2 = integer_literal $Builtin.Word, 1
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%4, %5) = apply %3<(Swift.String, Swift.Int)>(%2) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %6 = pointer_to_address %5 to $*(Swift.String, Swift.Int)
+  %7 = tuple_element_addr %6, 0
+  %8 = copy_value %0
+  store %8 to [init] %7
+  %9 = tuple_element_addr %6, 1
+  store %1 to [trivial] %9
+  %10 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %11 = apply %10<(Swift.String, Swift.Int)>(%4) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %12 = function_ref @$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  %13 = metatype $@thin Swift.Dictionary<Swift.String, Swift.Int>.Type
+  %14 = apply %12<Swift.String, Swift.Int>(%11, %13) : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  return %14
+}
+
+sil [raw] [decl=#Swift.Dictionary.init] @$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+
+sil hidden [decl=#"M.dictTwo(_:_:)"] [ossa] @$s1M7dictTwoySDySSAA1CCGSS_ADtF : $@convention(thin) (@guaranteed Swift.String, @guaranteed M.C) -> @owned Swift.Dictionary<Swift.String, M.C> {
+bb0(%0 : @guaranteed $Swift.String, %1 : @guaranteed $M.C):
+  %2 = integer_literal $Builtin.Word, 2
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%4, %5) = apply %3<(Swift.String, M.C)>(%2) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %6 = pointer_to_address %5 to $*(Swift.String, M.C)
+  %7 = tuple_element_addr %6, 0
+  %8 = copy_value %0
+  store %8 to [init] %7
+  %9 = tuple_element_addr %6, 1
+  %10 = copy_value %1
+  store %10 to [init] %9
+  %11 = integer_literal $Builtin.Word, 1
+  %12 = index_addr %6, %11
+  %13 = tuple_element_addr %12, 0
+  %14 = copy_value %0
+  store %14 to [init] %13
+  %15 = tuple_element_addr %12, 1
+  %16 = copy_value %1
+  store %16 to [init] %15
+  %17 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %18 = apply %17<(Swift.String, M.C)>(%4) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %19 = function_ref @$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  %20 = metatype $@thin Swift.Dictionary<Swift.String, M.C>.Type
+  %21 = apply %19<Swift.String, M.C>(%18, %20) : $@convention(method) <$0_0, $0_1 where $0_0: Swift.Hashable> (@owned Swift.Array<($0_0, $0_1)>, @thin Swift.Dictionary<$0_0, $0_1>.Type) -> @owned Swift.Dictionary<$0_0, $0_1>
+  return %21
+}
+
+sil hidden [decl=#"M.bag(_:)"] [ossa] @$s1M3bagyAA3BagVSiF : $@convention(thin) (Swift.Int) -> M.Bag {
+bb0(%0 : $Swift.Int):
+  %1 = integer_literal $Builtin.Word, 1
+  %2 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%3, %4) = apply %2<Swift.Int>(%1) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %5 = pointer_to_address %4 to $*Swift.Int
+  store %0 to [trivial] %5
+  %6 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %7 = apply %6<Swift.Int>(%3) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %8 = function_ref @$s1M3BagV12arrayLiteralACSid_tcfC : $@convention(method) (@owned Swift.Array<Swift.Int>, @thin M.Bag.Type) -> M.Bag
+  %9 = metatype $@thin M.Bag.Type
+  %10 = apply %8(%7, %9) : $@convention(method) (@owned Swift.Array<Swift.Int>, @thin M.Bag.Type) -> M.Bag
+  return %10
+}
+
+sil hidden [raw] [decl=#M.Bag.init] @$s1M3BagV12arrayLiteralACSid_tcfC : $@convention(method) (@owned Swift.Array<Swift.Int>, @thin M.Bag.Type) -> M.Bag
+
+sil hidden [decl=#"M.table(_:_:)"] [ossa] @$s1M5tableyAA5TableVSS_SitF : $@convention(thin) (@guaranteed Swift.String, Swift.Int) -> M.Table {
+bb0(%0 : @guaranteed $Swift.String, %1 : $Swift.Int):
+  %2 = integer_literal $Builtin.Word, 1
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%4, %5) = apply %3<(Swift.String, Swift.Int)>(%2) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %6 = pointer_to_address %5 to $*(Swift.String, Swift.Int)
+  %7 = tuple_element_addr %6, 0
+  %8 = copy_value %0
+  store %8 to [init] %7
+  %9 = tuple_element_addr %6, 1
+  store %1 to [trivial] %9
+  %10 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %11 = apply %10<(Swift.String, Swift.Int)>(%4) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %12 = function_ref @$s1M5TableV17dictionaryLiteralACSS_Sitd_tcfC : $@convention(method) (@owned Swift.Array<(Swift.String, Swift.Int)>, @thin M.Table.Type) -> M.Table
+  %13 = metatype $@thin M.Table.Type
+  %14 = apply %12(%11, %13) : $@convention(method) (@owned Swift.Array<(Swift.String, Swift.Int)>, @thin M.Table.Type) -> M.Table
+  return %14
+}
+
+sil hidden [raw] [decl=#M.Table.init] @$s1M5TableV17dictionaryLiteralACSS_Sitd_tcfC : $@convention(method) (@owned Swift.Array<(Swift.String, Swift.Int)>, @thin M.Table.Type) -> M.Table
+
+sil hidden [decl=#"M.upArray(_:)"] [ossa] @$s1M7upArrayySayAA1CCGSayAA1DCGF : $@convention(thin) (@guaranteed Swift.Array<M.D>) -> @owned Swift.Array<M.C> {
+bb0(%0 : @guaranteed $Swift.Array<M.D>):
+  %1 = function_ref @$ss15_arrayForceCastySayq_GSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>
+  %2 = apply %1<M.D, M.C>(%0) : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>
+  return %2
+}
+
+sil [raw] [decl=#"Swift._arrayForceCast(_:)"] @$ss15_arrayForceCastySayq_GSayxGr0_lF : $@convention(thin) <$0_0, $0_1> (@guaranteed Swift.Array<$0_0>) -> @owned Swift.Array<$0_1>
+
+sil hidden [decl=#"M.upDict(_:)"] [ossa] @$s1M6upDictySDySSAA1CCGSDySSAA1DCGF : $@convention(thin) (@guaranteed Swift.Dictionary<Swift.String, M.D>) -> @owned Swift.Dictionary<Swift.String, M.C> {
+bb0(%0 : @guaranteed $Swift.Dictionary<Swift.String, M.D>):
+  %1 = function_ref @$ss17_dictionaryUpCastySDyq0_q1_GSDyxq_GSHRzSHR0_r2_lF : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Dictionary<$0_2, $0_3>
+  %2 = apply %1<Swift.String, M.D, Swift.String, M.C>(%0) : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Dictionary<$0_2, $0_3>
+  return %2
+}
+
+sil [raw] [decl=#"Swift._dictionaryUpCast(_:)"] @$ss17_dictionaryUpCastySDyq0_q1_GSDyxq_GSHRzSHR0_r2_lF : $@convention(thin) <$0_0, $0_1, $0_2, $0_3 where $0_0: Swift.Hashable, $0_2: Swift.Hashable> (@guaranteed Swift.Dictionary<$0_0, $0_1>) -> @owned Swift.Dictionary<$0_2, $0_3>

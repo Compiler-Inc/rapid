@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+func values() -> [Any?] { [1, nil, "s", nil, 2.5] }
+//--- b.swift
+func text(_ v: Any?) -> String {
+    switch v {
+    case let n as Int: return "int \(n)"
+    case let s as String: return "string \(s)"
+    case .some: return "some"
+    case .none: return "nil"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for v in values() { print(text(v)) }
+    }
+}
+//=== expect
+int 1
+nil
+string s
+nil
+some

@@ -1,0 +1,65 @@
+decls {
+import Foundation
+
+struct Packet: Equatable {
+    var kind: UInt8
+    var length: UInt16
+    var payload: Data
+
+    func serialized() -> Data { }
+
+    init(kind: UInt8, payload: Data) { }
+
+    init?(_ data: Data) { }
+}
+}
+
+decls {
+import Foundation
+
+func hex(_ data: Data) -> String { }
+
+func armored(_ packet: Packet) -> String { }
+
+func packet(fromArmored text: String) -> Packet? { }
+
+func checksum(_ data: Data) -> Int { }
+}
+
+decls {
+import Foundation
+
+let small: M.Packet = Packet(kind: 200, payload: Data("signal".utf8))
+let text: Swift.String = armored(small)
+let large: M.Packet = Packet(kind: 7, payload: Data(repeating: 0xab, count: 700))
+let back: Swift.Optional<M.Packet> = packet(fromArmored: armored(large))
+var edited: Foundation.Data = small.payload
+}
+
+body @"M.Packet.serialized()"#"() -> Foundation.Data" {
+  (let_var loc=9:9 pat=(var ty="Foundation.Data" var @"data") init=(call ty="Foundation.Data" loc=9:20 ref=@"Foundation.Data.init(_:)"#"($0_0) -> Foundation.Data" subs="<Swift.Array<Swift.UInt8>>" allocating base=(type ty="Foundation.Data.Type" loc=9:20) func="(Swift.Array<Swift.UInt8>) -> Foundation.Data" (array ty="Swift.Array<Swift.UInt8>" loc=9:25 (member ty="Swift.UInt8" loc=9:26 ref=@"M.Packet.kind" base=(var ty="M.Packet" loc=9:26 ref=@"self")))))
+  (expr (call ty="()" loc=10:14 ref=@"Foundation.Data.append(_:)"#"(Swift.UInt8) -> ()" base=(var ty="Foundation.Data" lvalue loc=10:9 ref=@"data") func="(Swift.UInt8) -> ()" (call ty="Swift.UInt8" loc=10:21 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt8, Swift.UInt16>" allocating base=(type ty="Swift.UInt8.Type" loc=10:21) func="(Swift.UInt16) -> Swift.UInt8" (call ty="Swift.UInt16" loc=10:34 ref=@"Swift.BinaryInteger.>>(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt16, Swift.Int>" dispatch=witness conf="Swift.UInt16: Swift.BinaryInteger" base=(type ty="Swift.UInt16.Type" loc=10:34) func="(Swift.UInt16, Swift.Int) -> Swift.UInt16" (member ty="Swift.UInt16" loc=10:27 ref=@"M.Packet.length" base=(var ty="M.Packet" loc=10:27 ref=@"self")) (int ty="Swift.Int" loc=10:37 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+  (expr (call ty="()" loc=11:14 ref=@"Foundation.Data.append(_:)"#"(Swift.UInt8) -> ()" base=(var ty="Foundation.Data" lvalue loc=11:9 ref=@"data") func="(Swift.UInt8) -> ()" (call ty="Swift.UInt8" loc=11:21 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt8, Swift.UInt16>" allocating base=(type ty="Swift.UInt8.Type" loc=11:21) func="(Swift.UInt16) -> Swift.UInt8" (call ty="Swift.UInt16" loc=11:34 ref=@"Swift.UInt16.&(_:_:)"#"(Swift.UInt16, Swift.UInt16) -> Swift.UInt16" base=(type ty="Swift.UInt16.Type" loc=11:34) func="@Sendable (Swift.UInt16, Swift.UInt16) -> Swift.UInt16" (member ty="Swift.UInt16" loc=11:27 ref=@"M.Packet.length" base=(var ty="M.Packet" loc=11:27 ref=@"self")) (int ty="Swift.UInt16" loc=11:36 text="0xff" conf="Swift.UInt16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt16" raw="Builtin.IntLiteral")))))
+  (expr (call ty="()" loc=12:14 ref=@"Foundation.Data.append(_:)"#"(Foundation.Data) -> ()" base=(var ty="Foundation.Data" lvalue loc=12:9 ref=@"data") func="(Foundation.Data) -> ()" (member ty="Foundation.Data" loc=12:21 ref=@"M.Packet.payload" base=(var ty="M.Packet" loc=12:21 ref=@"self"))))
+  (return loc=13:9 (load ty="Foundation.Data" loc=13:16 (var ty="Foundation.Data" lvalue loc=13:16 ref=@"data")))
+}
+body @"M.Packet.init(kind:payload:)"#"(Swift.UInt8, Foundation.Data) -> M.Packet" {
+  (expr (assign ty="()" loc=17:19 (member ty="Swift.UInt8" lvalue loc=17:14 ref=@"M.Packet.kind" direct base=(var ty="M.Packet" lvalue loc=17:9 ref=@"self")) (var ty="Swift.UInt8" loc=17:21 ref=@"kind")))
+  (expr (assign ty="()" loc=18:21 (member ty="Swift.UInt16" lvalue loc=18:14 ref=@"M.Packet.length" direct base=(var ty="M.Packet" lvalue loc=18:9 ref=@"self")) (call ty="Swift.UInt16" loc=18:23 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt16, Swift.Int>" allocating base=(type ty="Swift.UInt16.Type" loc=18:23) func="(Swift.Int) -> Swift.UInt16" (member ty="Swift.Int" loc=18:38 ref=@"Foundation.Data.count" base=(var ty="Foundation.Data" loc=18:30 ref=@"payload")))))
+  (expr (assign ty="()" loc=19:22 (member ty="Foundation.Data" lvalue loc=19:14 ref=@"M.Packet.payload" direct base=(var ty="M.Packet" lvalue loc=19:9 ref=@"self")) (var ty="Foundation.Data" loc=19:24 ref=@"payload")))
+  (return)
+}
+body @"M.Packet.init(_:)"#"(Foundation.Data) -> Swift.Optional<M.Packet>" {
+  (guard loc=23:9 cond=(call ty="Swift.Bool" loc=23:26 ref=@"Swift.Int.>=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=23:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=23:20 ref=@"Foundation.Data.count" base=(var ty="Foundation.Data" loc=23:15 ref=@"data")) (int ty="Swift.Int" loc=23:29 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=23:38 (nil ty="Swift.Optional<M.Packet>"))
+  })
+  (let_var loc=24:9 pat=(var ty="Swift.Array<Swift.UInt8>" let @"bytes") init=(call ty="Swift.Array<Swift.UInt8>" loc=24:27 ref=@"Swift.Array.init(_:)"#"($1_0) -> Swift.Array<$0_0>" subs="<Swift.UInt8, Foundation.Data>" allocating base=(type ty="Swift.Array<Swift.UInt8>.Type" loc=24:21) func="(Foundation.Data) -> Swift.Array<Swift.UInt8>" (var ty="Foundation.Data" loc=24:29 ref=@"data")))
+  (expr (assign ty="()" loc=25:14 (member ty="Swift.UInt8" lvalue loc=25:9 ref=@"M.Packet.kind" direct base=(var ty="M.Packet" lvalue loc=25:9 ref=@"self")) (subscript ty="Swift.UInt8" loc=25:21 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=25:16 ref=@"bytes") func="(Swift.Int) -> Swift.UInt8" (int ty="Swift.Int" loc=25:22 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (assign ty="()" loc=26:16 (member ty="Swift.UInt16" lvalue loc=26:9 ref=@"M.Packet.length" direct base=(var ty="M.Packet" lvalue loc=26:9 ref=@"self")) (call ty="Swift.UInt16" loc=26:40 ref=@"Swift.UInt16.|(_:_:)"#"(Swift.UInt16, Swift.UInt16) -> Swift.UInt16" base=(type ty="Swift.UInt16.Type" loc=26:40) func="@Sendable (Swift.UInt16, Swift.UInt16) -> Swift.UInt16" (call ty="Swift.UInt16" loc=26:35 ref=@"Swift.BinaryInteger.<<(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt16, Swift.Int>" dispatch=witness conf="Swift.UInt16: Swift.BinaryInteger" base=(type ty="Swift.UInt16.Type" loc=26:35) func="(Swift.UInt16, Swift.Int) -> Swift.UInt16" (call ty="Swift.UInt16" loc=26:18 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt16, Swift.UInt8>" allocating base=(type ty="Swift.UInt16.Type" loc=26:18) func="(Swift.UInt8) -> Swift.UInt16" (subscript ty="Swift.UInt8" loc=26:30 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=26:25 ref=@"bytes") func="(Swift.Int) -> Swift.UInt8" (int ty="Swift.Int" loc=26:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (int ty="Swift.Int" loc=26:38 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.UInt16" loc=26:42 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt16, Swift.UInt8>" allocating base=(type ty="Swift.UInt16.Type" loc=26:42) func="(Swift.UInt8) -> Swift.UInt16" (subscript ty="Swift.UInt8" loc=26:54 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=26:49 ref=@"bytes") func="(Swift.Int) -> Swift.UInt8" (int ty="Swift.Int" loc=26:55 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))))
+  (guard loc=27:9 cond=(call ty="Swift.Bool" loc=27:27 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=27:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=27:21 ref=@"Swift.Array.count" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=27:15 ref=@"bytes")) (call ty="Swift.Int" loc=27:32 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=27:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=27:30 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=27:34 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.UInt16>" allocating base=(type ty="Swift.Int.Type" loc=27:34) func="(Swift.UInt16) -> Swift.Int" (load ty="Swift.UInt16" loc=27:38 (member ty="Swift.UInt16" lvalue loc=27:38 ref=@"M.Packet.length" direct base=(var ty="M.Packet" lvalue loc=27:38 ref=@"self")))))) else= {
+    (return loc=27:53 (nil ty="Swift.Optional<M.Packet>"))
+  })
+  (expr (assign ty="()" loc=28:17 (member ty="Foundation.Data" lvalue loc=28:9 ref=@"M.Packet.payload" direct base=(var ty="M.Packet" lvalue loc=28:9 ref=@"self")) (call ty="Foundation.Data" loc=28:24 ref=@"Foundation.Data.subdata(in:)"#"(Swift.Range<Swift.Int>) -> Foundation.Data" base=(var ty="Foundation.Data" loc=28:19 ref=@"data") func="(Swift.Range<Swift.Int>) -> Foundation.Data" (call ty="Swift.Range<Swift.Int>" loc=28:55 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=28:55) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (call ty="Swift.Int" loc=28:52 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=28:52) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=28:41 ref=@"Foundation.Data.startIndex" base=(var ty="Foundation.Data" loc=28:36 ref=@"data")) (int ty="Swift.Int" loc=28:54 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (member ty="Swift.Int" loc=28:63 ref=@"Foundation.Data.endIndex" base=(var ty="Foundation.Data" loc=28:58 ref=@"data"))))))
+  (return)
+}
+body @"M.Packet.__derived_struct_equals(_:_:)"#"(M.Packet, M.Packet) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }

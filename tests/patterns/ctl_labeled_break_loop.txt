@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+enum Op { case add(Int), halt, skip }
+//--- b.swift
+func run(_ ops: [Op]) -> Int {
+    var v = 0
+    var i = 0
+    loop: while true {
+        guard i < ops.count else { break loop }
+        defer { i += 1 }
+        switch ops[i] {
+        case .add(let n): v += n
+        case .halt: break loop
+        case .skip: continue loop
+        }
+        print("step", i, v)
+    }
+    print("stopped at", i)
+    return v
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run([.add(1), .skip, .add(2), .halt, .add(50)]))
+        print(run([.add(5)]))
+    }
+}
+//=== expect
+step 0 1
+step 2 3
+stopped at 4
+3
+step 0 5
+stopped at 1
+5

@@ -1,0 +1,55 @@
+decls {
+final class Match {
+    private(set) var home: M.Score = Score(points: 10)
+    private(set) var away: M.Score = Score(points: -10)
+    private(set) var rounds: Swift.Int = 0
+    let place: String
+
+    init(place: String) { }
+
+    func play(_ homePoints: Int, _ awayPoints: Int) { }
+}
+
+func margin(_ match: Match) -> Int { }
+}
+
+decls {
+struct Score {
+    private(set) var points: Int
+    private(set) var history: [Int] = []
+    fileprivate(set) var level: Int8 = 1
+    private var secret: Swift.Int = 13
+
+    init(points: Int) { }
+
+    mutating func award(_ amount: Int) { }
+
+    var code: Int { get { } }
+}
+
+func promote(_ score: inout Score) { }
+}
+
+decls {
+let match: M.Match = Match(place: "old gym")
+var score: M.Score = match.home
+}
+
+body @"M.Match.init(place:)"#"(Swift.String) -> M.Match" {
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.Match.place" direct base=(var ty="M.Match" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:22 ref=@"place")))
+  (return)
+}
+body @"M.Match.play(_:_:)"#"(Swift.Int, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=12:14 ref=@"M.Score.award(_:)"#"(Swift.Int) -> ()" base=(member ty="M.Score" lvalue loc=12:9 ref=@"M.Match.home" base=(var ty="M.Match" loc=12:9 ref=@"self")) func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=12:20 ref=@"homePoints")))
+  (expr (call ty="()" loc=13:14 ref=@"M.Score.award(_:)"#"(Swift.Int) -> ()" base=(member ty="M.Score" lvalue loc=13:9 ref=@"M.Match.away" base=(var ty="M.Match" loc=13:9 ref=@"self")) func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=13:20 ref=@"awayPoints")))
+  (expr (call ty="()" loc=14:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:9 (member ty="Swift.Int" lvalue loc=14:9 ref=@"M.Match.rounds" base=(var ty="M.Match" loc=14:9 ref=@"self"))) (int ty="Swift.Int" loc=14:19 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (if loc=15:9 cond=(call ty="Swift.Bool" loc=15:24 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=15:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=15:17 ref=@"M.Score.points" base=(load ty="M.Score" loc=15:12 (member ty="M.Score" lvalue loc=15:12 ref=@"M.Match.home" base=(var ty="M.Match" loc=15:12 ref=@"self")))) (member ty="Swift.Int" loc=15:31 ref=@"M.Score.points" base=(load ty="M.Score" loc=15:26 (member ty="M.Score" lvalue loc=15:26 ref=@"M.Match.away" base=(var ty="M.Match" loc=15:26 ref=@"self"))))) then= {
+    (expr (call ty="()" loc=16:13 ref=@"M.promote(_:)"#"(inout M.Score) -> ()" func="(inout M.Score) -> ()" (inout ty="M.Score" loc=16:21 (member ty="M.Score" lvalue loc=16:22 ref=@"M.Match.home" base=(var ty="M.Match" loc=16:22 ref=@"self")))))
+  } else= {
+    (expr (call ty="()" loc=18:13 ref=@"M.promote(_:)"#"(inout M.Score) -> ()" func="(inout M.Score) -> ()" (inout ty="M.Score" loc=18:21 (member ty="M.Score" lvalue loc=18:22 ref=@"M.Match.away" base=(var ty="M.Match" loc=18:22 ref=@"self")))))
+  })
+}
+body @"M.Match.deinit" { }
+body @"M.margin(_:)"#"(M.Match) -> Swift.Int" {
+  (return loc=24:5 (call ty="Swift.Int" loc=24:30 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=24:23 ref=@"M.Score.points" base=(member ty="M.Score" loc=24:18 ref=@"M.Match.home" base=(var ty="M.Match" loc=24:12 ref=@"match"))) (member ty="Swift.Int" loc=24:43 ref=@"M.Score.points" base=(member ty="M.Score" loc=24:38 ref=@"M.Match.away" base=(var ty="M.Match" loc=24:32 ref=@"match")))))
+}

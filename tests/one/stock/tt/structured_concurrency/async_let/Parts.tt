@@ -1,0 +1,39 @@
+decls {
+func assemble(base: Double) async -> String { }
+
+func codes(_ first: Int, _ second: Int) async throws -> [Int] { }
+}
+
+decls {
+struct Part {
+    var name: String
+    var mass: Double
+    var count: Int8
+}
+
+func loadPart(_ name: String, mass: Double, count: Int8) async -> Part { }
+
+func loadCode(_ seed: Int) async throws -> Int { }
+
+struct CodeError: Error {
+    let seed: Int
+}
+}
+
+decls {
+let bolt: M.Part = await loadPart("bolt", mass: 0.25, count: 9)
+}
+
+body @"M.loadPart(_:mass:count:)"#"(Swift.String, Swift.Double, Swift.Int8) async -> M.Part" {
+  (for_in loc=8:5 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=8:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=8:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=8:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=8:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=8:18 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=8:18) func="(Swift.Int8) -> Swift.Int" (var ty="Swift.Int8" loc=8:22 ref=@"count"))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=8:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=8:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (await ty="()" loc=9:9 (call ty="()" loc=9:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=9:15) func="() async -> ()" async)))
+  })
+  (return loc=11:5 (call ty="M.Part" loc=11:12 ref=@"M.Part.init(name:mass:count:)"#"(Swift.String, Swift.Double, Swift.Int8) -> M.Part" allocating base=(type ty="M.Part.Type" loc=11:12) func="(Swift.String, Swift.Double, Swift.Int8) -> M.Part" (var ty="Swift.String" loc=11:23 ref=@"name") (var ty="Swift.Double" loc=11:35 ref=@"mass") (var ty="Swift.Int8" loc=11:48 ref=@"count")))
+}
+body @"M.loadCode(_:)"#"(Swift.Int) async throws -> Swift.Int" {
+  (expr (await ty="()" loc=15:5 (call ty="()" loc=15:16 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=15:11) func="() async -> ()" async)))
+  (if loc=16:5 cond=(call ty="Swift.Bool" loc=16:13 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=16:13) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=16:8 ref=@"seed") (int ty="Swift.Int" loc=16:15 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (throw loc=16:19 (convert ty="any Swift.Error" loc=16:25 how=erase confs={ "M.CodeError: Swift.Error" } (call ty="M.CodeError" loc=16:25 ref=@"M.CodeError.init(seed:)"#"(Swift.Int) -> M.CodeError" allocating base=(type ty="M.CodeError.Type" loc=16:25) func="(Swift.Int) -> M.CodeError" (var ty="Swift.Int" loc=16:41 ref=@"seed"))))
+  })
+  (return loc=17:5 (call ty="Swift.Int" loc=17:17 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=17:17) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=17:12 ref=@"seed") (int ty="Swift.Int" loc=17:19 text="13" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

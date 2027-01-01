@@ -1,0 +1,49 @@
+decls {
+struct Playlist {
+    var title: String
+    var tracks: [String]
+    var lengths: [Int32]
+
+    mutating func add(_ track: String, length: Int32) { }
+
+    mutating func removeFirst() -> String { }
+
+    var total: Int { get { } }
+}
+}
+
+decls {
+func remix(_ list: Playlist) -> Playlist { }
+
+func trim(_ list: inout Playlist) -> String { }
+}
+
+decls {
+var original: M.Playlist = Playlist(title: "morning", tracks: [], lengths: [])
+var shared: M.Playlist = original
+let mixed: M.Playlist = remix(original)
+let lists: Swift.Array<M.Playlist> = [original, shared, mixed]
+}
+
+body @"M.remix(_:)"#"(M.Playlist) -> M.Playlist" {
+  (let_var loc=2:5 pat=(var ty="M.Playlist" var @"copy") init=(var ty="M.Playlist" loc=2:16 ref=@"list"))
+  (expr (call ty="()" loc=3:16 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=3:16) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=3:5 (member ty="Swift.String" lvalue loc=3:10 ref=@"M.Playlist.title" base=(var ty="M.Playlist" lvalue loc=3:5 ref=@"copy"))) (string ty="Swift.String" loc=3:19 text=" (remix)" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (assign ty="()" loc=4:21 (subscript ty="Swift.Int32" lvalue loc=4:17 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int32>" base=(member ty="Swift.Array<Swift.Int32>" lvalue loc=4:10 ref=@"M.Playlist.lengths" base=(var ty="M.Playlist" lvalue loc=4:5 ref=@"copy")) func="(Swift.Int) -> Swift.Int32" (int ty="Swift.Int" loc=4:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int32" loc=4:23 text="1" negative conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=5:10 ref=@"M.Playlist.add(_:length:)"#"(Swift.String, Swift.Int32) -> ()" base=(var ty="M.Playlist" lvalue loc=5:5 ref=@"copy") func="(Swift.String, Swift.Int32) -> ()" (string ty="Swift.String" loc=5:14 text="outro" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int32" loc=5:31 text="45" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+  (return loc=6:5 (load ty="M.Playlist" loc=6:12 (var ty="M.Playlist" lvalue loc=6:12 ref=@"copy")))
+}
+body @"M.trim(_:)"#"(inout M.Playlist) -> Swift.String" {
+  (let_var loc=10:5 pat=(var ty="M.Playlist" let @"before") init=(load ty="M.Playlist" loc=10:18 (var ty="M.Playlist" lvalue loc=10:18 ref=@"list")))
+  (let_var loc=11:5 pat=(var ty="Swift.String" let @"removed") init=(call ty="Swift.String" loc=11:24 ref=@"M.Playlist.removeFirst()"#"() -> Swift.String" base=(var ty="M.Playlist" lvalue loc=11:19 ref=@"list") func="() -> Swift.String"))
+  (return loc=12:5 (call ty="Swift.String" loc=12:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=12:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:14 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=12:15 ref=@"removed")))
+    (expr (call ty="()" loc=12:23 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:23 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:23 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:25 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:25 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=12:40 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=12:33 ref=@"M.Playlist.tracks" base=(var ty="M.Playlist" loc=12:26 ref=@"before")))))
+    (expr (call ty="()" loc=12:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:46 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=12:48 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:48 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=12:61 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=12:54 (member ty="Swift.Array<Swift.String>" lvalue loc=12:54 ref=@"M.Playlist.tracks" base=(var ty="M.Playlist" lvalue loc=12:49 ref=@"list"))))))
+    (expr (call ty="()" loc=12:67 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=12:67 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=12:67 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

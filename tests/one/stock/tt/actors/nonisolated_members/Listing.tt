@@ -1,0 +1,49 @@
+decls {
+func listing(of sensors: [Sensor]) -> String { }
+
+func same(_ a: Sensor, _ b: Sensor) -> Bool { }
+
+func fill(_ sensor: Sensor, with values: [Double]) async -> Double { }
+}
+
+decls {
+actor Sensor: CustomStringConvertible {
+    nonisolated let id: Int
+    let place: String
+    private var readings: [Double] = []
+
+    init(id: Int, place: String) { }
+
+    nonisolated var description: String { get { } }
+
+    nonisolated func code(prefix: String) -> String { }
+
+    nonisolated func recordTwice(_ value: Double) async -> Int { }
+
+    func record(_ value: Double) -> Int { }
+
+    func highest() -> Double? { }
+}
+}
+
+decls {
+let attic: M.Sensor = Sensor(id: 12, place: "attic")
+let cellar: M.Sensor = Sensor(id: -5, place: "cellar")
+}
+
+body @"M.listing(of:)"#"(Swift.Array<M.Sensor>) -> Swift.String" {
+  (let_var loc=2:5 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=2:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=3:5 pat=(var ty="M.Sensor" let @"sensor") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Sensor>>" loc=3:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Sensor>>" base=(var ty="Swift.Array<M.Sensor>" loc=3:19 ref=@"sensors") func="() -> Swift.IndexingIterator<Swift.Array<M.Sensor>>") hole=1 next=(call ty="Swift.Optional<M.Sensor>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Sensor>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Sensor>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Sensor>") do= {
+    (expr (call ty="()" loc=4:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=4:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=4:9 (var ty="Swift.String" lvalue loc=4:9 ref=@"text")) (call ty="Swift.String" loc=4:70 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:70) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=4:49 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:49) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=4:43 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:43) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=4:24 ref=@"M.Sensor.code(prefix:)"#"(Swift.String) -> Swift.String" dispatch=class base=(var ty="M.Sensor" loc=4:17 ref=@"sensor") func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=4:37 text="s-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (string ty="Swift.String" loc=4:45 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (member ty="Swift.String" loc=4:58 ref=@"M.Sensor.description" dispatch=class base=(var ty="M.Sensor" loc=4:51 ref=@"sensor"))) (string ty="Swift.String" loc=4:72 text="; " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  })
+  (return loc=6:5 (load ty="Swift.String" loc=6:12 (var ty="Swift.String" lvalue loc=6:12 ref=@"text")))
+}
+body @"M.same(_:_:)"#"(M.Sensor, M.Sensor) -> Swift.Bool" {
+  (return loc=10:5 (call ty="Swift.Bool" loc=10:14 ref=@"Swift.===(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=10:12 how=erase (var ty="M.Sensor" loc=10:12 ref=@"a"))) (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=10:18 how=erase (var ty="M.Sensor" loc=10:18 ref=@"b")))))
+}
+body @"M.fill(_:with:)"#"(M.Sensor, Swift.Array<Swift.Double>) async -> Swift.Double" {
+  (for_in loc=14:5 pat=(var ty="Swift.Double" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=14:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=14:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=14:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=14:5 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (discard ty="()" loc=15:11 (await ty="Swift.Int" loc=15:13 (call ty="Swift.Int" loc=15:26 ref=@"M.Sensor.recordTwice(_:)"#"(Swift.Double) async -> Swift.Int" dispatch=class base=(var ty="M.Sensor" loc=15:19 ref=@"sensor") func="(Swift.Double) async -> Swift.Int" async (var ty="Swift.Double" loc=15:38 ref=@"value")))))
+  })
+  (return loc=17:5 (await ty="Swift.Double" loc=17:12 (call ty="Swift.Double" loc=17:35 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Double>" func="(consuming Swift.Optional<Swift.Double>, @autoclosure @noescape () throws -> Swift.Double) throws -> Swift.Double" (call ty="Swift.Optional<Swift.Double>" loc=17:25 ref=@"M.Sensor.highest()"#"() -> Swift.Optional<Swift.Double>" dispatch=class base=(var ty="M.Sensor" loc=17:18 ref=@"sensor") func="() -> Swift.Optional<Swift.Double>" hop=self actor=(var ty="M.Sensor" loc=17:18 ref=@"sensor")) (closure ty="@noescape () throws -> Swift.Double" loc=17:38 number=0 auto iso=none params={ } { (return (int ty="Swift.Double" loc=17:38 text="99" negative conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) }))))
+}

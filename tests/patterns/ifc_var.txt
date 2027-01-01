@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum Counter { case at(Int), off }
+//--- b.swift
+func bump(_ c: Counter) -> Counter {
+    if case .at(var n) = c {
+        n += 1
+        n *= 2
+        return .at(n)
+    }
+    return c
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var c = Counter.at(1)
+        c = bump(bump(c))
+        if case .at(let n) = c { print(n) }
+        if case .off = bump(.off) { print("off") }
+    }
+}
+//=== expect
+10
+off

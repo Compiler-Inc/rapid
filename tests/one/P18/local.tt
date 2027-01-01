@@ -1,0 +1,33 @@
+// Functions in functions: called, called before they are declared, used as values.
+decls {
+  class Box {}
+  func use(_ f: @escaping (Int) -> Int)
+  func calls(_ n: Int, _ b: Box) -> Int
+  func counter(_ n: Int) -> Int
+  func general<T>(_ t: T) -> T
+  func alone(_ n: Int) -> Int
+}
+body @"M.calls(_:_:)" {
+  (func @"inner" ty="(Swift.Int) -> Swift.Int" params={(param @"x" ty="Swift.Int")} captures={(value var=@"b" ty="M.Box") (value var=@"n" ty="Swift.Int")} {
+    (return (var ty="Swift.Int" ref=@"n")) })
+  (expr (call ty="()" ref=@"M.use(_:)" func="((Swift.Int) -> Swift.Int) -> ()" (func ty="(Swift.Int) -> Swift.Int" ref=@"inner")))
+  (return (call ty="Swift.Int" ref=@"inner" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.counter(_:)" {
+  (let_var pat=(var @"count" var ty="Swift.Int") init=(var ty="Swift.Int" ref=@"n"))
+  (func @"step" ty="(Swift.Int) -> Swift.Int" params={(param @"x" ty="Swift.Int")} captures={(box var=@"count" ty="Swift.Int")} {
+    (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"count") (var ty="Swift.Int" ref=@"x")))
+    (return (call ty="Swift.Int" ref=@"again" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"x"))) })
+  (func @"again" ty="(Swift.Int) -> Swift.Int" params={(param @"x~2" ty="Swift.Int")} captures={(box var=@"count" ty="Swift.Int")} {
+    (return (call ty="Swift.Int" ref=@"step" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"x~2"))) })
+  (return (call ty="Swift.Int" ref=@"step" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.general(_:)" {
+  (func @"give" ty="() -> $0_0" params={} captures={(value var=@"t" ty="$0_0")} { (return (var ty="$0_0" ref=@"t")) })
+  (return (call ty="$0_0" ref=@"give" subs="<$0_0>" func="() -> $0_0"))
+}
+body @"M.alone(_:)" {
+  (func @"same" ty="(Swift.Int) -> Swift.Int" params={(param @"x" ty="Swift.Int")} { (return (var ty="Swift.Int" ref=@"x")) })
+  (expr (call ty="()" ref=@"M.use(_:)" func="((Swift.Int) -> Swift.Int) -> ()" (func ty="(Swift.Int) -> Swift.Int" ref=@"same")))
+  (return (call ty="Swift.Int" ref=@"same" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n")))
+}

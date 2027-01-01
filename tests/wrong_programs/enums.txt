@@ -1,0 +1,98 @@
+=== raw_without_type
+enum E { case a = 1 }
+enum F: Equatable { case a = "x", b }
+--- a.swift:1 enum_raw_value_without_raw_type
+--- a.swift:2 enum_raw_value_without_raw_type
+=== raw_not_literal_type
+enum E: Bool { case a = true, b = false }
+struct S: Equatable {}
+enum F: S { case a }
+enum G: [Int] { case a }
+--- a.swift:1 raw_type_not_literal_convertible
+--- a.swift:3 raw_type_not_literal_convertible
+--- a.swift:4 raw_type_not_literal_convertible
+=== raw_not_unique
+enum D: Double { case a = 1, b = 1.0 }
+enum F: Float { case a = 0.5, b = 0.5 }
+enum C: Character { case a = "x", b = "x" }
+enum T: String { case a = "\u{61}", b = "a", c = "q", d = "q" }
+enum R: String { case a = #"w"#, b = "w" }
+enum H: Int { case a = 0x10, b = 16, c, d = 17 }
+--- a.swift:1 enum_raw_value_not_unique
+--- a.swift:2 enum_raw_value_not_unique
+--- a.swift:3 enum_raw_value_not_unique
+--- a.swift:4 enum_raw_value_not_unique
+--- a.swift:5 enum_raw_value_not_unique
+--- a.swift:6 enum_raw_value_not_unique
+=== raw_wrong_kind
+enum E: Int { case a = "x" }
+enum F: String { case a = 1 }
+enum G: Int { case a = 1.5 }
+enum I: Character { case a = "ab" }
+enum U: UInt8 { case a = 255, b }
+enum V: UInt8 { case a = 256 }
+enum W: Double { case a = 0.5, b }
+--- a.swift:1 cannot_convert_raw_initializer_value
+--- a.swift:2 cannot_convert_raw_initializer_value
+--- a.swift:3 cannot_convert_raw_initializer_value
+--- a.swift:4 cannot_convert_raw_initializer_value
+--- a.swift:7 enum_non_integer_raw_value_auto_increment
+=== right_raw
+enum D: Double { case a = 1, b = 1.5, c }
+enum C: Character { case a = "x", b = "y" }
+enum T: String { case a = "\u{61}", b }
+enum H: Int { case a = -1, b, c }
+enum U: UInt8 { case a = 254, b }
+--- a.swift:1 enum_non_integer_raw_value_auto_increment
+=== raw_and_payload
+enum E: Int { case a(Int), b }
+enum F: String { case a(String) }
+--- a.swift:1 enum_with_raw_type_case_with_argument
+--- a.swift:2 enum_with_raw_type_case_with_argument
+=== empty_raw
+enum E: Int {}
+enum F: String {}
+--- a.swift:1 empty_enum_raw_type
+--- a.swift:2 empty_enum_raw_type
+=== indirect_none
+enum E { indirect case a }
+indirect enum F { case a }
+struct S { indirect enum G { case a(G), b } }
+--- a.swift:1 indirect_case_without_payload
+=== payload_default
+enum E { case a(x: Int = "s"); case b(Int = 1) }
+--- a.swift:1 cannot_convert_default_arg_value
+=== payload_empty
+enum E { case a() }
+--- a.swift:1 enum_element_empty_arglist
+=== case_words
+enum E {
+    static case a
+    private case b
+    case c, d
+    public case e
+}
+--- a.swift:2 decl_not_static
+--- a.swift:3 invalid_decl_modifier
+--- a.swift:5 invalid_decl_modifier
+=== case_iterable
+enum E: CaseIterable { case a(Int) }
+enum F: CaseIterable { case a, b }
+enum G { case a, b }
+extension G: CaseIterable {}
+--- a.swift:1 type_does_not_conform
+=== synthesized_elsewhere/a.swift
+struct S { var x: Int }
+enum E { case a(Int) }
+enum F { case a }
+struct T { var x: Int }
+=== synthesized_elsewhere/b.swift
+extension S: Equatable {}
+extension E: Hashable {}
+extension F: Equatable {}
+extension T: Codable {}
+--- b.swift:4 cannot_synthesize_in_crossfile_extension
+--- b.swift:1 cannot_synthesize_in_crossfile_extension
+--- b.swift:2 cannot_synthesize_in_crossfile_extension
+=== case_and_function
+enum E { case a; func a() {}; static func b() {}; case b }

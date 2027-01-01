@@ -1,0 +1,51 @@
+decls {
+protocol Message {
+    func body() -> String
+}
+
+extension Message {
+    func body() -> String { }
+
+    // Not a requirement: the static type decides which one is called.
+    func footer() -> String { }
+
+    func rendered() -> String { }
+}
+
+struct Invoice: Message {
+    let amount: Int
+
+    func body() -> String { }
+
+    func footer() -> String { }
+}
+
+struct Notice: Message {
+    let urgent: Bool
+
+    func footer() -> String { }
+}
+}
+
+decls {
+func viaExistential(_ message: any Message) -> String { }
+
+func viaGeneric<M: Message>(_ message: M) -> String { }
+
+func viaConcrete(_ invoice: Invoice, _ notice: Notice) -> String { }
+}
+
+decls {
+let invoice: M.Invoice = Invoice(amount: 250)
+let notice: M.Notice = Notice(urgent: true)
+}
+
+body @"M.viaExistential(_:)"#"(any M.Message) -> Swift.String" {
+  (return loc=2:5 (call ty="Swift.String" loc=2:35 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=2:35) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=2:27 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=2:27) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (open ty="Swift.String" loc=2:20 hole=1 opened=1 value=(var ty="any M.Message" loc=2:12 ref=@"message") body=(call ty="Swift.String" loc=2:20 ref=@"M.Message.body()"#"() -> Swift.String" subs="<@opened(1, any M.Message)>" dispatch=witness conf="@opened(1, any M.Message): M.Message" base=(placeholder ty="@opened(1, any M.Message)" loc=2:12 hole=1) func="() -> Swift.String")) (string ty="Swift.String" loc=2:29 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (open ty="Swift.String" loc=2:45 hole=2 opened=2 value=(var ty="any M.Message" loc=2:37 ref=@"message") body=(call ty="Swift.String" loc=2:45 ref=@"M.Message.footer()"#"() -> Swift.String" subs="<@opened(2, any M.Message)>" base=(placeholder ty="@opened(2, any M.Message)" loc=2:37 hole=2) func="() -> Swift.String"))))
+}
+body @"M.viaGeneric(_:)"#"($0_0) -> Swift.String" {
+  (return loc=6:5 (call ty="Swift.String" loc=6:35 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=6:35) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=6:27 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=6:27) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=6:20 ref=@"M.Message.body()"#"() -> Swift.String" subs="<$0_0>" dispatch=witness conf="$0_0: M.Message" base=(var ty="$0_0" loc=6:12 ref=@"message") func="() -> Swift.String") (string ty="Swift.String" loc=6:29 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=6:45 ref=@"M.Message.footer()"#"() -> Swift.String" subs="<$0_0>" base=(var ty="$0_0" loc=6:37 ref=@"message") func="() -> Swift.String")))
+}
+body @"M.viaConcrete(_:_:)"#"(M.Invoice, M.Notice) -> Swift.String" {
+  (return loc=10:5 (call ty="Swift.String" loc=10:86 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:86) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:78 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:78) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:62 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:62) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:54 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:54) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:35 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:35) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:27 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=10:27) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=10:20 ref=@"M.Invoice.body()"#"() -> Swift.String" base=(var ty="M.Invoice" loc=10:12 ref=@"invoice") func="() -> Swift.String") (string ty="Swift.String" loc=10:29 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=10:45 ref=@"M.Invoice.footer()"#"() -> Swift.String" base=(var ty="M.Invoice" loc=10:37 ref=@"invoice") func="() -> Swift.String")) (string ty="Swift.String" loc=10:56 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=10:71 ref=@"M.Message.body()"#"() -> Swift.String" subs="<M.Notice>" base=(var ty="M.Notice" loc=10:64 ref=@"notice") func="() -> Swift.String")) (string ty="Swift.String" loc=10:80 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=10:95 ref=@"M.Notice.footer()"#"() -> Swift.String" base=(var ty="M.Notice" loc=10:88 ref=@"notice") func="() -> Swift.String")))
+}

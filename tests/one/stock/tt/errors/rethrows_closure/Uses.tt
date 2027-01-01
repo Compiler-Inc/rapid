@@ -1,0 +1,77 @@
+decls {
+struct StopError: Error {
+    let at: Int
+}
+
+func collect(_ count: Int, _ make: (Int) throws -> Int) rethrows -> [Int] { }
+
+func twice(_ body: () throws -> Void) rethrows { }
+}
+
+decls {
+func squares(_ count: Int) -> [Int] { }
+
+func limited(_ count: Int, _ limit: Int) throws -> [Int] { }
+
+func runs(failingAt n: Int) -> String { }
+
+func total(_ texts: [String]) throws -> Int { }
+}
+
+decls {
+var seen: Swift.Int = 0
+}
+
+body @"M.squares(_:)"#"(Swift.Int) -> Swift.Array<Swift.Int>" {
+  (return loc=2:5 (call ty="Swift.Array<Swift.Int>" loc=2:12 ref=@"M.collect(_:_:)"#"(Swift.Int, @noescape (Swift.Int) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" func="(Swift.Int, @noescape (Swift.Int) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" (var ty="Swift.Int" loc=2:20 ref=@"count") (convert ty="@noescape (Swift.Int) throws -> Swift.Int" loc=2:27 how=func (closure ty="@noescape (Swift.Int) -> Swift.Int" loc=2:27 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (call ty="Swift.Int" loc=2:32 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=2:29 ref=@"$0") (var ty="Swift.Int" loc=2:34 ref=@"$0")))
+  }))))
+}
+body @"M.limited(_:_:)"#"(Swift.Int, Swift.Int) throws -> Swift.Array<Swift.Int>" {
+  (return loc=6:5 (try ty="Swift.Array<Swift.Int>" loc=6:16 (call ty="Swift.Array<Swift.Int>" loc=6:16 ref=@"M.collect(_:_:)"#"(Swift.Int, @noescape (Swift.Int) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" func="(Swift.Int, @noescape (Swift.Int) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" throws (var ty="Swift.Int" loc=6:24 ref=@"count") (closure ty="@noescape (Swift.Int) throws -> Swift.Int" loc=6:31 number=0 iso=none params={ (param @"i" ty="Swift.Int") } captures={ (value var=@"limit" ty="Swift.Int") } {
+    (if loc=7:9 cond=(call ty="Swift.Bool" loc=7:14 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:14) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=7:12 ref=@"i") (var ty="Swift.Int" loc=7:17 ref=@"limit")) then= {
+      (throw loc=7:25 (convert ty="any Swift.Error" loc=7:31 how=erase confs={ "M.StopError: Swift.Error" } (call ty="M.StopError" loc=7:31 ref=@"M.StopError.init(at:)"#"(Swift.Int) -> M.StopError" allocating base=(type ty="M.StopError.Type" loc=7:31) func="(Swift.Int) -> M.StopError" (call ty="Swift.Int" loc=7:47 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=7:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=7:45 ref=@"i") (int ty="Swift.Int" loc=7:49 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+    })
+    (return loc=8:9 (call ty="Swift.Int" loc=8:18 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=8:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=8:16 ref=@"i") (int ty="Swift.Int" loc=8:20 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }))))
+}
+body @"M.runs(failingAt:)"#"(Swift.Int) -> Swift.String" {
+  (let_var loc=13:5 pat=(var ty="Swift.Int" var @"calls") init=(int ty="Swift.Int" loc=13:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (do loc=14:5 thrown="any Swift.Error" exhaustive do= {
+    (expr (try ty="()" loc=15:13 (call ty="()" loc=15:13 ref=@"M.twice(_:)"#"(@noescape () throws -> ()) throws -> ()" func="(@noescape () throws -> ()) throws -> ()" throws (closure ty="@noescape () throws -> ()" loc=15:19 number=0 iso=none params={ } captures={ (address var=@"calls" ty="Swift.Int") (value var=@"n" ty="Swift.Int") } {
+      (expr (call ty="()" loc=16:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:13 (var ty="Swift.Int" lvalue loc=16:13 ref=@"calls")) (int ty="Swift.Int" loc=16:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (if loc=17:13 cond=(call ty="Swift.Bool" loc=17:22 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=17:16 (var ty="Swift.Int" lvalue loc=17:16 ref=@"calls")) (var ty="Swift.Int" loc=17:25 ref=@"n")) then= {
+        (throw loc=17:29 (convert ty="any Swift.Error" loc=17:35 how=erase confs={ "M.StopError: Swift.Error" } (call ty="M.StopError" loc=17:35 ref=@"M.StopError.init(at:)"#"(Swift.Int) -> M.StopError" allocating base=(type ty="M.StopError.Type" loc=17:35) func="(Swift.Int) -> M.StopError" (var ty="Swift.Int" loc=17:49 ref=@"n"))))
+      })
+    }))))
+    (return loc=19:9 (call ty="Swift.String" loc=19:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=19:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:16 text="finished " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=19:27 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:27 ref=@"$interpolation") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=19:28 (var ty="Swift.Int" lvalue loc=19:28 ref=@"calls"))))
+      (expr (call ty="()" loc=19:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=19:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=19:34 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))))
+  }
+    (clause loc=20:7 pat=(is ty="any Swift.Error" to="M.StopError" (var ty="M.StopError" let @"stop")) do= {
+      (return loc=21:9 (call ty="Swift.String" loc=21:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="18" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=21:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:17 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:16 text="stopped at " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=21:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:29 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=21:35 ref=@"M.StopError.at" base=(var ty="M.StopError" loc=21:30 ref=@"stop"))))
+        (expr (call ty="()" loc=21:38 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:38 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:38 text=" after " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=21:46 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:46 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=21:47 (var ty="Swift.Int" lvalue loc=21:47 ref=@"calls"))))
+        (expr (call ty="()" loc=21:53 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:53 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:53 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+      }))))
+    })
+    (clause loc=22:7 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=23:9 (string ty="Swift.String" loc=23:16 text="unexpected" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+    }))
+}
+body @"M.total(_:)"#"(Swift.Array<Swift.String>) throws -> Swift.Int" {
+  (return loc=28:5 (try ty="Swift.Int" loc=31:7 (call ty="Swift.Int" loc=31:7 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<Swift.Int>, Swift.Int>" base=(call ty="Swift.Array<Swift.Int>" loc=28:22 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.String>, Swift.Int, any Swift.Error>" base=(var ty="Swift.Array<Swift.String>" loc=28:16 ref=@"texts") func="(@noescape (Swift.String) throws -> Swift.Int) throws -> Swift.Array<Swift.Int>" throws (closure ty="@noescape (Swift.String) throws -> Swift.Int" loc=28:26 number=0 iso=none params={ (param @"text" ty="Swift.String") } {
+    (guard loc=29:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"n")) (call ty="Swift.Optional<Swift.Int>" loc=29:23 ref=@"Swift.FixedWidthInteger.init(_:)"#"(Swift.String) -> Swift.Optional<$0_0>" subs="<Swift.Int>" allocating base=(type ty="Swift.Int.Type" loc=29:23) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=29:27 ref=@"text"))) else= {
+      (throw loc=29:40 (convert ty="any Swift.Error" loc=29:46 how=erase confs={ "M.StopError: Swift.Error" } (call ty="M.StopError" loc=29:46 ref=@"M.StopError.init(at:)"#"(Swift.Int) -> M.StopError" allocating base=(type ty="M.StopError.Type" loc=29:46) func="(Swift.Int) -> M.StopError" (member ty="Swift.Int" loc=29:65 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=29:60 ref=@"text")))))
+    })
+    (return loc=30:9 (var ty="Swift.Int" loc=30:16 ref=@"n"))
+  })) func="(Swift.Int, @noescape (Swift.Int, Swift.Int) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=31:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, Swift.Int) throws -> Swift.Int" loc=31:17 how=func (closure ty="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" loc=31:17 number=0 auto iso=none params={ (param @"lhs" ty="Swift.Int") (param @"rhs" ty="Swift.Int") } { (return (call ty="Swift.Int" loc=31:17 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=31:17) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"lhs") (var ty="Swift.Int" ref=@"rhs"))) })))))
+}

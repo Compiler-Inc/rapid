@@ -1,0 +1,28 @@
+local(false)
+local(true)
+print(parameter(.full(Token(number: 11))), parameter(.counted(Token(number: 12), 3)), parameter(.counted(Token(number: 13), 2)))
+print(parameter(.counted(Token(number: 14), 1)), parameter(.named(Label("four"))), parameter(.spare(6)), parameter(.empty))
+var slot = Slot.full(Token(number: 15))
+replaced(&slot)
+givenAgain(true)
+givenAgain(false)
+taken()
+numberChanged()
+nested(.slot(.full(Token(number: 16))))
+nested(.slot(.empty))
+nested(.none)
+generic(Maybe.value(Token(number: 17))) { $0.look() }
+generic(Maybe<Token>.nothing) { $0.look() }
+generic(Maybe.value("text")) { print($0) }
+do { try throwing(.full(Token(number: 18)), true) } catch { print("caught") }
+try throwing(.full(Token(number: 19)), false)
+loop()
+let kept = label(.named(Label("kept")))
+print(kept?.text ?? "lost")
+var shelf = Shelf(slot: .full(Token(number: 20)), total: 1)
+total(&shelf)
+held(Holder())
+Slot.full(Token(number: 21)).describe()
+Slot.spare(22).describe()
+Slot.full(Token(number: 23)).finish()
+print("end")

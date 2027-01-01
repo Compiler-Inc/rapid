@@ -1,0 +1,120 @@
+// library: shared
+// callers.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+// Code on the actor of its caller, in odd places.
+@MainActor func ui() -> Int { }
+@concurrent nonisolated func work() async -> Int { }
+@concurrent nonisolated func risky() async throws -> Int { }
+nonisolated(nonsending) func stays(_ x: Int) async -> Int { }
+nonisolated(nonsending) func staysFails() async throws -> Int { }
+nonisolated(nonsending) func generic<T: Sendable>(_ x: T) async -> T { }
+actor Counter {
+    var n: Swift.Int = 1
+    init() { }
+    func get() -> Int { }
+    nonisolated(nonsending) func near() async -> Int { }
+    func own() async -> Int { }
+}
+nonisolated(nonsending) func children(_ c: Counter) async throws -> Int { }
+nonisolated(nonsending) func loops(_ n: Bool) async -> Int { }
+nonisolated(nonsending) func handles() async -> Int { }
+nonisolated(nonsending) func hereTwice() async -> (any Actor)? { }
+nonisolated struct Point {
+    var x: Swift.Int = 1
+    nonisolated(nonsending) mutating func move() async { }
+    nonisolated(nonsending) static func make() async -> Point { }
+}
+@MainActor func points() async -> Point { }
+@MainActor func calls(_ f: nonisolated(nonsending) (Int) async -> Int) async -> Int { }
+@concurrent nonisolated func callsNone(_ f: nonisolated(nonsending) (Int) async -> Int) async -> Int { }
+func param(_ a: isolated Counter) async -> Int { }
+func existential(_ a: isolated any Actor) async -> Int { }
+func archetype<A: Actor>(_ a: isolated A) async -> Int { }
+}
+
+body @"M.ui()" {
+  (return (int ty="Swift.Int" loc=2:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=3:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.risky()" {
+  (return (int ty="Swift.Int" loc=4:60 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.stays(_:)" {
+  (return (var ty="Swift.Int" loc=5:61 ref=@"x"))
+}
+body @"M.staysFails()" {
+  (return (int ty="Swift.Int" loc=6:65 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.generic(_:)" {
+  (return (var ty="$0_0" loc=7:72 ref=@"x"))
+}
+body @"M.Counter.init()"#"() -> M.Counter" {
+  (return)
+}
+body @"M.Counter.get()" {
+  (return (int ty="Swift.Int" loc=11:25 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Counter.near()" {
+  (return (await ty="Swift.Int" loc=12:56 (call ty="Swift.Int" loc=12:62 ref=@"M.Counter.get()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=12:62 ref=@"self") func="() -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=12:62 ref=@"self"))))
+}
+body @"M.Counter.own()" {
+  (expr (discard ty="()" loc=13:33 (await ty="Swift.Int" loc=13:35 (call ty="Swift.Int" loc=13:41 ref=@"M.Counter.near()"#"() async -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=13:41 ref=@"self") func="nonisolated(nonsending) () async -> Swift.Int" async))))
+  (return loc=13:49 (await ty="Swift.Int" loc=13:56 (call ty="Swift.Int" loc=13:62 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (load ty="Swift.Int" loc=13:68 (member ty="Swift.Int" lvalue loc=13:68 ref=@"M.Counter.n" dispatch=class base=(var ty="M.Counter" loc=13:68 ref=@"self"))))))
+}
+body @"M.Counter.deinit" { }
+body @"M.children(_:)" {
+  (async_let loc=16:11 pat=(var ty="Swift.Int" let @"a") init=(closure ty="() async -> Swift.Int" loc=16:19 number=0 auto iso=none params={ } { (return (call ty="Swift.Int" loc=16:19 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async)) }))
+  (async_let loc=17:11 pat=(var ty="Swift.Int" let @"b") init=(closure ty="() async throws -> Swift.Int" loc=17:19 number=1 auto iso=none params={ } { (return (call ty="Swift.Int" loc=17:19 ref=@"M.risky()"#"() async throws -> Swift.Int" func="() async throws -> Swift.Int" throws async)) }))
+  (expr (discard ty="()" loc=18:7 (await ty="Swift.Int" loc=18:9 (load ty="Swift.Int" loc=18:15 async (var ty="Swift.Int" loc=18:15 ref=@"a")))))
+  (expr (discard ty="()" loc=19:7 (try ty="Swift.Int" loc=19:13 (await ty="Swift.Int" loc=19:13 (load ty="Swift.Int" loc=19:19 throws async (var ty="Swift.Int" loc=19:19 ref=@"b"))))))
+  (return loc=20:5 (await ty="Swift.Int" loc=20:12 (call ty="Swift.Int" loc=20:20 ref=@"M.Counter.near()"#"() async -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=20:18 ref=@"c") func="nonisolated(nonsending) () async -> Swift.Int" async)))
+}
+body @"M.loops(_:)" {
+  (while loc=23:5 cond=(var ty="Swift.Bool" loc=23:11 ref=@"n") do= {
+    (expr (discard ty="()" loc=23:17 (await ty="Swift.Int" loc=23:19 (call ty="Swift.Int" loc=23:25 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (call ty="Swift.Int" loc=23:31 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor")))))
+  })
+  (return loc=24:5 (await ty="Swift.Int" loc=24:12 (call ty="Swift.Int" loc=24:18 ref=@"M.generic(_:)"#"($0_0) async -> $0_0" subs="<Swift.Int>" func="(Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=24:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.handles()" {
+  (do loc=27:5 thrown="any Swift.Error" exhaustive do= {
+    (return loc=27:10 (try ty="Swift.Int" loc=27:21 (await ty="Swift.Int" loc=27:21 (call ty="Swift.Int" loc=27:27 ref=@"M.staysFails()"#"() async throws -> Swift.Int" func="() async throws -> Swift.Int" throws async))))
+  }
+    (clause loc=27:42 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=27:50 (await ty="Swift.Int" loc=27:57 (call ty="Swift.Int" loc=27:63 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=27:69 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    }))
+}
+body @"M.hereTwice()" {
+  (expr (discard ty="()" loc=29:68 (await ty="Swift.Int" loc=29:70 (call ty="Swift.Int" loc=29:76 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+  (return loc=29:82  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Point.move()" {
+  (expr (assign ty="()" loc=32:60 (member ty="Swift.Int" lvalue loc=32:58 ref=@"M.Point.x" base=(var ty="M.Point" lvalue loc=32:58 ref=@"self")) (await ty="Swift.Int" loc=32:62 (call ty="Swift.Int" loc=32:68 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (load ty="Swift.Int" loc=32:74 (member ty="Swift.Int" lvalue loc=32:74 ref=@"M.Point.x" base=(var ty="M.Point" lvalue loc=32:74 ref=@"self")))))))
+}
+body @"M.Point.make()" {
+  (return (call ty="M.Point" loc=33:65 ref=@"M.Point.init()"#"() -> M.Point" allocating base=(type ty="M.Point.Type" loc=33:65) func="() -> M.Point"))
+}
+body @"M.Point.init()"#"() -> M.Point" {
+  (return)
+}
+body @"M.points()" {
+  (let_var loc=35:43 pat=(var ty="M.Point" var @"p") init=(await ty="M.Point" loc=35:51 (call ty="M.Point" loc=35:63 ref=@"M.Point.make()"#"() async -> M.Point" base=(type ty="M.Point.Type" loc=35:57) func="nonisolated(nonsending) () async -> M.Point" async)))
+  (expr (await ty="()" loc=35:71 (call ty="()" loc=35:79 ref=@"M.Point.move()"#"() async -> ()" base=(var ty="M.Point" lvalue loc=35:77 ref=@"p") func="nonisolated(nonsending) () async -> ()" async)))
+  (return loc=35:87 (load ty="M.Point" loc=35:94 (var ty="M.Point" lvalue loc=35:94 ref=@"p")))
+}
+body @"M.calls(_:)" {
+  (return (await ty="Swift.Int" loc=36:87 (call ty="Swift.Int" loc=36:93 value=(var ty="@noescape nonisolated(nonsending) (Swift.Int) async -> Swift.Int" loc=36:93 ref=@"f") func="@noescape nonisolated(nonsending) (Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=36:95 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.callsNone(_:)" {
+  (return (await ty="Swift.Int" loc=37:104 (call ty="Swift.Int" loc=37:110 value=(var ty="@noescape nonisolated(nonsending) (Swift.Int) async -> Swift.Int" loc=37:110 ref=@"f") func="@noescape nonisolated(nonsending) (Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=37:112 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.param(_:)" {
+  (return (await ty="Swift.Int" loc=38:50 (call ty="Swift.Int" loc=38:58 ref=@"M.Counter.near()"#"() async -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=38:56 ref=@"a") func="nonisolated(nonsending) () async -> Swift.Int" async)))
+}
+body @"M.existential(_:)" {
+  (return (await ty="Swift.Int" loc=39:58 (call ty="Swift.Int" loc=39:64 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=39:70 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.archetype(_:)" {
+  (return (await ty="Swift.Int" loc=40:58 (call ty="Swift.Int" loc=40:64 ref=@"M.stays(_:)"#"(Swift.Int) async -> Swift.Int" func="(Swift.Int) async -> Swift.Int" async (int ty="Swift.Int" loc=40:70 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum R { case now(Int), later(Int), never }
+//--- b.swift
+func run(_ r: R) -> Int {
+    var x = 1
+    switch r {
+    case .now(let n):
+        return n
+    case .later(let n):
+        x = n
+    case .never:
+        if x == 1 { return 0 }
+    }
+    print("later")
+    return x * 2
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.now(5)))
+        print(run(.later(5)))
+        print(run(.never))
+    }
+}
+//=== expect
+5
+later
+10
+0

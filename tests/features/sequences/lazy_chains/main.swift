@@ -1,0 +1,6 @@
+print(compare([4, 9, 11, 30, 2]))
+print(compare([1, -2]))
+print(firstSquares(divisibleBy: 12, 4))
+print(powers(below: 1000), powers(below: 2))
+print(labels([5, 0, -8, 0, 13]))
+print(["b", "a"].lazy.map { $0 + "!" }.joined(separator: ","))

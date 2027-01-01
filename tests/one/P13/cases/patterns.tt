@@ -1,0 +1,120 @@
+types { @"M.Shape" @"M.E" @"M.S" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.quiet(_:)"#"(Swift.Int) -> ()" loc=3:19 end=3:36 { }
+body @"M.note(_:)"#"(Swift.Int) throws -> ()" loc=3:45 end=3:68 { }
+body @"M.area(_:_:)"#"(M.Shape, Swift.Int) -> Swift.Int" loc=4:6 end=11:1 {
+  (switch loc=5:5 subject=(var ty="M.Shape" loc=5:12 ref=@"s")
+    (clause loc=6:5 pat=(case ty="M.Shape" loc=6:10 ref=@"M.Shape.dot") do={
+      (return loc=6:16 (var ty="Swift.Int" loc=6:23 ref=@"x"))
+    })
+    (clause loc=7:5 pat=(case ty="M.Shape" loc=7:10 ref=@"M.Shape.line(_:)" (var ty="Swift.Int" loc=7:20 let @"n")) where=(call ty="Swift.Bool" loc=7:31 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:31) func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=7:29 ref=@"n") (var ty="Swift.Int" loc=7:34 ref=@"x")) do={
+      (fallthrough loc=7:37 to=2)
+    })
+    (clause loc=8:5 pat=(case ty="M.Shape" loc=8:10 ref=@"M.Shape.line(_:)" (any ty="Swift.Int" loc=4:6)) do={
+      (return loc=8:17 (var ty="Swift.Int" loc=8:24 ref=@"x"))
+    })
+    (clause loc=9:5 pat=(case ty="M.Shape" loc=9:14 ref=@"M.Shape.box(w:h:)" (var ty="Swift.Int" loc=9:19 let @"w") (var ty="Swift.Int" loc=9:22 let @"h")) do={
+      (return loc=9:26 (call ty="Swift.Int" loc=9:35 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=9:35) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=9:33 ref=@"w") (var ty="Swift.Int" loc=9:37 ref=@"h")))
+    }))
+}
+body @"M.both(_:_:)"#"(M.Shape, Swift.Int) -> Swift.Int" loc=12:6 end=17:1 {
+  (switch loc=13:5 subject=(var ty="M.Shape" loc=13:12 ref=@"s")
+    (clause loc=14:5 pat=(case ty="M.Shape" loc=14:10 ref=@"M.Shape.line(_:)" (var ty="Swift.Int" loc=14:20 let @"v")) pat=(case ty="M.Shape" loc=14:24 ref=@"M.Shape.box(w:h:)" (var ty="Swift.Int" loc=14:33 let @"v") (any ty="Swift.Int" loc=14:36)) do={
+      (return loc=14:40 (var ty="Swift.Int" loc=14:47 ref=@"v"))
+    })
+    (clause loc=15:5 pat=(var ty="M.Shape" loc=15:14 let @"all") do={
+      (return loc=15:19 (var ty="Swift.Int" loc=15:26 ref=@"x"))
+    }))
+}
+body @"M.pairOf(_:)"#"((Swift.Int, Swift.Int)) -> Swift.Int" loc=18:6 end=18:56 {
+  (return loc=18:39 (call ty="Swift.Int" loc=18:46 ref=@"M.pairOf(_:)"#"((Swift.Int, Swift.Int)) -> Swift.Int" func="((Swift.Int, Swift.Int)) -> Swift.Int" (var ty="(Swift.Int, Swift.Int)" loc=18:53 ref=@"p")))
+}
+body @"M.whole(_:_:)"#"(M.Shape, Swift.Int) -> Swift.Int" loc=19:6 end=22:1 {
+  (if loc=20:5 cond=(match pat=(case ty="M.Shape" loc=20:13 ref=@"M.Shape.box(w:h:)" (var ty="(w: Swift.Int, h: Swift.Int)" loc=20:22 let @"all")) (var ty="M.Shape" loc=20:29 ref=@"s")) then={
+    (return loc=20:33 (call ty="Swift.Int" loc=20:40 ref=@"M.pairOf(_:)"#"((Swift.Int, Swift.Int)) -> Swift.Int" func="((Swift.Int, Swift.Int)) -> Swift.Int" (convert ty="(Swift.Int, Swift.Int)" loc=20:47 how=tuple hole=1 elems={ (elem ty="Swift.Int" loc=20:47 index=0 (placeholder ty="(w: Swift.Int, h: Swift.Int)" loc=20:47 hole=1)) (elem ty="Swift.Int" loc=20:47 index=1 (placeholder ty="(w: Swift.Int, h: Swift.Int)" loc=20:47 hole=1)) } (var ty="(w: Swift.Int, h: Swift.Int)" loc=20:47 ref=@"all"))))
+  })
+  (return loc=21:5 (var ty="Swift.Int" loc=21:12 ref=@"x"))
+}
+body @"M.inside(_:_:)"#"(Swift.Optional<M.Shape>, Swift.Int) -> Swift.Int" loc=23:6 end=30:1 {
+  (switch loc=24:5 subject=(var ty="Swift.Optional<M.Shape>" loc=24:12 ref=@"s")
+    (clause loc=25:5 pat=(some ty="Swift.Optional<M.Shape>" loc=25:10 (case ty="M.Shape" loc=25:10 ref=@"M.Shape.dot")) do={
+      (return loc=25:17 (var ty="Swift.Int" loc=25:24 ref=@"x"))
+    })
+    (clause loc=26:5 pat=(some ty="Swift.Optional<M.Shape>" loc=26:10 (case ty="M.Shape" loc=26:10 ref=@"M.Shape.line(_:)" (var ty="Swift.Int" loc=26:20 let @"n"))) do={
+      (return loc=26:24 (var ty="Swift.Int" loc=26:31 ref=@"n"))
+    })
+    (clause loc=27:5 pat=(case ty="Swift.Optional<M.Shape>" loc=27:10 ref=@"Swift.Optional.none") do={
+      (return loc=27:15 (var ty="Swift.Int" loc=27:22 ref=@"x"))
+    })
+    (clause loc=28:5 default do={
+      (return loc=28:14 (var ty="Swift.Int" loc=28:21 ref=@"x"))
+    }))
+}
+body @"M.bools(_:_:)"#"(Swift.Optional<Swift.Bool>, Swift.Int) -> Swift.Int" loc=31:6 end=38:1 {
+  (switch loc=32:5 subject=(var ty="Swift.Optional<Swift.Bool>" loc=32:12 ref=@"b")
+    (clause loc=33:5 pat=(some ty="Swift.Optional<Swift.Bool>" loc=33:10 (bool ty="Swift.Bool" loc=33:10 true)) do={
+      (return loc=33:16 (var ty="Swift.Int" loc=33:23 ref=@"x"))
+    })
+    (clause loc=34:5 pat=(some ty="Swift.Optional<Swift.Bool>" loc=34:10 (bool ty="Swift.Bool" loc=34:10 false)) do={
+      (return loc=34:17 (var ty="Swift.Int" loc=34:24 ref=@"x"))
+    })
+    (clause loc=35:5 pat=(case ty="Swift.Optional<Swift.Bool>" loc=35:10 ref=@"Swift.Optional.none") do={
+      (return loc=35:17 (var ty="Swift.Int" loc=35:24 ref=@"x"))
+    })
+    (clause loc=36:5 pat=(some ty="Swift.Optional<Swift.Bool>" loc=36:10 (var ty="Swift.Bool" loc=36:20 let @"c")) do={
+      (return loc=36:24 (var ty="Swift.Int" loc=36:31 ref=@"x"))
+    }))
+}
+body @"M.casts(_:_:)"#"(Any, Swift.Int) -> Swift.Int" loc=39:6 end=45:1 {
+  (switch loc=40:5 subject=(var ty="Any" loc=40:12 ref=@"v")
+    (clause loc=41:5 pat=(is ty="Any" loc=41:10 to="Swift.Int") do={
+      (return loc=41:18 (var ty="Swift.Int" loc=41:25 ref=@"x"))
+    })
+    (clause loc=42:5 pat=(is ty="Any" loc=42:10 to="M.S") do={
+      (return loc=42:16 (var ty="Swift.Int" loc=42:23 ref=@"x"))
+    })
+    (clause loc=43:5 pat=(any ty="Any" loc=43:10) do={
+      (return loc=43:13 (var ty="Swift.Int" loc=43:20 ref=@"x"))
+    }))
+}
+body @"M.pairs(_:_:)"#"((Swift.Int, Swift.Int), Swift.Int) -> Swift.Int" loc=46:6 end=51:1 {
+  (switch loc=47:5 subject=(var ty="(Swift.Int, Swift.Int)" loc=47:12 ref=@"p")
+    (clause loc=48:5 pat=(tuple ty="(Swift.Int, Swift.Int)" loc=48:10 (var ty="Swift.Int" loc=48:15 let @"a") (any ty="Swift.Int" loc=48:18)) where=(call ty="Swift.Bool" loc=48:29 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=48:29) func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=48:27 ref=@"a") (var ty="Swift.Int" loc=48:32 ref=@"y")) do={
+      (return loc=48:35 (var ty="Swift.Int" loc=48:42 ref=@"a"))
+    })
+    (clause loc=49:5 pat=(tuple ty="(Swift.Int, Swift.Int)" loc=49:14 (var ty="Swift.Int" loc=49:15 let @"a~2") (var ty="Swift.Int" loc=49:18 let @"b")) do={
+      (return loc=49:22 (call ty="Swift.Int" loc=49:31 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=49:31) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=49:29 ref=@"a~2") (var ty="Swift.Int" loc=49:33 ref=@"b")))
+    }))
+}
+body @"M.compares(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" loc=52:6 end=57:1 {
+  (switch loc=53:5 subject=(var ty="Swift.Int" loc=53:12 ref=@"x")
+    (clause loc=54:5 pat=(expr ty="Swift.Int" loc=54:10 hole=1 (call ty="Swift.Bool" loc=54:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=54:10 ref=@"y") (placeholder ty="Swift.Int" loc=54:10 hole=1))) do={
+      (return loc=54:13 (var ty="Swift.Int" loc=54:20 ref=@"x"))
+    })
+    (clause loc=55:5 default do={
+      (return loc=55:14 (var ty="Swift.Int" loc=55:21 ref=@"y"))
+    }))
+}
+body @"M.errors(_:)"#"(Swift.Int) -> Swift.Int" loc=58:6 end=68:1 {
+  (do loc=59:5 thrown="any Swift.Error" exhaustive do={
+    (expr loc=60:9 (try ty="()" loc=60:9 (call ty="()" loc=60:13 ref=@"M.note(_:)"#"(Swift.Int) throws -> ()" func="(Swift.Int) throws -> ()" throws (var ty="Swift.Int" loc=60:18 ref=@"x"))))
+  }
+    (clause loc=61:7 pat=(is ty="any Swift.Error" loc=61:13 to="M.E" (case ty="M.E" loc=61:13 ref=@"M.E.bad(_:)" (var ty="Swift.Int" loc=61:23 let @"n"))) do={
+      (return loc=62:9 (var ty="Swift.Int" loc=62:16 ref=@"n"))
+    })
+    (clause loc=63:7 pat=(is ty="any Swift.Error" loc=63:13 to="M.E") do={
+      (return loc=64:9 (var ty="Swift.Int" loc=64:16 ref=@"x"))
+    })
+    (clause loc=65:7 pat=(var ty="any Swift.Error" loc=65:7 let @"error") do={
+      (return loc=66:9 (var ty="Swift.Int" loc=66:16 ref=@"x"))
+    }))
+}
+body @"M.optionals(_:_:)"#"(Swift.Array<Swift.Optional<Swift.Int>>, Swift.Int) -> ()" loc=69:6 end=71:1 {
+  (for_in loc=70:5 pat=(some ty="Swift.Optional<Swift.Int>" loc=70:19 (var ty="Swift.Int" loc=70:18 let @"n")) iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Optional<Swift.Int>>>" loc=70:24 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Optional<Swift.Int>>>" base=(var ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=70:24 ref=@"list") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Optional<Swift.Int>>>") hole=1 next=(call ty="Swift.Optional<Swift.Optional<Swift.Int>>" loc=70:24 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Optional<Swift.Int>>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Optional<Swift.Int>>>" lvalue loc=70:24 hole=1) func="() -> Swift.Optional<Swift.Optional<Swift.Int>>") where=(call ty="Swift.Bool" loc=70:37 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=70:37) func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=70:35 ref=@"n") (var ty="Swift.Int" loc=70:40 ref=@"x")) do={
+    (expr loc=70:44 (call ty="()" loc=70:44 ref=@"M.quiet(_:)"#"(Swift.Int) -> ()" func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=70:50 ref=@"n")))
+  })
+}
+body @"M.taken(_:)"#"((Swift.Int, (Swift.Int, Swift.Int))) -> Swift.Int" loc=72:6 end=75:1 {
+  (let_var loc=73:9 pat=(tuple ty="(Swift.Int, (Swift.Int, Swift.Int))" loc=73:9 (var ty="Swift.Int" loc=73:10 let @"a") (tuple ty="(Swift.Int, Swift.Int)" loc=73:13 (var ty="Swift.Int" loc=73:14 let @"b") (any ty="Swift.Int" loc=73:17))) init=(var ty="(Swift.Int, (Swift.Int, Swift.Int))" loc=73:23 ref=@"p"))
+  (return loc=74:5 (call ty="Swift.Int" loc=74:14 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=74:14) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=74:12 ref=@"a") (var ty="Swift.Int" loc=74:16 ref=@"b")))
+}

@@ -1,0 +1,217 @@
+// library: shared
+// hops.swift as typed trees, made from the typed tree of the stock compiler (tools/ast_to_tt.c).
+decls {
+// Isolation in odd places.
+@MainActor func ui() -> Int { }
+@MainActor func uiFails() throws -> Int { }
+@concurrent nonisolated func work() async -> Int { }
+@concurrent nonisolated func forever() async -> Never { }
+@MainActor func stops() -> Never { }
+nonisolated func add(_ a: Int, _ b: Int) -> Int { }
+actor Counter {
+    var n: Swift.Int = 1
+    init() { }
+    func get() -> Int { }
+    func take(_ x: Int, _ y: Int) -> Int { }
+    func here() -> (any Actor)? { }
+    func hereLater() async -> (any Actor)? { }
+    @concurrent nonisolated func free() async -> (any Actor)? { }
+    nonisolated func freeSync() -> (any Actor)? { }
+    func other(_ c: Counter) async -> Int { }
+}
+@globalActor struct Shelf { static var shared: Counter { get { } } }
+@Shelf func shelf() -> Int { }
+@Shelf func onShelf() async -> Int { }
+@Shelf func shelfHere() -> (any Actor)? { }
+@MainActor func toShelf() async -> Int { }
+actor Keeper<T: Sendable> {
+    func get(_ x: T) -> T { }
+    func own(_ x: T) async -> T { }
+    func here() -> (any Actor)? { }
+}
+@concurrent nonisolated func keep<T: Sendable>(_ k: Keeper<T>, _ x: T) async -> T { }
+func generic<A: Actor>(_ a: isolated A) async -> Int { }
+func anyone(_ a: isolated any Actor) async -> Int { }
+func someone(_ x: Int, _ a: isolated (any Actor)?, _ y: Int) async -> Int { }
+@concurrent nonisolated func order(_ c: Counter) async -> Int { }
+@concurrent nonisolated func orderFails(_ c: Counter) async throws -> Int { }
+@concurrent nonisolated func never() async { }
+@MainActor func neverMain() async { }
+@concurrent nonisolated func neverThere(_ x: Bool) async -> Int { }
+@concurrent nonisolated func caught() async -> Int { }
+@concurrent nonisolated func maybe() async -> Int? { }
+@concurrent nonisolated func short(_ x: Bool) async -> Int { }
+@MainActor final class Screen {
+    var title: Swift.Int = 1
+    var twice: Int { get { } }
+    nonisolated init() { }
+    func show() async -> Int { }
+    static func all() -> Int { }
+    @concurrent nonisolated func free() async -> Int { }
+}
+@concurrent nonisolated func screen(_ s: Screen) async -> Int { }
+@concurrent nonisolated func erasedFails(_ f: @isolated(any) () throws -> Int) async throws -> Int { }
+@concurrent nonisolated func erasedAsync(_ f: @isolated(any) () async -> Int) async -> Int { }
+@concurrent nonisolated func value(_ f: @MainActor @Sendable () -> Int) async -> Int { }
+@MainActor func valueHere(_ f: @MainActor @Sendable () -> Int, _ g: () async -> Int) async -> Int { }
+@concurrent nonisolated func nothing() async { }
+}
+
+body @"M.ui()" {
+  (return (int ty="Swift.Int" loc=2:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.uiFails()" {
+  (return (int ty="Swift.Int" loc=3:43 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.work()" {
+  (return (int ty="Swift.Int" loc=4:52 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.add(_:_:)" {
+  (return (var ty="Swift.Int" loc=7:51 ref=@"a"))
+}
+body @"M.Counter.init()"#"() -> M.Counter" {
+  (return)
+}
+body @"M.Counter.get()" {
+  (return (int ty="Swift.Int" loc=11:25 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Counter.take(_:_:)" {
+  (return (var ty="Swift.Int" loc=12:44 ref=@"x"))
+}
+body @"M.Counter.here()" {
+  (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Counter.hereLater()" {
+  (expr (discard ty="()" loc=14:48 (await ty="Swift.Int" loc=14:50 (call ty="Swift.Int" loc=14:56 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return loc=14:64  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Counter.free()" {
+  (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Counter.freeSync()" {
+  (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Counter.other(_:)" {
+  (return (await ty="Swift.Int" loc=17:45 (call ty="Swift.Int" loc=17:53 ref=@"M.Counter.get()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=17:51 ref=@"c") func="() -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=17:51 ref=@"c"))))
+}
+body @"M.Counter.deinit" { }
+body @"M.Shelf.shared.get" {
+  (return (let ty="M.Counter" loc=19:58 hole=1 value=(type ty="M.Counter.Type" loc=19:58) body=(call ty="M.Counter" loc=19:58 ref=@"M.Counter.init()"#"() -> M.Counter" allocating base=(placeholder ty="M.Counter.Type" loc=19:58 hole=1) func="() -> M.Counter")))
+}
+body @"M.Shelf.init()"#"() -> M.Shelf" {
+  (return)
+}
+body @"M.shelf()" {
+  (return (int ty="Swift.Int" loc=20:30 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.onShelf()" {
+  (expr (discard ty="()" loc=21:40 (call ty="Swift.Int" loc=21:42 ref=@"M.shelf()"#"() -> Swift.Int" func="() -> Swift.Int")))
+  (return loc=21:51 (await ty="Swift.Int" loc=21:58 (call ty="Swift.Int" loc=21:64 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor")))
+}
+body @"M.shelfHere()" {
+  (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.toShelf()" {
+  (return (await ty="Swift.Int" loc=23:42 (call ty="Swift.Int" loc=23:48 ref=@"M.shelf()"#"() -> Swift.Int" func="() -> Swift.Int" hop="M.Shelf")))
+}
+body @"M.Keeper.get(_:)" {
+  (return (var ty="$0_0" loc=25:29 ref=@"x"))
+}
+body @"M.Keeper.own(_:)" {
+  (expr (discard ty="()" loc=26:37 (await ty="Swift.Int" loc=26:39 (call ty="Swift.Int" loc=26:45 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return loc=26:53 (call ty="$0_0" loc=26:60 ref=@"M.Keeper.get(_:)"#"($0_0) -> $0_0" subs="<$0_0>" dispatch=class base=(var ty="M.Keeper<$0_0>" loc=26:60 ref=@"self") func="($0_0) -> $0_0" (var ty="$0_0" loc=26:64 ref=@"x")))
+}
+body @"M.Keeper.here()" {
+  (return  (current_iso ty="Swift.Optional<any _Concurrency.Actor>"))
+}
+body @"M.Keeper.deinit" { }
+body @"M.Keeper.init()"#"() -> M.Keeper<$0_0>" {
+  (return)
+}
+body @"M.keep(_:_:)" {
+  (return (await ty="$0_0" loc=29:85 (call ty="$0_0" loc=29:93 ref=@"M.Keeper.get(_:)"#"($0_0) -> $0_0" subs="<$0_0>" dispatch=class base=(var ty="M.Keeper<$0_0>" loc=29:91 ref=@"k") func="($0_0) -> $0_0" hop=self actor=(var ty="M.Keeper<$0_0>" loc=29:91 ref=@"k") (var ty="$0_0" loc=29:97 ref=@"x"))))
+}
+body @"M.generic(_:)" {
+  (expr (discard ty="()" loc=30:58 (await ty="Swift.Int" loc=30:60 (call ty="Swift.Int" loc=30:66 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (expr (discard ty="()" loc=30:76  (current_iso ty="Swift.Optional<any _Concurrency.Actor>")))
+  (return loc=30:90 (int ty="Swift.Int" loc=30:97 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.anyone(_:)" {
+  (expr (discard ty="()" loc=31:55 (await ty="Swift.Int" loc=31:57 (call ty="Swift.Int" loc=31:63 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (expr (discard ty="()" loc=31:73  (current_iso ty="Swift.Optional<any _Concurrency.Actor>")))
+  (return loc=31:87 (int ty="Swift.Int" loc=31:94 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.someone(_:_:_:)" {
+  (expr (discard ty="()" loc=32:79 (await ty="Swift.Int" loc=32:81 (call ty="Swift.Int" loc=32:87 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor"))))
+  (expr (discard ty="()" loc=32:95  (current_iso ty="Swift.Optional<any _Concurrency.Actor>")))
+  (return loc=32:109 (int ty="Swift.Int" loc=32:116 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.order(_:)" {
+  (return (await ty="Swift.Int" loc=33:65 (call ty="Swift.Int" loc=33:73 ref=@"M.Counter.take(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=33:71 ref=@"c") func="(Swift.Int, Swift.Int) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=33:71 ref=@"c") (call ty="Swift.Int" loc=33:78 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor") (call ty="Swift.Int" loc=33:84 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+}
+body @"M.orderFails(_:)" {
+  (return (await ty="Swift.Int" loc=34:77 (call ty="Swift.Int" loc=34:85 ref=@"M.Counter.take(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=34:83 ref=@"c") func="(Swift.Int, Swift.Int) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=34:83 ref=@"c") (try ty="Swift.Int" loc=34:94 (call ty="Swift.Int" loc=34:94 ref=@"M.uiFails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws hop="_Concurrency.MainActor")) (call ty="Swift.Int" loc=34:105 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+}
+body @"M.never()" {
+  (expr (await ty="Swift.Never" loc=35:46 (call ty="Swift.Never" loc=35:52 ref=@"M.forever()"#"() async -> Swift.Never" func="() async -> Swift.Never" async)))
+}
+body @"M.neverMain()" {
+  (expr (await ty="Swift.Never" loc=36:37 (call ty="Swift.Never" loc=36:43 ref=@"M.forever()"#"() async -> Swift.Never" func="() async -> Swift.Never" async)))
+}
+body @"M.neverThere(_:)" {
+  (if loc=37:67 cond=(var ty="Swift.Bool" loc=37:70 ref=@"x") then= {
+    (expr (await ty="Swift.Never" loc=37:74 (call ty="Swift.Never" loc=37:80 ref=@"M.stops()"#"() -> Swift.Never" func="() -> Swift.Never" hop="_Concurrency.MainActor")))
+  })
+  (return loc=37:91 (int ty="Swift.Int" loc=37:98 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.caught()" {
+  (do loc=38:54 thrown="any Swift.Error" exhaustive do= {
+    (return loc=38:59 (try ty="Swift.Int" loc=38:70 (await ty="Swift.Int" loc=38:70 (call ty="Swift.Int" loc=38:76 ref=@"M.uiFails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws hop="_Concurrency.MainActor"))))
+  }
+    (clause loc=38:88 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=38:96 (await ty="Swift.Int" loc=38:103 (call ty="Swift.Int" loc=38:109 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor")))
+    }))
+}
+body @"M.maybe()" {
+  (return (try_opt ty="Swift.Optional<Swift.Int>" loc=39:59 (convert ty="Swift.Optional<Swift.Int>" how=wrap (await ty="Swift.Int" loc=39:59 (call ty="Swift.Int" loc=39:65 ref=@"M.uiFails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws hop="_Concurrency.MainActor")))))
+}
+body @"M.short(_:)" {
+  (return (ternary ty="Swift.Int" loc=40:64 (var ty="Swift.Bool" loc=40:62 ref=@"x") (await ty="Swift.Int" loc=40:66 (call ty="Swift.Int" loc=40:72 ref=@"M.ui()"#"() -> Swift.Int" func="() -> Swift.Int" hop="_Concurrency.MainActor")) (await ty="Swift.Int" loc=40:79 (call ty="Swift.Int" loc=40:85 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+}
+body @"M.Screen.twice.get" {
+  (return (int ty="Swift.Int" loc=43:22 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Screen.init()"#"() -> M.Screen" {
+  (return)
+}
+body @"M.Screen.show()" {
+  (expr (discard ty="()" loc=45:34 (await ty="Swift.Int" loc=45:36 (call ty="Swift.Int" loc=45:42 ref=@"M.work()"#"() async -> Swift.Int" func="() async -> Swift.Int" async))))
+  (return loc=45:50 (load ty="Swift.Int" loc=45:57 (member ty="Swift.Int" lvalue loc=45:57 ref=@"M.Screen.title" base=(var ty="M.Screen" loc=45:57 ref=@"self"))))
+}
+body @"M.Screen.all()" {
+  (return (int ty="Swift.Int" loc=46:32 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Screen.free()" {
+  (return (await ty="Swift.Int" loc=47:56 (call ty="Swift.Int" loc=47:62 ref=@"M.Screen.show()"#"() async -> Swift.Int" base=(var ty="M.Screen" loc=47:62 ref=@"self") func="@_Concurrency.MainActor @Sendable () async -> Swift.Int" async hop="_Concurrency.MainActor")))
+}
+body @"M.Screen.deinit" { }
+body @"M.screen(_:)" {
+  (expr (discard ty="()" loc=49:67 (await ty="Swift.Int" loc=49:69 (load ty="Swift.Int" loc=49:69 hop="_Concurrency.MainActor" (member ty="Swift.Int" lvalue loc=49:77 ref=@"M.Screen.title" base=(var ty="M.Screen" loc=49:75 ref=@"s"))))))
+  (expr (discard ty="()" loc=49:86 (await ty="Swift.Int" loc=49:88 (load ty="Swift.Int" loc=49:96 hop="_Concurrency.MainActor" (member ty="Swift.Int" loc=49:96 ref=@"M.Screen.twice" base=(var ty="M.Screen" loc=49:94 ref=@"s"))))))
+  (expr (discard ty="()" loc=49:105 (await ty="Swift.Int" loc=49:107 (call ty="Swift.Int" loc=49:120 ref=@"M.Screen.all()"#"() -> Swift.Int" base=(type ty="M.Screen.Type" loc=49:113) func="@_Concurrency.MainActor @Sendable () -> Swift.Int" hop="_Concurrency.MainActor"))))
+  (return loc=49:127 (await ty="Swift.Int" loc=49:134 (call ty="Swift.Int" loc=49:142 ref=@"M.Screen.show()"#"() async -> Swift.Int" base=(var ty="M.Screen" loc=49:140 ref=@"s") func="@_Concurrency.MainActor @Sendable () async -> Swift.Int" async hop="_Concurrency.MainActor")))
+}
+body @"M.erasedFails(_:)" {
+  (return (try ty="Swift.Int" loc=50:106 (await ty="Swift.Int" loc=50:106 (call ty="Swift.Int" loc=50:112 value=(var ty="@noescape @isolated(any) () throws -> Swift.Int" loc=50:112 ref=@"f") func="@noescape @isolated(any) () throws -> Swift.Int" throws hop=erased))))
+}
+body @"M.erasedAsync(_:)" {
+  (return (await ty="Swift.Int" loc=51:94 (call ty="Swift.Int" loc=51:100 value=(var ty="@noescape @isolated(any) () async -> Swift.Int" loc=51:100 ref=@"f") func="@noescape @isolated(any) () async -> Swift.Int" async hop=erased)))
+}
+body @"M.value(_:)" {
+  (return (await ty="Swift.Int" loc=52:88 (call ty="Swift.Int" loc=52:94 value=(var ty="@_Concurrency.MainActor @noescape @Sendable () -> Swift.Int" loc=52:94 ref=@"f") func="@_Concurrency.MainActor @noescape @Sendable () -> Swift.Int" hop="_Concurrency.MainActor")))
+}
+body @"M.valueHere(_:_:)" {
+  (expr (discard ty="()" loc=53:103 (call ty="Swift.Int" loc=53:105 value=(var ty="@_Concurrency.MainActor @noescape @Sendable () -> Swift.Int" loc=53:105 ref=@"f") func="@_Concurrency.MainActor @noescape @Sendable () -> Swift.Int")))
+  (return loc=53:110 (await ty="Swift.Int" loc=53:117 (call ty="Swift.Int" loc=53:123 value=(var ty="@noescape () async -> Swift.Int" loc=53:123 ref=@"g") func="@noescape () async -> Swift.Int" async)))
+}
+body @"M.nothing()" { }

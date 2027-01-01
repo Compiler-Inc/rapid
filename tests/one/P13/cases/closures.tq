@@ -1,0 +1,117 @@
+in @"M.take(_:)"
+body @"M.take(_:)"
+expr 1 "f" type="@noescape () -> Swift.Int" keeps (ref @"f" direct)
+expr 1 "f()" type="Swift.Int" (call value func="@noescape () -> Swift.Int")
+in @"M.save(_:)"
+body @"M.save(_:)"
+in @"M.later(_:)"
+body @"M.later(_:)"
+in @"M.pair(_:)"
+body @"M.pair(_:)"
+expr 4 "nil" type="Swift.Optional<M.Box>" (literal ty="Swift.Optional<M.Box>")
+expr 4 "look(nil)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(Swift.Optional<M.Box>) -> Swift.Int")
+in @"M.look(_:)"
+body @"M.look(_:)"
+expr 6 "b" type="Swift.Optional<M.Box>" keeps (ref @"b" direct)
+expr 6 "look(b)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(Swift.Optional<M.Box>) -> Swift.Int")
+// a closure that escapes shares the box, one that does not has the address
+in @"M.shared(_:)"
+body @"M.shared(_:)"
+let 8 "a" type="Swift.Int"
+pattern 8 "a" type="Swift.Int" var=@"a" var
+expr 8 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 9 "save { a }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 9 "{ a }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int")
+expr 9 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 10 "take { a }" type="Swift.Int" (call (ref @"M.take(_:)" direct) func="(@noescape () -> Swift.Int) -> Swift.Int")
+expr 10 "{ a }" type="@noescape () -> Swift.Int" iso=none (closure ty="@noescape () -> Swift.Int")
+expr 10 "a" type="Swift.Int" keeps (ref @"a" direct)
+in @"M.borrowed(_:)"
+body @"M.borrowed(_:)"
+expr 13 "take { x }" type="Swift.Int" (call (ref @"M.take(_:)" direct) func="(@noescape () -> Swift.Int) -> Swift.Int")
+expr 13 "{ x }" type="@noescape () -> Swift.Int" iso=none (closure ty="@noescape () -> Swift.Int")
+expr 13 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.values(_:)"
+body @"M.values(_:)"
+let 16 "y" type="Swift.Int"
+pattern 16 "y" type="Swift.Int" var=@"y" let
+expr 16 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 17 "save { y + x }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 17 "{ y + x }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int")
+expr 17 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 17 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 17 "y + x" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+// the inner closure escapes, so the outer one needs the box as well
+in @"M.nested(_:)"
+body @"M.nested(_:)"
+let 20 "a" type="Swift.Int"
+pattern 20 "a" type="Swift.Int" var=@"a" var
+expr 20 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 21 "_ = take {\x0a    save { a }\x0a    return x\x0a}" type="()"
+expr 21 "take {\x0a    save { a }\x0a    return x\x0a}" type="Swift.Int" (call (ref @"M.take(_:)" direct) func="(@noescape () -> Swift.Int) -> Swift.Int")
+expr 21 "{\x0a    save { a }\x0a    return x\x0a}" type="@noescape () -> Swift.Int" iso=none (closure ty="@noescape () -> Swift.Int")
+expr 22 "save { a }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 22 "{ a }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int")
+expr 22 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 23 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.weakly(_:)"
+body @"M.weakly(_:)"
+expr 27 "save { [weak b = b] in look(b) }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 27 "{ [weak b = b] in look(b) }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"b~2" ty="Swift.Optional<M.Box>" var ref=weak)})
+expr 27 "b" type="M.Box" keeps (ref @"b" direct)
+expr 27 "b" nth=2 type="Swift.Optional<M.Box>" (ref @"b~2" direct)
+expr 27 "look(b)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(Swift.Optional<M.Box>) -> Swift.Int")
+in @"M.listed(_:)"
+body @"M.listed(_:)"
+let 30 "a" type="Swift.Int"
+pattern 30 "a" type="Swift.Int" var=@"a" var
+expr 30 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 31 "save { [a = a, c = x] in a + c }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 31 "{ [a = a, c = x] in a + c }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"a~2" ty="Swift.Int" let) (capture @"c" ty="Swift.Int" let)})
+expr 31 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 31 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 31 "a" nth=2 type="Swift.Int" (ref @"a~2" direct)
+expr 31 "c" type="Swift.Int" keeps (ref @"c" direct)
+expr 31 "a + c" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")
+expr 32 "a = x" type="()"
+expr 32 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 32 "x" type="Swift.Int" keeps (ref @"x" direct)
+// closures are 0 and 1, so are autoclosures; the closure in the first autoclosure counts with those of the function
+in @"M.numbers(_:)"
+body @"M.numbers(_:)"
+expr 35 "later(take { x })" type="()" (call (ref @"M.later(_:)" direct) func="(@autoclosure @noescape () -> Swift.Int) -> ()")
+expr 35 "take { x }" type="Swift.Int" (call (ref @"M.take(_:)" direct) func="(@noescape () -> Swift.Int) -> Swift.Int")
+expr 35 "{ x }" type="@noescape () -> Swift.Int" iso=none (closure ty="@noescape () -> Swift.Int")
+expr 35 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 36 "save { x }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 36 "{ x }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int")
+expr 36 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 37 "later(x)" type="()" (call (ref @"M.later(_:)" direct) func="(@autoclosure @noescape () -> Swift.Int) -> ()")
+expr 37 "x" type="Swift.Int" keeps (ref @"x" direct)
+// functions that call each other capture what the other one does
+in @"M.locals(_:)"
+body @"M.locals(_:)"
+let 40 "a" type="Swift.Int"
+pattern 40 "a" type="Swift.Int" var=@"a" var
+expr 40 "x" type="Swift.Int" keeps (ref @"x" direct)
+func 41 @"even"
+func 42 @"odd"
+expr 41 "odd()" type="Swift.Int" (call (ref @"odd" direct) func="() -> Swift.Int")
+expr 43 "a = x" type="()"
+expr 43 "a" type="Swift.Int" keeps (ref @"a" direct)
+expr 43 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 44 "even()" type="Swift.Int" (call (ref @"even" direct) func="() -> Swift.Int")
+expr 46 "save { even() }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 46 "{ even() }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int")
+expr 46 "even()" type="Swift.Int" (call (ref @"even" direct) func="() -> Swift.Int")
+expr 47 "even()" type="Swift.Int" (call (ref @"even" direct) func="() -> Swift.Int")
+body @"even"
+body @"odd"
+// two names for one pair
+in @"M.splits()"
+body @"M.splits()"
+expr 50 "pair { k, v in k + v }" type="Swift.Int" (call (ref @"M.pair(_:)" direct) func="(@noescape ((Swift.Int, Swift.Int)) -> Swift.Int) -> Swift.Int")
+expr 50 "{ k, v in k + v }" type="@noescape (Swift.Int, Swift.Int) -> Swift.Int" want="@noescape ((Swift.Int, Swift.Int)) -> Swift.Int" iso=none (closure ty="@noescape (Swift.Int, Swift.Int) -> Swift.Int" params={(param @"k" ty="Swift.Int") (param @"v" ty="Swift.Int")})
+expr 50 "k" type="Swift.Int" keeps (ref @"k" direct)
+expr 50 "v" type="Swift.Int" keeps (ref @"v" direct)
+expr 50 "k + v" type="Swift.Int" (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int" direct) func="(Swift.Int, Swift.Int) -> Swift.Int")

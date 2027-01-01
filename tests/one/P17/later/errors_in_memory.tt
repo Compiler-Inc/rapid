@@ -1,0 +1,36 @@
+// An error of unknown size that is caught in the function. Runs from tt/ when lw_stmt_do gives lw_push_error_memory a
+// place for it (REVIEW_BUILDERS.md, P17).
+decls {
+  class C { func use() }
+  struct P2 { var x: Int; var y: Int; mutating func add(_ n: inout Int) }
+  func make() -> C
+  func risky() throws -> C
+  func flag() -> Bool
+  func number() -> Int
+  func swap(_ a: inout Int, _ b: inout Int)
+  func with(_ a: Int, _ b: Int = 1, _ c: C = make())
+  func generic<E: Error>(_ c: C, _ e: E.Type) throws(E) -> C
+  func use<E: Error>(_ e: E)
+  func call(_ f: () -> Void)
+  func caught<E: Error>(_ e: E.Type)
+  func rethrown<E: Error>(_ e: E.Type) throws(E)
+  func unset() -> C
+  func sharedUnset()
+  func inouts()
+  func defaults()
+}
+body @"M.caught(_:)"#"($0_0.Type) -> ()" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (do thrown="$0_0" exhaustive do={
+      (let_var pat=(var ty="M.C" let @"p") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+      (expr (try ty="M.C" (call ty="M.C" ref=@"M.generic(_:_:)" subs="<$0_0>" func="(M.C, $0_0.Type) throws($0_0) -> M.C" throws
+                                (var ty="M.C" ref=@"p") (var ty="$0_0.Type" ref=@"e"))))
+    } (clause pat=(var ty="$0_0" let @"error") do={
+      (expr (call ty="()" ref=@"M.use(_:)" subs="<$0_0>" func="($0_0) -> ()" (var ty="$0_0" ref=@"error"))) }))
+}
+body @"M.rethrown(_:)"#"($0_0.Type) throws($0_0) -> ()" {
+  (do thrown="$0_0" exhaustive do={
+      (expr (try ty="M.C" (call ty="M.C" ref=@"M.generic(_:_:)" subs="<$0_0>" func="(M.C, $0_0.Type) throws($0_0) -> M.C" throws
+                                (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C") (var ty="$0_0.Type" ref=@"e"))))
+    } (clause pat=(var ty="$0_0" let @"error") do={ (throw (var ty="$0_0" ref=@"error")) }))
+}

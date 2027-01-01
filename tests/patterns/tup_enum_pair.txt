@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+enum Hand { case rock, paper, scissors }
+enum Outcome: String { case win, lose, draw }
+//--- b.swift
+func play(_ a: Hand, _ b: Hand) -> Outcome {
+    switch (a, b) {
+    case (.rock, .scissors), (.paper, .rock), (.scissors, .paper): return .win
+    case (.rock, .rock), (.paper, .paper), (.scissors, .scissors): return .draw
+    default: return .lose
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let hs: [Hand] = [.rock, .paper, .scissors]
+        for a in hs {
+            print(hs.map { play(a, $0).rawValue }.joined(separator: " "))
+        }
+    }
+}
+//=== expect
+draw lose win
+win draw lose
+lose win draw

@@ -1,0 +1,39 @@
+//=== Main
+//--- a.swift
+enum Tok { case digit(Int), space, letter(Character), sign(Character), other }
+//--- b.swift
+func lex(_ c: Character) -> Tok {
+    switch c {
+    case "0"..."9": return .digit(c.wholeNumberValue ?? -1)
+    case " ", "\t", "\n": return .space
+    case "+", "-", "*", "/": return .sign(c)
+    case "a"..."z", "A"..."Z": return .letter(c)
+    default: return .other
+    }
+}
+func text(_ t: Tok) -> String {
+    switch t {
+    case .digit(let n): return "digit \(n)"
+    case .space: return "space"
+    case .letter("x"): return "the x"
+    case .letter(let c): return "letter \(c)"
+    case .sign(let c): return "sign \(c)"
+    case .other: return "other"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for c in "3 x+Y\t!\u{E9}" { print(text(lex(c))) }
+    }
+}
+//=== expect
+digit 3
+space
+the x
+sign +
+letter Y
+space
+other
+other

@@ -1,0 +1,56 @@
+decls {
+protocol Measurable {
+    func area() -> Int
+}
+
+struct Rectangle: Measurable {
+    var tag: Int8
+    var width: Int
+    var height: Int
+
+    func area() -> Int { }
+}
+
+struct Field: Measurable {
+    var name: String
+    var fenced: Bool
+    var plots: [Int]
+    var offset: Double
+
+    func area() -> Int { }
+}
+}
+
+decls {
+func areaText(of shape: any Measurable) -> String { }
+
+func isLarger(_ first: any Measurable, than second: any Measurable) -> Bool { }
+
+func standardPlot() -> any Measurable { }
+
+func openField(plots: [Int]) -> any Measurable { }
+}
+
+decls {
+let desk: M.Rectangle = Rectangle(tag: 5, width: 7, height: 6)
+let yard: M.Field = Field(name: "yard", fenced: true, plots: [10, 20, 31], offset: 4.5)
+}
+
+body @"M.areaText(of:)"#"(any M.Measurable) -> Swift.String" {
+  (return loc=2:5 (call ty="Swift.String" loc=2:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=2:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=2:12 text="area " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=2:19 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:19 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=2:26 hole=1 opened=1 value=(var ty="any M.Measurable" loc=2:20 ref=@"shape") body=(call ty="Swift.Int" loc=2:26 ref=@"M.Measurable.area()"#"() -> Swift.Int" subs="<@opened(1, any M.Measurable)>" dispatch=witness conf="@opened(1, any M.Measurable): M.Measurable" base=(placeholder ty="@opened(1, any M.Measurable)" loc=2:20 hole=1) func="() -> Swift.Int"))))
+    (expr (call ty="()" loc=2:33 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=2:33 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=2:33 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.isLarger(_:than:)"#"(any M.Measurable, any M.Measurable) -> Swift.Bool" {
+  (return loc=6:5 (call ty="Swift.Bool" loc=6:25 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=6:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (open ty="Swift.Int" loc=6:18 hole=1 opened=1 value=(var ty="any M.Measurable" loc=6:12 ref=@"first") body=(call ty="Swift.Int" loc=6:18 ref=@"M.Measurable.area()"#"() -> Swift.Int" subs="<@opened(1, any M.Measurable)>" dispatch=witness conf="@opened(1, any M.Measurable): M.Measurable" base=(placeholder ty="@opened(1, any M.Measurable)" loc=6:12 hole=1) func="() -> Swift.Int")) (open ty="Swift.Int" loc=6:34 hole=2 opened=2 value=(var ty="any M.Measurable" loc=6:27 ref=@"second") body=(call ty="Swift.Int" loc=6:34 ref=@"M.Measurable.area()"#"() -> Swift.Int" subs="<@opened(2, any M.Measurable)>" dispatch=witness conf="@opened(2, any M.Measurable): M.Measurable" base=(placeholder ty="@opened(2, any M.Measurable)" loc=6:27 hole=2) func="() -> Swift.Int"))))
+}
+body @"M.standardPlot()"#"() -> any M.Measurable" {
+  (return loc=10:5 (convert ty="any M.Measurable" loc=10:12 how=erase confs={ "M.Rectangle: M.Measurable" } (call ty="M.Rectangle" loc=10:12 ref=@"M.Rectangle.init(tag:width:height:)"#"(Swift.Int8, Swift.Int, Swift.Int) -> M.Rectangle" allocating base=(type ty="M.Rectangle.Type" loc=10:12) func="(Swift.Int8, Swift.Int, Swift.Int) -> M.Rectangle" (int ty="Swift.Int8" loc=10:27 text="3" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=10:38 text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=10:50 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.openField(plots:)"#"(Swift.Array<Swift.Int>) -> any M.Measurable" {
+  (return loc=14:5 (convert ty="any M.Measurable" loc=14:12 how=erase confs={ "M.Field: M.Measurable" } (call ty="M.Field" loc=14:12 ref=@"M.Field.init(name:fenced:plots:offset:)"#"(Swift.String, Swift.Bool, Swift.Array<Swift.Int>, Swift.Double) -> M.Field" allocating base=(type ty="M.Field.Type" loc=14:12) func="(Swift.String, Swift.Bool, Swift.Array<Swift.Int>, Swift.Double) -> M.Field" (string ty="Swift.String" loc=14:24 text="north meadow beyond the river" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (bool ty="Swift.Bool" loc=14:65 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (var ty="Swift.Array<Swift.Int>" loc=14:79 ref=@"plots") (float ty="Swift.Double" loc=14:94 text="2.75" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))
+}

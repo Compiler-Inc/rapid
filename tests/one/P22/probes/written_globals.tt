@@ -1,0 +1,132 @@
+// written_globals.swift
+decls {
+final class Thing { init() { } }
+enum One { case only }
+enum Side { case left, right }
+enum Load { case none, number(Int), text(String) }
+indirect enum Tree { case leaf, node(Int) }
+struct Pair { var a: Int; var b: Int?; init(a: Int) { } }
+let tenth: Swift.Double = 0.1
+let small: Float = 0.1
+let great: Swift.Double = 1e10
+let one: M.One = One.only
+var side: M.Side = Side.right
+let sideMaybe: Side? = .left
+let sideTwice: Side?? = nil
+let load: M.Load = Load.none
+let loadNumber: M.Load = Load.number(3)
+let loadText: M.Load = Load.text("a")
+let leaf: M.Tree = Tree.leaf
+let node: M.Tree = Tree.node(4)
+var textNil: String? = nil
+var thingNil: Thing? = nil
+var anyNil: Any? = nil
+var pairNil: Pair? = nil
+let pair: (Swift.Int, Swift.Double) = (1, 2.5)
+let nested: (Swift.Int, (Swift.Int, M.Side), Swift.Double) = (1, (2, Side.left), 0.1)
+let withNil: (Int?, Thing?) = (nil, nil)
+let withText: (Swift.Int, Swift.String) = (1, "a")
+let unit: Void = ()
+let numbers: (UInt8, Int32) = (1, -2)
+let point: M.Pair = Pair(a: 1)
+let work: (Thing) -> Thing = { let other = $0; return other }
+enum Space {
+    static let side: M.Side = Side.left
+    static var maybe: Thing? = nil
+    static let pair: (Swift.Int, Swift.Int) = (1, 2)
+}
+}
+
+types { @"M.One" @"M.Load" @"M.Pair" @"M.Side" @"M.Tree" @"M.Space" @"M.Thing"  }
+global pat=(var ty="Swift.Double" let @"M.tenth") {
+  (return (float ty="Swift.Double" loc=7:13 text="0.1" conf="Swift.Double: Swift.ExpressibleByFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" allocating raw="Builtin.FPIEEE64"))
+}
+global pat=(var ty="Swift.Float" let @"M.small") {
+  (return (float ty="Swift.Float" loc=8:20 text="0.1" conf="Swift.Float: Swift.ExpressibleByFloatLiteral" init=@"Swift.Float.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Float" allocating raw="Builtin.FPIEEE64"))
+}
+global pat=(var ty="Swift.Double" let @"M.great") {
+  (return (float ty="Swift.Double" loc=9:13 text="1e10" conf="Swift.Double: Swift.ExpressibleByFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" allocating raw="Builtin.FPIEEE64"))
+}
+global pat=(var ty="M.One" let @"M.one") {
+  (return (case ty="M.One" loc=10:15 ref=@"M.One.only" func="() -> M.One"))
+}
+global pat=(var ty="M.Side" var @"M.side") {
+  (return (case ty="M.Side" loc=11:17 ref=@"M.Side.right" func="() -> M.Side"))
+}
+global pat=(var ty="Swift.Optional<M.Side>" let @"M.sideMaybe") {
+  (return (convert ty="Swift.Optional<M.Side>" how=wrap (case ty="M.Side" loc=12:25 ref=@"M.Side.left" func="() -> M.Side")))
+}
+global pat=(var ty="Swift.Optional<Swift.Optional<M.Side>>" let @"M.sideTwice") {
+  (return (nil ty="Swift.Optional<Swift.Optional<M.Side>>" loc=13:25))
+}
+global pat=(var ty="M.Load" let @"M.load") {
+  (return (case ty="M.Load" loc=14:17 ref=@"M.Load.none" func="() -> M.Load"))
+}
+global pat=(var ty="M.Load" let @"M.loadNumber") {
+  (return (case ty="M.Load" loc=15:23 ref=@"M.Load.number(_:)" func="(Swift.Int) -> M.Load" (int ty="Swift.Int" loc=15:30 text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="M.Load" let @"M.loadText") {
+  (return (case ty="M.Load" loc=16:21 ref=@"M.Load.text(_:)" func="(Swift.String) -> M.Load" (string ty="Swift.String" loc=16:26 text="a" conf="Swift.String: Swift.ExpressibleByStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")))
+}
+global pat=(var ty="M.Tree" let @"M.leaf") {
+  (return (case ty="M.Tree" loc=17:17 ref=@"M.Tree.leaf" func="() -> M.Tree"))
+}
+global pat=(var ty="M.Tree" let @"M.node") {
+  (return (case ty="M.Tree" loc=18:17 ref=@"M.Tree.node(_:)" func="(Swift.Int) -> M.Tree" (int ty="Swift.Int" loc=18:22 text="4" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Optional<Swift.String>" var @"M.textNil") {
+  (return (nil ty="Swift.Optional<Swift.String>" loc=19:24))
+}
+global pat=(var ty="Swift.Optional<M.Thing>" var @"M.thingNil") {
+  (return (nil ty="Swift.Optional<M.Thing>" loc=20:24))
+}
+global pat=(var ty="Swift.Optional<Any>" var @"M.anyNil") {
+  (return (nil ty="Swift.Optional<Any>" loc=21:20))
+}
+global pat=(var ty="Swift.Optional<M.Pair>" var @"M.pairNil") {
+  (return (nil ty="Swift.Optional<M.Pair>" loc=22:22))
+}
+global pat=(var ty="(Swift.Int, Swift.Double)" let @"M.pair") {
+  (return (tuple ty="(Swift.Int, Swift.Double)" loc=23:12 (int ty="Swift.Int" loc=23:13 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=23:16 text="2.5" conf="Swift.Double: Swift.ExpressibleByFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" allocating raw="Builtin.FPIEEE64")))
+}
+global pat=(var ty="(Swift.Int, (Swift.Int, M.Side), Swift.Double)" let @"M.nested") {
+  (return (tuple ty="(Swift.Int, (Swift.Int, M.Side), Swift.Double)" loc=24:14 (int ty="Swift.Int" loc=24:15 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral") (tuple ty="(Swift.Int, M.Side)" loc=24:18 (int ty="Swift.Int" loc=24:19 text="2" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral") (case ty="M.Side" loc=24:27 ref=@"M.Side.left" func="() -> M.Side")) (float ty="Swift.Double" loc=24:34 text="0.1" conf="Swift.Double: Swift.ExpressibleByFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" allocating raw="Builtin.FPIEEE64")))
+}
+global pat=(var ty="(Swift.Optional<Swift.Int>, Swift.Optional<M.Thing>)" let @"M.withNil") {
+  (return (tuple ty="(Swift.Optional<Swift.Int>, Swift.Optional<M.Thing>)" loc=25:31 (nil ty="Swift.Optional<Swift.Int>" loc=25:32) (nil ty="Swift.Optional<M.Thing>" loc=25:37)))
+}
+global pat=(var ty="(Swift.Int, Swift.String)" let @"M.withText") {
+  (return (tuple ty="(Swift.Int, Swift.String)" loc=26:16 (int ty="Swift.Int" loc=26:17 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral") (string ty="Swift.String" loc=26:20 text="a" conf="Swift.String: Swift.ExpressibleByStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer")))
+}
+global pat=(var ty="()" let @"M.unit") {
+  (return (tuple ty="()" loc=27:18))
+}
+global pat=(var ty="(Swift.UInt8, Swift.Int32)" let @"M.numbers") {
+  (return (tuple ty="(Swift.UInt8, Swift.Int32)" loc=28:31 (int ty="Swift.UInt8" loc=28:32 text="1" conf="Swift.UInt8: Swift.ExpressibleByIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" allocating raw="Builtin.IntLiteral") (int ty="Swift.Int32" loc=28:35 text="2" negative conf="Swift.Int32: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="M.Pair" let @"M.point") {
+  (return (call ty="M.Pair" loc=29:13 ref=@"M.Pair.init(a:)"#"(Swift.Int) -> M.Pair" allocating base=(type ty="M.Pair.Type" loc=29:13) func="(Swift.Int) -> M.Pair" (int ty="Swift.Int" loc=29:21 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="(M.Thing) -> M.Thing" let @"M.work") {
+  (return (closure ty="(M.Thing) -> M.Thing" loc=30:30 number=0 iso=none params={ (param @"$0" ty="M.Thing") } {
+    (let_var loc=30:32 pat=(var ty="M.Thing" let @"other") init=(var ty="M.Thing" loc=30:44 ref=@"$0"))
+    (return loc=30:48 (var ty="M.Thing" loc=30:55 ref=@"other"))
+  }))
+}
+global pat=(var ty="M.Side" let @"M.Space.side") {
+  (return (case ty="M.Side" loc=32:28 ref=@"M.Side.left" func="() -> M.Side"))
+}
+global pat=(var ty="Swift.Optional<M.Thing>" var @"M.Space.maybe") {
+  (return (nil ty="Swift.Optional<M.Thing>" loc=33:32))
+}
+global pat=(var ty="(Swift.Int, Swift.Int)" let @"M.Space.pair") {
+  (return (tuple ty="(Swift.Int, Swift.Int)" loc=34:23 (int ty="Swift.Int" loc=34:24 text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=34:27 text="2" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+body @"M.Thing.init()"#"() -> M.Thing" {
+  (return)
+}
+body @"M.Thing.deinit" { }
+body @"M.Pair.init(a:)"#"(Swift.Int) -> M.Pair" {
+  (expr (assign ty="()" loc=6:62 (member ty="Swift.Int" lvalue loc=6:60 ref=@"M.Pair.a" direct base=(var ty="M.Pair" lvalue loc=6:55 ref=@"self")) (var ty="Swift.Int" loc=6:64 ref=@"a")))
+  (return)
+}

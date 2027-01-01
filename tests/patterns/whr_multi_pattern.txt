@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+enum Num { case int(Int), pair(Int, Int) }
+//--- b.swift
+func run(_ n: Num) -> String {
+    switch n {
+    case .int(let v) where v < 0, .pair(let v, _) where v < 0, .pair(_, let v) where v < 0:
+        return "negative \(v)"
+    case .int(let v), .pair(let v, _):
+        return "plus \(v)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.int(-1)))
+        print(run(.int(1)))
+        print(run(.pair(-2, -3)))
+        print(run(.pair(2, -3)))
+        print(run(.pair(2, 3)))
+    }
+}
+//=== expect
+negative -1
+plus 1
+negative -2
+negative -3
+plus 2

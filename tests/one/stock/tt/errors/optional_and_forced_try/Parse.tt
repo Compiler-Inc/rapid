@@ -1,0 +1,37 @@
+decls {
+func parseAll(_ texts: [String]) -> [Int] { }
+
+func parseOr(_ text: String, _ fallback: Int) -> Int { }
+
+func flattened(_ text: String) -> String { }
+
+func known() -> Int { }
+}
+
+decls {
+enum ParseProblem: Error {
+    case empty
+    case notANumber(String)
+}
+
+func parse(_ text: String) throws -> Int { }
+
+func parsePositive(_ text: String) throws -> Int? { }
+}
+
+decls {
+}
+
+body @"M.parse(_:)"#"(Swift.String) throws -> Swift.Int" {
+  (guard loc=7:5 cond=(call ty="Swift.Bool" loc=7:11 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=7:11) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=7:17 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=7:12 ref=@"text"))) else= {
+    (throw loc=7:32 (convert ty="any Swift.Error" loc=7:51 how=erase confs={ "M.ParseProblem: Swift.Error" } (case ty="M.ParseProblem" loc=7:51 ref=@"M.ParseProblem.empty" func="() -> M.ParseProblem")))
+  })
+  (guard loc=8:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"value")) (call ty="Swift.Optional<Swift.Int>" loc=8:23 ref=@"Swift.FixedWidthInteger.init(_:)"#"(Swift.String) -> Swift.Optional<$0_0>" subs="<Swift.Int>" allocating base=(type ty="Swift.Int.Type" loc=8:23) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=8:27 ref=@"text"))) else= {
+    (throw loc=8:40 (convert ty="any Swift.Error" loc=8:59 how=erase confs={ "M.ParseProblem: Swift.Error" } (case ty="M.ParseProblem" loc=8:59 ref=@"M.ParseProblem.notANumber(_:)" func="(Swift.String) -> M.ParseProblem" (var ty="Swift.String" loc=8:70 ref=@"text"))))
+  })
+  (return loc=9:5 (var ty="Swift.Int" loc=9:12 ref=@"value"))
+}
+body @"M.parsePositive(_:)"#"(Swift.String) throws -> Swift.Optional<Swift.Int>" {
+  (let_var loc=13:5 pat=(var ty="Swift.Int" let @"value") init=(try ty="Swift.Int" loc=13:21 (call ty="Swift.Int" loc=13:21 ref=@"M.parse(_:)"#"(Swift.String) throws -> Swift.Int" func="(Swift.String) throws -> Swift.Int" throws (var ty="Swift.String" loc=13:27 ref=@"text"))))
+  (return loc=14:5 (ternary ty="Swift.Optional<Swift.Int>" loc=14:22 (call ty="Swift.Bool" loc=14:18 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=14:12 ref=@"value") (int ty="Swift.Int" loc=14:20 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=14:24 ref=@"value")) (nil ty="Swift.Optional<Swift.Int>" loc=14:32)))
+}

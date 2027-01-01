@@ -1,0 +1,21 @@
+//=== Main
+//--- a.swift
+enum Never2 {}
+enum Maybe { case yes(Int), no(Never2) }
+//--- b.swift
+func take(_ m: Maybe) -> Int {
+    switch m {
+    case .yes(let n): return n
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(take(.yes(7)))
+        print(take(.yes(-7)))
+    }
+}
+//=== expect
+7
+-7

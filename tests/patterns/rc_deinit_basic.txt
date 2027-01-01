@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id; print("init", id) }
+    deinit { print("deinit", id) }
+}
+enum Hold { case one(Obj), none }
+//--- b.swift
+func use(_ h: Hold) {
+    switch h {
+    case .one(let o): print("use", o.id)
+    case .none: print("nothing")
+    }
+}
+func scope(_ n: Int) {
+    let h: Hold = n > 0 ? .one(Obj(n)) : Hold.none
+    use(h)
+    use(h)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        scope(1)
+        print("between")
+        scope(0)
+        scope(2)
+        print("end")
+    }
+}
+//=== expect
+init 1
+use 1
+use 1
+deinit 1
+between
+nothing
+nothing
+init 2
+use 2
+use 2
+deinit 2
+end

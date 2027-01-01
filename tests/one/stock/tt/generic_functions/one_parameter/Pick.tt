@@ -1,0 +1,42 @@
+decls {
+func same<T>(_ value: T) -> T { }
+
+func choose<T>(_ first: T, _ second: T, takeFirst: Bool) -> T { }
+
+func lastOr<T>(_ values: [T], _ fallback: T) -> T { }
+
+struct Parcel {
+    var code: Int8
+    var weight: Double
+    var note: String
+    var fragile: Bool
+}
+}
+
+decls {
+func heavier(_ a: Parcel, _ b: Parcel) -> Parcel { }
+
+func finalWord(_ words: [String]) -> String { }
+
+func roundTrip(_ number: Int, _ flag: Bool, _ small: Int8) -> String { }
+}
+
+decls {
+let box: M.Parcel = Parcel(code: -7, weight: 3.25, note: "glass bowls, wrapped twice", fragile: true)
+let bag: M.Parcel = Parcel(code: 88, weight: 9.5, note: "", fragile: false)
+let picked: M.Parcel = heavier(box, bag)
+let kept: M.Parcel = same(box)
+}
+
+body @"M.same(_:)"#"($0_0) -> $0_0" {
+  (return loc=2:5 (var ty="$0_0" loc=2:12 ref=@"value"))
+}
+body @"M.choose(_:_:takeFirst:)"#"($0_0, $0_0, Swift.Bool) -> $0_0" {
+  (return loc=6:5 (ternary ty="$0_0" loc=6:22 (var ty="Swift.Bool" loc=6:12 ref=@"takeFirst") (var ty="$0_0" loc=6:24 ref=@"first") (var ty="$0_0" loc=6:32 ref=@"second")))
+}
+body @"M.lastOr(_:_:)"#"(Swift.Array<$0_0>, $0_0) -> $0_0" {
+  (if loc=10:5 cond=(member ty="Swift.Bool" loc=10:15 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=10:8 ref=@"values")) then= {
+    (return loc=11:9 (var ty="$0_0" loc=11:16 ref=@"fallback"))
+  })
+  (return loc=13:5 (subscript ty="$0_0" loc=13:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" loc=13:12 ref=@"values") func="(Swift.Int) -> $0_0" (call ty="Swift.Int" loc=13:32 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=13:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=13:26 ref=@"Swift.Array.count" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" loc=13:19 ref=@"values")) (int ty="Swift.Int" loc=13:34 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

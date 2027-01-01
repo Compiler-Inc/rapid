@@ -1,0 +1,63 @@
+decls {
+func runAll<M: Machine>(_ machine: M, _ inputs: [M.Input]) -> [M.Output] { }
+
+func slipLines(_ names: [String], code: Int8) -> [String] { }
+}
+
+decls {
+protocol Machine {
+    associatedtype Input
+    associatedtype Output
+    func run(_ input: Input) -> Output
+}
+
+struct Doubler: Machine {
+    func run(_ input: Int) -> Double { }
+}
+
+struct Slip {
+    var code: Int8
+    var text: String
+    var paid: Bool
+}
+
+struct Printer: Machine {
+    var header: String
+
+    func run(_ input: Slip) -> String { }
+}
+
+struct Stamper: Machine {
+    var code: Int8
+
+    func run(_ input: String) -> Slip { }
+}
+}
+
+decls {
+}
+
+body @"M.Doubler.run(_:)"#"(Swift.Int) -> Swift.Double" {
+  (return loc=9:9 (call ty="Swift.Double" loc=9:30 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=9:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=9:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=9:16) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=9:23 ref=@"input")) (float ty="Swift.Double" loc=9:32 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+}
+body @"M.Doubler.init()"#"() -> M.Doubler" {
+  (return)
+}
+body @"M.Printer.run(_:)"#"(M.Slip) -> Swift.String" {
+  (return loc=23:9 (call ty="Swift.String" loc=23:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=23:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:18 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=23:19 ref=@"M.Printer.header" base=(var ty="M.Printer" loc=23:19 ref=@"self"))))
+    (expr (call ty="()" loc=23:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:26 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:29 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=23:36 ref=@"M.Slip.text" base=(var ty="M.Slip" loc=23:30 ref=@"input"))))
+    (expr (call ty="()" loc=23:41 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:41 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:41 text=" #" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:44 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:44 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=23:51 ref=@"M.Slip.code" base=(var ty="M.Slip" loc=23:45 ref=@"input"))))
+    (expr (call ty="()" loc=23:56 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:56 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:56 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:58 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Bool>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:58 ref=@"$interpolation") func="(Swift.Bool) -> ()" (member ty="Swift.Bool" loc=23:65 ref=@"M.Slip.paid" base=(var ty="M.Slip" loc=23:59 ref=@"input"))))
+    (expr (call ty="()" loc=23:70 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:70 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:70 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Stamper.run(_:)"#"(Swift.String) -> M.Slip" {
+  (return loc=31:9 (call ty="M.Slip" loc=31:16 ref=@"M.Slip.init(code:text:paid:)"#"(Swift.Int8, Swift.String, Swift.Bool) -> M.Slip" allocating base=(type ty="M.Slip.Type" loc=31:16) func="(Swift.Int8, Swift.String, Swift.Bool) -> M.Slip" (member ty="Swift.Int8" loc=31:27 ref=@"M.Stamper.code" base=(var ty="M.Stamper" loc=31:27 ref=@"self")) (var ty="Swift.String" loc=31:39 ref=@"input") (call ty="Swift.Bool" loc=31:57 ref=@"Swift.Int8.>(_:_:)"#"(Swift.Int8, Swift.Int8) -> Swift.Bool" base=(type ty="Swift.Int8.Type" loc=31:57) func="@Sendable (Swift.Int8, Swift.Int8) -> Swift.Bool" (member ty="Swift.Int8" loc=31:52 ref=@"M.Stamper.code" base=(var ty="M.Stamper" loc=31:52 ref=@"self")) (int ty="Swift.Int8" loc=31:59 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))))
+}

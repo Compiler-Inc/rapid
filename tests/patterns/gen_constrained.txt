@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum Match<T: Equatable> { case exact(T), anyOf([T]), all }
+//--- b.swift
+func test<T: Equatable>(_ m: Match<T>, _ v: T) -> Bool {
+    switch m {
+    case .exact(v): return true
+    case .exact: return false
+    case .anyOf(let xs): return xs.contains(v)
+    case .all: return true
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(test(.exact(3), 3), test(.exact(3), 4))
+        print(test(.anyOf(["a", "b"]), "b"), test(.anyOf(["a", "b"]), "c"))
+        print(test(Match<Int>.all, 9))
+    }
+}
+//=== expect
+true false
+true false
+true

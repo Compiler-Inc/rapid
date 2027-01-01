@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+indirect enum List { case end, node(Int, List) }
+//--- b.swift
+func sum(_ l: List) -> Int {
+    switch l {
+    case .end: return 0
+    case .node(let v, let rest): return v + sum(rest)
+    }
+}
+func second(_ l: List) -> Int? {
+    if case .node(_, .node(let v, _)) = l { return v }
+    return nil
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var l = List.end
+        for i in 1...20 { l = .node(i, l) }
+        print(sum(l))
+        print(second(l) ?? -1)
+        print(second(.node(1, .end)) ?? -1)
+    }
+}
+//=== expect
+210
+19
+-1

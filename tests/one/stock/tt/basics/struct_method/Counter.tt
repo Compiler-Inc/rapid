@@ -1,0 +1,20 @@
+decls {
+struct Counter {
+    var count: Int
+
+    func plus(_ n: Int) -> Int { }
+
+    mutating func bump(_ n: Int) { }
+}
+}
+
+decls {
+var counter: M.Counter = Counter(count: 5)
+}
+
+body @"M.Counter.plus(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=5:9 (call ty="Swift.Int" loc=5:22 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=5:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=5:16 ref=@"M.Counter.count" base=(var ty="M.Counter" loc=5:16 ref=@"self")) (var ty="Swift.Int" loc=5:24 ref=@"n")))
+}
+body @"M.Counter.bump(_:)"#"(Swift.Int) -> ()" {
+  (expr (call ty="()" loc=9:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=9:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=9:9 (member ty="Swift.Int" lvalue loc=9:9 ref=@"M.Counter.count" base=(var ty="M.Counter" lvalue loc=9:9 ref=@"self"))) (var ty="Swift.Int" loc=9:18 ref=@"n")))
+}

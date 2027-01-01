@@ -1,0 +1,245 @@
+/*
+ * builtins.def: the functions of the Builtin module that library bodies in the SDK interfaces call.
+ *
+ * ONE_BUILTIN(ID, "name", "operands", "results", WHO, FLAGS)
+ *
+ * name      exact, or a stem ending in `*`. An exact name wins over a stem, a longer stem over a shorter one.
+ * operands, results: the letters of ir_ops.def, without the type arguments (those are in S). A single `?` for operands:
+ *           ownership not measured yet; the function is refused as UNKNOWN until somebody replaces it by what the
+ *           textual IR of the stock compiler shows. Nobody fills one in from memory.
+ * WHO       LOWER: lowering turns it into other instructions, it never appears in IR. The letters tell how the
+ *           arguments are evaluated. Handler: bool lw_builtin_<ID>(LwFn *, const TtExpr *, LwWant, LwVal *).
+ *           EMIT: becomes `builtin "name"`. Handler: bool em_builtin_<ID>(EmFn *, const IrInst *).
+ *           Both kinds are weak stubs until written.
+ * FLAGS     0, CALL (runs unseen code; no register survives), NORETURN. None suspends: what waits is a LOWER row.
+ *
+ * Looked up with ir_find_builtin by ir_verify, lw_expr_builtin and em_op_builtin. A name without a row is
+ * refused. The rows cover every Builtin function that the interfaces of the standard library, concurrency,
+ * synchronization and floating point modules call (1371 names, by a text scan of the SDK).
+ */
+#ifndef ONE_BUILTIN
+#error "define ONE_BUILTIN(ID, name, operands, results, who, flags) before including builtins.def"
+#endif
+
+/* Integers: em_builtin_int.c */
+ONE_BUILTIN(ADD,             "add_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(SUB,             "sub_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(MUL,             "mul_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(SDIV,            "sdiv_*",                   "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(UDIV,            "udiv_*",                   "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(SREM,            "srem_*",                   "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(UREM,            "urem_*",                   "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(AND,             "and_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(OR,              "or_*",                     "tt",   "t", EMIT,  0)
+ONE_BUILTIN(XOR,             "xor_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(SHL,             "shl_*",                    "tt",   "t", EMIT,  0)
+ONE_BUILTIN(ASHR,            "ashr_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(LSHR,            "lshr_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(SADD_O,          "sadd_with_overflow_*",     "ttt",  "t", EMIT,  0)   /* result: (value, Int1) */
+ONE_BUILTIN(UADD_O,          "uadd_with_overflow_*",     "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(SSUB_O,          "ssub_with_overflow_*",     "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(USUB_O,          "usub_with_overflow_*",     "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(SMUL_O,          "smul_with_overflow_*",     "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(UMUL_O,          "umul_with_overflow_*",     "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(CMP,             "cmp_*",                    "tt",   "t", EMIT,  0)   /* eq ne slt sle sgt sge ult ... */
+ONE_BUILTIN(TRUNC,           "trunc_*",                  "t",    "t", EMIT,  0)
+ONE_BUILTIN(SEXT,            "sext_*",                   "t",    "t", EMIT,  0)
+ONE_BUILTIN(ZEXT,            "zext_*",                   "t",    "t", EMIT,  0)
+ONE_BUILTIN(TRUNC_OR,        "truncOrBitCast_*",         "t",    "t", EMIT,  0)
+ONE_BUILTIN(SEXT_OR,         "sextOrBitCast_*",          "t",    "t", EMIT,  0)
+ONE_BUILTIN(ZEXT_OR,         "zextOrBitCast_*",          "t",    "t", EMIT,  0)
+ONE_BUILTIN(BITCAST,         "bitcast_*",                "t",    "t", EMIT,  0)
+ONE_BUILTIN(S_TO_S,          "s_to_s_checked_trunc_*",   "t",    "t", EMIT,  0)   /* also from IntLiteral */
+ONE_BUILTIN(S_TO_U,          "s_to_u_checked_trunc_*",   "t",    "t", EMIT,  0)
+ONE_BUILTIN(WORD_AT,         "wordAtIndex_*",            "tt",   "t", EMIT,  0)   /* on IntLiteral */
+ONE_BUILTIN(IS_NEGATIVE,     "isNegative_*",             "t",    "t", EMIT,  0)
+ONE_BUILTIN(BIT_WIDTH,       "bitWidth_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(ASSUME,          "assume_*",                 "t",    "",  EMIT,  0)
+ONE_BUILTIN(ASSUME_NONNEG,   "assumeNonNegative_*",      "t",    "t", EMIT,  0)
+ONE_BUILTIN(ASSUME_ALIGN,    "assumeAlignment",          "tt",   "t", EMIT,  0)
+ONE_BUILTIN(STRING_OBJECT,   "stringObjectOr_*",         "tt",   "t", EMIT,  0)
+ONE_BUILTIN(PTR_TO_INT,      "ptrtoint_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(INT_TO_PTR,      "inttoptr_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(ZERO,            "zeroInitializer",          "",     "t", EMIT,  0)   /* only without an address operand */
+ONE_BUILTIN(CTLZ,            "int_ctlz_*",               "tt",   "t", EMIT,  0)
+ONE_BUILTIN(CTTZ,            "int_cttz_*",               "tt",   "t", EMIT,  0)
+ONE_BUILTIN(CTPOP,           "int_ctpop_*",              "t",    "t", EMIT,  0)
+ONE_BUILTIN(BSWAP,           "int_bswap_*",              "t",    "t", EMIT,  0)
+ONE_BUILTIN(EXPECT,          "int_expect_*",             "tt",   "t", EMIT,  0)
+ONE_BUILTIN(IS_CONSTANT,     "int_is_constant_*",        "t",    "t", EMIT,  0)
+
+/* Floating point and vectors: em_builtin_fp.c */
+ONE_BUILTIN(FADD,            "fadd_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FSUB,            "fsub_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FMUL,            "fmul_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FDIV,            "fdiv_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FREM,            "frem_*",                   "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(FNEG,            "fneg_*",                   "t",    "t", EMIT,  0)
+ONE_BUILTIN(FCMP,            "fcmp_*",                   "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FPEXT,           "fpext_*",                  "t",    "t", EMIT,  0)
+ONE_BUILTIN(FPTRUNC,         "fptrunc_*",                "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_TO_SI,        "fptosi_*",                 "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_TO_UI,        "fptoui_*",                 "t",    "t", EMIT,  0)
+ONE_BUILTIN(SI_TO_FP,        "sitofp_*",                 "t",    "t", EMIT,  0)
+ONE_BUILTIN(UI_TO_FP,        "uitofp_*",                 "t",    "t", EMIT,  0)
+ONE_BUILTIN(LIT_TO_FP,       "itofp_with_overflow_*",    "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_ROUND,        "int_round_*",              "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_RINT,         "int_rint_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_NEARBYINT,    "int_nearbyint_*",          "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_TRUNC,        "int_trunc_*",              "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_FLOOR,        "int_floor_*",              "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_CEIL,         "int_ceil_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_ABS,          "int_fabs_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_SQRT,         "int_sqrt_*",               "t",    "t", EMIT,  0)
+ONE_BUILTIN(FP_MAXNUM,       "int_maxnum_*",             "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FP_MINNUM,       "int_minnum_*",             "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FP_RECPE,        "int_aarch64_neon_frecpe_*", "t",   "t", EMIT,  0)
+ONE_BUILTIN(FP_RECPS,        "int_aarch64_neon_frecps_*", "tt",  "t", EMIT,  0)
+ONE_BUILTIN(FP_RSQRTE,       "int_aarch64_neon_frsqrte_*", "t",  "t", EMIT,  0)
+ONE_BUILTIN(FP_RSQRTS,       "int_aarch64_neon_frsqrts_*", "tt", "t", EMIT,  0)
+ONE_BUILTIN(FP_COPYSIGN,     "int_copysign_*",           "tt",   "t", EMIT,  0)
+ONE_BUILTIN(FP_FMA,          "int_fma_*",                "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(FP_DOT,          "rapid_fp_dot_*",           "tttt", "t", EMIT,  0)
+ONE_BUILTIN(FP_MATVEC,       "rapid_fp_matvec_*",        "ttttt", "", EMIT, 0)
+ONE_BUILTIN(FP_AFFINE_MAP,   "rapid_fp_affine_map_*",    "ttttt", "", EMIT, 0)
+ONE_BUILTIN(FP_SIN,          "int_sin_*",                "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_COS,          "int_cos_*",                "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_EXP,          "int_exp_*",                "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_EXP2,         "int_exp2_*",               "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_LOG,          "int_log_*",                "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_LOG2,         "int_log2_*",               "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(FP_LOG10,        "int_log10_*",              "t",    "t", EMIT,  CALL)
+ONE_BUILTIN(VEC_GET,         "extractelement_*",         "tt",   "t", EMIT,  0)
+ONE_BUILTIN(VEC_SET,         "insertelement_*",          "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(VEC_SHUFFLE,     "shufflevector_*",          "ttt",  "t", EMIT,  0)
+
+/* Memory and questions about types: em_builtin_mem.c. Atomics: em_builtin_atomic.c. The rest: em_builtin.c */
+ONE_BUILTIN(MEMCPY,          "int_memcpy_*",             "tttt", "",  EMIT,  CALL)
+ONE_BUILTIN(MEMMOVE,         "int_memmove_*",            "tttt", "",  EMIT,  CALL)
+ONE_BUILTIN(PREFETCH,        "int_prefetch_*",           "tttt", "",  EMIT,  0)
+ONE_BUILTIN(ALLOC_RAW,       "allocRaw",                 "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(DEALLOC_RAW,     "deallocRaw",               "ttt",  "",  EMIT,  CALL)
+ONE_BUILTIN(DESTROY_ARRAY,   "destroyArray",             "tt",  "",  EMIT,  CALL)
+ONE_BUILTIN(COPY_ARRAY,      "copyArray",                "ttt", "",  EMIT,  CALL)
+ONE_BUILTIN(TAKE_ARRAY,      "takeArray*",               "ttt", "",  EMIT,  CALL)   /* NoAlias, both directions */
+ONE_BUILTIN(ASSIGN_COPY,     "assignCopyArray*",         "ttt", "",  EMIT,  CALL)
+ONE_BUILTIN(ASSIGN_TAKE,     "assignTakeArray",          "ttt", "",  EMIT,  CALL)
+ONE_BUILTIN(STACK_ALLOC,     "stackAlloc",               "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(STACK_ALLOC_U,   "unprotectedStackAlloc",    "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(STACK_DEALLOC,   "stackDealloc",             "t",    "",  EMIT,  0)
+ONE_BUILTIN(SIZEOF,          "sizeof",                   "",    "t", EMIT,  CALL)
+ONE_BUILTIN(STRIDEOF,        "strideof",                 "",    "t", EMIT,  CALL)
+ONE_BUILTIN(ALIGNOF,         "alignof",                  "",    "t", EMIT,  CALL)
+ONE_BUILTIN(IS_POD,          "ispod",                    "",    "t", EMIT,  CALL)
+ONE_BUILTIN(IS_BT,           "isbitwisetakable",         "",    "t", EMIT,  CALL)
+ONE_BUILTIN(IS_OPTIONAL,     "isOptional",               "",    "t", EMIT,  CALL)
+ONE_BUILTIN(IS_CONCRETE,     "isConcrete",               "",    "t", EMIT,  0)
+ONE_BUILTIN(IS_SAME,         "is_same_metatype",         "tt",   "t", EMIT,  0)
+ONE_BUILTIN(CAN_BE_CLASS,    "canBeClass",               "",    "t", EMIT,  0)
+ONE_BUILTIN(OBJC_ENCODING,   "getObjCTypeEncoding",      "",    "t", EMIT,  0)
+ONE_BUILTIN(CMPXCHG,         "cmpxchg_*",                "ttt",  "t", EMIT,  0)
+ONE_BUILTIN(ATOMIC_RMW,      "atomicrmw_*",              "tt",   "t", EMIT,  0)
+ONE_BUILTIN(ATOMIC_LOAD,     "atomicload_*",             "t",    "t", EMIT,  0)
+ONE_BUILTIN(ATOMIC_STORE,    "atomicstore_*",            "tt",   "",  EMIT,  0)
+ONE_BUILTIN(FENCE,           "fence_*",                  "",     "",  EMIT,  0)
+ONE_BUILTIN(ASSERT_CONFIG,   "assert_configuration",     "",     "t", EMIT,  0)      /* -O or not, -assert-config */
+ONE_BUILTIN(FAST_PATH,       "onFastPath",               "",     "",  EMIT,  0)
+ONE_BUILTIN(YIELD_HINT,      "inline: yield",            "",     "",  EMIT,  0)
+
+/* Not in the Builtin module: only the value functions of generic types have them, which rec_value.c makes. No source text can
+ * spell the names. The metadata of a type and its state; the functions for the extra values of a type. */
+ONE_BUILTIN(TYPE_STATE,      "type: state",              "",     "tt", EMIT, CALL)
+ONE_BUILTIN(TYPE_GET_SINGLE, "type: get_single",         "tt",   "t", EMIT,  CALL)
+ONE_BUILTIN(TYPE_STORE_SINGLE, "type: store_single",     "ttt",  "",  EMIT,  CALL)
+ONE_BUILTIN(OS_AT_LEAST,     "targetOSVersionAtLeast",   "ttt",  "t", EMIT,  CALL)
+ONE_BUILTIN(TRAP,            "int_trap",                 "",     "",  EMIT,  NORETURN)
+
+/* Turned into ordinary instructions: lw_builtin.c */
+ONE_BUILTIN(TAKE,            "take",                     "t",    "o", LOWER, 0)      /* load [take] */
+ONE_BUILTIN(LOAD_RAW,        "loadRaw",                  "t",    "o", LOWER, 0)      /* load [copy], any alignment */
+ONE_BUILTIN(BORROW_AT,       "borrowAt",                 "t",    "o", LOWER, 0)      /* pointer_to_address, borrowed */
+ONE_BUILTIN(STORE_RAW,       "storeRaw",                 "ot",    "",  LOWER, 0)   /* an assignment, any alignment */
+ONE_BUILTIN(INITIALIZE,      "initialize",               "ot",   "",  LOWER, 0)      /* store [init] */
+ONE_BUILTIN(EMPLACE,         "emplace",                  "g",    "o",  LOWER, 0)   /* the closure fills memory, which is then taken */
+ONE_BUILTIN(BIND_MEMORY,     "bindMemory",               "tt",  "t", LOWER, 0)
+ONE_BUILTIN(REBIND_MEMORY,   "rebindMemory",             "tt",   "t", LOWER, 0)
+ONE_BUILTIN(GEP,             "gep_*",                    "tt",  "t", LOWER, 0)      /* index_addr */
+ONE_BUILTIN(GEP_RAW,         "gepRaw_*",                 "tt",   "t", LOWER, 0)      /* index_raw_pointer */
+ONE_BUILTIN(ALLOC_TAIL,      "allocWithTailElems_1",     "tt",  "o", LOWER, 0)      /* alloc_ref with a tail */
+ONE_BUILTIN(PROJECT_TAIL,    "projectTailElems",         "g",   "t", LOWER, 0)
+ONE_BUILTIN(ADDRESSOF,       "addressof",                "a",    "t", LOWER, 0)
+ONE_BUILTIN(ADDRESSOF_U,     "unprotectedAddressOf",     "a",    "t", LOWER, 0)
+ONE_BUILTIN(ADDRESSOF_B,     "addressOfBorrow",          "g",    "t", LOWER, 0)   /* the borrowed value in memory */
+ONE_BUILTIN(ADDRESSOF_UB,    "unprotectedAddressOfBorrow", "g",  "t", LOWER, 0)
+ONE_BUILTIN(PREPARE_INIT,    "prepareInitialization",    "a",    "",  EMIT,  0)      /* a mark for the passes, no code */
+ONE_BUILTIN(ADDRESS_RAW,     "addressOfRawLayout",       "a",    "t", LOWER, 0)
+ONE_BUILTIN(MAKE_BORROW,     "makeBorrow",               "g",    "t", LOWER, 0)
+ONE_BUILTIN(DEREF_BORROW,    "dereferenceBorrow",        "?",    "t", LOWER, 0)
+ONE_BUILTIN(CONDFAIL,        "condfail_message",         "tt",   "",  LOWER, 0)
+ONE_BUILTIN(UNREACHABLE,     "unreachable",              "",     "",  LOWER, NORETURN)
+ONE_BUILTIN(COND_UNREACH,    "conditionallyUnreachable", "",     "",  LOWER, NORETURN)
+ONE_BUILTIN(STATIC_REPORT,   "staticReport",             "ttt",  "",  LOWER, 0)      /* nothing: it only diagnoses */
+ONE_BUILTIN(GLOBAL_STRING,   "globalStringTablePointer", "g",    "t", LOWER, 0)
+ONE_BUILTIN(IS_UNIQUE,       "isUnique",                 "a",    "t", LOWER, 0)
+ONE_BUILTIN(IS_UNIQUE_N,     "isUnique_native",          "a",    "t", LOWER, 0)
+ONE_BUILTIN(BEGIN_COW,       "beginCOWMutation",         "a",    "t", LOWER, 0)      /* is_unique */
+ONE_BUILTIN(BEGIN_COW_N,     "beginCOWMutation_native",  "a",    "t", LOWER, 0)
+ONE_BUILTIN(END_COW,         "endCOWMutation",           "a",    "",  LOWER, 0)      /* nothing */
+ONE_BUILTIN(COW_READ,        "COWBufferForReading",      "o",    "o", EMIT,  0)      /* the same reference; a mark for the optimizer */
+ONE_BUILTIN(FIX_LIFETIME,    "fixLifetime",              "g",    "",  LOWER, 0)
+ONE_BUILTIN(MARK_DEPEND,     "markDependence",           "gg",    "o", LOWER, 0)
+ONE_BUILTIN(RETAIN,          "retain",                   "g",    "",  LOWER, 0)
+ONE_BUILTIN(RELEASE,         "release",                  "g",    "",  LOWER, 0)
+ONE_BUILTIN(AUTORELEASE,     "autorelease",              "g",    "",  LOWER, 0)
+ONE_BUILTIN(TO_NATIVE,       "castToNativeObject",       "o",    "o", LOWER, 0)
+ONE_BUILTIN(TO_NATIVE_U,     "unsafeCastToNativeObject", "o",    "o", LOWER, 0)
+ONE_BUILTIN(FROM_NATIVE,     "castFromNativeObject",     "o",    "o", LOWER, 0)
+ONE_BUILTIN(TO_BRIDGE,       "castToBridgeObject",       "ot",    "o", EMIT,  0)
+ONE_BUILTIN(FROM_BRIDGE,     "castReferenceFromBridgeObject", "o", "o", EMIT,  0)
+ONE_BUILTIN(BRIDGE_BITS,     "castBitPatternFromBridgeObject", "g", "t", EMIT,  0)
+ONE_BUILTIN(BRIDGE_CLASS,    "classifyBridgeObject",     "g",    "t", EMIT,  0)
+ONE_BUILTIN(BRIDGE_VALUE,    "valueToBridgeObject",      "t",    "o", EMIT,  CALL)
+ONE_BUILTIN(CAST_REF,        "castReference",            "o",    "o", LOWER, 0)
+ONE_BUILTIN(REINTERPRET,     "reinterpretCast",          "o",    "o", LOWER, 0)
+ONE_BUILTIN(TO_RAW,          "bridgeToRawPointer",       "g",    "t", LOWER, 0)
+ONE_BUILTIN(FROM_RAW,        "bridgeFromRawPointer",     "t",    "o", LOWER, 0)
+ONE_BUILTIN(TO_GUARANTEED,   "convertUnownedUnsafeToGuaranteed", "va", "u", LOWER, 0)   /* the reference at the address, which the first keeps alive */
+ONE_BUILTIN(UNSAFE_CONT,     "withUnsafeContinuation",   "g",    "o", LOWER, 0)      /* get and await_async_... */
+ONE_BUILTIN(UNSAFE_THROW_CONT, "withUnsafeThrowingContinuation", "g", "o", LOWER, 0)
+ONE_BUILTIN(FUNC_ISOLATION,  "extractFunctionIsolation", "g",    "o", LOWER, 0)
+/* The operands are flags, serial executor, group, executor, any TaskExecutor (consumed), name, closure. The call in the source
+ * names 2 to 6 of them; the others are nil. SIL calls both functions createAsyncTask, with all seven. */
+ONE_BUILTIN(CREATE_TASK,     "createTask",               "ttttoto", "o", EMIT,  CALL)
+ONE_BUILTIN(CREATE_DISCARDING, "createDiscardingTask",   "ttttoto", "o", EMIT,  CALL)
+ONE_BUILTIN(RESUME_VALUE,    "resumeNonThrowingContinuationReturning", "ta", "", EMIT, CALL)   /* takes the value from memory */
+ONE_BUILTIN(RESUME_THROWING, "resumeThrowingContinuationReturning", "ta", "", EMIT, CALL)
+ONE_BUILTIN(RESUME_ERROR,    "resumeThrowingContinuationThrowing", "to", "", EMIT, CALL)
+ONE_BUILTIN(CREATE_GROUP,    "createTaskGroup",          "",    "t", EMIT,  CALL)
+ONE_BUILTIN(CREATE_GROUP_F,  "createTaskGroupWithFlags", "t",   "t", EMIT,  CALL)
+ONE_BUILTIN(DESTROY_GROUP,   "destroyTaskGroup",         "t",    "",  EMIT,  CALL)
+ONE_BUILTIN(PUSH_LOCAL,      "addTaskLocalValue",        "ta",    "t", EMIT,  CALL)   /* takes it as well */
+ONE_BUILTIN(POP_LOCAL,       "removeTaskLocalValue",     "t",    "",  EMIT,  CALL)
+ONE_BUILTIN(ADD_CANCEL,      "taskAddCancellationHandler", "g",  "t", EMIT,  CALL)
+ONE_BUILTIN(REMOVE_CANCEL,   "taskRemoveCancellationHandler", "t", "", EMIT, CALL)
+ONE_BUILTIN(ADD_ESCALATION,  "taskAddPriorityEscalationHandler", "g", "t", EMIT, CALL)
+ONE_BUILTIN(REMOVE_ESCALATION, "taskRemovePriorityEscalationHandler", "t", "", EMIT, CALL)
+ONE_BUILTIN(PUSH_SHIELD,     "taskCancellationShieldPush", "",   "t", EMIT,  CALL)
+ONE_BUILTIN(POP_SHIELD,      "taskCancellationShieldPop", "",    "",  EMIT,  CALL)
+ONE_BUILTIN(MAIN_EXECUTOR,   "buildMainActorExecutorRef", "",    "t", EMIT,  CALL)
+ONE_BUILTIN(DEFAULT_EXECUTOR, "buildDefaultActorExecutorRef", "g", "t", EMIT, 0)
+ONE_BUILTIN(ORDINARY_EXECUTOR, "buildOrdinarySerialExecutorRef", "g", "t", EMIT, CALL)
+ONE_BUILTIN(COMPLEX_EXECUTOR, "buildComplexEqualitySerialExecutorRef", "g", "t", EMIT, CALL)
+ONE_BUILTIN(TASK_EXECUTOR,   "buildOrdinaryTaskExecutorRef", "g", "t", EMIT, CALL)
+ONE_BUILTIN(DISTRIBUTED,     "distributedActorAsAnyActor", "g",  "o", LOWER,  0)   /* init_existential_ref */
+ONE_BUILTIN(TASK_TO_JOB,     "convertTaskToJob",         "o",    "t", EMIT,  0)
+ONE_BUILTIN(INIT_ACTOR,      "initializeDefaultActor",   "g",    "",  EMIT,  CALL)
+ONE_BUILTIN(DESTROY_ACTOR,   "destroyDefaultActor",      "g",    "",  EMIT,  CALL)
+ONE_BUILTIN(FLOW_ISOLATION,  "flowSensitiveSelfIsolation", "g",  "o", EMIT,  0)      /* the initialization pass replaces it */
+ONE_BUILTIN(FLOW_ISOLATION_ADDR, "flowSensitiveSelfIsolationAddr", "a", "o", EMIT, 0) /* delegating initializer */
+
+/* Errors: em_builtin.c */
+ONE_BUILTIN(WILL_THROW,      "willThrow",                "g",    "",  EMIT,  CALL)   /* before a throw, for debuggers */
+ONE_BUILTIN(ERROR_IN_MAIN,   "errorInMain",              "o",    "",  EMIT,  CALL)   /* does not return */
+
+/* Globals: em_builtin.c. No interface calls it: the addressor of a global that is made at run time does. */
+ONE_BUILTIN(ONCE,            "once",                     "tt",   "",  EMIT,  CALL)   /* the token, the function */

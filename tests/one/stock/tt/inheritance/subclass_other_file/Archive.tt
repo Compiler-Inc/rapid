@@ -1,0 +1,56 @@
+decls {
+final class Memo: Document {}
+
+func archive(_ documents: [Document]) -> [String] { }
+}
+
+decls {
+class Document {
+    let id: Int
+    var title: String
+    var draft: Bool = true
+    var rating: Double?
+    private var revision: Int16 = 400
+
+    init(id: Int, title: String) { }
+
+    func save() -> Int16 { }
+
+    func header() -> String { }
+}
+}
+
+decls {
+final class Invoice: Document {
+    var paid: Bool
+    var amounts: [Double]
+    var reference: String?
+    let priority: Int8
+
+    init(id: Int, amounts: [Double], priority: Int8) { }
+
+    func pay(reference: String) -> Double { }
+
+    override func header() -> String { }
+}
+}
+
+decls {
+let invoice: M.Invoice = Invoice(id: 9001, amounts: [12.5, -2.25, 100], priority: -5)
+let memo: M.Memo = Memo(id: 17, title: "picnic")
+}
+
+body @"M.Memo.init(id:title:)"#"(Swift.Int, Swift.String) -> M.Memo" {
+  (expr (call ty="()" ref=@"M.Document.init(id:title:)"#"(Swift.Int, Swift.String) -> M.Document" base=(convert ty="M.Document" how=upcast (var ty="M.Memo" ref=@"self")) func="(Swift.Int, Swift.String) -> M.Document" (var ty="Swift.Int" ref=@"id") (var ty="Swift.String" ref=@"title")))
+  (return)
+}
+body @"M.Memo.deinit" { }
+body @"M.archive(_:)"#"(Swift.Array<M.Document>) -> Swift.Array<Swift.String>" {
+  (let_var loc=4:5 pat=(var ty="Swift.Array<Swift.String>" var @"lines") init=(array ty="Swift.Array<Swift.String>" loc=4:27))
+  (for_in loc=5:5 pat=(var ty="M.Document" let @"document") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Document>>" loc=5:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Document>>" base=(var ty="Swift.Array<M.Document>" loc=5:21 ref=@"documents") func="() -> Swift.IndexingIterator<Swift.Array<M.Document>>") hole=1 next=(call ty="Swift.Optional<M.Document>" loc=5:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Document>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Document>>" lvalue loc=5:5 hole=1) func="() -> Swift.Optional<M.Document>") do= {
+    (let_var loc=6:9 pat=(var ty="Swift.Int16" let @"revision") init=(call ty="Swift.Int16" loc=6:33 ref=@"M.Document.save()"#"() -> Swift.Int16" dispatch=class base=(var ty="M.Document" loc=6:24 ref=@"document") func="() -> Swift.Int16"))
+    (expr (assign ty="()" loc=7:25 (member ty="Swift.Optional<Swift.Double>" lvalue loc=7:18 ref=@"M.Document.rating" dispatch=class base=(var ty="M.Document" loc=7:9 ref=@"document")) (convert ty="Swift.Optional<Swift.Double>" how=wrap (call ty="Swift.Double" loc=7:44 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:44) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=7:27 ref=@"Swift.Double.init(_:)"#"($0_0) -> Swift.Double" subs="<Swift.Int16>" allocating base=(type ty="Swift.Double.Type" loc=7:27) func="(Swift.Int16) -> Swift.Double" (var ty="Swift.Int16" loc=7:34 ref=@"revision")) (int ty="Swift.Double" loc=7:46 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+    (expr (call ty="()" loc=8:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=8:9 ref=@"lines") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=8:31 ref=@"M.Document.header()"#"() -> Swift.String" dispatch=class base=(var ty="M.Document" loc=8:22 ref=@"document") func="() -> Swift.String")))
+  })
+  (return loc=10:5 (load ty="Swift.Array<Swift.String>" loc=10:12 (var ty="Swift.Array<Swift.String>" lvalue loc=10:12 ref=@"lines")))
+}

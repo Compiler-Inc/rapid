@@ -1,0 +1,8 @@
+let a = Collector(style: .dark)
+let b = Collector()
+let c = Collector(client: Client(name: "custom"), style: .light)
+let f = Formatter()
+print(a.client.name, a.style.rawValue)
+print(b.client.name, b.style.rawValue)
+print(c.client.name, c.style.rawValue)
+print(f.render(value: 7), f.pick(value: 8), f.future(value: 9))

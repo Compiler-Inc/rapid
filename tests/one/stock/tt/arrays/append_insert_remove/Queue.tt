@@ -1,0 +1,51 @@
+decls {
+func edited(_ numbers: [Int]) -> [Int] { }
+
+func busyDay() -> Queue { }
+
+func trimmed(_ values: [Double]) -> [Double] { }
+}
+
+decls {
+struct Queue {
+    private(set) var items: [String] = []
+
+    mutating func join(_ name: String) { }
+
+    mutating func cutIn(_ name: String, at index: Int) { }
+
+    mutating func serve() -> String? { }
+
+    mutating func leave(_ name: String) -> Bool { }
+
+    var ends: String { get { } }
+}
+}
+
+decls {
+let numbers: Swift.Array<Swift.Int> = [4, 5, 6]
+var queue: M.Queue = busyDay()
+}
+
+body @"M.Queue.join(_:)"#"(Swift.String) -> ()" {
+  (expr (call ty="()" loc=5:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=5:9 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=5:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=5:22 ref=@"name")))
+}
+body @"M.Queue.cutIn(_:at:)"#"(Swift.String, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=9:15 ref=@"Swift.Array.insert(_:at:)"#"(consuming $0_0, Swift.Int) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=9:9 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=9:9 ref=@"self")) func="(consuming Swift.String, Swift.Int) -> ()" (var ty="Swift.String" loc=9:22 ref=@"name") (var ty="Swift.Int" loc=9:32 ref=@"index")))
+}
+body @"M.Queue.serve()"#"() -> Swift.Optional<Swift.String>" {
+  (return loc=13:9 (ternary ty="Swift.Optional<Swift.String>" loc=13:30 (member ty="Swift.Bool" loc=13:22 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=13:16 (member ty="Swift.Array<Swift.String>" lvalue loc=13:16 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=13:16 ref=@"self")))) (nil ty="Swift.Optional<Swift.String>" loc=13:32) (convert ty="Swift.Optional<Swift.String>" how=wrap (call ty="Swift.String" loc=13:44 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=13:38 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=13:38 ref=@"self")) func="() -> Swift.String"))))
+}
+body @"M.Queue.leave(_:)"#"(Swift.String) -> Swift.Bool" {
+  (guard loc=17:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"index")) (call ty="Swift.Optional<Swift.Int>" loc=17:33 ref=@"Swift.Collection.firstIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=17:27 (member ty="Swift.Array<Swift.String>" lvalue loc=17:27 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=17:27 ref=@"self"))) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=17:48 ref=@"name"))) else= {
+    (return loc=17:61 (bool ty="Swift.Bool" loc=17:68 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  })
+  (expr (call ty="Swift.String" loc=18:15 ref=@"Swift.Array.remove(at:)"#"(Swift.Int) -> $0_0" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=18:9 ref=@"M.Queue.items" base=(var ty="M.Queue" lvalue loc=18:9 ref=@"self")) func="(Swift.Int) -> Swift.String" (var ty="Swift.Int" loc=18:26 ref=@"index")))
+  (return loc=19:9 (bool ty="Swift.Bool" loc=19:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.Queue.ends.get" {
+  (return loc=23:9 (call ty="Swift.String" loc=23:43 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=23:43) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=23:37 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=23:37) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=23:29 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (member ty="Swift.Optional<Swift.String>" loc=23:23 ref=@"Swift.Collection.first" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" loc=23:17 ref=@"M.Queue.items" base=(var ty="M.Queue" loc=23:17 ref=@"self"))) (closure ty="@noescape () throws -> Swift.String" loc=23:32 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=23:32 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })) (string ty="Swift.String" loc=23:39 text="/" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.String" loc=23:57 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (member ty="Swift.Optional<Swift.String>" loc=23:52 ref=@"Swift.BidirectionalCollection.last" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" loc=23:46 ref=@"M.Queue.items" base=(var ty="M.Queue" loc=23:46 ref=@"self"))) (closure ty="@noescape () throws -> Swift.String" loc=23:60 number=1 auto iso=none params={ } { (return (string ty="Swift.String" loc=23:60 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) }))))
+}
+body @"M.Queue.init()"#"() -> M.Queue" {
+  (return)
+}

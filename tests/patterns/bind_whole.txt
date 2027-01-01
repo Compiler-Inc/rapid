@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum W { case a(Int), b(Int), c }
+//--- b.swift
+func num(_ w: W) -> Int {
+    switch w {
+    case .a(let n), .b(let n): return n
+    case .c: return 0
+    }
+}
+func run(_ w: W) -> Int {
+    switch w {
+    case .c: return -1
+    case let other: return num(other) + 1000
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.a(1)), run(.b(2)), run(.c))
+    }
+}
+//=== expect
+1001 1002 -1

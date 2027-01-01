@@ -1,0 +1,23 @@
+//=== Main
+//--- a.swift
+enum Src { case times(Int), plus(Int, Int) }
+//--- b.swift
+func make(_ s: Src) -> (Int) -> Int {
+    switch s {
+    case .times(let k): return { $0 * k }
+    case .plus(let a, let b):
+        let inner = { (x: Int) in x + a }
+        return { inner($0) + b }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let f = make(.times(3))
+        let g = make(.plus(10, 100))
+        print(f(5), g(5), f(g(1)))
+    }
+}
+//=== expect
+15 115 333

@@ -1,0 +1,44 @@
+decls {
+final class Listener: PlayerDelegate {
+    let tag: Int
+    let limit: Double
+    private(set) var seen: [Double] = []
+
+    init(tag: Int, limit: Double) { }
+
+    func player(_ player: Player, didReach position: Double) -> Bool { }
+}
+
+@MainActor
+final class Transcript {
+    var lines: [String] = []
+}
+
+@MainActor
+func session(limit: Double) async -> [String] { }
+}
+
+decls {
+@MainActor
+protocol PlayerDelegate: AnyObject {
+    var tag: Int { get }
+    func player(_ player: Player, didReach position: Double) -> Bool
+}
+
+@MainActor
+final class Player {
+    weak var delegate: (any PlayerDelegate)?
+    var onStop: (@MainActor (String) -> Void)?
+    private var position: Swift.Double = 0.0
+
+    func play(steps: [Double]) async { }
+}
+}
+
+decls {
+}
+
+main type="() async throws -> ()" iso="_Concurrency.MainActor" {
+  (expr (call ty="()" loc=1:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=1:7 (convert ty="Any" loc=1:7 how=erase (await ty="Swift.Array<Swift.String>" loc=1:7 (call ty="Swift.Array<Swift.String>" loc=1:13 ref=@"M.session(limit:)"#"(Swift.Double) async -> Swift.Array<Swift.String>" func="(Swift.Double) async -> Swift.Array<Swift.String>" async (int ty="Swift.Double" loc=1:28 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=1:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (await ty="Swift.Array<Swift.String>" loc=2:7 (call ty="Swift.Array<Swift.String>" loc=2:13 ref=@"M.session(limit:)"#"(Swift.Double) async -> Swift.Array<Swift.String>" func="(Swift.Double) async -> Swift.Array<Swift.String>" async (int ty="Swift.Double" loc=2:28 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

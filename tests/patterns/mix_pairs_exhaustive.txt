@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum A { case x, y(Bool), z(Int?) }
+//--- b.swift
+func t(_ a: A, _ b: A) -> Int {
+    switch (a, b) {
+    case (.x, .x): return 1
+    case (.x, .y(true)), (.y(true), .x): return 2
+    case (.x, .y(false)), (.y(false), .x): return 3
+    case (.y(let p), .y(let q)): return p == q ? 4 : 5
+    case (.z(nil), .z(nil)): return 6
+    case (.z(let n?), .z(let m?)): return n * m
+    case (.z(let n?), _), (_, .z(let n?)): return n
+    case (.z(nil), _), (_, .z(nil)): return 7
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let all: [A] = [.x, .y(true), .y(false), .z(nil), .z(10)]
+        for a in all { print(all.map { t(a, $0) }) }
+    }
+}
+//=== expect
+[1, 2, 3, 7, 10]
+[2, 4, 5, 7, 10]
+[3, 5, 4, 7, 10]
+[7, 7, 7, 6, 10]
+[10, 10, 10, 10, 100]

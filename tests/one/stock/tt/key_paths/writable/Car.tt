@@ -1,0 +1,53 @@
+decls {
+struct Engine {
+    var power: Int
+    var fuel: String
+}
+
+struct Car {
+    var doors: Int8
+    var engine: Engine
+    var trips: [Double]
+}
+
+final class Garage {
+    let name: String
+    var car: Car
+    var visits: Int = 3
+
+    init(name: String, car: Car) { }
+
+    var power: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func bump(_ car: inout Car, _ path: WritableKeyPath<Car, Int>, by n: Int) { }
+
+func tuned(_ car: Car) -> Car { }
+
+func raise(_ garage: Garage, _ paths: [ReferenceWritableKeyPath<Garage, Int>]) { }
+}
+
+decls {
+let car: M.Car = Car(doors: 5, engine: Engine(power: 90, fuel: "petrol"), trips: [1.5, 20.25])
+let fast: M.Car = tuned(car)
+let garage: M.Garage = Garage(name: "north", car: fast)
+}
+
+body @"M.Garage.init(name:car:)"#"(Swift.String, M.Car) -> M.Garage" {
+  (expr (assign ty="()" loc=18:19 (member ty="Swift.String" lvalue loc=18:14 ref=@"M.Garage.name" direct base=(var ty="M.Garage" loc=18:9 ref=@"self")) (var ty="Swift.String" loc=18:21 ref=@"name")))
+  (expr (assign ty="()" loc=19:18 (member ty="M.Car" lvalue loc=19:14 ref=@"M.Garage.car" direct base=(var ty="M.Garage" loc=19:9 ref=@"self")) (var ty="M.Car" loc=19:20 ref=@"car")))
+  (return)
+}
+body @"M.Garage.power.get" {
+  (return (load ty="Swift.Int" loc=23:26 (member ty="Swift.Int" lvalue loc=23:26 ref=@"M.Engine.power" base=(member ty="M.Engine" lvalue loc=23:19 ref=@"M.Car.engine" base=(member ty="M.Car" lvalue loc=23:15 ref=@"M.Garage.car" base=(var ty="M.Garage" loc=23:15 ref=@"self"))))))
+}
+body @"M.Garage.power.set" {
+  (expr (call ty="()" loc=25:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:13 (member ty="Swift.Int" lvalue loc=25:13 ref=@"M.Garage.visits" base=(var ty="M.Garage" loc=25:13 ref=@"self"))) (int ty="Swift.Int" loc=25:23 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=26:30 (member ty="Swift.Int" lvalue loc=26:24 ref=@"M.Engine.power" base=(member ty="M.Engine" lvalue loc=26:17 ref=@"M.Car.engine" base=(member ty="M.Car" lvalue loc=26:13 ref=@"M.Garage.car" base=(var ty="M.Garage" loc=26:13 ref=@"self")))) (var ty="Swift.Int" loc=26:32 ref=@"newValue")))
+}
+body @"M.Garage.deinit" { }

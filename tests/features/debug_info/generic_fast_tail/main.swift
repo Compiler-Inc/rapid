@@ -1,0 +1,6 @@
+print(Ring<Int>.isCheckingEnabled)
+print(Ring<String>.isCheckingEnabled)
+print(1.0.isClose(to: 1.005, absoluteTolerance: 0.01))
+print(1.0.isClose(to: 1.1, absoluteTolerance: 0.01))
+print(forwardCheck(42))
+print(forwardCheck(42) { $0 == 42 })

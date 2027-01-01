@@ -1,0 +1,58 @@
+decls {
+private final class Entry {
+    let count: Int8
+    var label: String?
+
+    init(count: Int8, label: String?) { }
+}
+
+private let factor: Swift.Int = -3
+
+private func format(_ entry: Entry) -> String { }
+
+fileprivate extension Int {
+    func scaled() -> Int { }
+}
+
+private func peek(_ report: MetricReport) -> Int { }
+
+func imperialLines(_ values: [Int], after report: MetricReport) -> [String] { }
+}
+
+decls {
+private struct Entry {
+    var value: Double
+    var name: String
+}
+
+private let factor: Swift.Double = 2.5
+
+private func format(_ entry: Entry) -> String { }
+
+fileprivate extension Int {
+    func scaled() -> Double { }
+}
+
+final class MetricReport {
+    private var entries: [Entry] = []
+    fileprivate var hidden: Swift.Int = 11
+
+    func add(_ name: String, _ value: Int) { }
+
+    func lines() -> [String] { }
+}
+
+private func peek(_ report: MetricReport) -> Int { }
+}
+
+decls {
+let report: M.MetricReport = MetricReport()
+}
+
+global @"M.factor" refused="a name that two members share" { }
+body @"M.Entry.init(count:label:)"#"(Swift.Int8, Swift.Optional<Swift.String>) -> M.Entry" refused="a type whose name another one has too" { }
+body @"M.Entry.deinit" refused="a name that two members share" { }
+body @"M.format(_:)"#"(M.Entry) -> Swift.String" refused="a type whose name another one has too" { }
+body @"M.(Swift.Int).scaled()"#"() -> Swift.Int" refused="a name that two members share" { }
+body @"M.peek(_:)"#"(M.MetricReport) -> Swift.Int" refused="a name that two members share" { }
+body @"M.imperialLines(_:after:)"#"(Swift.Array<Swift.Int>, M.MetricReport) -> Swift.Array<Swift.String>" refused="a name that two members share" { }

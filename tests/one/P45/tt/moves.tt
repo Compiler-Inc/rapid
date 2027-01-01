@@ -1,0 +1,59 @@
+// What cannot be copied: borrowed, taken on one path, taken in parts, set again; and `consume` and `copy`.
+decls {
+  class R { }
+  struct N: ~Copyable { let r: R; let n: Int; deinit }
+  struct Pair: ~Copyable { var a: N; var b: N }
+  func make() -> N
+  func pair() -> Pair
+  func eat(_ x: consuming N)
+  func look(_ x: borrowing N)
+  func change(_ x: inout N)
+  func say()
+  func branch(_ c: Bool)
+  func param(_ c: Bool, _ x: consuming N)
+  func parts()
+  func again(_ x: inout N)
+  func taken(_ x: consuming R) -> R
+  func local(_ x: R) -> R
+  func copied(_ x: R) -> R
+  func wrong(_ x: borrowing N)
+}
+body @"M.branch(_:)"#"(Swift.Bool) -> ()" {
+  (let_var pat=(var ty="M.N" let @"x") init=(call ty="M.N" ref=@"M.make()"#"() -> M.N" func="() -> M.N"))
+  (if cond=(var ty="Swift.Bool" ref=@"c") then={
+    (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (var ty="M.N" ref=@"x")))
+  } else={
+    (expr (call ty="()" ref=@"M.look(_:)" func="(borrowing M.N) -> ()" (var ty="M.N" ref=@"x")))
+  })
+  (expr (call ty="()" ref=@"M.say()"#"() -> ()" func="() -> ()"))
+}
+body @"M.param(_:_:)"#"(Swift.Bool, consuming M.N) -> ()" {
+  (if cond=(var ty="Swift.Bool" ref=@"c") then={
+    (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (load ty="M.N" (var ty="M.N" lvalue ref=@"x"))))
+  })
+  (expr (call ty="()" ref=@"M.say()"#"() -> ()" func="() -> ()"))
+}
+body @"M.parts()"#"() -> ()" {
+  (let_var pat=(var ty="M.Pair" let @"p") init=(call ty="M.Pair" ref=@"M.pair()"#"() -> M.Pair" func="() -> M.Pair"))
+  (expr (call ty="()" ref=@"M.look(_:)" func="(borrowing M.N) -> ()" (member ty="M.N" ref=@"M.Pair.a" direct base=(var ty="M.Pair" ref=@"p"))))
+  (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (member ty="M.N" ref=@"M.Pair.a" direct base=(var ty="M.Pair" ref=@"p"))))
+  (expr (call ty="()" ref=@"M.say()"#"() -> ()" func="() -> ()"))
+}
+body @"M.again(_:)"#"(inout M.N) -> ()" {
+  (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (load ty="M.N" (var ty="M.N" lvalue ref=@"x"))))
+  (expr (assign ty="()" (var ty="M.N" lvalue ref=@"x") (call ty="M.N" ref=@"M.make()"#"() -> M.N" func="() -> M.N")))
+  (expr (call ty="()" ref=@"M.change(_:)" func="(inout M.N) -> ()" (inout ty="M.N" (var ty="M.N" lvalue ref=@"x"))))
+}
+body @"M.taken(_:)"#"(consuming M.R) -> M.R" {
+  (return (consume ty="M.R" (var ty="M.R" lvalue ref=@"x")))
+}
+body @"M.local(_:)"#"(M.R) -> M.R" {
+  (let_var pat=(var ty="M.R" let @"y") init=(var ty="M.R" ref=@"x"))
+  (return (consume ty="M.R" (var ty="M.R" ref=@"y")))
+}
+body @"M.copied(_:)"#"(M.R) -> M.R" {
+  (return (copy ty="M.R" (var ty="M.R" ref=@"x")))
+}
+body @"M.wrong(_:)"#"(borrowing M.N) -> ()" {
+  (expr (call ty="()" ref=@"M.eat(_:)" func="(consuming M.N) -> ()" (var ty="M.N" ref=@"x")))
+}

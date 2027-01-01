@@ -1,0 +1,26 @@
+// builtins.swift as typed trees, without bodies for what is only called.
+decls {
+  @concurrent nonisolated func other() async -> Int
+  func isolationOf(_ f: @escaping @isolated(any) () -> Int) -> (any Actor)?
+  @concurrent nonisolated func waits(_ body: (Builtin.RawUnsafeContinuation) -> ()) async -> Int
+  @MainActor func waitsFails(_ body: (Builtin.RawUnsafeContinuation) -> ()) async throws -> Int
+  actor Store { var n: Int; init(_ x: Int) async }
+  actor Tank { isolated deinit }
+  @MainActor class Screen { isolated deinit }
+}
+types { @"M.Tank" @"M.Screen" }
+body @"M.isolationOf(_:)" {
+  (return (builtin ty="Swift.Optional<any _Concurrency.Actor>" name="extractFunctionIsolation" (var ty="@isolated(any) () -> Swift.Int" ref=@"f")))
+}
+body @"M.waits(_:)" {
+  (return (await ty="Swift.Int" (builtin ty="Swift.Int" name="withUnsafeContinuation" subs="<Swift.Int>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body"))))
+}
+body @"M.waitsFails(_:)" {
+  (return (try ty="Swift.Int" (await ty="Swift.Int" (builtin ty="Swift.Int" name="withUnsafeThrowingContinuation" subs="<Swift.Int>" (var ty="@noescape (Builtin.RawUnsafeContinuation) -> ()" ref=@"body")))))
+}
+body @"M.Store.init(_:)" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Store.n" dispatch=class direct base=(var ty="M.Store" ref=@"self")) (var ty="Swift.Int" ref=@"x")))
+  (expr (await ty="Swift.Int" (call ty="Swift.Int" ref=@"M.other()" func="() async -> Swift.Int" async)))
+}
+body @"M.Tank.deinit" { }
+body @"M.Screen.deinit" { }

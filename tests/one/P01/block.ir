@@ -1,0 +1,40 @@
+// What block.tt lowers to: a block on the stack around the closure, its invoke function, and a copy for the callee that keeps it.
+sil_stage canonical
+decls {
+  func take(_ f: @escaping @convention(block) (Int) -> Int)
+  func test(_ n: Int)
+}
+sil hidden [ossa] @$s1M4testyySiF : $@convention(thin) (Swift.Int) -> () {
+bb0(%0 : $Swift.Int):
+  %1 = function_ref @$s1M4testyySiFS2icfU_ : $@convention(thin) (Swift.Int, Swift.Int) -> Swift.Int
+  %2 = partial_apply %1(%0) : $@convention(thin) (Swift.Int, Swift.Int) -> Swift.Int
+  %3 = alloc_stack $@block_storage @callee_guaranteed (Swift.Int) -> Swift.Int
+  %4 = project_block_storage %3
+  store %2 to [init] %4
+  %5 = function_ref @$sS2iIegyd_S2iIeyByd_TR : $@convention(c) (@inout_aliasable @block_storage @callee_guaranteed (Swift.Int) -> Swift.Int, Swift.Int) -> Swift.Int
+  %6 = init_block_storage_header %3, invoke %5, type $@convention(block) (Swift.Int) -> Swift.Int
+  %7 = copy_block %6
+  %8 = function_ref @$s1M4takeyyS2iXBF : $@convention(thin) (@guaranteed @convention(block) (Swift.Int) -> Swift.Int) -> ()
+  apply %8(%7) : $@convention(thin) (@guaranteed @convention(block) (Swift.Int) -> Swift.Int) -> ()
+  destroy_value %7
+  destroy_addr %4
+  dealloc_stack %3
+  return
+}
+sil private [ossa] @$s1M4testyySiFS2icfU_ : $@convention(thin) (Swift.Int, Swift.Int) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : $Swift.Int):
+  %2 = metatype $@thin Swift.Int.Type
+  %3 = function_ref @$sSi1poiyS2i_SitFZ : $@convention(method) (Swift.Int, Swift.Int, @thin Swift.Int.Type) -> Swift.Int
+  %4 = apply %3(%0, %1, %2) : $@convention(method) (Swift.Int, Swift.Int, @thin Swift.Int.Type) -> Swift.Int
+  return %4
+}
+sil shared [transparent] [thunk] [ossa] @$sS2iIegyd_S2iIeyByd_TR : $@convention(c) (@inout_aliasable @block_storage @callee_guaranteed (Swift.Int) -> Swift.Int, Swift.Int) -> Swift.Int {
+bb0(%0 : $*@block_storage @callee_guaranteed (Swift.Int) -> Swift.Int, %1 : $Swift.Int):
+  %2 = project_block_storage %0
+  %3 = load [copy] %2
+  %4 = begin_borrow %3
+  %5 = apply %4(%1) : $@callee_guaranteed (Swift.Int) -> Swift.Int
+  end_borrow %4
+  destroy_value %3
+  return %5
+}

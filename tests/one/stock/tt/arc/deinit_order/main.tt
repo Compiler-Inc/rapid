@@ -1,0 +1,55 @@
+decls {
+final class Item {
+    let name: String
+
+    init(_ name: String) { }
+
+    deinit { }
+}
+
+class Crate {
+    let number: Int
+    var first: Item
+    var second: Item?
+    var rest: [Item]
+
+    init(number: Int, first: Item, second: Item?, rest: [Item]) { }
+
+    deinit { }
+}
+}
+
+decls {
+final class LockedCrate: Crate {
+    let key: M.Item = Item("key")
+
+    deinit { }
+}
+
+func fill(_ number: Int, locked: Bool) -> Crate { }
+
+func swapFirst(of crate: Crate, for name: String) { }
+}
+
+decls {
+var crate: Crate? = fill(1, locked: false)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Optional<M.Crate>" var @"M.crate") init=(convert ty="Swift.Optional<M.Crate>" how=wrap (call ty="M.Crate" loc=1:21 ref=@"M.fill(_:locked:)"#"(Swift.Int, Swift.Bool) -> M.Crate" func="(Swift.Int, Swift.Bool) -> M.Crate" (int ty="Swift.Int" loc=1:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=1:37 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))))
+  (if loc=2:1 cond=(match pat=(some ty="Swift.Optional<M.Crate>" (var ty="M.Crate" let @"current")) (load ty="Swift.Optional<M.Crate>" loc=2:18 (var ty="Swift.Optional<M.Crate>" lvalue loc=2:18 ref=@"M.crate"))) then= {
+    (expr (call ty="()" loc=2:26 ref=@"M.swapFirst(of:for:)"#"(M.Crate, Swift.String) -> ()" func="(M.Crate, Swift.String) -> ()" (var ty="M.Crate" loc=2:40 ref=@"current") (string ty="Swift.String" loc=2:54 text="z" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  })
+  (expr (opt_scope ty="Swift.Optional<()>" loc=3:15 (convert ty="Swift.Optional<()>" how=wrap (assign ty="()" loc=3:15 (member ty="Swift.Optional<M.Item>" lvalue loc=3:8 ref=@"M.Crate.second" dispatch=class base=(load ty="M.Crate" loc=3:6 (opt_bind ty="M.Crate" lvalue loc=3:6 (var ty="Swift.Optional<M.Crate>" lvalue loc=3:1 ref=@"M.crate")))) (nil ty="Swift.Optional<M.Item>" loc=3:17)))))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (string ty="Swift.String" loc=4:7 text="second cleared" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (opt_scope ty="Swift.Optional<M.Item>" loc=5:13 (convert ty="Swift.Optional<M.Item>" how=wrap (call ty="M.Item" loc=5:13 ref=@"Swift.RangeReplaceableCollection.removeLast()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<M.Item>>" base=(member ty="Swift.Array<M.Item>" lvalue loc=5:8 ref=@"M.Crate.rest" dispatch=class base=(load ty="M.Crate" loc=5:6 (opt_bind ty="M.Crate" lvalue loc=5:6 (var ty="Swift.Optional<M.Crate>" lvalue loc=5:1 ref=@"M.crate")))) func="() -> M.Item"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (string ty="Swift.String" loc=6:7 text="last removed" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=7:7 (var ty="Swift.Optional<M.Crate>" lvalue loc=7:1 ref=@"M.crate") (nil ty="Swift.Optional<M.Crate>" loc=7:9)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (string ty="Swift.String" loc=8:7 text="--" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=9:7 (var ty="Swift.Optional<M.Crate>" lvalue loc=9:1 ref=@"M.crate") (convert ty="Swift.Optional<M.Crate>" how=wrap (call ty="M.Crate" loc=9:9 ref=@"M.fill(_:locked:)"#"(Swift.Int, Swift.Bool) -> M.Crate" func="(Swift.Int, Swift.Bool) -> M.Crate" (int ty="Swift.Int" loc=9:14 text="22" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=9:26 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:7 how=erase (string ty="Swift.String" loc=10:7 text="filled" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=11:7 (var ty="Swift.Optional<M.Crate>" lvalue loc=11:1 ref=@"M.crate") (convert ty="Swift.Optional<M.Crate>" how=wrap (call ty="M.Crate" loc=11:9 ref=@"M.fill(_:locked:)"#"(Swift.Int, Swift.Bool) -> M.Crate" func="(Swift.Int, Swift.Bool) -> M.Crate" (int ty="Swift.Int" loc=11:14 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=11:25 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:7 how=erase (string ty="Swift.String" loc=12:7 text="replaced" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=13:7 (var ty="Swift.Optional<M.Crate>" lvalue loc=13:1 ref=@"M.crate") (nil ty="Swift.Optional<M.Crate>" loc=13:9)))
+  (expr (call ty="()" loc=14:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=14:7 (convert ty="Any" loc=14:7 how=erase (string ty="Swift.String" loc=14:7 text="end" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=14:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

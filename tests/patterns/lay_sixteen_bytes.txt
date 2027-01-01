@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+struct P16 { var a: Int; var b: Int }
+enum E16 { case p(P16), s(String), i(Int), z }
+//--- b.swift
+func t(_ v: E16) -> String {
+    switch v {
+    case .p(let p): return "\(p.a)/\(p.b)"
+    case .s(let s): return s
+    case .i(let i): return "\(i)"
+    case .z: return "z"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let list: [E16] = [.p(P16(a: -1, b: -2)), .s("text"), .s(""), .i(9), .z, .s("a string that lives on the heap for sure")]
+        for v in list { print(t(v)) }
+        print(MemoryLayout<E16>.size, MemoryLayout<E16>.stride)
+    }
+}
+//=== expect
+-1/-2
+text
+
+9
+z
+a string that lives on the heap for sure
+17 24

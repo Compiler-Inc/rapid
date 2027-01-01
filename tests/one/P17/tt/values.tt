@@ -1,0 +1,33 @@
+// Generic functions, requirements and local functions with captures as values; arguments in another order.
+decls {
+  class C { func get(_ n: Int) -> Int }
+  protocol P { func need(_ n: Int) -> Int }
+  func same<T>(_ t: T) -> T
+  func one() -> Int
+  func two() -> Int
+  func pair(_ a: Int, _ b: Int) -> Int
+  func genericValue() -> (C) -> C
+  func genericForward<T>(_ t: T) -> (T) -> T
+  func requirementValue<T: P>(_ t: T) -> (Int) -> Int
+  func localValue(_ c: C) -> (Int) -> Int
+  func otherOrder() -> Int
+}
+body @"M.genericValue()"#"() -> (M.C) -> M.C" {
+  (return (func ty="(M.C) -> M.C" ref=@"M.same(_:)" subs="<M.C>"))
+}
+body @"M.genericForward(_:)" {
+  (return (func ty="($0_0) -> $0_0" ref=@"M.same(_:)" subs="<$0_0>"))
+}
+body @"M.requirementValue(_:)" {
+  (return (func ty="(Swift.Int) -> Swift.Int" ref=@"M.P.need(_:)" subs="<$0_0>" dispatch=witness conf="$0_0: M.P" base=(var ty="$0_0" ref=@"t")))
+}
+body @"M.localValue(_:)" {
+  (func @"inner" ty="(Swift.Int) -> Swift.Int" number=0 params={(param @"k" ty="Swift.Int")} captures={(value var=@"c" ty="M.C")} {
+    (return (call ty="Swift.Int" ref=@"M.C.get(_:)" dispatch=class base=(var ty="M.C" ref=@"c") func="(Swift.Int) -> Swift.Int"
+                  (var ty="Swift.Int" ref=@"k"))) })
+  (return (func ty="(Swift.Int) -> Swift.Int" ref=@"inner"))
+}
+body @"M.otherOrder()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.pair(_:_:)" func="(Swift.Int, Swift.Int) -> Swift.Int" order="1 0"
+     (call ty="Swift.Int" ref=@"M.one()" func="() -> Swift.Int") (call ty="Swift.Int" ref=@"M.two()" func="() -> Swift.Int")))
+}

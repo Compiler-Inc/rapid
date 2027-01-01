@@ -1,0 +1,8 @@
+print(collatzSteps(1), collatzSteps(6), collatzSteps(27))
+print(digits(of: 0), digits(of: 9), digits(of: 10), digits(of: -48213))
+print(gcd(84, 36), gcd(17, 5), gcd(9, 0))
+print(smallestMultiple(of: 12, and: 18))
+print(longestCollatz(below: 100))
+print(squareRoot(144), squareRoot(0.25))
+print(countdown(from: 10))
+print("[" + countdown(from: -1) + "]")

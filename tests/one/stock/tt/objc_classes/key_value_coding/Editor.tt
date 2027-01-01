@@ -1,0 +1,60 @@
+decls {
+import Foundation
+
+struct Editor {
+    let object: NSObject
+
+    func text(_ key: String) -> String { }
+
+    func apply(_ changes: [(key: String, value: Any?)]) { }
+
+    func has(_ key: String) -> Bool { }
+}
+
+func moonTitle(of planet: Planet) -> String? { }
+}
+
+decls {
+import Foundation
+
+final class Moon: NSObject {
+    @objc var title: String
+    var secret: Swift.Int = 5
+
+    @objc init(title: String) { }
+}
+
+@objcMembers
+final class Planet: NSObject {
+    var name: String
+    var moonCount: Int
+    var mass: Double
+    var ringed: Bool
+    var moon: Moon?
+    private(set) var writes: Swift.Int = 0
+
+    var radius: Double = 10 {
+        didSet { }
+    }
+
+    init(name: String, moonCount: Int, mass: Double, ringed: Bool) { }
+}
+}
+
+decls {
+import Foundation
+
+let planet: M.Planet = Planet(name: "ochre", moonCount: 14, mass: 2.75, ringed: true)
+let editor: M.Editor = Editor(object: planet)
+}
+
+body @"M.Editor.text(_:)"#"(Swift.String) -> Swift.String" refused="a cast with an Objective-C type: whether it bridges is not said" { }
+body @"M.Editor.apply(_:)"#"(Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>) -> ()" {
+  (for_in loc=20:9 pat=(var ty="(key: Swift.String, value: Swift.Optional<Any>)" let @"change") iterator=(call ty="Swift.IndexingIterator<Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>>" loc=20:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>>" base=(var ty="Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>" loc=20:23 ref=@"changes") func="() -> Swift.IndexingIterator<Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>>") hole=1 next=(call ty="Swift.Optional<(key: Swift.String, value: Swift.Optional<Any>)>" loc=20:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<(key: Swift.String, value: Swift.Optional<Any>)>>" lvalue loc=20:9 hole=1) func="() -> Swift.Optional<(key: Swift.String, value: Swift.Optional<Any>)>") do= {
+    (expr (call ty="()" loc=21:20 ref=@"Foundation.NSObject.setValue(_:forKey:)"#"(Swift.Optional<Any>, Swift.String) -> ()" dispatch=objc base=(member ty="__C.NSObject" loc=21:13 ref=@"M.Editor.object" base=(var ty="M.Editor" loc=21:13 ref=@"self")) func="(Swift.Optional<Any>, Swift.String) -> ()" (elem ty="Swift.Optional<Any>" loc=21:36 index=1 (var ty="(key: Swift.String, value: Swift.Optional<Any>)" loc=21:29 ref=@"change")) (elem ty="Swift.String" loc=21:58 index=0 (var ty="(key: Swift.String, value: Swift.Optional<Any>)" loc=21:51 ref=@"change"))))
+  })
+}
+body @"M.Editor.has(_:)"#"(Swift.String) -> Swift.Bool" {
+  (return loc=26:9 (call ty="Swift.Bool" loc=26:23 ref=@"ObjectiveC.NSObject.responds(to:)"#"(Swift.Optional<ObjectiveC.Selector>) -> Swift.Bool" dispatch=objc base=(member ty="__C.NSObject" loc=26:16 ref=@"M.Editor.object" base=(var ty="M.Editor" loc=26:16 ref=@"self")) func="(Swift.Optional<ObjectiveC.Selector>) -> Swift.Bool" (convert ty="Swift.Optional<ObjectiveC.Selector>" how=wrap (call ty="ObjectiveC.Selector" loc=26:36 ref=@"Foundation.NSSelectorFromString(_:)"#"(Swift.String) -> ObjectiveC.Selector" func="(Swift.String) -> ObjectiveC.Selector" (var ty="Swift.String" loc=26:57 ref=@"key")))))
+}
+body @"M.moonTitle(of:)"#"(M.Planet) -> Swift.Optional<Swift.String>" refused="a key path without root and value" { }

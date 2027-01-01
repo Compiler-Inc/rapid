@@ -1,0 +1,112 @@
+// Values that are given on from memory made for them, and errors while a value is half made.
+decls {
+  protocol P { func p() }
+  class C { func next() -> C?; func fail() throws -> Int }
+  class D: C {}
+  struct Big { var a: C; var b: C; var c: C; var d: C }
+  enum G<T> { case none; case one(T); case two(T, C) }
+  func make() throws -> C
+  func makeBig() throws -> Big
+  func makeAny() -> any P
+  func makeT<T>(_ t: T) throws -> T
+  func take<T>(_ t: T)
+  func takeOpt<T>(_ t: T?)
+  func takeAny(_ x: Any)
+  func takeP(_ x: any P)
+  func takeAnyOpt(_ x: Any?)
+  func both(_ x: Any, _ y: Any)
+  func eraseThrows() throws -> Any
+  func eraseThrowsGeneric<T>(_ t: T) throws -> Any
+  func passThrows() throws
+  func passTwo(_ c: C) throws
+  func asOptArg<T, U>(_ t: T, _ u: U)
+  func asOptAny(_ x: Any)
+  func asOptTwice<T, U>(_ t: T, _ u: U)
+  func mapArg(_ c: C?)
+  func mapGenericArg<T>(_ c: T?)
+  func wrapThrows<T>(_ t: T) throws
+  func scopeArg<T>(_ t: T?)
+  func scopeThrows(_ c: C?) throws -> Int?
+  func caseThrows<T>(_ t: T) throws
+  func narrowOwned() -> Any
+  func arrayOfAny() throws -> Array<Any>
+  func dictThrows(_ s: String) throws -> Dictionary<String, Any>
+  func tupleThrows<T>(_ t: T) throws -> (T, Any, C)
+}
+body @"M.eraseThrows()" {
+  (return (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws))))
+}
+body @"M.eraseThrowsGeneric(_:)" {
+  (return (convert ty="Any" how=erase
+    (try ty="$0_0" (call ty="$0_0" ref=@"M.makeT(_:)" subs="<$0_0>" func="($0_0) throws -> $0_0" throws (var ty="$0_0" ref=@"t")))))
+}
+body @"M.passThrows()" {
+  (expr (call ty="()" ref=@"M.takeAny(_:)" func="(Any) -> ()"
+    (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws)))))
+}
+body @"M.passTwo(_:)" {
+  (expr (call ty="()" ref=@"M.both(_:_:)" func="(Any, Any) -> ()"
+    (convert ty="Any" how=erase (var ty="M.C" ref=@"c"))
+    (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws)))))
+}
+body @"M.asOptArg(_:_:)" {
+  (expr (call ty="()" ref=@"M.takeOpt(_:)" subs="<$0_1>" func="(Swift.Optional<$0_1>) -> ()"
+    (as_opt ty="Swift.Optional<$0_1>" to="$0_1" (var ty="$0_0" ref=@"t"))))
+}
+body @"M.asOptAny(_:)" {
+  (expr (call ty="()" ref=@"M.takeOpt(_:)" subs="<any M.P>" func="(Swift.Optional<any M.P>) -> ()"
+    (as_opt ty="Swift.Optional<any M.P>" to="any M.P" (var ty="Any" ref=@"x"))))
+}
+body @"M.asOptTwice(_:_:)" {
+  (expr (discard ty="()" (is ty="Swift.Bool" to="$0_0"
+    (as_opt ty="Swift.Optional<$0_1>" to="$0_1" (var ty="$0_0" ref=@"t")))))
+}
+body @"M.mapArg(_:)" {
+  (expr (call ty="()" ref=@"M.takeAnyOpt(_:)" func="(Swift.Optional<Any>) -> ()"
+    (convert ty="Swift.Optional<Any>" how=map_optional hole=1 inner=(convert ty="Any" how=erase (placeholder ty="M.C" hole=1))
+      (var ty="Swift.Optional<M.C>" ref=@"c"))))
+}
+body @"M.mapGenericArg(_:)" {
+  (expr (call ty="()" ref=@"M.takeAnyOpt(_:)" func="(Swift.Optional<Any>) -> ()"
+    (convert ty="Swift.Optional<Any>" how=map_optional hole=1 inner=(convert ty="Any" how=erase (placeholder ty="$0_0" hole=1))
+      (var ty="Swift.Optional<$0_0>" ref=@"c"))))
+}
+body @"M.wrapThrows(_:)" {
+  (expr (call ty="()" ref=@"M.takeOpt(_:)" subs="<$0_0>" func="(Swift.Optional<$0_0>) -> ()"
+    (convert ty="Swift.Optional<$0_0>" how=wrap
+      (try ty="$0_0" (call ty="$0_0" ref=@"M.makeT(_:)" subs="<$0_0>" func="($0_0) throws -> $0_0" throws (var ty="$0_0" ref=@"t"))))))
+}
+body @"M.scopeArg(_:)" {
+  (expr (call ty="()" ref=@"M.takeOpt(_:)" subs="<$0_0>" func="(Swift.Optional<$0_0>) -> ()"
+    (opt_scope ty="Swift.Optional<$0_0>" (convert ty="Swift.Optional<$0_0>" how=wrap
+      (opt_bind ty="$0_0" (var ty="Swift.Optional<$0_0>" ref=@"t"))))))
+}
+body @"M.scopeThrows(_:)" {
+  (return (opt_scope ty="Swift.Optional<Swift.Int>" (convert ty="Swift.Optional<Swift.Int>" how=wrap
+    (try ty="Swift.Int" (call ty="Swift.Int" ref=@"M.C.fail()" dispatch=class func="() throws -> Swift.Int" throws
+      base=(opt_bind ty="M.C" (call ty="Swift.Optional<M.C>" ref=@"M.C.next()" dispatch=class func="() -> Swift.Optional<M.C>"
+        base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c")))))))))
+}
+body @"M.caseThrows(_:)" {
+  (expr (call ty="()" ref=@"M.take(_:)" subs="<M.G<$0_0>>" func="(M.G<$0_0>) -> ()"
+    (case ty="M.G<$0_0>" ref=@"M.G.two(_:_:)" subs="<$0_0>" func="($0_0, M.C) -> M.G<$0_0>" order="1 0"
+      (try ty="$0_0" (call ty="$0_0" ref=@"M.makeT(_:)" subs="<$0_0>" func="($0_0) throws -> $0_0" throws (var ty="$0_0" ref=@"t")))
+      (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws)))))
+}
+body @"M.narrowOwned()" {
+  (return (convert ty="Any" how=exist_to_exist (call ty="any M.P" ref=@"M.makeAny()" func="() -> any M.P")))
+}
+body @"M.arrayOfAny()" {
+  (return (array ty="Swift.Array<Any>"
+    (convert ty="Any" how=erase (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws)))
+    (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws)))))
+}
+body @"M.dictThrows(_:)" {
+  (return (dict ty="Swift.Dictionary<Swift.String, Any>" (var ty="Swift.String" ref=@"s")
+    (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws)))))
+}
+body @"M.tupleThrows(_:)" {
+  (return (tuple ty="($0_0, Any, M.C)" (var ty="$0_0" ref=@"t")
+    (convert ty="Any" how=erase (try ty="M.Big" (call ty="M.Big" ref=@"M.makeBig()" func="() throws -> M.Big" throws)))
+    (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws))))
+}

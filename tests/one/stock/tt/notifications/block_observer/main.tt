@@ -1,0 +1,65 @@
+decls {
+import Foundation
+
+final class Board: @unchecked Sendable {
+    private let center: NotificationCenter
+    private var tokens: [any NSObjectProtocol] = []
+    private(set) var lines: [String] = []
+
+    init(center: NotificationCenter) { }
+
+    func watch(_ station: Station?) { }
+
+    func stop() { }
+}
+}
+
+decls {
+import Foundation
+
+extension Notification.Name {
+    static let trainArrived = Notification.Name("trainArrived")
+    static let trainLeft = Notification.Name("trainLeft")
+}
+
+final class Station {
+    let name: String
+    let center: NotificationCenter
+
+    init(name: String, center: NotificationCenter) { }
+
+    func arrive(number: Int, late: Double) { }
+
+    func leave() { }
+}
+}
+
+decls {
+import Foundation
+
+let center = NotificationCenter()
+let north: M.Station = Station(name: "north", center: center)
+let south: M.Station = Station(name: "south", center: center)
+let everything: M.Board = Board(center: center)
+let southOnly: M.Board = Board(center: center)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=3:1 pat=(var ty="__C.NSNotificationCenter" let @"M.center") init=(call ty="__C.NSNotificationCenter" loc=3:14 ref=@"Foundation.NotificationCenter.init()"#"() -> __C.NSNotificationCenter" dispatch=objc allocating base=(type ty="__C.NSNotificationCenter.Type" loc=3:14) func="() -> __C.NSNotificationCenter"))
+  (let_var loc=4:1 pat=(var ty="M.Station" let @"M.north") init=(call ty="M.Station" loc=4:13 ref=@"M.Station.init(name:center:)"#"(Swift.String, __C.NSNotificationCenter) -> M.Station" allocating base=(type ty="M.Station.Type" loc=4:13) func="(Swift.String, __C.NSNotificationCenter) -> M.Station" (string ty="Swift.String" loc=4:27 text="north" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="__C.NSNotificationCenter" loc=4:44 ref=@"M.center")))
+  (let_var loc=5:1 pat=(var ty="M.Station" let @"M.south") init=(call ty="M.Station" loc=5:13 ref=@"M.Station.init(name:center:)"#"(Swift.String, __C.NSNotificationCenter) -> M.Station" allocating base=(type ty="M.Station.Type" loc=5:13) func="(Swift.String, __C.NSNotificationCenter) -> M.Station" (string ty="Swift.String" loc=5:27 text="south" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="__C.NSNotificationCenter" loc=5:44 ref=@"M.center")))
+  (let_var loc=6:1 pat=(var ty="M.Board" let @"M.everything") init=(call ty="M.Board" loc=6:18 ref=@"M.Board.init(center:)"#"(__C.NSNotificationCenter) -> M.Board" allocating base=(type ty="M.Board.Type" loc=6:18) func="(__C.NSNotificationCenter) -> M.Board" (var ty="__C.NSNotificationCenter" loc=6:32 ref=@"M.center")))
+  (let_var loc=7:1 pat=(var ty="M.Board" let @"M.southOnly") init=(call ty="M.Board" loc=7:17 ref=@"M.Board.init(center:)"#"(__C.NSNotificationCenter) -> M.Board" allocating base=(type ty="M.Board.Type" loc=7:17) func="(__C.NSNotificationCenter) -> M.Board" (var ty="__C.NSNotificationCenter" loc=7:31 ref=@"M.center")))
+  (expr (call ty="()" loc=8:12 ref=@"M.Board.watch(_:)"#"(Swift.Optional<M.Station>) -> ()" base=(var ty="M.Board" loc=8:1 ref=@"M.everything") func="(Swift.Optional<M.Station>) -> ()" (nil ty="Swift.Optional<M.Station>" loc=8:18)))
+  (expr (call ty="()" loc=9:11 ref=@"M.Board.watch(_:)"#"(Swift.Optional<M.Station>) -> ()" base=(var ty="M.Board" loc=9:1 ref=@"M.southOnly") func="(Swift.Optional<M.Station>) -> ()" (convert ty="Swift.Optional<M.Station>" how=wrap (var ty="M.Station" loc=9:17 ref=@"M.south"))))
+  (expr (call ty="()" loc=10:7 ref=@"M.Station.arrive(number:late:)"#"(Swift.Int, Swift.Double) -> ()" base=(var ty="M.Station" loc=10:1 ref=@"M.north") func="(Swift.Int, Swift.Double) -> ()" (int ty="Swift.Int" loc=10:22 text="812" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=10:33 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:18 how=erase (member ty="Swift.Array<Swift.String>" loc=11:18 ref=@"M.Board.lines" base=(var ty="M.Board" loc=11:7 ref=@"M.everything"))) (convert ty="Any" loc=11:35 how=erase (member ty="Swift.Array<Swift.String>" loc=11:35 ref=@"M.Board.lines" base=(var ty="M.Board" loc=11:25 ref=@"M.southOnly")))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=12:7 ref=@"M.Station.arrive(number:late:)"#"(Swift.Int, Swift.Double) -> ()" base=(var ty="M.Station" loc=12:1 ref=@"M.south") func="(Swift.Int, Swift.Double) -> ()" (int ty="Swift.Int" loc=12:22 text="31" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (float ty="Swift.Double" loc=12:32 text="1.25" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (expr (call ty="()" loc=13:7 ref=@"M.Station.leave()"#"() -> ()" base=(var ty="M.Station" loc=13:1 ref=@"M.south") func="() -> ()"))
+  (expr (call ty="()" loc=14:12 ref=@"M.Board.stop()"#"() -> ()" base=(var ty="M.Board" loc=14:1 ref=@"M.everything") func="() -> ()"))
+  (expr (call ty="()" loc=15:7 ref=@"M.Station.leave()"#"() -> ()" base=(var ty="M.Station" loc=15:1 ref=@"M.north") func="() -> ()"))
+  (expr (call ty="()" loc=16:7 ref=@"M.Station.arrive(number:late:)"#"(Swift.Int, Swift.Double) -> ()" base=(var ty="M.Station" loc=16:1 ref=@"M.south") func="(Swift.Int, Swift.Double) -> ()" (int ty="Swift.Int" loc=16:22 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Double" loc=16:31 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=17:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=17:7 (convert ty="Any" loc=17:18 how=erase (member ty="Swift.Array<Swift.String>" loc=17:18 ref=@"M.Board.lines" base=(var ty="M.Board" loc=17:7 ref=@"M.everything")))) (default_arg ty="Swift.String" loc=17:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=17:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=18:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=18:7 (convert ty="Any" loc=18:17 how=erase (member ty="Swift.Array<Swift.String>" loc=18:17 ref=@"M.Board.lines" base=(var ty="M.Board" loc=18:7 ref=@"M.southOnly")))) (default_arg ty="Swift.String" loc=18:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=18:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=19:11 ref=@"M.Board.stop()"#"() -> ()" base=(var ty="M.Board" loc=19:1 ref=@"M.southOnly") func="() -> ()"))
+}

@@ -1,0 +1,7 @@
+let wide = Brush(width: Millimeters(value: 4.5), tint: Tint(red: 200, green: 17, blue: 3, name: "rust"))
+let text = try brushText(wide)
+print(text)
+print(try brush(from: text) == wide)
+let short = try brush(from: #"{"width":25,"tint":{"channels":[1,2]}}"#)
+print(short.width.value, short.tint.red, short.tint.green, short.tint.blue, short.tint.name ?? "none")
+print(try brushText(short))

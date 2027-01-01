@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum Reply { case ok(Int), fail(String) }
+//--- b.swift
+func unwrap(_ r: Reply) -> Int {
+    guard case .ok(let n) = r else {
+        print("not ok")
+        return -1
+    }
+    print("ok", n)
+    return n * 2
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(unwrap(.ok(21)))
+        print(unwrap(.fail("x")))
+    }
+}
+//=== expect
+ok 21
+42
+not ok
+-1

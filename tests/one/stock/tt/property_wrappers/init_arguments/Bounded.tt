@@ -1,0 +1,55 @@
+decls {
+@propertyWrapper
+struct Bounded {
+    private var value: Int
+    let low: Int
+    let high: Int16
+
+    init(wrappedValue: Int, low: Int, high: Int16) { }
+
+    init(low: Int, high: Int16) { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct Mixer {
+    @Bounded(low: -10, high: 10) var balance: Int = 3
+    var label: String
+    @Bounded(low: 5, high: 100) var volume: Int
+    @Bounded(wrappedValue: 900, low: 20, high: 400) var tempo: Int
+    @Bounded var pitch: Int
+
+    init(label: String, pitch: Int, range: Int) { }
+
+    mutating func nudge(by n: Int) { }
+}
+
+func levels(_ mixer: Mixer) -> [Int] { }
+}
+
+decls {
+var mixer: M.Mixer = Mixer(label: "left", pitch: 50, range: 12)
+var single: M.Bounded = Bounded(low: 2, high: 9)
+}
+
+body @"M.Bounded.init(wrappedValue:low:high:)"#"(Swift.Int, Swift.Int, Swift.Int16) -> M.Bounded" {
+  (expr (assign ty="()" loc=8:18 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Bounded.low" direct base=(var ty="M.Bounded" lvalue loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:20 ref=@"low")))
+  (expr (assign ty="()" loc=9:19 (member ty="Swift.Int16" lvalue loc=9:14 ref=@"M.Bounded.high" direct base=(var ty="M.Bounded" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Int16" loc=9:21 ref=@"high")))
+  (expr (assign ty="()" loc=10:20 (member ty="Swift.Int" lvalue loc=10:14 ref=@"M.Bounded.value" direct base=(var ty="M.Bounded" lvalue loc=10:9 ref=@"self")) (call ty="Swift.Int" loc=10:22 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=10:26 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:30 ref=@"wrappedValue") (var ty="Swift.Int" loc=10:44 ref=@"low")) (call ty="Swift.Int" loc=10:50 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int16>" allocating base=(type ty="Swift.Int.Type" loc=10:50) func="(Swift.Int16) -> Swift.Int" (var ty="Swift.Int16" loc=10:54 ref=@"high")))))
+  (return)
+}
+body @"M.Bounded.init(low:high:)"#"(Swift.Int, Swift.Int16) -> M.Bounded" {
+  (expr (call ty="()" loc=14:14 ref=@"M.Bounded.init(wrappedValue:low:high:)"#"(Swift.Int, Swift.Int, Swift.Int16) -> M.Bounded" base=(var ty="M.Bounded" lvalue loc=14:9 ref=@"self") func="(Swift.Int, Swift.Int, Swift.Int16) -> M.Bounded" (var ty="Swift.Int" loc=14:33 ref=@"low") (var ty="Swift.Int" loc=14:43 ref=@"low") (var ty="Swift.Int16" loc=14:54 ref=@"high")))
+  (return)
+}
+body @"M.Bounded.wrappedValue.get" {
+  (return (member ty="Swift.Int" loc=18:15 ref=@"M.Bounded.value" base=(var ty="M.Bounded" loc=18:15 ref=@"self")))
+}
+body @"M.Bounded.wrappedValue.set" {
+  (expr (assign ty="()" loc=19:21 (member ty="Swift.Int" lvalue loc=19:15 ref=@"M.Bounded.value" base=(var ty="M.Bounded" lvalue loc=19:15 ref=@"self")) (call ty="Swift.Int" loc=19:23 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=19:27 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:31 ref=@"newValue") (member ty="Swift.Int" loc=19:41 ref=@"M.Bounded.low" base=(load ty="M.Bounded" loc=19:41 (var ty="M.Bounded" lvalue loc=19:41 ref=@"self")))) (call ty="Swift.Int" loc=19:47 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int16>" allocating base=(type ty="Swift.Int.Type" loc=19:47) func="(Swift.Int16) -> Swift.Int" (member ty="Swift.Int16" loc=19:51 ref=@"M.Bounded.high" base=(load ty="M.Bounded" loc=19:51 (var ty="M.Bounded" lvalue loc=19:51 ref=@"self")))))))
+}

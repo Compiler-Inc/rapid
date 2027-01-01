@@ -1,0 +1,47 @@
+decls {
+func travel(_ route: [String]) -> Visits { }
+
+func firstRepeat(_ values: [Int]) -> Int? { }
+
+func vowels(in text: String) -> Int { }
+}
+
+decls {
+struct Visits {
+    private(set) var cities: Set<String> = []
+    private(set) var repeats: Swift.Int = 0
+
+    mutating func visit(_ city: String) -> Bool { }
+
+    mutating func forget(_ city: String) -> String? { }
+}
+
+func unique(_ values: [Int]) -> [Int] { }
+}
+
+decls {
+var visits: M.Visits = travel(["Oslo", "Lima", "Oslo", "Pune", "Oslo"])
+}
+
+body @"M.Visits.visit(_:)"#"(Swift.String) -> Swift.Bool" {
+  (let_var loc=6:9 pat=(tuple ty="(Swift.Bool, Swift.String)" (var ty="Swift.Bool" let @"inserted") (any ty="Swift.String")) init=(convert ty="(Swift.Bool, Swift.String)" loc=6:36 how=tuple hole=1 elems={ (elem ty="Swift.Bool" loc=6:29 index=0 (placeholder ty="(inserted: Swift.Bool, memberAfterInsert: Swift.String)" loc=6:29 hole=1)) (elem ty="Swift.String" loc=6:29 index=1 (placeholder ty="(inserted: Swift.Bool, memberAfterInsert: Swift.String)" loc=6:29 hole=1)) } (call ty="(inserted: Swift.Bool, memberAfterInsert: Swift.String)" loc=6:36 ref=@"Swift.Set.insert(_:)"#"(consuming $0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<Swift.String>" base=(member ty="Swift.Set<Swift.String>" lvalue loc=6:29 ref=@"M.Visits.cities" base=(var ty="M.Visits" lvalue loc=6:29 ref=@"self")) func="(consuming Swift.String) -> (inserted: Swift.Bool, memberAfterInsert: Swift.String)" (var ty="Swift.String" loc=6:43 ref=@"city"))))
+  (if loc=7:9 cond=(call ty="Swift.Bool" loc=7:12 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=7:12) func="@Sendable (Swift.Bool) -> Swift.Bool" (var ty="Swift.Bool" loc=7:13 ref=@"inserted")) then= {
+    (expr (call ty="()" loc=7:32 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:32) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:24 (member ty="Swift.Int" lvalue loc=7:24 ref=@"M.Visits.repeats" base=(var ty="M.Visits" lvalue loc=7:24 ref=@"self"))) (int ty="Swift.Int" loc=7:35 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=8:9 (var ty="Swift.Bool" loc=8:16 ref=@"inserted"))
+}
+body @"M.Visits.forget(_:)"#"(Swift.String) -> Swift.Optional<Swift.String>" {
+  (return loc=12:9 (call ty="Swift.Optional<Swift.String>" loc=12:23 ref=@"Swift.Set.remove(_:)"#"($0_0) -> Swift.Optional<$0_0>" subs="<Swift.String>" base=(member ty="Swift.Set<Swift.String>" lvalue loc=12:16 ref=@"M.Visits.cities" base=(var ty="M.Visits" lvalue loc=12:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.String>" (var ty="Swift.String" loc=12:30 ref=@"city")))
+}
+body @"M.Visits.init()"#"() -> M.Visits" {
+  (return)
+}
+body @"M.unique(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Array<Swift.Int>" {
+  (let_var loc=17:5 pat=(var ty="Swift.Set<Swift.Int>" var @"seen") init=(array ty="Swift.Set<Swift.Int>" loc=17:26 conf="Swift.Set<Swift.Int>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<Swift.Int>"))
+  (let_var loc=18:5 pat=(var ty="Swift.Array<Swift.Int>" var @"out") init=(array ty="Swift.Array<Swift.Int>" loc=18:22))
+  (for_in loc=19:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=19:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=19:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=19:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=19:5 hole=1) func="() -> Swift.Optional<Swift.Int>") where=(call ty="Swift.Bool" loc=19:31 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=19:31) func="@Sendable (Swift.Bool) -> Swift.Bool" (call ty="Swift.Bool" loc=19:37 ref=@"Swift.Set.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(load ty="Swift.Set<Swift.Int>" loc=19:32 (var ty="Swift.Set<Swift.Int>" lvalue loc=19:32 ref=@"seen")) func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=19:46 ref=@"value"))) do= {
+    (expr (call ty="(inserted: Swift.Bool, memberAfterInsert: Swift.Int)" loc=20:14 ref=@"Swift.Set.insert(_:)"#"(consuming $0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" lvalue loc=20:9 ref=@"seen") func="(consuming Swift.Int) -> (inserted: Swift.Bool, memberAfterInsert: Swift.Int)" (var ty="Swift.Int" loc=20:21 ref=@"value")))
+    (expr (call ty="()" loc=21:13 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=21:9 ref=@"out") func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=21:20 ref=@"value")))
+  })
+  (return loc=23:5 (load ty="Swift.Array<Swift.Int>" loc=23:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=23:12 ref=@"out")))
+}

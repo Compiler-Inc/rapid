@@ -1,0 +1,65 @@
+decls {
+struct Toggles: OptionSet {
+    let rawValue: Int
+
+    static let muted: M.Toggles = Toggles(rawValue: 2)
+    static let looping: M.Toggles = Toggles(rawValue: 16)
+}
+
+@propertyWrapper
+struct Ranged<Value: Comparable> {
+    private var value: Value
+    private let range: ClosedRange<Value>
+
+    init(wrappedValue: Value, _ range: ClosedRange<Value>) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+
+    var projectedValue: Bool { get { } }
+}
+}
+
+decls {
+@MainActor
+final class Panel {
+    @Ranged(0...100) var volume: Int = 40
+    @Ranged(0.5...2.0) var speed: Double = 9
+    var toggles: Toggles = []
+    var title: Swift.String = "panel"
+    private(set) var changes: [String] = []
+
+    func update<Value: Equatable>(_ path: ReferenceWritableKeyPath<Panel, Value>, to value: Value, note: String) { }
+
+    var summary: String { get { } }
+}
+
+func applyDefaults(to panel: Panel) async -> Int { }
+}
+
+decls {
+let panel: M.Panel = Panel()
+}
+
+global pat=(var ty="M.Toggles" let @"M.Toggles.muted") {
+  (return (call ty="M.Toggles" loc=4:24 ref=@"M.Toggles.init(rawValue:)"#"(Swift.Int) -> M.Toggles" allocating base=(type ty="M.Toggles.Type" loc=4:24) func="(Swift.Int) -> M.Toggles" (int ty="Swift.Int" loc=4:42 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="M.Toggles" let @"M.Toggles.looping") {
+  (return (call ty="M.Toggles" loc=5:26 ref=@"M.Toggles.init(rawValue:)"#"(Swift.Int) -> M.Toggles" allocating base=(type ty="M.Toggles.Type" loc=5:26) func="(Swift.Int) -> M.Toggles" (int ty="Swift.Int" loc=5:44 text="16" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Ranged.init(wrappedValue:_:)"#"($0_0, Swift.ClosedRange<$0_0>) -> M.Ranged<$0_0>" {
+  (expr (assign ty="()" loc=14:20 (member ty="Swift.ClosedRange<$0_0>" lvalue loc=14:14 ref=@"M.Ranged.range" subs="<$0_0>" direct base=(var ty="M.Ranged<$0_0>" lvalue loc=14:9 ref=@"self")) (var ty="Swift.ClosedRange<$0_0>" loc=14:22 ref=@"range")))
+  (expr (assign ty="()" loc=15:20 (member ty="$0_0" lvalue loc=15:14 ref=@"M.Ranged.value" subs="<$0_0>" direct base=(var ty="M.Ranged<$0_0>" lvalue loc=15:9 ref=@"self")) (call ty="$0_0" loc=15:22 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<$0_0>" func="($0_0, $0_0) -> $0_0" (call ty="$0_0" loc=15:26 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<$0_0>" func="($0_0, $0_0) -> $0_0" (var ty="$0_0" loc=15:30 ref=@"wrappedValue") (member ty="$0_0" loc=15:50 ref=@"Swift.ClosedRange.lowerBound" subs="<$0_0>" base=(var ty="Swift.ClosedRange<$0_0>" loc=15:44 ref=@"range"))) (member ty="$0_0" loc=15:69 ref=@"Swift.ClosedRange.upperBound" subs="<$0_0>" base=(var ty="Swift.ClosedRange<$0_0>" loc=15:63 ref=@"range")))))
+  (return)
+}
+body @"M.Ranged.wrappedValue.get" {
+  (return (member ty="$0_0" loc=19:15 ref=@"M.Ranged.value" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" loc=19:15 ref=@"self")))
+}
+body @"M.Ranged.wrappedValue.set" {
+  (expr (assign ty="()" loc=20:21 (member ty="$0_0" lvalue loc=20:15 ref=@"M.Ranged.value" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" lvalue loc=20:15 ref=@"self")) (call ty="$0_0" loc=20:23 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<$0_0>" func="($0_0, $0_0) -> $0_0" (call ty="$0_0" loc=20:27 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<$0_0>" func="($0_0, $0_0) -> $0_0" (var ty="$0_0" loc=20:31 ref=@"newValue") (member ty="$0_0" loc=20:47 ref=@"Swift.ClosedRange.lowerBound" subs="<$0_0>" base=(member ty="Swift.ClosedRange<$0_0>" loc=20:41 ref=@"M.Ranged.range" subs="<$0_0>" base=(load ty="M.Ranged<$0_0>" loc=20:41 (var ty="M.Ranged<$0_0>" lvalue loc=20:41 ref=@"self"))))) (member ty="$0_0" loc=20:66 ref=@"Swift.ClosedRange.upperBound" subs="<$0_0>" base=(member ty="Swift.ClosedRange<$0_0>" loc=20:60 ref=@"M.Ranged.range" subs="<$0_0>" base=(load ty="M.Ranged<$0_0>" loc=20:60 (var ty="M.Ranged<$0_0>" lvalue loc=20:60 ref=@"self")))))))
+}
+body @"M.Ranged.projectedValue.get" {
+  (return (call ty="Swift.Bool" loc=24:35 ref=@"Swift.Bool.||(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=24:35) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=24:15 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Equatable" base=(type ty="$0_0.Type" loc=24:15) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (member ty="$0_0" loc=24:9 ref=@"M.Ranged.value" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" loc=24:9 ref=@"self")) (member ty="$0_0" loc=24:24 ref=@"Swift.ClosedRange.lowerBound" subs="<$0_0>" base=(member ty="Swift.ClosedRange<$0_0>" loc=24:18 ref=@"M.Ranged.range" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" loc=24:18 ref=@"self")))) (closure ty="@noescape () throws -> Swift.Bool" loc=24:38 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.Ranged<$0_0>") } { (return (call ty="Swift.Bool" loc=24:44 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Equatable" base=(type ty="$0_0.Type" loc=24:44) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (member ty="$0_0" loc=24:38 ref=@"M.Ranged.value" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" loc=24:38 ref=@"self")) (member ty="$0_0" loc=24:53 ref=@"Swift.ClosedRange.upperBound" subs="<$0_0>" base=(member ty="Swift.ClosedRange<$0_0>" loc=24:47 ref=@"M.Ranged.range" subs="<$0_0>" base=(var ty="M.Ranged<$0_0>" loc=24:47 ref=@"self"))))) })))
+}

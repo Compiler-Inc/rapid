@@ -1,0 +1,5 @@
+print(LeafBox.sample.value)
+print(LeafBox.maybe(true)?.value ?? -1)
+print(LeafBox.maybe(false)?.value ?? -1)
+print(OpenBox.sample.value)
+print(SubBox.sample.value)

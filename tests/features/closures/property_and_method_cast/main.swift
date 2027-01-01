@@ -1,0 +1,6 @@
+let full = LabelBox("hi")
+let empty = LabelBox(nil)
+print(bridgedValue(full))
+print(bridgedValue(empty))
+print(methodValues(full))
+print(anyValue(full))

@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+enum Src { case fixed(Int), empty, text(String) }
+//--- b.swift
+func number(_ s: Src) -> Int? {
+    let r: Int? = switch s {
+    case .fixed(let n): n
+    case .empty: nil
+    case .text(let t): Int(t)
+    }
+    return r
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in [Src.fixed(3), .empty, .text("42"), .text("no")] {
+            if let n = number(s) { print("some", n) } else { print("nil") }
+        }
+    }
+}
+//=== expect
+some 3
+nil
+some 42
+nil

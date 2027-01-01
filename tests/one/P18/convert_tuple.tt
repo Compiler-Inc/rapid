@@ -1,0 +1,24 @@
+decls {
+class K {}
+func pairAny(_ f: @escaping (Any) -> Int) -> ((Int, Int)) -> Int { }
+func objects(_ f: @escaping (Any) -> Int) -> ((K, Int)) -> Int { }
+func fromAny(_ f: @escaping () -> (Int, K)) -> () -> Any { }
+func whole(_ f: @escaping ((Any, Any)) -> Int) -> ((Int, K)) -> Int { }
+func inner(_ f: @escaping (@escaping () -> (Int, Int)) -> Int) -> (@escaping () -> (Int, Int)) -> Any { }
+}
+
+body @"M.pairAny(_:)"#"((Any) -> Swift.Int) -> ((Swift.Int, Swift.Int)) -> Swift.Int" {
+  (return (convert ty="((Swift.Int, Swift.Int)) -> Swift.Int" how=func (var ty="(Any) -> Swift.Int" ref=@"f")))
+}
+body @"M.objects(_:)"#"((Any) -> Swift.Int) -> ((M.K, Swift.Int)) -> Swift.Int" {
+  (return (convert ty="((M.K, Swift.Int)) -> Swift.Int" how=func (var ty="(Any) -> Swift.Int" ref=@"f")))
+}
+body @"M.fromAny(_:)"#"(() -> (Swift.Int, M.K)) -> () -> Any" {
+  (return (convert ty="() -> Any" how=func (var ty="() -> (Swift.Int, M.K)" ref=@"f")))
+}
+body @"M.whole(_:)"#"(((Any, Any)) -> Swift.Int) -> ((Swift.Int, M.K)) -> Swift.Int" {
+  (return (convert ty="((Swift.Int, M.K)) -> Swift.Int" how=func (var ty="((Any, Any)) -> Swift.Int" ref=@"f")))
+}
+body @"M.inner(_:)"#"((() -> (Swift.Int, Swift.Int)) -> Swift.Int) -> (() -> (Swift.Int, Swift.Int)) -> Any" {
+  (return (convert ty="(() -> (Swift.Int, Swift.Int)) -> Any" how=func (var ty="(() -> (Swift.Int, Swift.Int)) -> Swift.Int" ref=@"f")))
+}

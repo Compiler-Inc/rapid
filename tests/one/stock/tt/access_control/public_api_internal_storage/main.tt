@@ -1,0 +1,60 @@
+decls {
+public struct Coin {
+    public let name: String
+    public internal(set) var grams: Double
+    var year: Int16
+
+    public init(name: String, grams: Double) { }
+
+    public var isHeavy: Bool { get { } }
+}
+
+public class Vault {
+    var coins: [Coin] = []
+    public private(set) var openings: Swift.Int = 0
+    private let code: Int
+
+    public init(code: Int) { }
+
+    public func open(with attempt: Int) -> Bool { }
+
+    public func store(_ coin: Coin) { }
+
+    public var weight: Double { get { } }
+}
+}
+
+decls {
+public final class Keeper {
+    let vault: Vault
+    var guesses: [Int]
+
+    public init(vault: Vault, guesses: [Int]) { }
+
+    public func tryAll() -> Int? { }
+
+    public func polish(year: Int) { }
+}
+
+public func inventory(of vault: Vault) -> [String] { }
+}
+
+decls {
+let vault: M.Vault = Vault(code: 4711)
+let keeper: M.Keeper = Keeper(vault: vault, guesses: [1, 22, 4711, 9])
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Vault" let @"M.vault") init=(call ty="M.Vault" loc=1:13 ref=@"M.Vault.init(code:)"#"(Swift.Int) -> M.Vault" allocating base=(type ty="M.Vault.Type" loc=1:13) func="(Swift.Int) -> M.Vault" (int ty="Swift.Int" loc=1:25 text="4711" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Keeper" let @"M.keeper") init=(call ty="M.Keeper" loc=2:14 ref=@"M.Keeper.init(vault:guesses:)"#"(M.Vault, Swift.Array<Swift.Int>) -> M.Keeper" allocating base=(type ty="M.Keeper.Type" loc=2:14) func="(M.Vault, Swift.Array<Swift.Int>) -> M.Keeper" (var ty="M.Vault" loc=2:28 ref=@"M.vault") (array ty="Swift.Array<Swift.Int>" loc=2:44 (int ty="Swift.Int" loc=2:45 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=2:48 text="22" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=2:52 text="4711" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=2:58 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=3:7 ref=@"M.Vault.store(_:)"#"(M.Coin) -> ()" dispatch=class base=(var ty="M.Vault" loc=3:1 ref=@"M.vault") func="(M.Coin) -> ()" (call ty="M.Coin" loc=3:13 ref=@"M.Coin.init(name:grams:)"#"(Swift.String, Swift.Double) -> M.Coin" allocating base=(type ty="M.Coin.Type" loc=3:13) func="(Swift.String, Swift.Double) -> M.Coin" (string ty="Swift.String" loc=3:24 text="florin" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=3:41 text="10.125" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))
+  (expr (call ty="()" loc=4:7 ref=@"M.Vault.store(_:)"#"(M.Coin) -> ()" dispatch=class base=(var ty="M.Vault" loc=4:1 ref=@"M.vault") func="(M.Coin) -> ()" (call ty="M.Coin" loc=4:13 ref=@"M.Coin.init(name:grams:)"#"(Swift.String, Swift.Double) -> M.Coin" allocating base=(type ty="M.Coin.Type" loc=4:13) func="(Swift.String, Swift.Double) -> M.Coin" (string ty="Swift.String" loc=4:24 text="heavy old crown from the harbour" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Double" loc=4:67 text="28" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.Array<Swift.String>" loc=5:7 ref=@"M.inventory(of:)"#"(M.Vault) -> Swift.Array<Swift.String>" func="(M.Vault) -> Swift.Array<Swift.String>" (var ty="M.Vault" loc=5:21 ref=@"M.vault"))) (convert ty="Any" loc=5:35 how=erase (member ty="Swift.Double" loc=5:35 ref=@"M.Vault.weight" dispatch=class base=(var ty="M.Vault" loc=5:29 ref=@"M.vault")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:23 how=erase (call ty="Swift.Int" loc=6:23 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=6:14 ref=@"M.Keeper.tryAll()"#"() -> Swift.Optional<Swift.Int>" base=(var ty="M.Keeper" loc=6:7 ref=@"M.keeper") func="() -> Swift.Optional<Swift.Int>") (closure ty="@noescape () throws -> Swift.Int" loc=6:26 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (int ty="Swift.Int" loc=6:26 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))) (convert ty="Any" loc=6:36 how=erase (member ty="Swift.Int" loc=6:36 ref=@"M.Vault.openings" dispatch=class base=(var ty="M.Vault" loc=6:30 ref=@"M.vault")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:8 ref=@"M.Keeper.polish(year:)"#"(Swift.Int) -> ()" base=(var ty="M.Keeper" loc=7:1 ref=@"M.keeper") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=7:21 text="2004" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (for_in loc=8:1 pat=(var ty="Swift.String" let @"line") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=8:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=8:13 ref=@"M.inventory(of:)"#"(M.Vault) -> Swift.Array<Swift.String>" func="(M.Vault) -> Swift.Array<Swift.String>" (var ty="M.Vault" loc=8:27 ref=@"M.vault")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=8:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=8:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=8:36 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:42 (convert ty="Any" loc=8:42 how=erase (var ty="Swift.String" loc=8:42 ref=@"line"))) (default_arg ty="Swift.String" loc=8:41 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:41 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (assign ty="()" loc=9:16 (member ty="Swift.Array<Swift.Int>" lvalue loc=9:8 ref=@"M.Keeper.guesses" base=(var ty="M.Keeper" loc=9:1 ref=@"M.keeper")) (array ty="Swift.Array<Swift.Int>" loc=9:18 (int ty="Swift.Int" loc=9:19 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:23 how=erase (call ty="Swift.Bool" loc=10:23 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(type ty="Swift.Optional<Swift.Int>.Type" loc=10:23) func="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>) -> Swift.Bool" (call ty="Swift.Optional<Swift.Int>" loc=10:14 ref=@"M.Keeper.tryAll()"#"() -> Swift.Optional<Swift.Int>" base=(var ty="M.Keeper" loc=10:7 ref=@"M.keeper") func="() -> Swift.Optional<Swift.Int>") (nil ty="Swift.Optional<Swift.Int>" loc=10:26))) (convert ty="Any" loc=10:37 how=erase (member ty="Swift.Int" loc=10:37 ref=@"M.Vault.openings" dispatch=class base=(var ty="M.Vault" loc=10:31 ref=@"M.vault"))) (convert ty="Any" loc=10:53 how=erase (member ty="Swift.Double" loc=10:53 ref=@"M.Vault.weight" dispatch=class base=(var ty="M.Vault" loc=10:47 ref=@"M.vault")))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

@@ -1,0 +1,53 @@
+decls {
+@propertyWrapper
+struct Bounded {
+    private var value: Int
+    let low: Int
+    let high: Int16
+
+    init(wrappedValue: Int, low: Int, high: Int16) { }
+
+    init(low: Int, high: Int16) { }
+
+    var wrappedValue: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+struct Mixer {
+    @Bounded(low: -10, high: 10) var balance: Int = 3
+    var label: String
+    @Bounded(low: 5, high: 100) var volume: Int
+    @Bounded(wrappedValue: 900, low: 20, high: 400) var tempo: Int
+    @Bounded var pitch: Int
+
+    init(label: String, pitch: Int, range: Int) { }
+
+    mutating func nudge(by n: Int) { }
+}
+
+func levels(_ mixer: Mixer) -> [Int] { }
+}
+
+decls {
+var mixer: M.Mixer = Mixer(label: "left", pitch: 50, range: 12)
+var single: M.Bounded = Bounded(low: 2, high: 9)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Mixer" var @"M.mixer") init=(call ty="M.Mixer" loc=1:13 ref=@"M.Mixer.init(label:pitch:range:)"#"(Swift.String, Swift.Int, Swift.Int) -> M.Mixer" allocating base=(type ty="M.Mixer.Type" loc=1:13) func="(Swift.String, Swift.Int, Swift.Int) -> M.Mixer" (string ty="Swift.String" loc=1:26 text="left" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=1:41 text="50" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:52 text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:13 how=erase (load ty="Swift.String" loc=2:13 (member ty="Swift.String" lvalue loc=2:13 ref=@"M.Mixer.label" base=(var ty="M.Mixer" lvalue loc=2:7 ref=@"M.mixer")))) (convert ty="Any" loc=2:20 how=erase (call ty="Swift.Array<Swift.Int>" loc=2:20 ref=@"M.levels(_:)"#"(M.Mixer) -> Swift.Array<Swift.Int>" func="(M.Mixer) -> Swift.Array<Swift.Int>" (load ty="M.Mixer" loc=2:27 (var ty="M.Mixer" lvalue loc=2:27 ref=@"M.mixer"))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:7 ref=@"M.Mixer.nudge(by:)"#"(Swift.Int) -> ()" base=(var ty="M.Mixer" lvalue loc=3:1 ref=@"M.mixer") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=3:17 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.Array<Swift.Int>" loc=4:7 ref=@"M.levels(_:)"#"(M.Mixer) -> Swift.Array<Swift.Int>" func="(M.Mixer) -> Swift.Array<Swift.Int>" (load ty="M.Mixer" loc=4:14 (var ty="M.Mixer" lvalue loc=4:14 ref=@"M.mixer"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:7 ref=@"M.Mixer.nudge(by:)"#"(Swift.Int) -> ()" base=(var ty="M.Mixer" lvalue loc=5:1 ref=@"M.mixer") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=5:17 text="40" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.Array<Swift.Int>" loc=6:7 ref=@"M.levels(_:)"#"(M.Mixer) -> Swift.Array<Swift.Int>" func="(M.Mixer) -> Swift.Array<Swift.Int>" (load ty="M.Mixer" loc=6:14 (var ty="M.Mixer" lvalue loc=6:14 ref=@"M.mixer"))))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (assign ty="()" loc=7:14 (member ty="Swift.Int" lvalue loc=7:7 ref=@"M.Mixer.volume" base=(var ty="M.Mixer" lvalue loc=7:1 ref=@"M.mixer")) (int ty="Swift.Int" loc=7:16 text="77" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=8:13 (member ty="Swift.Int" lvalue loc=8:7 ref=@"M.Mixer.tempo" base=(var ty="M.Mixer" lvalue loc=8:1 ref=@"M.mixer")) (int ty="Swift.Int" loc=8:15 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:7 how=erase (call ty="Swift.Array<Swift.Int>" loc=9:7 ref=@"M.levels(_:)"#"(M.Mixer) -> Swift.Array<Swift.Int>" func="(M.Mixer) -> Swift.Array<Swift.Int>" (load ty="M.Mixer" loc=9:14 (var ty="M.Mixer" lvalue loc=9:14 ref=@"M.mixer"))))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=10:1 pat=(var ty="M.Bounded" var @"M.single") init=(call ty="M.Bounded" loc=10:14 ref=@"M.Bounded.init(low:high:)"#"(Swift.Int, Swift.Int16) -> M.Bounded" allocating base=(type ty="M.Bounded.Type" loc=10:14) func="(Swift.Int, Swift.Int16) -> M.Bounded" (int ty="Swift.Int" loc=10:27 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int16" loc=10:36 text="9" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=11:21 (member ty="Swift.Int" lvalue loc=11:8 ref=@"M.Bounded.wrappedValue" base=(var ty="M.Bounded" lvalue loc=11:1 ref=@"M.single")) (int ty="Swift.Int" loc=11:23 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:14 how=erase (load ty="Swift.Int" loc=12:14 (member ty="Swift.Int" lvalue loc=12:14 ref=@"M.Bounded.wrappedValue" base=(var ty="M.Bounded" lvalue loc=12:7 ref=@"M.single")))) (convert ty="Any" loc=12:35 how=erase (member ty="Swift.Int" loc=12:35 ref=@"M.Bounded.low" base=(load ty="M.Bounded" loc=12:28 (var ty="M.Bounded" lvalue loc=12:28 ref=@"M.single")))) (convert ty="Any" loc=12:47 how=erase (member ty="Swift.Int16" loc=12:47 ref=@"M.Bounded.high" base=(load ty="M.Bounded" loc=12:40 (var ty="M.Bounded" lvalue loc=12:40 ref=@"M.single"))))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

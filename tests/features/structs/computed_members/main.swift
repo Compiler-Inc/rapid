@@ -1,0 +1,10 @@
+let wide = Box(width: 6, height: 2.5, tag: 11)
+let square = Box(width: 3, height: 3, tag: -5)
+print(wide.area, wide.isSquare, wide.title)
+print(square.area, square.isSquare, square.title)
+var pair = BoxPair(first: square, second: wide)
+print(pair.totalArea, pair.larger.tag)
+print(titles(pair))
+pair.first.width = 10
+print(pair.totalArea, pair.larger.tag)
+print(titles(pair))

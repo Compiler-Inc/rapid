@@ -1,0 +1,73 @@
+sil hidden [decl=#"M.plainValue()"] [ossa] @$s1M10plainValueS2iYbcyF : $@convention(thin) () -> @owned @Sendable @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0:
+  %0 = function_ref @$s1M5twiceyS2iF : $@convention(thin) (Swift.Int) -> Swift.Int
+  %1 = thin_to_thick %0 to $@Sendable @callee_guaranteed (Swift.Int) -> Swift.Int
+  return %1
+}
+sil hidden [decl=#"M.methodValue(_:)"] [ossa] @$s1M11methodValueyS2icAA1SVF : $@convention(thin) (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0(%0 : @guaranteed $M.S):
+  %1 = function_ref @$s1M1SV3getyS2iFTc : $@convention(thin) (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  %2 = apply %1(%0) : $@convention(thin) (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  return %2
+}
+sil hidden [decl=#"M.classMethodValue(_:)"] [ossa] @$s1M16classMethodValueyS2icAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0(%0 : @guaranteed $M.C):
+  %1 = function_ref @$s1M1CC3getyS2iFTc : $@convention(thin) (@guaranteed M.C) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  %2 = apply %1(%0) : $@convention(thin) (@guaranteed M.C) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  return %2
+}
+sil hidden [decl=#"M.staticValue()"] [ossa] @$s1M11staticValueS2icyF : $@convention(thin) () -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0:
+  %0 = function_ref @$s1M1CC2styS2iFZTc : $@convention(thin) (@thick M.C.Type) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  %1 = metatype $@thick M.C.Type
+  %2 = apply %0(%1) : $@convention(thin) (@thick M.C.Type) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  return %2
+}
+sil hidden [decl=#"M.unboundValue()"] [ossa] @$s1M12unboundValueS2icAA1SVcyF : $@convention(thin) () -> @owned @callee_guaranteed (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int {
+bb0:
+  %0 = function_ref @$s1M1SV3getyS2iFTc : $@convention(thin) (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  %1 = thin_to_thick %0 to $@callee_guaranteed (@guaranteed M.S) -> @owned @callee_guaranteed (Swift.Int) -> Swift.Int
+  return %1
+}
+sil hidden [decl=#"M.anyType()"] [ossa] @$s1M7anyTypeyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = metatype $@thin (any M.P).Type
+  return
+}
+sil hidden [decl=#"M.structType()"] [ossa] @$s1M10structTypeAA1SVmyF : $@convention(thin) () -> @thin M.S.Type {
+bb0:
+  %0 = metatype $@thin M.S.Type
+  return %0
+}
+sil hidden [decl=#"M.paramType(_:)"] [ossa] @$s1M9paramTypeyxmxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @thick $0_0.Type {
+bb0(%0 : $*$0_0):
+  %1 = metatype $@thick $0_0.Type
+  return %1
+}
+sil hidden [decl=#"M.memberOfCall()"] [ossa] @$s1M12memberOfCallAA1CCyF : $@convention(thin) () -> @owned M.C {
+bb0:
+  %0 = function_ref @$s1M5makeSAA1SVyF : $@convention(thin) () -> @owned M.S
+  %1 = apply %0() : $@convention(thin) () -> @owned M.S
+  %2 = struct_extract %1, #M.S.c
+  %3 = copy_value %2
+  destroy_value %1
+  return %3
+}
+sil hidden [decl=#"M.memberOfGeneric(_:)"] [ossa] @$s1M15memberOfGenericyxAA4Any2VyxGlF : $@convention(thin) <$0_0> (@in_guaranteed M.Any2<$0_0>) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $*M.Any2<$0_0>):
+  %2 = struct_element_addr %1, #M.Any2.t
+  copy_addr %2 to [init] %0
+  return
+}
+sil hidden [decl=#"M.localFunc(_:_:)"] [ossa] @$s1M9localFuncyS2i_AA1CCtF : $@convention(thin) (Swift.Int, @guaranteed M.C) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $M.C):
+  %2 = function_ref @$s1M9localFuncyS2i_AA1CCtF5innerL_yS2iF : $@convention(thin) (Swift.Int, @guaranteed M.C, Swift.Int) -> Swift.Int
+  %3 = apply %2(%0, %1, %0) : $@convention(thin) (Swift.Int, @guaranteed M.C, Swift.Int) -> Swift.Int
+  return %3
+}
+sil private [decl=#"M.localFunc(_:_:).inner(_:)"#"(Swift.Int) -> Swift.Int"] [ossa] @$s1M9localFuncyS2i_AA1CCtF5innerL_yS2iF : $@convention(thin) (Swift.Int, @guaranteed M.C, Swift.Int) -> Swift.Int {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $M.C, %2 : $Swift.Int):
+  %3 = class_method %1, #M.C.get : (M.C) -> (Swift.Int) -> Swift.Int, $@convention(method) (Swift.Int, @guaranteed M.C) -> Swift.Int
+  %4 = apply %3(%2, %1) : $@convention(method) (Swift.Int, @guaranteed M.C) -> Swift.Int
+  return %4
+}

@@ -1,0 +1,52 @@
+in @"M.d(_:b:)"
+body @"M.d(_:b:)"
+expr 2 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.v(_:)"
+body @"M.v(_:)"
+expr 3 "xs[0]" type="Swift.Int" keeps
+  (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 3 "xs" type="Swift.Array<Swift.Int>" keeps (ref @"xs")
+expr 3 "0" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.lazily(_:_:)"
+body @"M.lazily(_:_:)"
+expr 4 "a && b" type="Swift.Bool" keeps
+  (call (ref @"Swift.Bool.&&(_:_:)" type of="Swift.Bool.Type") func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool")
+expr 4 "a" type="Swift.Bool" keeps (ref @"a")
+expr 4 "b" type="Swift.Bool" keeps (ref @"b")
+in @"M.change(_:)"
+body @"M.change(_:)"
+expr 5 "x += x" type="()" keeps
+  (call (ref @"Swift.Int.+=(_:_:)" type of="Swift.Int.Type") func="@Sendable (inout Swift.Int, Swift.Int) -> ()")
+expr 5 "x" type="Swift.Int" lvalue keeps (ref @"x")
+expr 5 "x" nth=2 type="Swift.Int" lvalue keeps (ref @"x")
+in @"M.useDefault()"
+body @"M.useDefault()"
+expr 7 "d(7)" type="Swift.Int" keeps
+  (call (ref @"M.d(_:b:)") func="(Swift.Int, Swift.Int) -> Swift.Int" args={0 default})
+expr 7 "7" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.useMany(_:)"
+body @"M.useMany(_:)"
+expr 8 "v(a, a)" type="Swift.Int" keeps
+  (call (ref @"M.v(_:)") func="(Swift.Int...) -> Swift.Int" args={(variadic 0 1)})
+expr 8 "a" type="Swift.Int" keeps (ref @"a")
+expr 8 "a" nth=2 type="Swift.Int" keeps (ref @"a")
+in @"M.useNone()"
+body @"M.useNone()"
+expr 9 "v()" type="Swift.Int" keeps
+  (call (ref @"M.v(_:)") func="(Swift.Int...) -> Swift.Int" args={(variadic)})
+in @"M.useInout(_:)"
+body @"M.useInout(_:)"
+expr 10 "change(&s.n)" type="()" keeps (call (ref @"M.change(_:)") func="(inout Swift.Int) -> ()")
+expr 10 "&s.n" type="Swift.Int" keeps
+expr 10 "s.n" type="Swift.Int" lvalue keeps (ref @"M.S.n" expr of="M.S")
+expr 10 "s" type="M.S" lvalue keeps (ref @"s")
+in @"M.apply(_:_:)"
+body @"M.apply(_:_:)"
+expr 11 "try f(a)" type="Swift.Int" keeps
+expr 11 "f(a)" type="Swift.Int" keeps (call value func="@noescape (Swift.Int) throws -> Swift.Int" throws)
+expr 11 "f" type="@noescape (Swift.Int) throws -> Swift.Int" keeps (ref @"f")
+expr 11 "a" type="Swift.Int" keeps (ref @"a")

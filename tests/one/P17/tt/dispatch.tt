@@ -1,0 +1,81 @@
+// Every way to reach a method of a class, a protocol or the superclass.
+decls {
+  class A {
+    func plain(_ n: Int) -> Int
+    func same() -> Self
+    final func fixed() -> Int
+    class func make() -> Int
+  }
+  class B: A {
+    override func plain(_ n: Int) -> Int
+    func up(_ n: Int) -> Int
+    override class func make() -> Int
+  }
+  class G<T> { func put(_ t: T) -> T }
+  class H: G<Int> { override func put(_ t: Int) -> Int }
+  protocol P { func need(_ n: Int) -> Int; static func of() -> Self }
+  protocol Q: P { func need(_ n: Int) -> Int; func more() -> Int }
+  func inherited(_ b: A) -> Int
+  func overridden(_ b: B) -> Int
+  func reabstracted(_ h: H) -> Int
+  func direct(_ a: A) -> Int
+  func dynamicSelf(_ b: B) -> B
+  func onType(_ t: B.Type) -> Int
+  func witness<T: P>(_ t: T) -> Int
+  func repeated<T: Q>(_ t: T) -> Int
+  func own<T: Q>(_ t: T) -> Int
+  func ofType<T: P>(_ t: T.Type) -> T
+}
+body @"M.inherited(_:)"#"(M.A) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.A.plain(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.A" ref=@"b")
+                func="(Swift.Int) -> Swift.Int"
+                (call ty="Swift.Int" ref=@"M.A.fixed()"#"() -> Swift.Int" base=(var ty="M.A" ref=@"b") func="() -> Swift.Int")))
+}
+body @"M.overridden(_:)"#"(M.B) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.B.plain(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.B" ref=@"b")
+                func="(Swift.Int) -> Swift.Int"
+                (call ty="Swift.Int" ref=@"M.B.up(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.B" ref=@"b")
+                      func="(Swift.Int) -> Swift.Int"
+                      (call ty="Swift.Int" ref=@"M.inherited(_:)"#"(M.A) -> Swift.Int" func="(M.A) -> Swift.Int"
+                            (convert ty="M.A" how=upcast (var ty="M.B" ref=@"b"))))))
+}
+body @"M.reabstracted(_:)"#"(M.H) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.H.put(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.H" ref=@"h")
+                func="(Swift.Int) -> Swift.Int"
+                (call ty="Swift.Int" ref=@"M.reabstracted(_:)"#"(M.H) -> Swift.Int" func="(M.H) -> Swift.Int" (var ty="M.H" ref=@"h"))))
+}
+body @"M.B.up(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.A.plain(_:)"#"(Swift.Int) -> Swift.Int" dispatch=super
+                base=(convert ty="M.A" how=upcast (var ty="M.B" ref=@"self")) func="(Swift.Int) -> Swift.Int"
+                (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.B.make()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.A.make()"#"() -> Swift.Int" dispatch=super
+                base=(convert ty="M.A.Type" how=upcast_meta (var ty="M.B.Type" ref=@"self")) func="() -> Swift.Int"))
+}
+body @"M.dynamicSelf(_:)"#"(M.B) -> M.B" {
+  (return (call ty="M.B" ref=@"M.A.same()"#"() -> @dynamic_self M.A" dispatch=class base=(var ty="M.B" ref=@"b") func="() -> M.B"))
+}
+body @"M.A.same()"#"() -> @dynamic_self M.A" {
+  (return (var ty="@dynamic_self M.A" ref=@"self"))
+}
+body @"M.onType(_:)"#"(M.B.Type) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.B.make()"#"() -> Swift.Int" dispatch=class base=(var ty="M.B.Type" ref=@"t")
+                func="() -> Swift.Int"))
+}
+body @"M.witness(_:)"#"($0_0) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.P.need(_:)"#"(Swift.Int) -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.P"
+                base=(var ty="$0_0" ref=@"t") func="(Swift.Int) -> Swift.Int"
+                (call ty="Swift.Int" ref=@"M.witness(_:)"#"($0_0) -> Swift.Int" subs="<$0_0>" func="($0_0) -> Swift.Int"
+                      (var ty="$0_0" ref=@"t"))))
+}
+body @"M.repeated(_:)"#"($0_0) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.Q.need(_:)"#"(Swift.Int) -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q"
+                base=(var ty="$0_0" ref=@"t") func="(Swift.Int) -> Swift.Int"
+                (call ty="Swift.Int" ref=@"M.Q.more()"#"() -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q"
+                      base=(var ty="$0_0" ref=@"t") func="() -> Swift.Int")))
+}
+body @"M.ofType(_:)"#"($0_0.Type) -> $0_0" {
+  (return (call ty="$0_0" ref=@"M.P.of()"#"() -> $0_0" subs="<$0_0>" dispatch=witness conf="$0_0: M.P"
+                base=(var ty="$0_0.Type" ref=@"t") func="() -> $0_0"))
+}

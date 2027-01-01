@@ -1,0 +1,9 @@
+@section("__DATA,__numbers") @used let one: Int32 = 1
+@section("__DATA,__numbers") public let two: Int32 = 2
+@section("__DATA,__numbers") nonisolated(unsafe) public var three: Int32 = 3
+@section("__DATA,__numbers") let minus: Int32 = -4
+struct Kept { @section("__DATA,__numbers") @used static let four: Int32 = 5 }
+@section("__DATA,__others") @used let mixed: (Double, Bool, UInt8) = (1.5, true, 200)
+@section("__DATA,__others") let half: Float = 0.5
+@used let made = [1, 2, 3].count
+@used nonisolated(unsafe) var changes = 6

@@ -1,0 +1,29 @@
+//=== Main
+//--- a.swift
+enum Expr { case lit(Int), add, mul }
+//--- b.swift
+func eval(_ xs: [Expr]) -> Int {
+    var stack: [Int] = []
+    func two(_ f: (Int, Int) -> Int) {
+        let b = stack.removeLast(), a = stack.removeLast()
+        stack.append(f(a, b))
+    }
+    func step(_ e: Expr) {
+        switch e {
+        case .lit(let n): stack.append(n)
+        case .add: two { $0 + $1 }
+        case .mul: two { $0 * $1 }
+        }
+    }
+    for x in xs { step(x) }
+    return stack[0]
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(eval([.lit(2), .lit(3), .add, .lit(4), .mul]))
+    }
+}
+//=== expect
+20

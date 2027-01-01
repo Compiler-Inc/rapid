@@ -1,0 +1,8 @@
+print(await closures())
+print(await names())
+print(await written())
+print(await onTheActor())
+print(await two(Box(1), Box(20)))
+print(await failing())
+print(await Jobs().run(Box(50)))
+print(await fromMany())

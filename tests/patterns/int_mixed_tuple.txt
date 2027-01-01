@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+func parts(_ v: UInt32) -> (UInt8, UInt8, UInt16) {
+    (UInt8(v >> 24), UInt8((v >> 16) & 0xFF), UInt16(v & 0xFFFF))
+}
+//--- b.swift
+func decode(_ v: UInt32) -> String {
+    switch parts(v) {
+    case (0, 0, let low): return "low \(low)"
+    case (0x7F, _, _): return "seven f"
+    case (let op, 1...3, 0): return "op \(op)"
+    case let (op, reg, imm): return "\(op) r\(reg) #\(imm)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for v: UInt32 in [0x10, 0x7F00_0001, 0x0502_0000, 0x0504_0007, 0xFFFF_FFFF] { print(decode(v)) }
+    }
+}
+//=== expect
+low 16
+seven f
+op 5
+5 r4 #7
+255 r255 #65535

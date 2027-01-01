@@ -1,0 +1,464 @@
+=== right_overrides
+class A {
+  init() {}
+  init(a: Int) {}
+  convenience init(b: Int) { self.init() }
+  required init(c: Int) {}
+  func f() {}
+  func f(_ x: Int) {}
+  func g(_ x: Int) -> A { self }
+  func h(_ x: B) {}
+  var i: Int { 1 }
+  var j = 1
+  let k = 1
+  subscript(a: Int) -> Int { 1 }
+  private func l() {}
+  class func m() {}
+  class var n: Int { 1 }
+  static func o() {}
+  func p() throws {}
+}
+class B: A {
+  override init() { super.init() }
+  init(b: Int) { super.init() }
+  required init(c: Int) { super.init() }
+  override func f() {}
+  func f(_ x: String) {}
+  override func g(_ x: Int) -> B { self }
+  override func h(_ x: A) {}
+  override var i: Int { get { 1 } set {} }
+  override var j: Int { didSet {} }
+  override subscript(a: Int) -> Int { 2 }
+  func l() {}
+  override class func m() {}
+  override class var n: Int { 2 }
+  override func p() {}
+}
+class C: B { override final func f() {}; override var i: Int { get { 1 } set {} } }
+=== right_generic_overrides
+class A<T> { func f(_ t: T) {}; var v: T? { nil }; init(t: T) {} }
+class B: A<Int> { override func f(_ t: Int) {}; override var v: Int? { 1 }; func f(_ t: String) {}; override init(t: Int) { super.init(t: t) } }
+class C<U>: A<[U]> { override func f(_ t: [U]) {}; func f(_ t: U) {} }
+=== right_library_overrides
+import Foundation
+class A: NSObject {
+  override init() { super.init() }
+  override func isEqual(_ o: Any?) -> Bool { true }
+  override var description: String { "" }
+  override var hash: Int { 1 }
+}
+class T: Thread { override func main() {} }
+=== right_inherited_inits
+class A { required init(x: Int) {}; init() {} }
+class B: A {}
+class C: A { var a = 1; convenience init(y: Int) { self.init() } }
+=== right_access
+public class A { public init() {}; public func f() {}; func g() {} }
+public class B: A { public override func f() {}; override func g() {} }
+class C: A { override func f() {} }
+=== nothing
+class A {
+  override func a() {}
+}
+class B: A {
+  override func b() {}
+  override var c: Int { 1 }
+  override subscript(d: Int) -> Int { 1 }
+  override init(e: Int) {}
+}
+--- a.swift:2 method_does_not_override
+--- a.swift:5 method_does_not_override
+--- a.swift:6 property_does_not_override
+--- a.swift:7 subscript_does_not_override
+--- a.swift:8 initializer_does_not_override
+=== other_types
+class A { func a(_ x: Int) {}; func b() -> Int { 1 }; func c(x: Int) {} }
+class B: A {
+  override func a(_ x: String) {}
+  override func b() -> String { "" }
+  override func c(y: Int) {}
+}
+--- a.swift:3 method_does_not_override
+--- a.swift:4 method_does_not_override
+--- a.swift:5 override_argument_name_mismatch
+=== kinds
+class A { func a() {}; var b: Int { 1 } }
+class B: A {
+  override var a: Int { 1 }
+  override func b() {}
+}
+--- a.swift:3 property_does_not_override
+--- a.swift:4 method_does_not_override
+=== finals
+class A {
+  final func a() {}
+  final var b: Int { 1 }
+  static func c() {}
+  static var d: Int { 1 }
+  final class func e() {}
+  let f = 1
+}
+class B: A {
+  override func a() {}
+  override var b: Int { 1 }
+  override class func c() {}
+  override class var d: Int { 1 }
+  override class func e() {}
+  override var f: Int { 1 }
+}
+--- a.swift:10 override_final
+--- a.swift:11 override_final
+--- a.swift:12 override_static
+--- a.swift:13 override_static
+--- a.swift:14 override_final
+--- a.swift:15 override_let_property
+=== variables
+class A { var a = 1; var b: Int { 1 }; var c = 1; var d: Int { get { 1 } set {} } }
+class B: A {
+  override var a: Int { 1 }
+  override var b = 2
+  override var c: String { get { "" } set {} }
+  override var d = 1
+}
+--- a.swift:3 override_mutable_with_readonly_property
+--- a.swift:4 override_with_stored_property
+--- a.swift:5 override_property_type_mismatch
+--- a.swift:6 override_with_stored_property
+=== extensions
+class A { func b() {} }
+extension A { func a() {}; var v: Int { 1 } }
+class B: A {
+  override func a() {}
+  override var v: Int { 1 }
+}
+extension B {
+  override func b() {}
+}
+--- a.swift:4 override_decl_extension
+--- a.swift:5 override_decl_extension
+--- a.swift:8 override_decl_extension
+=== missing_word
+class A { init(x: Int) {}; func a() {}; var b: Int { 1 }; subscript(i: Int) -> Int { 1 }; class func c() {}; static func d() {}; final func e() {} }
+class B: A {
+  init(x: Int) { super.init(x: x) }
+  func a() {}
+  var b: Int { 1 }
+  subscript(i: Int) -> Int { 1 }
+  class func c() {}
+  static func d() {}
+  func e() {}
+}
+--- a.swift:3 missing_override
+--- a.swift:4 missing_override
+--- a.swift:5 missing_override
+--- a.swift:6 missing_override
+--- a.swift:7 missing_override
+--- a.swift:8 missing_override
+--- a.swift:9 missing_override
+=== missing_word_grandparent
+class A { func a() {} }
+class B: A {}
+class C: B {
+  func a() {}
+}
+--- a.swift:4 missing_override
+=== missing_word_library
+import Foundation
+class A: NSObject {
+  func isEqual(_ o: Any?) -> Bool { true }
+  init(x: Int) {}
+  var description: String { "" }
+}
+--- a.swift:3 missing_override
+--- a.swift:5 missing_override
+=== required_missing
+class A { required init(x: Int) {} }
+class B: A {
+  init() { super.init(x: 1) }
+  func f() {}
+}
+class C: A {
+  init(x: Int) { super.init(x: x) }
+}
+--- a.swift:4 required_initializer_missing
+--- a.swift:7 required_initializer_missing_keyword
+=== less_access
+open class A { public init() {}; open func a() {}; public var b: Int { 1 } }
+open class B: A {
+  override func a() {}
+}
+public class C: A {
+  override func a() {}
+}
+class D { func a() {}; func b() {} }
+class E: D {
+  private override func a() {}
+  fileprivate override func b() {}
+}
+--- a.swift:3 override_not_accessible
+--- a.swift:6 override_not_accessible
+--- a.swift:10 override_not_accessible
+--- a.swift:11 override_not_accessible
+=== effects
+class A { func a() {}; func b() {}; func c() throws {}; func d() async {} }
+class B: A {
+  override func a() throws {}
+  override func b() async {}
+  override func c() {}
+  override func d() {}
+}
+--- a.swift:3 override_with_more_effects
+--- a.swift:4 method_does_not_override
+--- a.swift:6 method_does_not_override
+=== value_type
+struct S {
+  override func a() {}
+}
+--- a.swift:2 override_nonclass_decl
+=== failable
+class A { init() {}; init(a: Int) {}; init?(b: Int) {} }
+class B: A {
+  override init?() { nil }
+  override init(b: Int) { super.init() }
+}
+--- a.swift:3 failable_initializer_override
+=== from_extension_unmarked
+class A {}
+extension A { func a() {}; var v: Int { 1 }; static func s() {} }
+class B: A {
+  func a() {}
+  var v: Int { 1 }
+  static func s() {}
+}
+--- a.swift:4 override_decl_extension
+--- a.swift:5 override_decl_extension
+--- a.swift:6 override_decl_extension
+=== unmarked_other_type
+class A { var a: Int { 1 }; var b = 1; let c = 1; func d() -> Int { 1 }; func e(_ x: Int) {} }
+class B: A {
+  var a: String { "" }
+  var b = ""
+  let c = 2
+  func d() -> String { "" }
+  func e(_ x: Int?) {}
+}
+--- a.swift:3 override_property_type_mismatch
+--- a.swift:4 override_property_type_mismatch
+--- a.swift:5 override_with_stored_property
+--- a.swift:7 missing_override
+=== unmarked_subclass_types
+class A { func a(_ x: B) -> A { self }; func b(_ x: A) {}; func c(_ x: Int) -> Int? { 1 } }
+class B: A {
+  func a(_ x: A) -> B { self }
+  func b(_ x: B) {}
+  func c(_ x: Int) -> Int { 1 }
+}
+--- a.swift:3 missing_override
+--- a.swift:5 missing_override
+=== right_unmarked_private
+class A {
+  private func a() {}
+  private init(x: Int) {}
+  private var b = 1
+  init() {}
+  convenience init(y: Int) { self.init() }
+}
+class C: A { func c() {} }
+=== unmarked_private_same_scope
+class A {
+  private func a() {}
+  class B: A { func a() {} }
+}
+--- a.swift:3 missing_override
+=== unmarked_fileprivate
+class A { fileprivate func a() {}; private func b() {} }
+class B: A {
+  func a() {}
+  func b() {}
+}
+--- a.swift:3 missing_override
+=== files/a.swift
+class A { fileprivate func a() {}; func b() {}; init(x: Int) {}; private init(y: Int) {} }
+=== files/b.swift
+class B: A {
+  func a() {}
+  func b() {}
+  init(y: Int) { super.init(x: y) }
+}
+--- b.swift:3 missing_override
+=== inits
+class A {
+  init(a: Int) {}
+  convenience init(b: Int) { self.init(a: b) }
+  required init(c: Int) {}
+  init(d: Int) {}
+}
+class B: A {
+  convenience init(a: Int) { self.init(c: a) }
+  convenience init(b: Int) { self.init(c: b) }
+  init(c: Int) { super.init(c: c) }
+  required init(d: Int) { super.init(d: d) }
+}
+class C: A {
+  override init(b: Int) { super.init(a: b) }
+  override required init(c: Int) { super.init(c: c) }
+}
+--- a.swift:8 missing_override
+--- a.swift:11 missing_override
+--- a.swift:10 required_initializer_missing_keyword
+--- a.swift:14 initializer_does_not_override
+=== final_access
+open class A { public init() {}; open func a() {}; open func b() {}; public func c() {}; internal func d() {} }
+open class B: A {
+  public override func a() {}
+  public final override func b() {}
+  internal override init() { super.init() }
+  public override func c() {}
+  public override func d() {}
+}
+public class C: A {
+  public override func a() {}
+  internal override func b() {}
+}
+--- a.swift:11 override_not_accessible
+=== setter_access
+public class A { public var a = 1; public private(set) var b = 1; public internal(set) var c = 1 }
+public class B: A {
+  public internal(set) override var a: Int { get { 1 } set {} }
+  public override var b: Int { get { 1 } set {} }
+  public override var c: Int { get { 1 } set {} }
+}
+--- a.swift:3 override_not_accessible
+=== required_places
+class A { required init(x: Int) {} }
+class B: A {
+  func f() {}
+  init() { super.init(x: 1) }
+
+  func g() {}
+}
+class C: A { init(y: Int) { super.init(x: 1) } }
+class D: A {
+  let z: Int
+}
+class E: B { required init(x: Int) { super.init(x: x) } }
+class F: E { convenience init(q: Int) { self.init(x: 1) } }
+class G: E { init(q: Int) { super.init(x: 1) } }
+
+--- a.swift:5 required_initializer_missing
+--- a.swift:9 required_initializer_missing
+---6 a.swift:10 required_initializer_missing
+--- a.swift:15 required_initializer_missing
+--- a.swift:12 extra_argument_to_nullary_call
+=== labels
+class A { func a(x: Int, y: Int) {}; init(z: Int) {}; func b(_ x: Int) {}; func b(k x: String) {} }
+class B: A {
+  override func a(x: Int, z: Int) {}
+  override init(w: Int) { super.init(z: w) }
+  override func b(x: Int) {}
+}
+--- a.swift:3 override_argument_name_mismatch
+--- a.swift:4 override_argument_name_mismatch
+--- a.swift:5 override_argument_name_mismatch
+=== unavailable
+class A { @available(*, unavailable) func a() {}; @available(*, unavailable) init(x: Int) {}; init() {} }
+class B: A {
+  func a() {}
+  init(x: Int) { super.init() }
+}
+=== subscripts
+class A { subscript(a: Int) -> Int { get { 1 } set {} }; subscript(b b: Int) -> Int { 1 } }
+class B: A {
+  override subscript(a: Int) -> Int { 1 }
+  override subscript(a: String) -> Int { 1 }
+  override subscript(c c: Int) -> Int { 1 }
+}
+--- a.swift:3 override_mutable_with_readonly_property
+--- a.swift:4 subscript_does_not_override
+--- a.swift:5 override_multiple_decls_arg_mismatch
+=== observers
+class A { var a: Int { 1 }; let b = 1; lazy var c = 1; static var d = 1; class var e: Int { 1 } }
+class B: A {
+  override var a: Int { didSet {} }
+  override var b: Int { didSet {} }
+  override var c: Int { didSet {} }
+  override static var d: Int { 1 }
+  override static var e: Int { 1 }
+}
+---6 a.swift:1 shared_mutable_state_decl
+--- a.swift:3 observing_readonly_property
+--- a.swift:4 observing_readonly_property
+--- a.swift:6 override_mutable_with_readonly_property
+=== generic
+class A<T> { func a(_ t: T) {}; func b() {}; var c: T? { nil } }
+class B: A<Int> {
+  func a(_ t: Int) {}
+  func b() {}
+  override func a(_ t: String) {}
+  override func z() {}
+  var c: Int? { nil }
+}
+class C<U>: A<U> { func a(_ t: U) {}; override func b<V>(_ v: V) {} }
+--- a.swift:3 missing_override
+--- a.swift:4 missing_override
+--- a.swift:5 method_does_not_override
+--- a.swift:6 method_does_not_override
+--- a.swift:7 missing_override
+--- a.swift:9 missing_override
+=== library_nothing
+import Foundation
+class A: NSObject {
+  override func a() {}
+  override var b: Int { 1 }
+  override init(q: Int) {}
+}
+class B: JSONEncoder {
+  override func a() {}
+}
+--- a.swift:3 method_does_not_override
+--- a.swift:4 property_does_not_override
+--- a.swift:5 initializer_does_not_override
+--- a.swift:8 method_does_not_override
+
+=== available_super_override
+import Foundation
+class A {
+  @available(*, deprecated) func f() {}
+  @available(macOS 11, *) func g(_ x: Int) {}
+  @available(*, deprecated) var v: Int { get { 1 } set {} }
+  @available(iOS 13, *) func h() {}
+  var a = 1
+  var b = 1
+  var e: [Int] { [] }
+}
+class B: A {
+  func f() {}
+  func g(_ x: Int) {}
+  override var v: Int { 1 }
+  func h() {}
+  @available(*, deprecated) override var a = 2
+  override lazy var b = 2
+  var e: [String] { [] }
+}
+class C: NSObject {
+  @available(macOS 26, *) override func isEqual(_ object: Any?) -> Bool { true }
+}
+--- a.swift:12 missing_override
+--- a.swift:13 missing_override
+--- a.swift:14 override_mutable_with_readonly_property
+--- a.swift:15 missing_override
+--- a.swift:16 override_with_stored_property
+--- a.swift:17 override_with_stored_property
+--- a.swift:18 override_property_type_mismatch
+--- a.swift:21 override_less_available
+=== right_available_override
+class A {
+  @available(*, deprecated) func f() {}
+  @available(macOS 11, *) func g(_ x: Int) {}
+  var e: [Int] { [] }
+}
+class B: A {
+  @available(*, deprecated) override func f() {}
+  override func g(_ x: Int) {}
+  override var e: [Int] { [] }
+}

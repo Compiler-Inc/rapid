@@ -1,0 +1,8 @@
+print(perform(Greeter(), for: "ines"))
+print(perform(LoudGreeter(), for: "ines"))
+print(perform(PatientGreeter(), for: "ines"))
+let first = makeGreeter(loud: true)
+let second = makeGreeter(loud: false)
+print(first.greet("raj"), first.volume(-1))
+print(second.greet("raj"), second.volume(-1), second.repeatCount())
+print(PatientGreeter().pause())

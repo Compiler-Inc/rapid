@@ -1,0 +1,96 @@
+decls {
+final class Dispatcher {
+    struct Event {
+        let name: String
+        let payload: Any?
+        var hops: Int = 1
+    }
+
+    typealias Handler = (Event) -> Bool
+
+    private struct Entry {
+        let id: Int
+        let handler: Handler
+    }
+
+    private var entries: [String: [Entry]] = [:]
+    private var nextID: Swift.Int = 100
+
+    func on(_ name: String, _ handler: @escaping Handler) -> Int { }
+
+    func off(_ id: Int) { }
+
+    func emit(_ name: String, _ payload: Any? = nil) -> Int { }
+}
+}
+
+decls {
+class Listener {
+    let label: String
+    private(set) var seen: [String] = []
+
+    init(label: String) { }
+
+    func receive(_ event: Dispatcher.Event) -> Bool { }
+
+    func listen(to name: String, on dispatcher: Dispatcher) -> Int { }
+
+    deinit { }
+}
+
+final class NumberListener: Listener {
+    var total: Swift.Int = 0
+
+    override func receive(_ event: Dispatcher.Event) -> Bool { }
+}
+}
+
+decls {
+let dispatcher: M.Dispatcher = Dispatcher()
+var plain: Listener? = Listener(label: "plain")
+let numbers: M.NumberListener = NumberListener(label: "numbers")
+let tick: Swift.Int = numbers.listen(to: "tick", on: dispatcher)
+}
+
+body @"M.Listener.init(label:)"#"(Swift.String) -> M.Listener" {
+  (expr (assign ty="()" loc=6:20 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Listener.label" direct base=(var ty="M.Listener" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:22 ref=@"label")))
+  (return)
+}
+body @"M.Listener.receive(_:)"#"(M.Dispatcher.Event) -> Swift.Bool" {
+  (expr (call ty="()" loc=10:14 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=10:9 ref=@"M.Listener.seen" dispatch=class base=(var ty="M.Listener" loc=10:9 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=10:21 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=10:22 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:22 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:21 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:23 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:23 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=10:30 ref=@"M.Dispatcher.Event.name" base=(var ty="M.Dispatcher.Event" loc=10:24 ref=@"event"))))
+    (expr (call ty="()" loc=10:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:35 text="@" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:37 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=10:44 ref=@"M.Dispatcher.Event.hops" base=(var ty="M.Dispatcher.Event" loc=10:38 ref=@"event"))))
+    (expr (call ty="()" loc=10:49 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:49 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:49 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+  (return loc=11:9 (bool ty="Swift.Bool" loc=11:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.Listener.listen(to:on:)"#"(Swift.String, M.Dispatcher) -> Swift.Int" {
+  (return loc=15:9 (call ty="Swift.Int" loc=15:27 ref=@"M.Dispatcher.on(_:_:)"#"(Swift.String, (M.Dispatcher.Event) -> Swift.Bool) -> Swift.Int" base=(var ty="M.Dispatcher" loc=15:16 ref=@"dispatcher") func="(Swift.String, (M.Dispatcher.Event) -> Swift.Bool) -> Swift.Int" (var ty="Swift.String" loc=15:30 ref=@"name") (closure ty="(M.Dispatcher.Event) -> Swift.Bool" loc=15:36 number=0 iso=none params={ (param @"event" ty="M.Dispatcher.Event") } captures={ (weak inner=@"self~2" ty="Swift.Optional<M.Listener>" init=(convert ty="Swift.Optional<M.Listener>" how=wrap (var ty="M.Listener" loc=15:44 ref=@"self"))) } {
+    (return (call ty="Swift.Bool" loc=16:34 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Bool>" func="(consuming Swift.Optional<Swift.Bool>, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (opt_scope ty="Swift.Optional<Swift.Bool>" loc=16:19 (convert ty="Swift.Optional<Swift.Bool>" how=wrap (call ty="Swift.Bool" loc=16:19 ref=@"M.Listener.receive(_:)"#"(M.Dispatcher.Event) -> Swift.Bool" dispatch=class base=(opt_bind ty="M.Listener" loc=16:17 (convert ty="Swift.Optional<M.Listener>" loc=16:13 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Listener>" loc=16:13 (var ty="@sil_weak Swift.Optional<M.Listener>" lvalue loc=16:13 ref=@"self~2")))) func="(M.Dispatcher.Event) -> Swift.Bool" (var ty="M.Dispatcher.Event" loc=16:27 ref=@"event")))) (closure ty="@noescape () throws -> Swift.Bool" loc=16:37 number=0 auto iso=none params={ } { (return (bool ty="Swift.Bool" loc=16:37 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")) })))
+  })))
+}
+body @"M.Listener.deinit" {
+  (expr (call ty="()" loc=21:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=21:15 (convert ty="Any" loc=21:15 how=erase (call ty="Swift.String" loc=21:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=21:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:15 text="listener " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=21:26 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:26 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=21:27 ref=@"M.Listener.label" direct base=(var ty="M.Listener" loc=21:27 ref=@"self"))))
+    (expr (call ty="()" loc=21:33 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=21:33 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=21:33 text=" freed" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=21:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=21:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.NumberListener.receive(_:)"#"(M.Dispatcher.Event) -> Swift.Bool" {
+  (guard loc=29:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"number")) (opt_scope ty="Swift.Optional<Swift.Int>" loc=29:42 (as_opt ty="Swift.Optional<Swift.Int>" loc=29:42 to="Swift.Int" (opt_bind ty="Any" loc=29:34 (member ty="Swift.Optional<Any>" loc=29:34 ref=@"M.Dispatcher.Event.payload" base=(var ty="M.Dispatcher.Event" loc=29:28 ref=@"event")))))) else= {
+    (return loc=29:57 (bool ty="Swift.Bool" loc=29:64 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+  })
+  (expr (call ty="()" loc=30:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=30:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=30:9 (member ty="Swift.Int" lvalue loc=30:9 ref=@"M.NumberListener.total" base=(var ty="M.NumberListener" loc=30:9 ref=@"self"))) (var ty="Swift.Int" loc=30:18 ref=@"number")))
+  (return loc=31:9 (call ty="Swift.Bool" loc=31:22 ref=@"M.Listener.receive(_:)"#"(M.Dispatcher.Event) -> Swift.Bool" dispatch=super base=(convert ty="M.Listener" loc=31:16 how=upcast (var ty="M.NumberListener" loc=31:16 ref=@"self")) func="(M.Dispatcher.Event) -> Swift.Bool" (var ty="M.Dispatcher.Event" loc=31:30 ref=@"event")))
+}
+body @"M.NumberListener.init(label:)"#"(Swift.String) -> M.NumberListener" {
+  (expr (call ty="()" ref=@"M.Listener.init(label:)"#"(Swift.String) -> M.Listener" base=(convert ty="M.Listener" how=upcast (var ty="M.NumberListener" ref=@"self")) func="(Swift.String) -> M.Listener" (var ty="Swift.String" ref=@"label")))
+  (return)
+}
+body @"M.NumberListener.deinit" { }

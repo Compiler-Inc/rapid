@@ -1,0 +1,65 @@
+decls {
+final class Trace {
+    var steps: [String] = []
+
+    func note(_ step: String) -> Int { }
+}
+
+final class Archive {
+    let trace: Trace
+    var base: Int
+
+    lazy var index: Int = trace.note("index") * 100 + base
+    lazy var names: [String] = {
+        _ = self.trace.note("names")
+        return ["n\(self.base)", "tail"]
+    }()
+
+    init(trace: Trace, base: Int) { }
+}
+}
+
+decls {
+struct Shelf {
+    var width: Int
+    let trace: Trace
+
+    lazy var capacity: Int = trace.note("capacity") + width * 10
+
+    init(width: Int, trace: Trace) { }
+}
+
+func readTwice(_ archive: Archive) -> Int { }
+
+func capacity(_ shelf: inout Shelf) -> Int { }
+}
+
+decls {
+let trace: M.Trace = Trace()
+let archive: M.Archive = Archive(trace: trace, base: 7)
+var shelf: M.Shelf = Shelf(width: 3, trace: trace)
+}
+
+body @"M.Shelf.capacity.get" {
+  (if cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"tmp1")) (member ty="Swift.Optional<Swift.Int>" ref=@"M.Shelf.$__lazy_storage_$_capacity" direct base=(var ty="M.Shelf" ref=@"self"))) then= {
+    (return (var ty="Swift.Int" ref=@"tmp1"))
+  })
+  (let_var pat=(var ty="Swift.Int" let @"tmp2") init=(call ty="Swift.Int" loc=5:53 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=5:53) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=5:36 ref=@"M.Trace.note(_:)"#"(Swift.String) -> Swift.Int" base=(member ty="M.Trace" loc=5:30 ref=@"M.Shelf.trace" base=(load ty="M.Shelf" loc=5:30 (var ty="M.Shelf" lvalue loc=5:30 ref=@"self"))) func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=5:41 text="capacity" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (call ty="Swift.Int" loc=5:61 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=5:61) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=5:55 (member ty="Swift.Int" lvalue loc=5:55 ref=@"M.Shelf.width" base=(var ty="M.Shelf" lvalue loc=5:55 ref=@"self"))) (int ty="Swift.Int" loc=5:63 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Shelf.$__lazy_storage_$_capacity" direct base=(var ty="M.Shelf" lvalue ref=@"self")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" ref=@"tmp2" direct))))
+  (return (var ty="Swift.Int" ref=@"tmp2" direct))
+}
+body @"M.Shelf.capacity.set" {
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Shelf.$__lazy_storage_$_capacity" direct base=(var ty="M.Shelf" lvalue ref=@"self")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" ref=@"newValue"))))
+}
+body @"M.Shelf.init(width:trace:)"#"(Swift.Int, M.Trace) -> M.Shelf" {
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Shelf.width" direct base=(var ty="M.Shelf" lvalue loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:22 ref=@"width")))
+  (expr (assign ty="()" loc=9:20 (member ty="M.Trace" lvalue loc=9:14 ref=@"M.Shelf.trace" direct base=(var ty="M.Shelf" lvalue loc=9:9 ref=@"self")) (var ty="M.Trace" loc=9:22 ref=@"trace")))
+  (return)
+}
+body @"M.readTwice(_:)"#"(M.Archive) -> Swift.Int" {
+  (return loc=14:5 (call ty="Swift.Int" loc=14:26 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=14:20 (member ty="Swift.Int" lvalue loc=14:20 ref=@"M.Archive.index" base=(var ty="M.Archive" loc=14:12 ref=@"archive"))) (load ty="Swift.Int" loc=14:36 (member ty="Swift.Int" lvalue loc=14:36 ref=@"M.Archive.index" base=(var ty="M.Archive" loc=14:28 ref=@"archive")))))
+}
+body @"M.capacity(_:)"#"(inout M.Shelf) -> Swift.Int" {
+  (expr (call ty="()" loc=18:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=18:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=18:5 (member ty="Swift.Int" lvalue loc=18:11 ref=@"M.Shelf.width" base=(var ty="M.Shelf" lvalue loc=18:5 ref=@"shelf"))) (int ty="Swift.Int" loc=18:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=19:5 (load ty="Swift.Int" loc=19:18 (member ty="Swift.Int" lvalue loc=19:18 ref=@"M.Shelf.capacity" base=(var ty="M.Shelf" lvalue loc=19:12 ref=@"shelf"))))
+}

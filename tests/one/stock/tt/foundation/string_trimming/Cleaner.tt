@@ -1,0 +1,50 @@
+decls {
+import Foundation
+
+struct Cleaner {
+    let punctuation: Foundation.CharacterSet = CharacterSet(charactersIn: "!?.,")
+
+    func trimmed(_ text: String) -> String { }
+
+    func bare(_ text: String) -> String { }
+
+    func slug(_ text: String) -> String { }
+}
+}
+
+decls {
+import Foundation
+
+struct Template {
+    var source: String
+
+    func filled(name: String, count: Int) -> String { }
+
+    func masked() -> String { }
+
+    func firstBrace() -> Int? { }
+}
+}
+
+decls {
+import Foundation
+
+let cleaner: M.Cleaner = Cleaner()
+let template: M.Template = Template(source: "Hi {name}, {name} has {count} of 250 in room 12")
+}
+
+body @"M.Cleaner.trimmed(_:)"#"(Swift.String) -> Swift.String" {
+  (return loc=7:9 (call ty="Swift.String" loc=7:21 ref=@"Foundation.(Swift.StringProtocol).trimmingCharacters(in:)"#"(Foundation.CharacterSet) -> Swift.String" subs="<Swift.String>" base=(var ty="Swift.String" loc=7:16 ref=@"text") func="(Foundation.CharacterSet) -> Swift.String" (var ty="Foundation.CharacterSet" loc=7:45 ref=@"Foundation.CharacterSet.whitespacesAndNewlines" base=(type ty="Foundation.CharacterSet.Type" loc=7:44))))
+}
+body @"M.Cleaner.bare(_:)"#"(Swift.String) -> Swift.String" {
+  (return loc=11:9 (call ty="Swift.String" loc=11:21 ref=@"Foundation.(Swift.StringProtocol).trimmingCharacters(in:)"#"(Foundation.CharacterSet) -> Swift.String" subs="<Swift.String>" base=(var ty="Swift.String" loc=11:16 ref=@"text") func="(Foundation.CharacterSet) -> Swift.String" (call ty="Foundation.CharacterSet" loc=11:56 ref=@"Foundation.CharacterSet.union(_:)"#"(Foundation.CharacterSet) -> Foundation.CharacterSet" base=(member ty="Foundation.CharacterSet" loc=11:44 ref=@"M.Cleaner.punctuation" base=(var ty="M.Cleaner" loc=11:44 ref=@"self")) func="(Foundation.CharacterSet) -> Foundation.CharacterSet" (var ty="Foundation.CharacterSet" loc=11:63 ref=@"Foundation.CharacterSet.whitespaces" base=(type ty="Foundation.CharacterSet.Type" loc=11:62)))))
+}
+body @"M.Cleaner.slug(_:)"#"(Swift.String) -> Swift.String" {
+  (let_var loc=15:9 pat=(var ty="Foundation.CharacterSet" let @"allowed") init=(var ty="Foundation.CharacterSet" loc=15:36 ref=@"Foundation.CharacterSet.alphanumerics" base=(type ty="Foundation.CharacterSet.Type" loc=15:23)))
+  (return loc=16:9 (call ty="Swift.String" loc=19:14 ref=@"Swift.BidirectionalCollection.joined(separator:)"#"(Swift.String) -> Swift.String" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=18:14 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>, Swift.Never>" base=(call ty="Swift.Array<Swift.String>" loc=17:14 ref=@"Foundation.(Swift.StringProtocol).components(separatedBy:)"#"(Foundation.CharacterSet) -> Swift.Array<Swift.String>" subs="<Swift.String>" base=(call ty="Swift.String" loc=16:21 ref=@"Swift.String.lowercased()"#"() -> Swift.String" base=(var ty="Swift.String" loc=16:16 ref=@"text") func="() -> Swift.String") func="(Foundation.CharacterSet) -> Swift.Array<Swift.String>" (member ty="Foundation.CharacterSet" loc=17:46 ref=@"Foundation.CharacterSet.inverted" base=(var ty="Foundation.CharacterSet" loc=17:38 ref=@"allowed"))) func="(@noescape (Swift.String) -> Swift.Bool) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.String) -> Swift.Bool" loc=18:21 number=0 iso=none params={ (param @"$0" ty="Swift.String") } {
+    (return (call ty="Swift.Bool" loc=18:23 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=18:23) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=18:27 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=18:24 ref=@"$0"))))
+  })) func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=19:32 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Cleaner.init()"#"() -> M.Cleaner" {
+  (return)
+}

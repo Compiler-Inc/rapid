@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+enum Phase { case run(Int), done }
+func next(_ p: Phase) -> Phase {
+    if case .run(let n) = p, n > 0 { return .run(n - 1) }
+    return .done
+}
+//--- b.swift
+func drive(_ start: Phase) -> Int {
+    var p = start
+    var steps = 0
+    while case .run(let n) = p {
+        print("run", n)
+        steps += 1
+        p = next(p)
+    }
+    return steps
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(drive(.run(3)))
+        print(drive(.done))
+    }
+}
+//=== expect
+run 3
+run 2
+run 1
+run 0
+4
+0

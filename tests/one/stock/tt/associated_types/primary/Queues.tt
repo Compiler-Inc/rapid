@@ -1,0 +1,73 @@
+decls {
+func emptied(_ queue: some Queue<Int>) -> [Int] { }
+
+func fill(_ queue: inout any Queue<Int>, with values: [Int]) { }
+
+func makeQueue(stacked: Bool) -> any Queue<Int> { }
+
+func firstWord(_ queue: any Queue<String>) -> String { }
+}
+
+decls {
+protocol Queue<Element> {
+    associatedtype Element
+    var count: Int { get }
+    mutating func push(_ element: Element)
+    mutating func pop() -> Element?
+}
+
+struct Fifo<Element>: Queue {
+    private var storage: [Element] = []
+    var count: Int { get { } }
+
+    init() { }
+
+    mutating func push(_ element: Element) { }
+
+    mutating func pop() -> Element? { }
+}
+
+struct TallStack: Queue {
+    var tallest: Swift.Int = -1
+    private var storage: [Int] = []
+    var count: Int { get { } }
+
+    init() { }
+
+    mutating func push(_ element: Int) { }
+
+    mutating func pop() -> Int? { }
+}
+}
+
+decls {
+var line = makeQueue(stacked: false)
+var pile = makeQueue(stacked: true)
+var words: M.Fifo<Swift.String> = Fifo<String>()
+}
+
+body @"M.Fifo.count.get" {
+  (return loc=10:22 (member ty="Swift.Int" loc=10:37 ref=@"Swift.Array.count" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" loc=10:29 ref=@"M.Fifo.storage" subs="<$0_0>" base=(var ty="M.Fifo<$0_0>" loc=10:29 ref=@"self"))))
+}
+body @"M.Fifo.init()"#"() -> M.Fifo<$0_0>" {
+  (return)
+}
+body @"M.Fifo.push(_:)"#"($0_0) -> ()" {
+  (expr (call ty="()" loc=15:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=15:9 ref=@"M.Fifo.storage" subs="<$0_0>" base=(var ty="M.Fifo<$0_0>" lvalue loc=15:9 ref=@"self")) func="(consuming $0_0) -> ()" (var ty="$0_0" loc=15:24 ref=@"element")))
+}
+body @"M.Fifo.pop()"#"() -> Swift.Optional<$0_0>" {
+  (return loc=19:9 (ternary ty="Swift.Optional<$0_0>" loc=19:32 (member ty="Swift.Bool" loc=19:24 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<$0_0>>" base=(load ty="Swift.Array<$0_0>" loc=19:16 (member ty="Swift.Array<$0_0>" lvalue loc=19:16 ref=@"M.Fifo.storage" subs="<$0_0>" base=(var ty="M.Fifo<$0_0>" lvalue loc=19:16 ref=@"self")))) (nil ty="Swift.Optional<$0_0>" loc=19:34) (convert ty="Swift.Optional<$0_0>" how=wrap (call ty="$0_0" loc=19:48 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<$0_0>>" base=(member ty="Swift.Array<$0_0>" lvalue loc=19:40 ref=@"M.Fifo.storage" subs="<$0_0>" base=(var ty="M.Fifo<$0_0>" lvalue loc=19:40 ref=@"self")) func="() -> $0_0"))))
+}
+body @"M.TallStack.count.get" {
+  (return loc=26:22 (member ty="Swift.Int" loc=26:37 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=26:29 ref=@"M.TallStack.storage" base=(var ty="M.TallStack" loc=26:29 ref=@"self"))))
+}
+body @"M.TallStack.init()"#"() -> M.TallStack" {
+  (return)
+}
+body @"M.TallStack.push(_:)"#"(Swift.Int) -> ()" {
+  (expr (assign ty="()" loc=31:17 (member ty="Swift.Int" lvalue loc=31:9 ref=@"M.TallStack.tallest" base=(var ty="M.TallStack" lvalue loc=31:9 ref=@"self")) (call ty="Swift.Int" loc=31:19 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Int>" func="(Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=31:23 (member ty="Swift.Int" lvalue loc=31:23 ref=@"M.TallStack.tallest" base=(var ty="M.TallStack" lvalue loc=31:23 ref=@"self"))) (var ty="Swift.Int" loc=31:32 ref=@"element"))))
+  (expr (call ty="()" loc=32:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=32:9 ref=@"M.TallStack.storage" base=(var ty="M.TallStack" lvalue loc=32:9 ref=@"self")) func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=32:24 ref=@"element")))
+}
+body @"M.TallStack.pop()"#"() -> Swift.Optional<Swift.Int>" {
+  (return loc=36:9 (call ty="Swift.Optional<Swift.Int>" loc=36:24 ref=@"Swift.RangeReplaceableCollection.popLast()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=36:16 ref=@"M.TallStack.storage" base=(var ty="M.TallStack" lvalue loc=36:16 ref=@"self")) func="() -> Swift.Optional<Swift.Int>"))
+}

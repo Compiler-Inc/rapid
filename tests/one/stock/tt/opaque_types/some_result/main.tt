@@ -1,0 +1,59 @@
+decls {
+func paint<P: Pattern>(_ pattern: P, count: Int) -> String { }
+
+func sampler() -> [String] { }
+
+func evenTotal(_ limit: Int) -> Int { }
+}
+
+decls {
+protocol Pattern {
+    func cell(_ index: Int) -> String
+}
+
+private struct Stripes: Pattern {
+    let width: Int
+    let mark: String
+
+    func cell(_ index: Int) -> String { }
+}
+
+private struct Offset<Base: Pattern>: Pattern {
+    let tilt: Int8
+    let base: Base
+
+    func cell(_ index: Int) -> String { }
+}
+
+func stripes(width: Int) -> some Pattern { }
+
+func shifted(_ tilt: Int8, _ mark: String) -> some Pattern { }
+
+struct Palette {
+    let mark: String
+
+    var main: some Pattern { get { } }
+}
+
+func evenNumbers(upTo limit: Int) -> some Collection<Int> { }
+}
+
+decls {
+let pair = [stripes(width: 1), stripes(width: 2)]
+}
+
+opaque @"M.stripes(width:)"#"(Swift.Int) -> @opaque(M.stripes(width:), 0)" { "M.Stripes" }
+opaque @"M.shifted(_:_:)"#"(Swift.Int8, Swift.String) -> @opaque(M.shifted(_:_:), 0)" { "M.Offset<M.Stripes>" }
+opaque @"M.Palette.main" { "M.Stripes" }
+opaque @"M.evenNumbers(upTo:)"#"(Swift.Int) -> @opaque(M.evenNumbers(upTo:), 0)" { "Swift.Array<Swift.Int>" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (for_in loc=1:1 pat=(var ty="Swift.String" let @"row") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=1:12 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=1:12 ref=@"M.sampler()"#"() -> Swift.Array<Swift.String>" func="() -> Swift.Array<Swift.String>") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=1:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=1:1 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=2:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:11 (convert ty="Any" loc=2:11 how=erase (var ty="Swift.String" loc=2:11 ref=@"row"))) (default_arg ty="Swift.String" loc=2:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.Int" loc=4:7 ref=@"M.evenTotal(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=4:17 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=4:43 how=erase (member ty="Swift.Int" loc=4:43 ref=@"Swift.Collection.count" subs="<@opaque(M.evenNumbers(upTo:), 0)>" dispatch=witness conf="@opaque(M.evenNumbers(upTo:), 0): Swift.Collection" base=(call ty="@opaque(M.evenNumbers(upTo:), 0)" loc=4:22 ref=@"M.evenNumbers(upTo:)"#"(Swift.Int) -> @opaque_result(0)" func="(Swift.Int) -> @opaque(M.evenNumbers(upTo:), 0)" (int ty="Swift.Int" loc=4:40 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=5:1 pat=(var ty="Swift.Array<@opaque(M.stripes(width:), 0)>" let @"M.pair") init=(array ty="Swift.Array<@opaque(M.stripes(width:), 0)>" loc=5:12 (call ty="@opaque(M.stripes(width:), 0)" loc=5:13 ref=@"M.stripes(width:)"#"(Swift.Int) -> @opaque_result(0)" func="(Swift.Int) -> @opaque(M.stripes(width:), 0)" (int ty="Swift.Int" loc=5:28 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="@opaque(M.stripes(width:), 0)" loc=5:32 ref=@"M.stripes(width:)"#"(Swift.Int) -> @opaque_result(0)" func="(Swift.Int) -> @opaque(M.stripes(width:), 0)" (int ty="Swift.Int" loc=5:47 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:12 how=erase (call ty="Swift.Array<Swift.String>" loc=6:12 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<@opaque(M.stripes(width:), 0)>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<@opaque(M.stripes(width:), 0)>" loc=6:7 ref=@"M.pair") func="(@noescape (@opaque(M.stripes(width:), 0)) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (@opaque(M.stripes(width:), 0)) -> Swift.String" loc=6:16 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="@opaque(M.stripes(width:), 0)") } {
+    (return (call ty="Swift.String" loc=6:29 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=6:29) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=6:21 ref=@"M.Pattern.cell(_:)"#"(Swift.Int) -> Swift.String" subs="<@opaque(M.stripes(width:), 0)>" dispatch=witness conf="@opaque(M.stripes(width:), 0): M.Pattern" base=(var ty="@opaque(M.stripes(width:), 0)" loc=6:18 ref=@"$0") func="(Swift.Int) -> Swift.String" (int ty="Swift.Int" loc=6:26 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.String" loc=6:34 ref=@"M.Pattern.cell(_:)"#"(Swift.Int) -> Swift.String" subs="<@opaque(M.stripes(width:), 0)>" dispatch=witness conf="@opaque(M.stripes(width:), 0): M.Pattern" base=(var ty="@opaque(M.stripes(width:), 0)" loc=6:31 ref=@"$0") func="(Swift.Int) -> Swift.String" (int ty="Swift.Int" loc=6:39 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:7 how=erase (call ty="Swift.String" loc=7:7 ref=@"M.paint(_:count:)"#"($0_0, Swift.Int) -> Swift.String" subs="<@opaque(M.shifted(_:_:), 0)>" func="(@opaque(M.shifted(_:_:), 0), Swift.Int) -> Swift.String" (call ty="@opaque(M.shifted(_:_:), 0)" loc=7:13 ref=@"M.shifted(_:_:)"#"(Swift.Int8, Swift.String) -> @opaque_result(0)" func="(Swift.Int8, Swift.String) -> @opaque(M.shifted(_:_:), 0)" (int ty="Swift.Int8" loc=7:21 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=7:24 text="long mark " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (int ty="Swift.Int" loc=7:46 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

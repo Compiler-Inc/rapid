@@ -1,0 +1,20 @@
+// What array_literal.tt lowers to. The library makes the array with room for two; the elements are written through the pointer
+// it returns. Two direct results are two values.
+sil_stage canonical
+decls { func test(_ a: String, _ b: String) -> Array<String> }
+sil hidden [ossa] @$s1M4testySaySSGSS_SStF : $@convention(thin) (@guaranteed Swift.String, @guaranteed Swift.String) -> @owned Swift.Array<Swift.String> {
+bb0(%0 : @guaranteed $Swift.String, %1 : @guaranteed $Swift.String):
+  %2 = integer_literal $Builtin.Word, 2
+  %3 = function_ref @$ss27_allocateUninitializedArrayySayxG_BptBwlF : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  (%4, %5) = apply %3<Swift.String>(%2) : $@convention(thin) <$0_0> (Builtin.Word) -> (@owned Swift.Array<$0_0>, Builtin.RawPointer)
+  %6 = pointer_to_address %5 to $*Swift.String
+  %7 = copy_value %0
+  store %7 to [init] %6
+  %8 = integer_literal $Builtin.Word, 1
+  %9 = index_addr %6, %8
+  %10 = copy_value %1
+  store %10 to [init] %9
+  %11 = function_ref @$ss27_finalizeUninitializedArrayySayxGABnlF : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  %12 = apply %11<Swift.String>(%4) : $@convention(thin) <$0_0> (@owned Swift.Array<$0_0>) -> @owned Swift.Array<$0_0>
+  return %12
+}

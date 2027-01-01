@@ -1,0 +1,7 @@
+let track = Track(id: 311, title: "Low Tide", seconds: 184.5, plays: -20)
+print(try trackText(track), track.isLoaded)
+let loaded = try loadTrack(#"{"track_id":9,"title":"Ember","duration_seconds":61.25,"play-count":70000,"isLoaded":false}"#)
+print(loaded.id, loaded.title, loaded.seconds, loaded.plays, loaded.isLoaded)
+print(keyNames())
+print(isKnownKey("track_id"), isKnownKey("id"), isKnownKey("play-count"), isKnownKey("isLoaded"))
+print(try trackText(loaded))

@@ -1,0 +1,27 @@
+decls {
+func ranking(of players: [String]) async -> [Score] { }
+
+func squareSum(upTo limit: Int) async -> Int { }
+}
+
+decls {
+struct Score {
+    var player: String
+    var points: Int
+    var bonus: Double?
+}
+
+func score(of player: String, rounds: Int) async -> Score { }
+}
+
+decls {
+}
+
+body @"M.score(of:rounds:)"#"(Swift.String, Swift.Int) async -> M.Score" {
+  (let_var loc=8:5 pat=(var ty="Swift.Int" var @"points") init=(member ty="Swift.Int" loc=8:25 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=8:18 ref=@"player")))
+  (for_in loc=9:5 pat=(var ty="Swift.Int" let @"round") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=9:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=9:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=9:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=9:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=9:22 ref=@"rounds")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=9:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=9:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (await ty="()" loc=10:9 (call ty="()" loc=10:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=10:15) func="() async -> ()" async)))
+    (expr (call ty="()" loc=11:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=11:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=11:9 (var ty="Swift.Int" lvalue loc=11:9 ref=@"points")) (call ty="Swift.Int" loc=11:25 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=11:19 ref=@"round") (int ty="Swift.Int" loc=11:27 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })
+  (return loc=13:5 (call ty="M.Score" loc=13:12 ref=@"M.Score.init(player:points:bonus:)"#"(Swift.String, Swift.Int, Swift.Optional<Swift.Double>) -> M.Score" allocating base=(type ty="M.Score.Type" loc=13:12) func="(Swift.String, Swift.Int, Swift.Optional<Swift.Double>) -> M.Score" (var ty="Swift.String" loc=13:26 ref=@"player") (load ty="Swift.Int" loc=13:42 (var ty="Swift.Int" lvalue loc=13:42 ref=@"points")) (ternary ty="Swift.Optional<Swift.Double>" loc=13:68 (call ty="Swift.Bool" loc=13:64 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=13:64) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=13:57 ref=@"rounds") (int ty="Swift.Int" loc=13:66 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (convert ty="Swift.Optional<Swift.Double>" how=wrap (call ty="Swift.Double" loc=13:85 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=13:85) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=13:70 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=13:70) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=13:77 ref=@"rounds")) (int ty="Swift.Double" loc=13:87 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))) (nil ty="Swift.Optional<Swift.Double>" loc=13:91))))
+}

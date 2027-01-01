@@ -1,0 +1,12 @@
+// `x.step(change(&x))` changes x before the call begins to.
+decls {
+  protocol P { mutating func step(_ by: Int) }
+  func change(_ x: inout any P) -> Int
+  func stepSelf(_ x: inout any P)
+}
+body @"M.stepSelf(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.P" ref=@"x" lvalue)
+    body=(call ty="()" ref=@"M.P.step(_:)" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>" func="(Swift.Int) -> ()"
+               base=(placeholder ty="@opened(1, any M.P)" hole=1 lvalue)
+               (call ty="Swift.Int" ref=@"M.change(_:)" func="(inout any M.P) -> Swift.Int" (inout ty="any M.P" (var ty="any M.P" ref=@"x" lvalue))))))
+}

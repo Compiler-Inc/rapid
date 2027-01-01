@@ -1,0 +1,51 @@
+decls {
+import Foundation
+
+struct EventLine {
+    let title: String
+    let date: Date
+}
+
+func render(_ event: EventLine, day: Stamp, time: Stamp) -> String { }
+
+func parseLine(_ line: String, with stamp: Stamp) -> EventLine? { }
+}
+
+decls {
+import Foundation
+
+struct Stamp {
+    private let formatter: DateFormatter
+
+    init(format: String, offsetHours: Int = 0) { }
+
+    func text(_ date: Date) -> String { }
+
+    func date(_ text: String) -> Date? { }
+}
+}
+
+decls {
+import Foundation
+
+let day: M.Stamp = Stamp(format: "EEE, d MMM yyyy")
+let time: M.Stamp = Stamp(format: "h:mm a")
+let sortable: M.Stamp = Stamp(format: "yyyy-MM-dd HH:mm:ss")
+let event: M.EventLine = EventLine(title: "launch", date: Date(timeIntervalSince1970: 1_700_000_000))
+}
+
+body @"M.Stamp.init(format:offsetHours:)"#"(Swift.String, Swift.Int) -> M.Stamp" {
+  (let_var loc=7:9 pat=(var ty="__C.NSDateFormatter" let @"formatter") init=(call ty="__C.NSDateFormatter" loc=7:25 ref=@"Foundation.DateFormatter.init()"#"() -> __C.NSDateFormatter" dispatch=objc allocating base=(type ty="__C.NSDateFormatter.Type" loc=7:25) func="() -> __C.NSDateFormatter"))
+  (expr (assign ty="()" loc=8:26 (member ty="Swift.Optional<Foundation.Locale>" lvalue loc=8:19 ref=@"Foundation.DateFormatter.locale" dispatch=objc base=(var ty="__C.NSDateFormatter" loc=8:9 ref=@"formatter")) (convert ty="Swift.Optional<Foundation.Locale>" how=wrap (call ty="Foundation.Locale" loc=8:28 ref=@"Foundation.Locale.init(identifier:)"#"(Swift.String) -> Foundation.Locale" allocating base=(type ty="Foundation.Locale.Type" loc=8:28) func="(Swift.String) -> Foundation.Locale" (string ty="Swift.String" loc=8:47 text="en_US_POSIX" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (expr (assign ty="()" loc=9:28 (member ty="Swift.Optional<Foundation.Calendar>" lvalue loc=9:19 ref=@"Foundation.DateFormatter.calendar" dispatch=objc base=(var ty="__C.NSDateFormatter" loc=9:9 ref=@"formatter")) (convert ty="Swift.Optional<Foundation.Calendar>" how=wrap (call ty="Foundation.Calendar" loc=9:30 ref=@"Foundation.Calendar.init(identifier:)"#"(borrowing Foundation.Calendar.Identifier) -> Foundation.Calendar" allocating base=(type ty="Foundation.Calendar.Type" loc=9:30) func="(borrowing Foundation.Calendar.Identifier) -> Foundation.Calendar" (case ty="Foundation.Calendar.Identifier" loc=9:52 ref=@"Foundation.Calendar.Identifier.gregorian(_:)" func="() -> Foundation.Calendar.Identifier")))))
+  (expr (assign ty="()" loc=10:28 (member ty="Swift.Optional<Foundation.TimeZone>" lvalue loc=10:19 ref=@"Foundation.DateFormatter.timeZone" dispatch=objc base=(var ty="__C.NSDateFormatter" loc=10:9 ref=@"formatter")) (call ty="Swift.Optional<Foundation.TimeZone>" loc=10:30 ref=@"Foundation.TimeZone.init(secondsFromGMT:)"#"(Swift.Int) -> Swift.Optional<Foundation.TimeZone>" allocating base=(type ty="Foundation.TimeZone.Type" loc=10:30) func="(Swift.Int) -> Swift.Optional<Foundation.TimeZone>" (call ty="Swift.Int" loc=10:67 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:67) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:55 ref=@"offsetHours") (int ty="Swift.Int" loc=10:69 text="3600" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+  (expr (assign ty="()" loc=11:30 (member ty="Swift.Optional<Swift.String>" lvalue loc=11:19 ref=@"Foundation.DateFormatter.dateFormat" dispatch=objc base=(var ty="__C.NSDateFormatter" loc=11:9 ref=@"formatter")) (convert ty="Swift.Optional<Swift.String>" how=wrap (var ty="Swift.String" loc=11:32 ref=@"format"))))
+  (expr (assign ty="()" loc=12:24 (member ty="__C.NSDateFormatter" lvalue loc=12:14 ref=@"M.Stamp.formatter" direct base=(var ty="M.Stamp" lvalue loc=12:9 ref=@"self")) (var ty="__C.NSDateFormatter" loc=12:26 ref=@"formatter")))
+  (return)
+}
+body @"M.Stamp.text(_:)"#"(Foundation.Date) -> Swift.String" {
+  (return loc=16:9 (call ty="Swift.String" loc=16:26 ref=@"Foundation.DateFormatter.string(from:)"#"(Foundation.Date) -> Swift.String" dispatch=objc base=(member ty="__C.NSDateFormatter" loc=16:16 ref=@"M.Stamp.formatter" base=(var ty="M.Stamp" loc=16:16 ref=@"self")) func="(Foundation.Date) -> Swift.String" (var ty="Foundation.Date" loc=16:39 ref=@"date")))
+}
+body @"M.Stamp.date(_:)"#"(Swift.String) -> Swift.Optional<Foundation.Date>" {
+  (return loc=20:9 (call ty="Swift.Optional<Foundation.Date>" loc=20:26 ref=@"Foundation.DateFormatter.date(from:)"#"(Swift.String) -> Swift.Optional<Foundation.Date>" dispatch=objc base=(member ty="__C.NSDateFormatter" loc=20:16 ref=@"M.Stamp.formatter" base=(var ty="M.Stamp" loc=20:16 ref=@"self")) func="(Swift.String) -> Swift.Optional<Foundation.Date>" (var ty="Swift.String" loc=20:37 ref=@"text")))
+}

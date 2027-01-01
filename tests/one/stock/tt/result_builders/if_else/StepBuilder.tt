@@ -1,0 +1,56 @@
+decls {
+enum Heat {
+    case low(Int)
+    case high
+    case off
+}
+
+@StepBuilder
+func recipe(vegan: Bool, heat: Heat) -> [Step] { }
+
+func outline(_ steps: [Step]) -> String { }
+}
+
+decls {
+struct Step {
+    var name: String
+    var minutes: Int
+}
+
+@resultBuilder
+struct StepBuilder {
+    static func buildExpression(_ step: Step) -> [Step] { }
+
+    static func buildExpression(_ name: String) -> [Step] { }
+
+    static func buildBlock(_ parts: [Step]...) -> [Step] { }
+
+    static func buildEither(first part: [Step]) -> [Step] { }
+
+    static func buildEither(second part: [Step]) -> [Step] { }
+}
+}
+
+decls {
+}
+
+body @"M.StepBuilder.buildExpression(_:)"#"(M.Step) -> Swift.Array<M.Step>" {
+  (return loc=9:9 (array ty="Swift.Array<M.Step>" loc=9:16 (var ty="M.Step" loc=9:17 ref=@"step")))
+}
+body @"M.StepBuilder.buildExpression(_:)"#"(Swift.String) -> Swift.Array<M.Step>" {
+  (return loc=13:9 (array ty="Swift.Array<M.Step>" loc=13:16 (call ty="M.Step" loc=13:17 ref=@"M.Step.init(name:minutes:)"#"(Swift.String, Swift.Int) -> M.Step" allocating base=(type ty="M.Step.Type" loc=13:17) func="(Swift.String, Swift.Int) -> M.Step" (var ty="Swift.String" loc=13:28 ref=@"name") (int ty="Swift.Int" loc=13:43 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.StepBuilder.buildBlock(_:)"#"(Swift.Array<M.Step>...) -> Swift.Array<M.Step>" {
+  (return loc=17:9 (call ty="Swift.Array<M.Step>" loc=17:22 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Array<M.Step>>, Swift.Array<M.Step>>" base=(var ty="Swift.Array<Swift.Array<M.Step>>" loc=17:16 ref=@"parts") func="(@noescape (Swift.Array<M.Step>) throws -> Swift.Array<M.Step>) throws -> Swift.Array<M.Step>" (convert ty="@noescape (Swift.Array<M.Step>) throws -> Swift.Array<M.Step>" loc=17:30 how=func (closure ty="@noescape (Swift.Array<M.Step>) -> Swift.Array<M.Step>" loc=17:30 number=0 iso=none params={ (param @"$0" ty="Swift.Array<M.Step>") } {
+    (return (var ty="Swift.Array<M.Step>" loc=17:32 ref=@"$0"))
+  }))))
+}
+body @"M.StepBuilder.buildEither(first:)"#"(Swift.Array<M.Step>) -> Swift.Array<M.Step>" {
+  (return loc=21:9 (var ty="Swift.Array<M.Step>" loc=21:16 ref=@"part"))
+}
+body @"M.StepBuilder.buildEither(second:)"#"(Swift.Array<M.Step>) -> Swift.Array<M.Step>" {
+  (return loc=25:9 (call ty="Swift.Array<M.Step>" loc=25:21 ref=@"Swift.Array.+(_:_:)"#"(Swift.Array<$0_0>, Swift.Array<$0_0>) -> Swift.Array<$0_0>" subs="<M.Step>" base=(type ty="Swift.Array<M.Step>.Type" loc=25:21) func="@Sendable (Swift.Array<M.Step>, Swift.Array<M.Step>) -> Swift.Array<M.Step>" (var ty="Swift.Array<M.Step>" loc=25:16 ref=@"part") (array ty="Swift.Array<M.Step>" loc=25:23 (call ty="M.Step" loc=25:24 ref=@"M.Step.init(name:minutes:)"#"(Swift.String, Swift.Int) -> M.Step" allocating base=(type ty="M.Step.Type" loc=25:24) func="(Swift.String, Swift.Int) -> M.Step" (string ty="Swift.String" loc=25:35 text="else" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=25:52 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}
+body @"M.StepBuilder.init()"#"() -> M.StepBuilder" {
+  (return)
+}

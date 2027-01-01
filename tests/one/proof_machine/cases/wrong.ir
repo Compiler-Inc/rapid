@@ -1,0 +1,231 @@
+sil_stage canonical
+
+sil @f : $@convention(thin) (Builtin.Int64) -> Builtin.Int64
+
+sil @operands_swapped : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = builtin "sub_Int64"(%1, %0) : $Builtin.Int64
+  return %2
+}
+
+sil @signed_for_unsigned : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int1 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = builtin "cmp_slt_Int64"(%0, %1) : $Builtin.Int1
+  return %2
+}
+
+sil @sign_for_zero_extension : $@convention(thin) (Builtin.Int32) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int32):
+  %1 = builtin "sext_Int32_Int64"(%0) : $Builtin.Int64
+  return %1
+}
+
+sil @division_as_shift : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 2
+  %2 = builtin "ashr_Int64"(%0, %1) : $Builtin.Int64
+  return %2
+}
+
+sil @trap_lost : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int1, -1
+  %3 = builtin "sadd_with_overflow_Int64"(%0, %1, %2) : $(Builtin.Int64, Builtin.Int1)
+  (%4, %5) = destructure_tuple %3
+  return %4
+}
+
+sil @trap_of_other_sign : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int1, -1
+  %3 = builtin "uadd_with_overflow_Int64"(%0, %1, %2) : $(Builtin.Int64, Builtin.Int1)
+  (%4, %5) = destructure_tuple %3
+  cond_fail %5, "arithmetic overflow"
+  return %4
+}
+
+sil @cut_to_a_byte_lost : $@convention(thin) (Builtin.Int8, Builtin.Int8) -> Builtin.Int32 {
+bb0(%0 : $Builtin.Int8, %1 : $Builtin.Int8):
+  %2 = builtin "zext_Int8_Int32"(%0) : $Builtin.Int32
+  %3 = builtin "zext_Int8_Int32"(%1) : $Builtin.Int32
+  %4 = builtin "add_Int32"(%2, %3) : $Builtin.Int32
+  return %4
+}
+
+sil @calls_in_other_order : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = function_ref @f
+  %3 = apply %2(%1)
+  %4 = apply %2(%0)
+  %5 = builtin "add_Int64"(%3, %4) : $Builtin.Int64
+  return %5
+}
+
+sil @call_lost : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  return %0
+}
+
+sil @call_twice : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = function_ref @f
+  %2 = apply %1(%0)
+  %3 = apply %1(%0)
+  return %0
+}
+
+sil @loop_one_round_more : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_sle_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+
+sil @loop_ends_unsigned : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_ult_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+
+sil @loop_starts_wrong : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%2, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+
+sil @loop_variables_swapped : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%6, %7)
+
+bb3:
+  return %4
+}
+
+sil @loop_uses_new_value : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  %6 = builtin "xor_Int64"(%4, %7) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+
+sil @loop_returns_other_value : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %3
+}
+
+sil @unrolled_without_the_odd_round : $@convention(thin) (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  %8 = builtin "xor_Int64"(%6, %7) : $Builtin.Int64
+  %9 = builtin "add_Int64"(%7, %2) : $Builtin.Int64
+  br bb1(%9, %8)
+
+bb3:
+  return %4
+}
+
+sil @trap_moved_out_of_a_loop : $@convention(thin) (Builtin.Int64, Builtin.Int1) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %8 : $Builtin.Int1):
+  cond_fail %8, "no"
+  %1 = integer_literal $Builtin.Int64, 0
+  %2 = integer_literal $Builtin.Int64, 1
+  br bb1(%1, %2)
+
+bb1(%3 : $Builtin.Int64, %4 : $Builtin.Int64):
+  %5 = builtin "cmp_slt_Int64"(%3, %0) : $Builtin.Int1
+  cond_br %5, bb2, bb3
+
+bb2:
+  %6 = builtin "xor_Int64"(%4, %3) : $Builtin.Int64
+  %7 = builtin "add_Int64"(%3, %2) : $Builtin.Int64
+  br bb1(%7, %6)
+
+bb3:
+  return %4
+}
+

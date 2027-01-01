@@ -1,0 +1,5 @@
+describeShelves()
+inspectRack(Rack<3, 3>())
+inspectRack(Rack<4, 4>())
+inspectRack(Rack<3, 5>())
+inspectRack(Rack<4, 5>())

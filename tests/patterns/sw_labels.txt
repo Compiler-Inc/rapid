@@ -1,0 +1,28 @@
+//=== Main
+//--- a.swift
+enum Order {
+    case buy(count: Int, price: Int)
+    case sell(count: Int, price: Int)
+    case hold(days: Int)
+}
+//--- b.swift
+func cash(_ o: Order) -> Int {
+    switch o {
+    case .buy(count: let c, price: let p): return -c * p
+    case let .sell(count: c, price: p): return c * p
+    case .hold(days: _): return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(cash(.buy(count: 2, price: 30)))
+        print(cash(.sell(count: 5, price: 11)))
+        print(cash(.hold(days: 9)))
+    }
+}
+//=== expect
+-60
+55
+0

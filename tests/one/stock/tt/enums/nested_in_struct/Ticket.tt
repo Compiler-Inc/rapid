@@ -1,0 +1,67 @@
+decls {
+func line(_ ticket: Ticket) -> String { }
+
+func assign(_ ticket: Ticket, to name: String) -> Ticket { }
+
+func count(_ kind: Ticket.Kind, in tickets: [Ticket]) -> Int { }
+}
+
+decls {
+struct Ticket {
+    enum Kind: String {
+        case bug, feature, chore
+    }
+
+    enum State {
+        case open
+        case assigned(to: String)
+        case closed(after: Int, reason: Reason)
+
+        enum Reason {
+            case fixed, duplicate
+        }
+    }
+
+    var id: Int16
+    var kind: Kind
+    var state: State = .open
+    var points: Double
+
+    mutating func close(after days: Int, _ reason: State.Reason) { }
+}
+}
+
+decls {
+let first: M.Ticket = Ticket(id: -321, kind: .bug, points: 3)
+var second: M.Ticket = Ticket(id: 77, kind: .chore, state: .assigned(to: "lin"), points: 1.25)
+let third: M.Ticket = assign(first, to: "somebody with a long name")
+}
+
+body @"M.Ticket.Kind.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Ticket.Kind>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.Kind.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.State.Reason.__derived_enum_equals(_:_:)"#"(M.Ticket.State.Reason, M.Ticket.State.Reason) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Ticket.State.Reason" ref=@"a")
+    (clause pat=(case ty="M.Ticket.State.Reason" ref=@"M.Ticket.State.Reason.fixed") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.State.Reason" ref=@"M.Ticket.State.Reason.duplicate") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Ticket.State.Reason" ref=@"b")
+    (clause pat=(case ty="M.Ticket.State.Reason" ref=@"M.Ticket.State.Reason.fixed") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause pat=(case ty="M.Ticket.State.Reason" ref=@"M.Ticket.State.Reason.duplicate") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Ticket.State.Reason.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Ticket.State.Reason.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Ticket.State.Reason>" func="(borrowing M.Ticket.State.Reason) -> Swift.Int" (var ty="M.Ticket.State.Reason" ref=@"self")))
+}
+body @"M.Ticket.close(after:_:)"#"(Swift.Int, M.Ticket.State.Reason) -> ()" {
+  (expr (assign ty="()" loc=22:15 (member ty="M.Ticket.State" lvalue loc=22:9 ref=@"M.Ticket.state" base=(var ty="M.Ticket" lvalue loc=22:9 ref=@"self")) (case ty="M.Ticket.State" loc=22:18 ref=@"M.Ticket.State.closed(after:reason:)" func="(Swift.Int, M.Ticket.State.Reason) -> M.Ticket.State" (var ty="Swift.Int" loc=22:32 ref=@"days") (var ty="M.Ticket.State.Reason" loc=22:46 ref=@"reason"))))
+}

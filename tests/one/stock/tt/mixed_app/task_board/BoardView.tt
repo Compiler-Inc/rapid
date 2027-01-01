@@ -1,0 +1,153 @@
+decls {
+import SwiftUI
+
+struct TaskRow: View {
+    let task: TaskItem
+    let onToggle: (Int) -> Void
+
+    var body: some View { get { } }
+}
+
+struct BoardView: View {
+    @ObservedObject var store: TaskStore
+
+    var header: String { get { } }
+
+    var rows: [TaskRow] { get { } }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import Foundation
+
+enum Effort: String, Codable, CaseIterable {
+    case small
+    case medium
+    case large = "very_large"
+
+    var points: Int { get { } }
+}
+
+struct TaskItem: Codable, Identifiable, Equatable {
+    let id: Int
+    var title: String
+    var effort: Effort
+    var due: Date?
+    var isDone: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case effort
+        case due = "due_at"
+        case isDone = "done"
+    }
+}
+}
+
+decls {
+import Combine
+import Foundation
+
+@MainActor
+final class TaskStore: ObservableObject {
+    @Published private(set) var tasks: [TaskItem] = []
+    @Published var showsDone: Swift.Bool = true
+
+    var visible: [TaskItem] { get { } }
+
+    var remainingPoints: Int { get { } }
+
+    func load(_ text: String) throws { }
+
+    func save() throws -> String { }
+
+    func toggle(_ id: TaskItem.ID) { }
+
+    func add(_ title: String, effort: Effort, due: Date? = nil) { }
+}
+}
+
+decls {
+import Combine
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let store: M.TaskStore = TaskStore()
+var changes: Swift.Int = 0
+let subscription: Combine.AnyCancellable = store.objectWillChange.sink { changes += 1 }
+let board: M.BoardView = BoardView(store: store)
+}
+
+opaque @"M.TaskRow.body" { "@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" }
+opaque @"M.BoardView.body" { "SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" }
+body @"M.TaskRow.body.get" {
+  (let_var pat=(var ty="@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" var @"$__builder0~2") init=(call ty="@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" loc=14:10 ref=@"SwiftUICore.(SwiftUI.View).onTapGesture(count:perform:)"#"(Swift.Int, () -> ()) -> @opaque_result(0)" subs="<SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>" base=(call ty="SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" loc=8:9 ref=@"SwiftUICore.HStack.init(alignment:spacing:content:)"#"(SwiftUI.VerticalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.HStack<$0_0>" subs="<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" allocating base=(type ty="SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>.Type" loc=8:9) func="(SwiftUI.VerticalAlignment, Swift.Optional<CoreGraphics.CGFloat>, @noescape () -> SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>) -> SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" order="1 2 0" (default_arg ty="SwiftUI.VerticalAlignment" loc=8:15 func=@"SwiftUICore.HStack.init(alignment:spacing:content:)"#"(SwiftUI.VerticalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.HStack<$0_0>" param=0 subs="<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>") (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=8:25 text="2" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (closure ty="@noescape () -> SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" loc=8:28 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.TaskRow") } {
+    (let_var pat=(var ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" var @"$__builder0"))
+    (if loc=9:13 cond=(member ty="Swift.Bool" loc=9:21 ref=@"M.TaskItem.isDone" base=(member ty="M.TaskItem" loc=9:16 ref=@"M.TaskRow.task" base=(var ty="M.TaskRow" loc=9:16 ref=@"self"))) then= {
+      (let_var pat=(var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" var @"$__builder1") init=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=10:28 ref=@"SwiftUICore.(SwiftUI.View).frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" subs="<SwiftUI.Color>" base=(var ty="SwiftUI.Color" loc=10:23 ref=@"SwiftUICore.(SwiftUI.Color).gray" base=(type ty="SwiftUI.Color.Type" loc=10:17)) func="(Swift.Optional<CoreGraphics.CGFloat>, Swift.Optional<CoreGraphics.CGFloat>, SwiftUI.Alignment) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=10:41 text="6" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=10:52 text="12" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (default_arg ty="SwiftUI.Alignment" loc=10:33 func=@"SwiftUI.View.frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" param=2 subs="<SwiftUI.Color>")))
+      (let_var pat=(var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" var @"$__builder2") init=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=9:28 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=9:28) func="(@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (load ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=10:17 (var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" lvalue loc=10:17 ref=@"$__builder1"))))
+      (expr (assign ty="()" loc=9:13 (var ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" lvalue loc=9:13 ref=@"$__builder0") (call ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" loc=9:28 ref=@"SwiftUICore.ViewBuilder.buildIf(_:)"#"(Swift.Optional<$0_0>) -> Swift.Optional<$0_0>" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=9:28) func="(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>) -> Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" (case ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" loc=9:28 ref=@"Swift.Optional.some(_:)" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" func="(@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)) -> Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" (load ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=9:28 (var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" lvalue loc=9:28 ref=@"$__builder2"))))))
+    } else= {
+      (expr (assign ty="()" loc=9:13 (var ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" lvalue loc=9:13 ref=@"$__builder0") (call ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" loc=11:13 ref=@"SwiftUICore.ViewBuilder.buildIf(_:)"#"(Swift.Optional<$0_0>) -> Swift.Optional<$0_0>" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=11:13) func="(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>) -> Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" (nil ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" loc=11:13))))
+    })
+    (let_var pat=(var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" var @"$__builder3") init=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=12:24 ref=@"SwiftUICore.(SwiftUI.View).frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" subs="<SwiftUI.Color>" base=(var ty="SwiftUI.Color" loc=12:19 ref=@"SwiftUICore.(SwiftUI.Color).blue" base=(type ty="SwiftUI.Color.Type" loc=12:13)) func="(Swift.Optional<CoreGraphics.CGFloat>, Swift.Optional<CoreGraphics.CGFloat>, SwiftUI.Alignment) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (call ty="CoreFoundation.CGFloat" loc=12:37 ref=@"CoreFoundation.CGFloat.init(_:)"#"($0_0) -> CoreFoundation.CGFloat" subs="<Swift.Int>" allocating base=(type ty="CoreFoundation.CGFloat.Type" loc=12:37) func="(Swift.Int) -> CoreFoundation.CGFloat" (call ty="Swift.Int" loc=12:64 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:64) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=12:57 ref=@"M.Effort.points" base=(member ty="M.Effort" loc=12:50 ref=@"M.TaskItem.effort" base=(member ty="M.TaskItem" loc=12:45 ref=@"M.TaskRow.task" base=(var ty="M.TaskRow" loc=12:45 ref=@"self")))) (int ty="Swift.Int" loc=12:66 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=12:79 text="12" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (default_arg ty="SwiftUI.Alignment" loc=12:29 func=@"SwiftUI.View.frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" param=2 subs="<SwiftUI.Color>")))
+    (return (call ty="SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" loc=8:28 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"(repeat $0_0) -> SwiftUI.TupleView<(repeat $0_0)>" subs="<Pack{Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)}>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=8:28) func="(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)) -> SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" (load ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" loc=9:13 (var ty="Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>" lvalue loc=9:13 ref=@"$__builder0")) (load ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=12:13 (var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" lvalue loc=12:13 ref=@"$__builder3"))))
+  })) func="(Swift.Int, () -> ()) -> @opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" order="1 0" (default_arg ty="Swift.Int" loc=14:23 func=@"SwiftUI.View.onTapGesture(count:perform:)"#"(Swift.Int, () -> ()) -> @opaque_result(0)" param=0 subs="<SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>") (closure ty="() -> ()" loc=14:23 number=1 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.TaskRow") } {
+    (return (call ty="()" loc=14:25 value=(member ty="(Swift.Int) -> ()" loc=14:25 ref=@"M.TaskRow.onToggle" base=(var ty="M.TaskRow" loc=14:25 ref=@"self")) func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=14:39 ref=@"M.TaskItem.id" base=(member ty="M.TaskItem" loc=14:34 ref=@"M.TaskRow.task" base=(var ty="M.TaskRow" loc=14:34 ref=@"self")))))
+  })))
+  (return (convert ty="@opaque(M.TaskRow.body, 0)" loc=7:25 how=to_opaque (call ty="@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" loc=7:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=7:25) func="(@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)) -> @opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" (load ty="@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" loc=8:9 (var ty="@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" lvalue loc=8:9 ref=@"$__builder0~2")))))
+}
+body @"M.BoardView.store.get" {
+  (return (member ty="M.TaskStore" ref=@"SwiftUICore.ObservedObject.wrappedValue" subs="<M.TaskStore>" base=(member ty="SwiftUICore.ObservedObject<M.TaskStore>" ref=@"M.BoardView._store" direct base=(var ty="M.BoardView" ref=@"self"))))
+}
+body @"M.BoardView.store.set" {
+  (expr (assign ty="()" (member ty="M.TaskStore" lvalue ref=@"SwiftUICore.ObservedObject.wrappedValue" subs="<M.TaskStore>" base=(member ty="SwiftUICore.ObservedObject<M.TaskStore>" lvalue ref=@"M.BoardView._store" direct base=(var ty="M.BoardView" lvalue ref=@"self"))) (var ty="M.TaskStore" ref=@"newValue")))
+}
+body @"M.BoardView.$store.get" {
+  (return (member ty="SwiftUICore.ObservedObject.Wrapper<M.TaskStore>" ref=@"SwiftUICore.ObservedObject.projectedValue" subs="<M.TaskStore>" base=(member ty="SwiftUICore.ObservedObject<M.TaskStore>" ref=@"M.BoardView._store" direct base=(var ty="M.BoardView" ref=@"self"))))
+}
+body @"M.BoardView.header.get" {
+  (let_var loc=22:9 pat=(var ty="Swift.Int" let @"done") init=(member ty="Swift.Int" loc=22:53 ref=@"Swift.Array.count" subs="<M.TaskItem>" base=(call ty="Swift.Array<M.TaskItem>" loc=22:32 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.TaskItem>, Swift.Never>" base=(member ty="Swift.Array<M.TaskItem>" loc=22:26 ref=@"M.TaskStore.tasks" base=(member ty="M.TaskStore" loc=22:20 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=22:20 ref=@"self"))) func="(@noescape (M.TaskItem) -> Swift.Bool) -> Swift.Array<M.TaskItem>" (closure ty="@noescape (M.TaskItem) -> Swift.Bool" loc=22:39 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.TaskItem") } {
+    (return (member ty="Swift.Bool" loc=22:44 ref=@"M.TaskItem.isDone" base=(var ty="M.TaskItem" loc=22:41 ref=@"$0")))
+  }))))
+  (return loc=23:9 (call ty="Swift.String" loc=23:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="23" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=23:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:18 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=23:19 ref=@"done")))
+    (expr (call ty="()" loc=23:24 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:24 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:24 text=" of " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:29 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:29 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=23:42 ref=@"Swift.Array.count" subs="<M.TaskItem>" base=(member ty="Swift.Array<M.TaskItem>" loc=23:36 ref=@"M.TaskStore.tasks" base=(member ty="M.TaskStore" loc=23:30 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=23:30 ref=@"self"))))))
+    (expr (call ty="()" loc=23:48 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:48 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:48 text=" done, " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:56 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:56 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=23:63 ref=@"M.TaskStore.remainingPoints" base=(member ty="M.TaskStore" loc=23:57 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=23:57 ref=@"self")))))
+    (expr (call ty="()" loc=23:79 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:79 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:79 text=" points left" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.BoardView.rows.get" {
+  (return (call ty="Swift.Array<M.TaskRow>" loc=27:23 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.TaskItem>, M.TaskRow, Swift.Never>" base=(member ty="Swift.Array<M.TaskItem>" loc=27:15 ref=@"M.TaskStore.visible" base=(member ty="M.TaskStore" loc=27:9 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=27:9 ref=@"self"))) func="(@noescape (M.TaskItem) -> M.TaskRow) -> Swift.Array<M.TaskRow>" (closure ty="@noescape (M.TaskItem) -> M.TaskRow" loc=27:27 number=0 iso="_Concurrency.MainActor" params={ (param @"task" ty="M.TaskItem") } captures={ (value var=@"self" ty="M.BoardView") } {
+    (return (call ty="M.TaskRow" loc=28:13 ref=@"M.TaskRow.init(task:onToggle:)"#"(M.TaskItem, (Swift.Int) -> ()) -> M.TaskRow" allocating base=(type ty="M.TaskRow.Type" loc=28:13) func="@_Concurrency.MainActor @Sendable (M.TaskItem, (Swift.Int) -> ()) -> M.TaskRow" (var ty="M.TaskItem" loc=28:27 ref=@"task") (closure ty="(Swift.Int) -> ()" loc=28:43 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"self" ty="M.BoardView") } {
+      (return (call ty="()" loc=28:51 ref=@"M.TaskStore.toggle(_:)"#"(Swift.Int) -> ()" base=(member ty="M.TaskStore" loc=28:45 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=28:45 ref=@"self")) func="@_Concurrency.MainActor @Sendable (Swift.Int) -> ()" (var ty="Swift.Int" loc=28:58 ref=@"$0")))
+    })))
+  })))
+}
+body @"M.BoardView.body.get" {
+  (let_var pat=(var ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" var @"$__builder0~3") init=(call ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" loc=33:9 ref=@"SwiftUICore.VStack.init(alignment:spacing:content:)"#"(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" subs="<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" allocating base=(type ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>.Type" loc=33:9) func="(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>) -> SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" (var ty="SwiftUI.HorizontalAlignment" loc=33:28 ref=@"SwiftUICore.(SwiftUI.HorizontalAlignment).leading" base=(type ty="SwiftUI.HorizontalAlignment.Type" loc=33:27)) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=33:46 text="3" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (closure ty="@noescape () -> SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" loc=33:49 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.BoardView") } {
+    (let_var pat=(var ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" var @"$__builder0~2") init=(call ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" loc=34:13 ref=@"SwiftUICore.(SwiftUI.ForEach).init(_:content:)"#"($0_0, ($0_0.[Swift.Sequence]Element) -> $0_2) -> SwiftUI.ForEach<$0_0, $0_1, $0_2>" subs="<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" allocating base=(type ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>.Type" loc=34:13) func="(Swift.Array<M.TaskItem>, (M.TaskItem) -> M.TaskRow) -> SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" (member ty="Swift.Array<M.TaskItem>" loc=34:27 ref=@"M.TaskStore.visible" base=(member ty="M.TaskStore" loc=34:21 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=34:21 ref=@"self"))) (closure ty="(M.TaskItem) -> M.TaskRow" loc=34:36 number=0 iso="_Concurrency.MainActor" params={ (param @"task" ty="M.TaskItem") } captures={ (value var=@"self" ty="M.BoardView") } {
+      (let_var pat=(var ty="M.TaskRow" var @"$__builder0") init=(call ty="M.TaskRow" loc=35:17 ref=@"M.TaskRow.init(task:onToggle:)"#"(M.TaskItem, (Swift.Int) -> ()) -> M.TaskRow" allocating base=(type ty="M.TaskRow.Type" loc=35:17) func="@_Concurrency.MainActor @Sendable (M.TaskItem, (Swift.Int) -> ()) -> M.TaskRow" (var ty="M.TaskItem" loc=35:31 ref=@"task") (closure ty="(Swift.Int) -> ()" loc=35:37 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"self" ty="M.BoardView") } {
+        (return (call ty="()" loc=35:45 ref=@"M.TaskStore.toggle(_:)"#"(Swift.Int) -> ()" base=(member ty="M.TaskStore" loc=35:39 ref=@"M.BoardView.store" base=(var ty="M.BoardView" loc=35:39 ref=@"self")) func="@_Concurrency.MainActor @Sendable (Swift.Int) -> ()" (var ty="Swift.Int" loc=35:52 ref=@"$0")))
+      })))
+      (return (call ty="M.TaskRow" loc=34:36 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<M.TaskRow>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=34:36) func="(M.TaskRow) -> M.TaskRow" (load ty="M.TaskRow" loc=35:17 (var ty="M.TaskRow" lvalue loc=35:17 ref=@"$__builder0"))))
+    })))
+    (return (call ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" loc=33:49 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=33:49) func="(SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>) -> SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" (load ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" loc=34:13 (var ty="SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>" lvalue loc=34:13 ref=@"$__builder0~2"))))
+  })))
+  (return (convert ty="@opaque(M.BoardView.body, 0)" loc=32:25 how=to_opaque (call ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" loc=32:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=32:25) func="(SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>) -> SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" (load ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" loc=33:9 (var ty="SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" lvalue loc=33:9 ref=@"$__builder0~3")))))
+}

@@ -1,0 +1,46 @@
+decls {
+func race() async -> [Outcome] { }
+
+func cancelHandle() async -> [Bool] { }
+}
+
+decls {
+struct Outcome {
+    var id: Int
+    var finished: Bool
+    var reason: String
+}
+
+func spinUntilCancelled(id: Int) async -> Outcome { }
+
+func checkEveryStep(id: Int) async -> Outcome { }
+
+func quick(id: Int) async -> Outcome { }
+}
+
+decls {
+}
+
+body @"M.spinUntilCancelled(id:)"#"(Swift.Int) async -> M.Outcome" {
+  (while loc=8:5 cond=(call ty="Swift.Bool" loc=8:11 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=8:11) func="@Sendable (Swift.Bool) -> Swift.Bool" (var ty="Swift.Bool" loc=8:17 ref=@"_Concurrency.Task.isCancelled" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=8:12))) do= {
+    (expr (await ty="()" loc=9:9 (call ty="()" loc=9:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=9:15) func="() async -> ()" async)))
+  })
+  (return loc=11:5 (call ty="M.Outcome" loc=11:12 ref=@"M.Outcome.init(id:finished:reason:)"#"(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" allocating base=(type ty="M.Outcome.Type" loc=11:12) func="(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" (var ty="Swift.Int" loc=11:24 ref=@"id") (bool ty="Swift.Bool" loc=11:38 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (string ty="Swift.String" loc=11:53 text="saw flag" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.checkEveryStep(id:)"#"(Swift.Int) async -> M.Outcome" {
+  (do loc=15:5 thrown="any Swift.Error" exhaustive do= {
+    (while loc=16:9 cond=(bool ty="Swift.Bool" loc=16:15 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") do= {
+      (expr (try ty="()" loc=17:22 (call ty="()" loc=17:22 ref=@"_Concurrency.Task.checkCancellation()"#"() throws -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=17:17) func="() throws -> ()" throws)))
+      (expr (await ty="()" loc=18:13 (call ty="()" loc=18:24 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=18:19) func="() async -> ()" async)))
+    })
+  }
+    (clause loc=20:7 pat=(is ty="any Swift.Error" to="_Concurrency.CancellationError") do= {
+      (return loc=21:9 (call ty="M.Outcome" loc=21:16 ref=@"M.Outcome.init(id:finished:reason:)"#"(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" allocating base=(type ty="M.Outcome.Type" loc=21:16) func="(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" (var ty="Swift.Int" loc=21:28 ref=@"id") (bool ty="Swift.Bool" loc=21:42 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (string ty="Swift.String" loc=21:57 text="threw" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    })
+    (clause loc=22:7 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=23:9 (call ty="M.Outcome" loc=23:16 ref=@"M.Outcome.init(id:finished:reason:)"#"(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" allocating base=(type ty="M.Outcome.Type" loc=23:16) func="(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" (var ty="Swift.Int" loc=23:28 ref=@"id") (bool ty="Swift.Bool" loc=23:42 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (string ty="Swift.String" loc=23:57 text="unexpected" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    }))
+}
+body @"M.quick(id:)"#"(Swift.Int) async -> M.Outcome" {
+  (return loc=28:5 (call ty="M.Outcome" loc=28:12 ref=@"M.Outcome.init(id:finished:reason:)"#"(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" allocating base=(type ty="M.Outcome.Type" loc=28:12) func="(Swift.Int, Swift.Bool, Swift.String) -> M.Outcome" (var ty="Swift.Int" loc=28:24 ref=@"id") (bool ty="Swift.Bool" loc=28:38 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (string ty="Swift.String" loc=28:52 text="done" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}

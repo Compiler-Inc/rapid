@@ -1,0 +1,38 @@
+decls {
+func read(_ path: KeyPath<Person, Int>, from people: [Person]) -> [Int] { }
+
+func texts(of person: Person) -> [String] { }
+
+func workCity(of person: Person) -> String { }
+
+func numberPath(first: Bool) -> KeyPath<Person, Int16> { }
+}
+
+decls {
+struct Address {
+    var number: Int16
+    var city: String
+}
+
+struct Person {
+    var active: Bool
+    var name: String
+    var age: Int
+    var home: Address
+    var work: Address?
+    var scores: [Int]
+
+    var initials: String { get { } }
+}
+}
+
+decls {
+let nora: M.Person = Person(
+    active: true, name: "nora", age: 52, home: Address(number: 9, city: "ulm"),
+    work: Address(number: 300, city: "bern"), scores: [4, 40])
+let otto: M.Person = Person(active: false, name: "otto", age: -1, home: Address(number: -2, city: "graz"), scores: [])
+}
+
+body @"M.Person.initials.get" {
+  (return (call ty="Swift.String" loc=14:28 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=14:28) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=14:40 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(member ty="Swift.String" loc=14:35 ref=@"M.Person.name" base=(var ty="M.Person" loc=14:35 ref=@"self")) func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=14:47 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

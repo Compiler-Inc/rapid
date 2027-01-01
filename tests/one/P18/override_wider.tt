@@ -1,0 +1,24 @@
+decls {
+func n() -> Int { }
+class A { func p(_ x: Int) { }; func q(_ x: (Int, Int)) { }; func o() -> (Int, Int)? { }; init(_ x: Int) { } }
+class C: A {
+    override func p(_ x: Int?) { }
+    override func q(_ x: (Int, Int)?) { }
+    override func o() -> (Int, Int) { }
+    override init(_ x: Int?) { }
+}
+}
+
+body @"M.n()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.A.p(_:)"#"(Swift.Int) -> ()" { }
+body @"M.A.q(_:)"#"((Swift.Int, Swift.Int)) -> ()" { }
+body @"M.A.o()"#"() -> Swift.Optional<(Swift.Int, Swift.Int)>" {
+  (return (call ty="Swift.Optional<(Swift.Int, Swift.Int)>" ref=@"M.A.o()"#"() -> Swift.Optional<(Swift.Int, Swift.Int)>" dispatch=class base=(var ty="M.A" ref=@"self") func="() -> Swift.Optional<(Swift.Int, Swift.Int)>"))
+}
+body @"M.C.p(_:)"#"(Swift.Optional<Swift.Int>) -> ()" { }
+body @"M.C.q(_:)"#"(Swift.Optional<(Swift.Int, Swift.Int)>) -> ()" { }
+body @"M.C.o()"#"() -> (Swift.Int, Swift.Int)" {
+  (return (tuple ty="(Swift.Int, Swift.Int)" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int") (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}

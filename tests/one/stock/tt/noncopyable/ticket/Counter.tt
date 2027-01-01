@@ -1,0 +1,67 @@
+decls {
+func inspect(_ ticket: borrowing Ticket) -> Int { }
+
+func tear(_ ticket: consuming Ticket) { }
+
+func upgrade(_ ticket: consuming Ticket) -> Ticket { }
+
+func stampTwice(_ ticket: inout Ticket) { }
+
+func visit(number: Int, keep: Bool) -> Int { }
+}
+
+decls {
+struct Ticket: ~Copyable {
+    let number: Int
+    private var stamps: Int8
+
+    init(number: Int) { }
+
+    deinit { }
+
+    borrowing func describe() -> String { }
+
+    mutating func stamp(times: Int8) { }
+
+    consuming func redeem() -> Int { }
+}
+}
+
+decls {
+}
+
+body @"M.inspect(_:)"#"(M.Ticket) -> Swift.Int" {
+  (return loc=2:5 (call ty="Swift.Int" loc=2:36 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:36) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=2:30 ref=@"Swift.String.count" base=(call ty="Swift.String" loc=2:19 ref=@"M.Ticket.describe()"#"() -> Swift.String" base=(var ty="M.Ticket" loc=2:12 ref=@"ticket") func="() -> Swift.String")) (member ty="Swift.Int" loc=2:45 ref=@"M.Ticket.number" base=(var ty="M.Ticket" loc=2:38 ref=@"ticket"))))
+}
+body @"M.tear(_:)"#"(consuming M.Ticket) -> ()" {
+  (expr (call ty="()" loc=6:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:11 (convert ty="Any" loc=6:11 how=erase (call ty="Swift.String" loc=6:11 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=6:12 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:12 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:11 text="tearing " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=6:21 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:21 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=6:29 ref=@"M.Ticket.number" base=(load ty="M.Ticket" loc=6:22 (var ty="M.Ticket" lvalue loc=6:22 ref=@"ticket")))))
+    (expr (call ty="()" loc=6:36 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=6:36 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=6:36 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=6:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (discard ty="()" loc=7:7 (consume ty="M.Ticket" loc=7:9 (load ty="M.Ticket" loc=7:17 (var ty="M.Ticket" lvalue loc=7:17 ref=@"ticket")))))
+  (expr (call ty="()" loc=8:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:11 (convert ty="Any" loc=8:11 how=erase (string ty="Swift.String" loc=8:11 text="torn" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=8:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.upgrade(_:)"#"(consuming M.Ticket) -> M.Ticket" {
+  (expr (call ty="()" loc=12:12 ref=@"M.Ticket.stamp(times:)"#"(Swift.Int8) -> ()" base=(var ty="M.Ticket" lvalue loc=12:5 ref=@"ticket") func="(Swift.Int8) -> ()" (int ty="Swift.Int8" loc=12:25 text="50" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (return loc=13:5 (load ty="M.Ticket" loc=13:12 (var ty="M.Ticket" lvalue loc=13:12 ref=@"ticket")))
+}
+body @"M.stampTwice(_:)"#"(inout M.Ticket) -> ()" {
+  (expr (call ty="()" loc=17:12 ref=@"M.Ticket.stamp(times:)"#"(Swift.Int8) -> ()" base=(var ty="M.Ticket" lvalue loc=17:5 ref=@"ticket") func="(Swift.Int8) -> ()" (int ty="Swift.Int8" loc=17:25 text="3" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=18:12 ref=@"M.Ticket.stamp(times:)"#"(Swift.Int8) -> ()" base=(var ty="M.Ticket" lvalue loc=18:5 ref=@"ticket") func="(Swift.Int8) -> ()" (int ty="Swift.Int8" loc=18:25 text="4" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+}
+body @"M.visit(number:keep:)"#"(Swift.Int, Swift.Bool) -> Swift.Int" {
+  (let_var loc=22:5 pat=(var ty="M.Ticket" var @"ticket") init=(call ty="M.Ticket" loc=22:18 ref=@"M.Ticket.init(number:)"#"(Swift.Int) -> M.Ticket" allocating base=(type ty="M.Ticket.Type" loc=22:18) func="(Swift.Int) -> M.Ticket" (var ty="Swift.Int" loc=22:33 ref=@"number")))
+  (expr (call ty="()" loc=23:5 ref=@"M.stampTwice(_:)"#"(inout M.Ticket) -> ()" func="(inout M.Ticket) -> ()" (inout ty="M.Ticket" loc=23:16 (var ty="M.Ticket" lvalue loc=23:17 ref=@"ticket"))))
+  (expr (call ty="()" loc=24:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=24:11 (convert ty="Any" loc=24:18 how=erase (call ty="Swift.String" loc=24:18 ref=@"M.Ticket.describe()"#"() -> Swift.String" base=(load ty="M.Ticket" loc=24:11 (var ty="M.Ticket" lvalue loc=24:11 ref=@"ticket")) func="() -> Swift.String")) (convert ty="Any" loc=24:30 how=erase (call ty="Swift.Int" loc=24:30 ref=@"M.inspect(_:)"#"(borrowing M.Ticket) -> Swift.Int" func="(borrowing M.Ticket) -> Swift.Int" (load ty="M.Ticket" loc=24:38 (var ty="M.Ticket" lvalue loc=24:38 ref=@"ticket"))))) (default_arg ty="Swift.String" loc=24:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=24:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (if loc=25:5 cond=(var ty="Swift.Bool" loc=25:8 ref=@"keep") then= {
+    (let_var loc=26:9 pat=(var ty="M.Ticket" let @"better") init=(call ty="M.Ticket" loc=26:22 ref=@"M.upgrade(_:)"#"(consuming M.Ticket) -> M.Ticket" func="(consuming M.Ticket) -> M.Ticket" (load ty="M.Ticket" loc=26:30 (var ty="M.Ticket" lvalue loc=26:30 ref=@"ticket"))))
+    (expr (call ty="()" loc=27:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=27:15 (convert ty="Any" loc=27:22 how=erase (call ty="Swift.String" loc=27:22 ref=@"M.Ticket.describe()"#"() -> Swift.String" base=(var ty="M.Ticket" loc=27:15 ref=@"better") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=27:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=27:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+    (return loc=28:9 (call ty="Swift.Int" loc=28:23 ref=@"M.Ticket.redeem()"#"() -> Swift.Int" base=(var ty="M.Ticket" loc=28:16 ref=@"better") func="() -> Swift.Int"))
+  } else= {
+    (expr (call ty="()" loc=30:9 ref=@"M.tear(_:)"#"(consuming M.Ticket) -> ()" func="(consuming M.Ticket) -> ()" (load ty="M.Ticket" loc=30:14 (var ty="M.Ticket" lvalue loc=30:14 ref=@"ticket"))))
+    (return loc=31:9 (int ty="Swift.Int" loc=31:16 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  })
+}

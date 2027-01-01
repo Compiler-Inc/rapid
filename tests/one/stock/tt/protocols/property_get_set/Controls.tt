@@ -1,0 +1,55 @@
+decls {
+protocol Adjustable {
+    var label: String { get }
+    var level: Int { get set }
+}
+
+struct Dial: Adjustable {
+    let label: String
+    var level: Int
+    var enabled: Bool = true
+}
+
+struct Heater: Adjustable {
+    var watts: Double
+    var room: String
+
+    var label: String { get { } }
+
+    var level: Int {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+func raise(_ control: inout any Adjustable, by amount: Int) { }
+
+func status(of control: any Adjustable) -> String { }
+
+func reset(_ controls: [any Adjustable], to level: Int) -> [any Adjustable] { }
+}
+
+decls {
+var knob: any Adjustable = Dial(label: "volume", level: 14)
+var warm: any Adjustable = Heater(watts: 750, room: "hall")
+let before: any M.Adjustable = knob
+var plain: M.Heater = Heater(watts: 120.5, room: "attic")
+}
+
+body @"M.Heater.label.get" {
+  (return loc=17:9 (call ty="Swift.String" loc=17:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=17:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:16 text="heater in " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=17:28 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:28 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=17:29 ref=@"M.Heater.room" base=(var ty="M.Heater" loc=17:29 ref=@"self"))))
+    (expr (call ty="()" loc=17:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=17:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=17:34 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Heater.level.get" {
+  (return loc=21:15 (call ty="Swift.Int" loc=21:22 ref=@"Swift.Int.init(_:)"#"(Swift.Double) -> Swift.Int" allocating base=(type ty="Swift.Int.Type" loc=21:22) func="(Swift.Double) -> Swift.Int" (call ty="Swift.Double" loc=21:32 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=21:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=21:26 ref=@"M.Heater.watts" base=(var ty="M.Heater" loc=21:26 ref=@"self")) (int ty="Swift.Double" loc=21:34 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.Heater.level.set" {
+  (expr (assign ty="()" loc=22:21 (member ty="Swift.Double" lvalue loc=22:15 ref=@"M.Heater.watts" base=(var ty="M.Heater" lvalue loc=22:15 ref=@"self")) (call ty="Swift.Double" loc=22:40 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=22:40) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=22:23 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=22:23) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=22:30 ref=@"newValue")) (int ty="Swift.Double" loc=22:42 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}

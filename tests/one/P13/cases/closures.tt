@@ -1,0 +1,86 @@
+types { @"M.Box" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" loc=1:6 end=1:47 {
+  (return loc=1:36 (call ty="Swift.Int" loc=1:43 value=(var ty="@noescape () -> Swift.Int" loc=1:43 ref=@"f") func="@noescape () -> Swift.Int"))
+}
+body @"M.save(_:)"#"(() -> Swift.Int) -> ()" loc=2:6 end=2:38 { }
+body @"M.later(_:)"#"(@autoclosure @noescape () -> Swift.Int) -> ()" loc=3:6 end=3:42 { }
+body @"M.pair(_:)"#"(@noescape ((Swift.Int, Swift.Int)) -> Swift.Int) -> Swift.Int" loc=4:6 end=4:63 {
+  (return loc=4:46 (call ty="Swift.Int" loc=4:53 ref=@"M.look(_:)"#"(Swift.Optional<M.Box>) -> Swift.Int" func="(Swift.Optional<M.Box>) -> Swift.Int" (nil ty="Swift.Optional<M.Box>" loc=4:58 text="")))
+}
+body @"M.look(_:)"#"(Swift.Optional<M.Box>) -> Swift.Int" loc=6:6 end=6:46 {
+  (return loc=6:31 (call ty="Swift.Int" loc=6:38 ref=@"M.look(_:)"#"(Swift.Optional<M.Box>) -> Swift.Int" func="(Swift.Optional<M.Box>) -> Swift.Int" (var ty="Swift.Optional<M.Box>" loc=6:43 ref=@"b")))
+}
+body @"M.shared(_:)"#"(Swift.Int) -> Swift.Int" loc=7:6 end=11:1 {
+  (let_var loc=8:9 pat=(var ty="Swift.Int" loc=8:9 var @"a") init=(var ty="Swift.Int" loc=8:13 ref=@"x"))
+  (expr loc=9:5 (call ty="()" loc=9:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=9:10 number=0 from=9:10 end=9:14 captures={ (box var=@"a" ty="Swift.Int") } {
+    (return loc=9:14 (load ty="Swift.Int" loc=9:12 (var ty="Swift.Int" lvalue loc=9:12 ref=@"a")))
+  })))
+  (return loc=10:5 (call ty="Swift.Int" loc=10:12 ref=@"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" func="(@noescape () -> Swift.Int) -> Swift.Int" (closure ty="@noescape () -> Swift.Int" loc=10:17 number=1 from=10:17 end=10:21 captures={ (address var=@"a" ty="Swift.Int") } {
+    (return loc=10:21 (load ty="Swift.Int" loc=10:19 (var ty="Swift.Int" lvalue loc=10:19 ref=@"a")))
+  })))
+}
+body @"M.borrowed(_:)"#"(inout Swift.Int) -> Swift.Int" loc=12:6 end=14:1 {
+  (return loc=13:5 (call ty="Swift.Int" loc=13:12 ref=@"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" func="(@noescape () -> Swift.Int) -> Swift.Int" (closure ty="@noescape () -> Swift.Int" loc=13:17 number=0 from=13:17 end=13:21 captures={ (address var=@"x" ty="Swift.Int") } {
+    (return loc=13:21 (load ty="Swift.Int" loc=13:19 (var ty="Swift.Int" lvalue loc=13:19 ref=@"x")))
+  })))
+}
+body @"M.values(_:)"#"(Swift.Int) -> ()" loc=15:6 end=18:1 {
+  (let_var loc=16:9 pat=(var ty="Swift.Int" loc=16:9 let @"y") init=(var ty="Swift.Int" loc=16:13 ref=@"x"))
+  (expr loc=17:5 (call ty="()" loc=17:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=17:10 number=0 from=17:10 end=17:18 captures={ (value var=@"y" ty="Swift.Int") (value var=@"x" ty="Swift.Int") } {
+    (return loc=17:18 (call ty="Swift.Int" loc=17:14 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=17:14) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=17:12 ref=@"y") (var ty="Swift.Int" loc=17:16 ref=@"x")))
+  })))
+}
+body @"M.nested(_:)"#"(Swift.Int) -> ()" loc=19:6 end=25:1 {
+  (let_var loc=20:9 pat=(var ty="Swift.Int" loc=20:9 var @"a") init=(var ty="Swift.Int" loc=20:13 ref=@"x"))
+  (expr loc=21:5 (discard ty="()" loc=21:7 (call ty="Swift.Int" loc=21:9 ref=@"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" func="(@noescape () -> Swift.Int) -> Swift.Int" (closure ty="@noescape () -> Swift.Int" loc=21:14 number=0 from=21:14 end=24:5 captures={ (box var=@"a" ty="Swift.Int") (value var=@"x" ty="Swift.Int") } {
+    (expr loc=22:9 (call ty="()" loc=22:9 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=22:14 number=0 from=22:14 end=22:18 captures={ (box var=@"a" ty="Swift.Int") } {
+      (return loc=22:18 (load ty="Swift.Int" loc=22:16 (var ty="Swift.Int" lvalue loc=22:16 ref=@"a")))
+    })))
+    (return loc=23:9 (var ty="Swift.Int" loc=23:16 ref=@"x"))
+  }))))
+}
+body @"M.weakly(_:)"#"(M.Box) -> ()" loc=26:6 end=28:1 {
+  (expr loc=27:5 (call ty="()" loc=27:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=27:10 number=0 from=27:10 end=27:32 captures={ (weak inner=@"b~2" ty="Swift.Optional<M.Box>" init=(convert ty="Swift.Optional<M.Box>" loc=27:18 how=wrap (var ty="M.Box" loc=27:18 ref=@"b"))) } {
+    (return loc=27:32 (call ty="Swift.Int" loc=27:24 ref=@"M.look(_:)"#"(Swift.Optional<M.Box>) -> Swift.Int" func="(Swift.Optional<M.Box>) -> Swift.Int" (convert ty="Swift.Optional<M.Box>" loc=27:29 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Box>" loc=27:29 (var ty="@sil_weak Swift.Optional<M.Box>" lvalue loc=27:29 ref=@"b~2")))))
+  })))
+}
+body @"M.listed(_:)"#"(Swift.Int) -> ()" loc=29:6 end=33:1 {
+  (let_var loc=30:9 pat=(var ty="Swift.Int" loc=30:9 var @"a") init=(var ty="Swift.Int" loc=30:13 ref=@"x"))
+  (expr loc=31:5 (call ty="()" loc=31:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=31:10 number=0 from=31:10 end=31:32 captures={ (value inner=@"a~2" ty="Swift.Int" init=(load ty="Swift.Int" loc=31:13 (var ty="Swift.Int" lvalue loc=31:13 ref=@"a"))) (value inner=@"c" ty="Swift.Int" init=(var ty="Swift.Int" loc=31:20 ref=@"x")) } {
+    (return loc=31:32 (call ty="Swift.Int" loc=31:28 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=31:28) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=31:26 ref=@"a~2") (var ty="Swift.Int" loc=31:30 ref=@"c")))
+  })))
+  (expr loc=32:5 (assign ty="()" loc=32:7 (var ty="Swift.Int" lvalue loc=32:5 ref=@"a") (var ty="Swift.Int" loc=32:7 ref=@"x")))
+}
+body @"M.numbers(_:)"#"(Swift.Int) -> ()" loc=34:6 end=38:1 {
+  (expr loc=35:5 (call ty="()" loc=35:5 ref=@"M.later(_:)"#"(@autoclosure @noescape () -> Swift.Int) -> ()" func="(@autoclosure @noescape () -> Swift.Int) -> ()" (closure ty="@noescape () -> Swift.Int" loc=35:11 number=0 auto from=35:16 end=35:16 captures={ (value var=@"x" ty="Swift.Int") } {
+    (return loc=35:16 (call ty="Swift.Int" loc=35:11 ref=@"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" func="(@noescape () -> Swift.Int) -> Swift.Int" (closure ty="@noescape () -> Swift.Int" loc=35:16 number=0 from=35:16 end=35:20 captures={ (value var=@"x" ty="Swift.Int") } {
+      (return loc=35:20 (var ty="Swift.Int" loc=35:18 ref=@"x"))
+    })))
+  })))
+  (expr loc=36:5 (call ty="()" loc=36:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=36:10 number=1 from=36:10 end=36:14 captures={ (value var=@"x" ty="Swift.Int") } {
+    (return loc=36:14 (var ty="Swift.Int" loc=36:12 ref=@"x"))
+  })))
+  (expr loc=37:5 (call ty="()" loc=37:5 ref=@"M.later(_:)"#"(@autoclosure @noescape () -> Swift.Int) -> ()" func="(@autoclosure @noescape () -> Swift.Int) -> ()" (closure ty="@noescape () -> Swift.Int" loc=37:11 number=1 auto from=37:11 end=37:11 captures={ (value var=@"x" ty="Swift.Int") } {
+    (return loc=37:11 (var ty="Swift.Int" loc=37:11 ref=@"x"))
+  })))
+}
+body @"M.locals(_:)"#"(Swift.Int) -> Swift.Int" loc=39:6 end=48:1 {
+  (let_var loc=40:9 pat=(var ty="Swift.Int" loc=40:9 var @"a") init=(var ty="Swift.Int" loc=40:13 ref=@"x"))
+  (func loc=41:5 @"even" ty="() -> Swift.Int" number=0 from=41:10 end=41:39 captures={ (box var=@"a" ty="Swift.Int") (value var=@"x" ty="Swift.Int") } {
+    (return loc=41:26 (call ty="Swift.Int" loc=41:33 ref=@"odd" func="() -> Swift.Int"))
+  })
+  (func loc=42:5 @"odd" ty="() -> Swift.Int" number=0 from=42:10 end=45:5 captures={ (box var=@"a" ty="Swift.Int") (value var=@"x" ty="Swift.Int") } {
+    (expr loc=43:9 (assign ty="()" loc=43:11 (var ty="Swift.Int" lvalue loc=43:9 ref=@"a") (var ty="Swift.Int" loc=43:11 ref=@"x")))
+    (return loc=44:9 (call ty="Swift.Int" loc=44:16 ref=@"even" func="() -> Swift.Int"))
+  })
+  (expr loc=46:5 (call ty="()" loc=46:5 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=46:10 number=0 from=46:10 end=46:19 captures={ (box var=@"a" ty="Swift.Int") (value var=@"x" ty="Swift.Int") } {
+    (return loc=46:19 (call ty="Swift.Int" loc=46:12 ref=@"even" func="() -> Swift.Int"))
+  })))
+  (return loc=47:5 (call ty="Swift.Int" loc=47:12 ref=@"even" func="() -> Swift.Int"))
+}
+body @"M.splits()"#"() -> Swift.Int" loc=49:6 end=51:1 {
+  (return loc=50:5 (call ty="Swift.Int" loc=50:12 ref=@"M.pair(_:)"#"(@noescape ((Swift.Int, Swift.Int)) -> Swift.Int) -> Swift.Int" func="(@noescape ((Swift.Int, Swift.Int)) -> Swift.Int) -> Swift.Int" (convert ty="@noescape ((Swift.Int, Swift.Int)) -> Swift.Int" loc=50:17 how=func (closure ty="@noescape (Swift.Int, Swift.Int) -> Swift.Int" loc=50:17 number=0 from=50:17 end=50:33 params={ (param @"k" ty="Swift.Int") (param @"v" ty="Swift.Int") } {
+    (return loc=50:33 (call ty="Swift.Int" loc=50:29 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=50:29) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=50:27 ref=@"k") (var ty="Swift.Int" loc=50:31 ref=@"v")))
+  }))))
+}

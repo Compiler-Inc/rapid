@@ -1,0 +1,8 @@
+print(runDiv(ConcreteGlobal(x: 10), ConcreteGlobal(x: 2)).x)
+print(runDiv(Box(x: 1), Box(x: 2)).x)
+print(runDiv(MemberWins(x: 3), MemberWins(x: 4)).x)
+print(runBase(ProtoExtWins(x: 1), ProtoExtWins(x: 2)).x)
+print(runLow(RefinedGlobal(x: 1), RefinedGlobal(x: 2)).x)
+print(runSame(SameParamWins(x: 7), SameParamWins(x: 8)).x)
+print(runImported("left", "right"))
+print(runEq(Flags.a, Flags.a), runEq(Flags.a, Flags.b))

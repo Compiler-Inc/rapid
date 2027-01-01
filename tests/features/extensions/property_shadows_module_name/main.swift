@@ -1,0 +1,5 @@
+let a = Descriptor(os: .embedded, hasVendor: true)
+let b = Descriptor(os: .desktop, hasVendor: true)
+let c = Descriptor(os: nil, hasVendor: true)
+print(a.isVendorEmbedded, b.isVendorEmbedded, c.isVendorEmbedded)
+print(a.mappedEmbedded, b.mappedEmbedded, c.mappedEmbedded)

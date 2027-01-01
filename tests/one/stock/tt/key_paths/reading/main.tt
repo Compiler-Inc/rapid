@@ -1,0 +1,36 @@
+decls {
+func read(_ path: KeyPath<Person, Int>, from people: [Person]) -> [Int] { }
+
+func texts(of person: Person) -> [String] { }
+
+func workCity(of person: Person) -> String { }
+
+func numberPath(first: Bool) -> KeyPath<Person, Int16> { }
+}
+
+decls {
+struct Address {
+    var number: Int16
+    var city: String
+}
+
+struct Person {
+    var active: Bool
+    var name: String
+    var age: Int
+    var home: Address
+    var work: Address?
+    var scores: [Int]
+
+    var initials: String { get { } }
+}
+}
+
+decls {
+let nora: M.Person = Person(
+    active: true, name: "nora", age: 52, home: Address(number: 9, city: "ulm"),
+    work: Address(number: 300, city: "bern"), scores: [4, 40])
+let otto: M.Person = Person(active: false, name: "otto", age: -1, home: Address(number: -2, city: "graz"), scores: [])
+}
+
+main refused="a key path to a library property: whether it is stored is not said" { }

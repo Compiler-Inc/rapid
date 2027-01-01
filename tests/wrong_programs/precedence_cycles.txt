@@ -1,0 +1,30 @@
+=== self_higher
+precedencegroup A { higherThan: A }
+--- a.swift:1 precedence_group_cycle
+=== two_higher
+precedencegroup A { higherThan: B }
+precedencegroup B { higherThan: A }
+--- a.swift:1 precedence_group_cycle
+=== three_higher
+precedencegroup A { higherThan: B }
+precedencegroup B { higherThan: C }
+precedencegroup C { higherThan: A }
+--- a.swift:1 precedence_group_cycle
+=== mixed
+precedencegroup A { higherThan: B }
+precedencegroup B { lowerThan: A }
+--- a.swift:1 precedence_group_cycle
+--- a.swift:2 precedence_group_lower_within_module
+=== lower_cycle
+precedencegroup A { lowerThan: B }
+precedencegroup B { lowerThan: A }
+--- a.swift:1 precedence_group_cycle
+--- a.swift:2 precedence_group_lower_within_module
+=== two_files/a.swift
+precedencegroup A { higherThan: B }
+=== two_files/b.swift
+precedencegroup B { higherThan: A }
+--- a.swift:1 precedence_group_cycle
+=== right_chain
+precedencegroup A { higherThan: B }
+precedencegroup B { higherThan: AdditionPrecedence }

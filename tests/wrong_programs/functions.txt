@@ -1,0 +1,200 @@
+=== type_words
+func a(_ x: @escaping Int) {}
+func b(_ x: @autoclosure Int) {}
+func c(_ x: @autoclosure (Int) -> Int) {}
+func d(_ x: @Sendable Int) {}
+struct S {
+    var f: @escaping () -> Void
+}
+func e(_ x: (@escaping () -> Void)?) {}
+func f() -> @escaping () -> Void { {} }
+func g(_ x: [@escaping () -> Void]) {}
+--- a.swift:1 type_attr_requires_function_type
+--- a.swift:2 autoclosure_function_type
+--- a.swift:3 autoclosure_function_input_nonunit
+--- a.swift:4 type_attr_requires_function_type
+--- a.swift:6 escaping_non_function_parameter
+--- a.swift:8 escaping_optional_type_argument
+--- a.swift:9 escaping_non_function_parameter
+--- a.swift:10 escaping_non_function_parameter
+=== right_type_words
+func a(_ x: @escaping () -> Int) {}
+func b(_ x: @autoclosure () -> Int) {}
+func c(_ x: @autoclosure @escaping () -> Int) {}
+func d(_ x: @Sendable () -> Int) {}
+func e(_ x: @escaping @Sendable (Int) -> Int) {}
+typealias F = @Sendable (Int) -> Int
+struct S {
+    var f: @Sendable () -> Void
+    var g: (@Sendable () -> Void)?
+    var h: [@Sendable (Int) -> Int] = []
+}
+func k(_ x: @escaping F) {}
+typealias G = () -> Int
+func m(_ x: @escaping G, _ y: @autoclosure G) {}
+=== inout_default
+func f(_ x: inout Int = 3) {}
+struct S {
+    init(_ y: inout [Int] = []) {}
+    func g(a: Int = 1, b: inout Int = 2) {}
+}
+--- a.swift:1 cannot_provide_default_value_inout
+--- a.swift:3 cannot_provide_default_value_inout
+--- a.swift:4 cannot_provide_default_value_inout
+=== some_in_function
+protocol P {}
+func f(_ g: (some P) -> Void) {}
+func h(_ g: () -> some P) {}
+func k(_ g: [some P]) {}
+func m(_ g: (Int, some P)) {}
+--- a.swift:2 opaque_type_in_parameter
+=== right_some
+protocol P {}
+struct A: P {}
+func k(_ g: [some P]) {}
+func m(_ g: (some P)?) {}
+func n(_ g: some Sequence<Int>) {}
+func q(_ g: [String: some P]) -> some P { A() }
+=== label_twice
+func f(_ t: (a: Int, a: Int)) {}
+let x: (b: Int, c: Int, b: Int) = (b: 1, c: 2, b: 3)
+typealias T = (x: Int, x: String)
+--- a.swift:1 tuple_duplicate_label
+--- a.swift:2 tuple_duplicate_label
+--- a.swift:3 tuple_duplicate_label
+=== label_alone
+func f(_ t: (a: Int)) {}
+let x: [(a: Int)] = []
+typealias T = (x: Int)
+--- a.swift:1 tuple_single_element
+--- a.swift:2 tuple_single_element
+--- a.swift:3 tuple_single_element
+=== right_labels
+func f(_ t: (a: Int, b: Int)) {}
+func g(_ t: (Int)) -> (Int) { t }
+let h: (_ a: Int) -> Int = { $0 }
+let k: (_ a: Int, _ a: Int) -> Int = { $0 + $1 }
+---6 a.swift:3 shared_immutable_state_decl
+---6 a.swift:4 shared_immutable_state_decl
+=== thrown_types
+func h() -> (() throws(Int) -> Void)? { nil }
+func k(_ f: (Int, () throws(String) -> Void)) {}
+func m() throws(Int) {}
+let v: [() throws(Double) -> Int] = []
+typealias F = () throws(Bool) -> Void
+--- a.swift:1 thrown_type_not_error
+--- a.swift:2 thrown_type_not_error
+--- a.swift:3 thrown_type_not_error
+--- a.swift:4 thrown_type_not_error
+--- a.swift:5 thrown_type_not_error
+=== right_thrown_types
+enum E: Error { case a }
+func h() -> (() throws(E) -> Void)? { nil }
+func k(_ f: (Int, () throws(any Error) -> Void)) {}
+func m() throws(Never) {}
+func n<X: Error>(_ f: () throws(X) -> Void) throws(X) { try f() }
+=== self_in_class
+class C {
+    func f(_ x: Self) {}
+    var v: Self { self }
+    func g() -> [Self] { [self] }
+    func h(_ x: (Self) -> Void) {}
+    static func k() -> Self? { nil }
+    func m() -> (Self) -> Void { { _ in } }
+}
+--- a.swift:2 dynamic_self_invalid
+--- a.swift:4 dynamic_self_invalid_method
+--- a.swift:7 dynamic_self_invalid_method
+=== right_self
+class C {
+    required init() {}
+    func f() -> Self { self }
+    var v: Self { self }
+    static func k() -> Self { Self() }
+    static func m() -> Self? { nil }
+}
+final class D {
+    func f(_ x: Self) {}
+    func g() -> [Self] { [self] }
+}
+struct S { func f(_ x: Self) -> [Self] { [x] } }
+protocol P { func f(_ x: Self) -> [Self] }
+--- a.swift:9 dynamic_self_invalid
+--- a.swift:10 dynamic_self_invalid_method
+=== protocol_metatype
+let a: Int.Protocol? = nil
+struct S { var b: String.Protocol? }
+func f(_ x: S.Protocol) {}
+--- a.swift:1 dot_protocol_on_non_existential
+--- a.swift:2 dot_protocol_on_non_existential
+--- a.swift:3 dot_protocol_on_non_existential
+=== metatype_values
+struct S { static let v = 1 }
+class C {}
+func f() {
+    print(S.Type)
+    let x = C.Type
+    _ = Int.Protocol
+}
+--- a.swift:4 value_of_metatype_type
+--- a.swift:5 value_of_metatype_type
+--- a.swift:6 dot_protocol_on_non_existential
+=== params_same_type_pack
+func f<each A, each B>(_ a: repeat each A, b: repeat each B) where repeat each A == each B {}
+---6 a.swift:1 requires_generic_params_made_equal
+=== pack_uses
+func f<each T>(_ t: each T) {}
+func g<each T>(_ t: repeat T) {}
+struct S<each A, each B> {}
+func h(_ x: repeat Int) {}
+--- a.swift:1 pack_reference_must_be_in_expansion
+--- a.swift:2 pack_type_requires_keyword_each
+--- a.swift:3 more_than_one_pack_in_type
+--- a.swift:4 expansion_not_variadic
+=== default_types
+struct S {
+    func f(_ a: Int = "x") {}
+    init(b: String = 3) {}
+    subscript(c: Int = nil) -> Int { c }
+}
+--- a.swift:2 cannot_convert_default_arg_value
+--- a.swift:3 cannot_convert_default_arg_value
+--- a.swift:4 cannot_convert_default_arg_value_nil
+=== inout_param_mismatch
+struct S { var x = 1 }
+func takeInout(_ f: (inout S) -> Int) {}
+func takeInoutSending(_ f: (inout sending S) -> sending Int) {}
+func plain(_ s: S) -> Int { s.x }
+func bad() {
+    takeInout(plain)
+    takeInoutSending(plain)
+}
+--- a.swift:6 cannot_convert_argument_value
+--- a.swift:7 cannot_convert_argument_value
+=== sending_function_mismatch
+struct S { var x = 1 }
+func takeInout(_ f: (inout S) -> Int) {}
+func takeInoutSendRes(_ f: (inout S) -> sending Int) {}
+func takesSending(_ s: inout sending S) -> sending Int { s.x }
+func returnsPlain(_ s: inout S) -> Int { s.x }
+func bad() {
+    takeInoutSendRes(takesSending)
+    takeInoutSendRes(returnsPlain)
+    takeInout { (s: inout sending S) in s.x }
+}
+---6 a.swift:7 sending_function_wrong_sending
+---6 a.swift:8 sending_function_wrong_sending
+---6 a.swift:9 sending_function_wrong_sending
+=== right_sending_inout
+struct S { var x = 1 }
+func takeInout(_ f: (inout S) -> Int) {}
+func takeInoutSending(_ f: (inout sending S) -> sending Int) {}
+func takesPlain(_ s: inout S) -> sending Int { s.x }
+func takesSending(_ s: inout sending S) -> sending Int { s.x }
+func ok() {
+    takeInout(\.x)
+    takeInoutSending(\.x)
+    takeInoutSending(takesPlain)
+    takeInoutSending(takesSending)
+    takeInout(takesPlain)
+}

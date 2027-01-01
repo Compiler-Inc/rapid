@@ -1,0 +1,49 @@
+decls {
+struct Week {
+    var hours: [Int]
+    var scale: Double
+
+    subscript(day: Int) -> Int { get { } }
+
+    subscript(scaled day: Int) -> Double { get { } }
+
+    subscript(name: String) -> Int? { get { } }
+}
+}
+
+decls {
+struct Schedule {
+    var weeks: [Week]
+
+    subscript(week: Int, day: Int) -> Int { get { } }
+}
+
+func weekend(_ week: Week) -> Int { }
+
+func difference(_ schedule: Schedule, on day: Int) -> Int { }
+}
+
+decls {
+let first: M.Week = Week(hours: [8, 7, 9, 6, 5, 2, 1], scale: 1.5)
+let second: M.Week = Week(hours: [4, 10, 9, 0, 12, -3, 20], scale: -0.5)
+let schedule: M.Schedule = Schedule(weeks: [first, second])
+}
+
+body @"M.Week.subscript(_:).get"#"(Swift.Int) -> Swift.Int" {
+  (return loc=6:9 (subscript ty="Swift.Int" loc=6:21 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=6:16 ref=@"M.Week.hours" base=(var ty="M.Week" loc=6:16 ref=@"self")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=6:22 ref=@"day")))
+}
+body @"M.Week.subscript(scaled:).get"#"(Swift.Int) -> Swift.Double" {
+  (return loc=10:9 (call ty="Swift.Double" loc=10:35 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=10:35) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=10:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=10:16) func="(Swift.Int) -> Swift.Double" (subscript ty="Swift.Int" loc=10:28 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=10:23 ref=@"M.Week.hours" base=(var ty="M.Week" loc=10:23 ref=@"self")) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:29 ref=@"day"))) (member ty="Swift.Double" loc=10:37 ref=@"M.Week.scale" base=(var ty="M.Week" loc=10:37 ref=@"self"))))
+}
+body @"M.Week.subscript(_:).get"#"(Swift.String) -> Swift.Optional<Swift.Int>" {
+  (switch loc=14:9 subject=(var ty="Swift.String" loc=14:16 ref=@"name")
+    (clause loc=15:9 pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" loc=15:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=15:14 text="mon" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=15:14 hole=1))) do= {
+      (return loc=15:21 (convert ty="Swift.Optional<Swift.Int>" how=wrap (subscript ty="Swift.Int" loc=15:33 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=15:28 ref=@"M.Week.hours" base=(var ty="M.Week" loc=15:28 ref=@"self")) func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=15:34 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    })
+    (clause loc=16:9 pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" loc=16:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=16:14 text="sun" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=16:14 hole=2))) do= {
+      (return loc=16:21 (convert ty="Swift.Optional<Swift.Int>" how=wrap (subscript ty="Swift.Int" loc=16:33 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" loc=16:28 ref=@"M.Week.hours" base=(var ty="M.Week" loc=16:28 ref=@"self")) func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=16:34 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    })
+    (clause loc=17:9 default do= {
+      (return loc=17:18 (nil ty="Swift.Optional<Swift.Int>" loc=17:25))
+    }))
+}

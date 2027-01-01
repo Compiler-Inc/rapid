@@ -1,0 +1,74 @@
+decls {
+public struct Coin {
+    public let name: String
+    public internal(set) var grams: Double
+    var year: Int16
+
+    public init(name: String, grams: Double) { }
+
+    public var isHeavy: Bool { get { } }
+}
+
+public class Vault {
+    var coins: [Coin] = []
+    public private(set) var openings: Swift.Int = 0
+    private let code: Int
+
+    public init(code: Int) { }
+
+    public func open(with attempt: Int) -> Bool { }
+
+    public func store(_ coin: Coin) { }
+
+    public var weight: Double { get { } }
+}
+}
+
+decls {
+public final class Keeper {
+    let vault: Vault
+    var guesses: [Int]
+
+    public init(vault: Vault, guesses: [Int]) { }
+
+    public func tryAll() -> Int? { }
+
+    public func polish(year: Int) { }
+}
+
+public func inventory(of vault: Vault) -> [String] { }
+}
+
+decls {
+let vault: M.Vault = Vault(code: 4711)
+let keeper: M.Keeper = Keeper(vault: vault, guesses: [1, 22, 4711, 9])
+}
+
+body @"M.Coin.init(name:grams:)"#"(Swift.String, Swift.Double) -> M.Coin" {
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Coin.name" direct base=(var ty="M.Coin" lvalue loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (expr (assign ty="()" loc=8:20 (member ty="Swift.Double" lvalue loc=8:14 ref=@"M.Coin.grams" direct base=(var ty="M.Coin" lvalue loc=8:9 ref=@"self")) (var ty="Swift.Double" loc=8:22 ref=@"grams")))
+  (expr (assign ty="()" loc=9:19 (member ty="Swift.Int16" lvalue loc=9:14 ref=@"M.Coin.year" direct base=(var ty="M.Coin" lvalue loc=9:9 ref=@"self")) (int ty="Swift.Int16" loc=9:21 text="1987" conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Coin.isHeavy.get" {
+  (return (call ty="Swift.Bool" loc=12:38 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=12:38) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=12:32 ref=@"M.Coin.grams" base=(var ty="M.Coin" loc=12:32 ref=@"self")) (int ty="Swift.Double" loc=12:40 text="10" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Vault.init(code:)"#"(Swift.Int) -> M.Vault" {
+  (expr (assign ty="()" loc=21:19 (member ty="Swift.Int" lvalue loc=21:14 ref=@"M.Vault.code" direct base=(var ty="M.Vault" loc=21:9 ref=@"self")) (var ty="Swift.Int" loc=21:21 ref=@"code")))
+  (return)
+}
+body @"M.Vault.open(with:)"#"(Swift.Int) -> Swift.Bool" {
+  (expr (call ty="()" loc=25:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:9 (member ty="Swift.Int" lvalue loc=25:9 ref=@"M.Vault.openings" dispatch=class base=(var ty="M.Vault" loc=25:9 ref=@"self"))) (int ty="Swift.Int" loc=25:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=26:9 (call ty="Swift.Bool" loc=26:24 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=26:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=26:16 ref=@"attempt") (member ty="Swift.Int" loc=26:27 ref=@"M.Vault.code" base=(var ty="M.Vault" loc=26:27 ref=@"self"))))
+}
+body @"M.Vault.store(_:)"#"(M.Coin) -> ()" {
+  (expr (call ty="()" loc=30:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Coin>" base=(member ty="Swift.Array<M.Coin>" lvalue loc=30:9 ref=@"M.Vault.coins" dispatch=class base=(var ty="M.Vault" loc=30:9 ref=@"self")) func="(consuming M.Coin) -> ()" (var ty="M.Coin" loc=30:22 ref=@"coin")))
+}
+body @"M.Vault.weight.get" {
+  (let_var loc=34:9 pat=(var ty="Swift.Double" var @"total") init=(float ty="Swift.Double" loc=34:21 text="0.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=35:9 pat=(var ty="M.Coin" let @"coin") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Coin>>" loc=35:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Coin>>" base=(load ty="Swift.Array<M.Coin>" loc=35:21 (member ty="Swift.Array<M.Coin>" lvalue loc=35:21 ref=@"M.Vault.coins" dispatch=class base=(var ty="M.Vault" loc=35:21 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.Array<M.Coin>>") hole=1 next=(call ty="Swift.Optional<M.Coin>" loc=35:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Coin>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Coin>>" lvalue loc=35:9 hole=1) func="() -> Swift.Optional<M.Coin>") do= {
+    (expr (call ty="()" loc=36:19 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=36:19) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=36:13 (var ty="Swift.Double" lvalue loc=36:13 ref=@"total")) (member ty="Swift.Double" loc=36:27 ref=@"M.Coin.grams" base=(var ty="M.Coin" loc=36:22 ref=@"coin"))))
+  })
+  (return loc=38:9 (load ty="Swift.Double" loc=38:16 (var ty="Swift.Double" lvalue loc=38:16 ref=@"total")))
+}
+body @"M.Vault.deinit" { }

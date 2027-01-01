@@ -1,0 +1,20 @@
+//=== Main
+//--- a.swift
+func addSub(_ a: inout Int, _ b: inout Int) { a += b; b -= a; a -= 1 }
+func keep(_ a: inout Int, _ b: inout Int) { let t = a; a = b; b = a + t }
+func lose(_ a: inout Int, _ b: inout Int) { let t = a; b = a; a = t }
+func copy(_ a: inout Int, _ b: inout Int) { let t = b; a = b; b = t }
+func three(_ a: inout Int, _ b: inout Int) { a = 7; b = 8; a = b }
+//--- main.swift
+var x = 10, y = 3
+addSub(&x, &y); print(x, y)
+x = 10; y = 3; keep(&x, &y); print(x, y)
+x = 10; y = 3; lose(&x, &y); print(x, y)
+x = 10; y = 3; copy(&x, &y); print(x, y)
+x = 10; y = 3; three(&x, &y); print(x, y)
+//=== expect
+12 -10
+3 13
+10 10
+3 3
+8 8

@@ -1,0 +1,37 @@
+//=== Main
+//--- a.swift
+func wrap(_ k: Int) -> Int?? {
+    switch k {
+    case 0: return .none
+    case 1: return .some(.none)
+    default: return .some(.some(k))
+    }
+}
+//--- b.swift
+func text(_ v: Int??) -> String {
+    switch v {
+    case .none: return "outer nil"
+    case .some(.none): return "inner nil"
+    case .some(.some(let n)): return "value \(n)"
+    }
+}
+func text2(_ v: Int??) -> String {
+    switch v {
+    case 5??: return "five"
+    case let n??: return "n \(n)"
+    case nil?: return "inner"
+    case nil: return "outer"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for k in [0, 1, 2, 5] { print(text(wrap(k)), text2(wrap(k))) }
+    }
+}
+//=== expect
+outer nil outer
+inner nil inner
+value 2 n 2
+value 5 five

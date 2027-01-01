@@ -1,0 +1,6 @@
+let a = ClientBox(42)
+let b = ClientBox("ok")
+let c = InternalBox(7)
+print(a.read(), a._current, a.label)
+print(b.read(), b._current, b.label)
+print(c.read(), c.peek, c.stored)

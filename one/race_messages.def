@@ -1,0 +1,57 @@
+/*
+ * race_messages.def: what is said about data races. RACE(ID, FROM, "text")
+ *
+ * ID is the stock compiler's name of the message. FROM: the language mode in which it is an error; in an older one the
+ * stock compiler warns or is silent, and so far we are silent. The texts name nothing from the program.
+ */
+/* Regions */
+RACE(regionbasedisolation_named_send_yields_race, 6, "sending a value risks causing data races")
+RACE(regionbasedisolation_type_send_yields_race, 6, "sending a value of non-Sendable type risks causing data races")
+RACE(regionbasedisolation_typed_tns_passed_sending_closure, 6, "passing a closure as a sending parameter risks causing data races")
+RACE(rbi_isolation_crossing_result, 6, "a non-Sendable result can not be returned from another actor")
+/* Declarations */
+RACE(shared_mutable_state_decl, 6, "a global or static variable is not concurrency-safe because it is nonisolated global shared mutable state")
+RACE(shared_immutable_state_decl, 6, "a global or static constant is not concurrency-safe because its non-Sendable type may have shared mutable state")
+RACE(concurrent_value_nonfinal_class, 6, "a non-final class cannot conform to the Sendable protocol")
+RACE(concurrent_value_nonsendable_superclass, 6, "a class with this superclass cannot conform to the Sendable protocol")
+RACE(concurrent_value_class_mutable_property, 6, "a stored property of a Sendable-conforming class is mutable")
+RACE(non_concurrent_type_member, 6, "a part of a Sendable-conforming type has non-Sendable type")
+RACE(conflicting_stored_property_isolation, 6, "the init that nobody wrote cannot run on the actors of all stored properties")
+RACE(concurrent_value_outside_source_file, 6, "conformance to Sendable must occur in the same source file as the type")
+/* Which actor a declaration belongs to */
+RACE(actor_isolation_override_mismatch, 5, "a member belongs to another actor than the one that it overrides")
+RACE(non_sendable_param_in_override, 6, "a parameter of non-Sendable type cannot be sent to an override on another actor")
+RACE(non_sendable_result_in_override, 6, "a result of non-Sendable type cannot be returned from an override on another actor")
+RACE(actor_isolation_superclass_mismatch, 5, "a class belongs to another actor than its superclass")
+RACE(multiple_global_actors, 5, "a declaration can not have several global actors")
+RACE(actor_isolation_multiple_attr_2, 5, "a declaration has several attributes that say which actor it belongs to")
+RACE(nonisolated_mutable_storage, 5, "nonisolated cannot be applied to mutable stored properties")
+RACE(nonisolated_non_sendable, 6, "nonisolated can not be applied to a variable whose type is not Sendable")
+RACE(nonisolated_local_var, 5, "nonisolated can not be applied to local variables")
+RACE(nonisolated_actor_sync_init, 6, "nonisolated on the synchronous init of an actor is invalid")
+RACE(global_actor_on_actor_class, 5, "an actor cannot have a global actor")
+RACE(isolated_parameter_not_actor, 5, "the type of an isolated parameter is no actor")
+RACE(isolated_parameter_duplicate, 6, "a function cannot have more than one isolated parameter")
+RACE(isolated_parameter_combined_global_actor_attr, 6, "a function with an isolated parameter cannot have a global actor")
+RACE(isolated_parameter_combined_nonisolated, 6, "a function with an isolated parameter cannot be nonisolated")
+RACE(nonsendable_instance_method, 6, "an instance method of a type that is not Sendable cannot be marked as @Sendable")
+RACE(sendable_isolated_sync_function, 6, "a synchronous function of an actor cannot be marked as @Sendable")
+/* Bodies */
+RACE(non_sendable_isolated_capture, 6, "a closure in a @Sendable closure captures a value of a non-Sendable type")
+RACE(non_sendable_capture, 6, "capture of a value of non-Sendable type in a @Sendable closure or local function")
+RACE(implicit_non_sendable_capture, 6, "implicit capture of a value requires that its type conforms to Sendable")
+RACE(concurrent_access_of_local_capture, 6, "a variable that may change is used in concurrently-executing code")
+RACE(local_function_executed_concurrently, 6, "a concurrently-executed local function must be marked as @Sendable")
+RACE(concurrent_access_of_inout_param, 6, "mutable capture of an inout parameter is not allowed in concurrently-executing code")
+/* Functions as values */
+RACE(converting_noattrfunc_to_type, 6, "converting a function value that is not Sendable to a Sendable one may introduce data races")
+RACE(general_noattrfunc_to_attr, 6, "a parameter that is not Sendable is used where a Sendable function is expected")
+RACE(passing_noattrfunc_to_attrfunc, 6, "a parameter that is not Sendable is passed to a function that expects a Sendable one")
+RACE(assigning_noattrfunc_to_attrfunc, 6, "a parameter that is not Sendable is assigned to a Sendable function")
+RACE(converting_func_loses_global_actor, 6, "converting a function value loses its global actor")
+RACE(cannot_convert_global_actor_contextual, 5, "a function value belongs to another global actor than the one that is expected")
+RACE(invalid_function_conversion_with_non_sendable, 6, "a function whose parameters or result are not Sendable cannot cross to another actor")
+RACE(sending_function_wrong_sending, 6, "converting a function value changes sending on a parameter or result and risks causing data races")
+RACE(actor_isolated_non_self_reference, 6, "a property of an actor whose value cannot be sent is used in an init that runs elsewhere")
+RACE(actor_isolated_partial_apply, 5, "a method of an actor can not be partially applied from outside")
+#undef RACE

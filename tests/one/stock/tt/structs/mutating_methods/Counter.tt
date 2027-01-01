@@ -1,0 +1,50 @@
+decls {
+struct Counter {
+    var value: Int
+    var step: Int8
+    var changes: Swift.Int = 0
+
+    mutating func advance() { }
+
+    mutating func advance(times: Int) -> Int { }
+
+    mutating func reverse() { }
+
+    mutating func reset(to start: Int) { }
+
+    func advanced() -> Counter { }
+}
+}
+
+decls {
+func runTwice(_ counter: inout Counter) { }
+
+func bounce(from start: Int, step: Int8) -> [Int] { }
+}
+
+decls {
+var counter: M.Counter = Counter(value: 10, step: -4)
+let later: M.Counter = counter.advanced()
+}
+
+body @"M.Counter.advance()"#"() -> ()" {
+  (expr (call ty="()" loc=7:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:9 (member ty="Swift.Int" lvalue loc=7:9 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=7:9 ref=@"self"))) (call ty="Swift.Int" loc=7:18 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=7:18) func="(Swift.Int8) -> Swift.Int" (load ty="Swift.Int8" loc=7:22 (member ty="Swift.Int8" lvalue loc=7:22 ref=@"M.Counter.step" base=(var ty="M.Counter" lvalue loc=7:22 ref=@"self"))))))
+  (expr (call ty="()" loc=8:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=8:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=8:9 (member ty="Swift.Int" lvalue loc=8:9 ref=@"M.Counter.changes" base=(var ty="M.Counter" lvalue loc=8:9 ref=@"self"))) (int ty="Swift.Int" loc=8:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Counter.advance(times:)"#"(Swift.Int) -> Swift.Int" {
+  (for_in loc=12:9 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=12:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=12:19 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=12:19) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=12:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=12:22 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=12:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=12:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=13:13 ref=@"M.Counter.advance()"#"() -> ()" base=(var ty="M.Counter" lvalue loc=13:13 ref=@"self") func="() -> ()"))
+  })
+  (return loc=15:9 (load ty="Swift.Int" loc=15:16 (member ty="Swift.Int" lvalue loc=15:16 ref=@"M.Counter.value" base=(var ty="M.Counter" lvalue loc=15:16 ref=@"self"))))
+}
+body @"M.Counter.reverse()"#"() -> ()" {
+  (expr (assign ty="()" loc=19:14 (member ty="Swift.Int8" lvalue loc=19:9 ref=@"M.Counter.step" base=(var ty="M.Counter" lvalue loc=19:9 ref=@"self")) (call ty="Swift.Int8" loc=19:16 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int8>" dispatch=witness conf="Swift.Int8: Swift.SignedNumeric" base=(type ty="Swift.Int8.Type" loc=19:16) func="(Swift.Int8) -> Swift.Int8" (load ty="Swift.Int8" loc=19:17 (member ty="Swift.Int8" lvalue loc=19:17 ref=@"M.Counter.step" base=(var ty="M.Counter" lvalue loc=19:17 ref=@"self"))))))
+}
+body @"M.Counter.reset(to:)"#"(Swift.Int) -> ()" {
+  (expr (assign ty="()" loc=23:14 (var ty="M.Counter" lvalue loc=23:9 ref=@"self") (call ty="M.Counter" loc=23:16 ref=@"M.Counter.init(value:step:changes:)"#"(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" allocating base=(type ty="M.Counter.Type" loc=23:16) func="(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" (var ty="Swift.Int" loc=23:31 ref=@"start") (int ty="Swift.Int8" loc=23:44 text="3" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (default_arg ty="Swift.Int" loc=23:23 func=@"M.Counter.init(value:step:changes:)"#"(Swift.Int, Swift.Int8, Swift.Int) -> M.Counter" param=2))))
+}
+body @"M.Counter.advanced()"#"() -> M.Counter" {
+  (let_var loc=27:9 pat=(var ty="M.Counter" var @"copy") init=(var ty="M.Counter" loc=27:20 ref=@"self"))
+  (expr (call ty="()" loc=28:14 ref=@"M.Counter.advance()"#"() -> ()" base=(var ty="M.Counter" lvalue loc=28:9 ref=@"copy") func="() -> ()"))
+  (return loc=29:9 (load ty="M.Counter" loc=29:16 (var ty="M.Counter" lvalue loc=29:16 ref=@"copy")))
+}

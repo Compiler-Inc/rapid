@@ -1,0 +1,34 @@
+types { @"M.A" @"M.B" }
+body @"M.soft(_:)"#"(M.A) -> Swift.Optional<M.B>" loc=4:6 end=4:42 {
+  (return loc=4:27 (as_opt ty="Swift.Optional<M.B>" loc=4:36 to="M.B" (var ty="M.A" loc=4:34 ref=@"a")))
+}
+body @"M.hard(_:)"#"(M.A) -> M.B" loc=5:6 end=5:41 {
+  (return loc=5:26 (as_force ty="M.B" loc=5:35 to="M.B" (var ty="M.A" loc=5:33 ref=@"a")))
+}
+body @"M.asks(_:)"#"(M.A) -> Swift.Bool" loc=6:6 end=6:43 {
+  (return loc=6:29 (is ty="Swift.Bool" loc=6:38 to="M.B" (var ty="M.A" loc=6:36 ref=@"a")))
+}
+body @"M.up(_:)"#"(M.B) -> M.A" loc=7:6 end=7:38 {
+  (return loc=7:24 (convert ty="M.A" loc=7:31 how=upcast explicit (var ty="M.B" loc=7:31 ref=@"b")))
+}
+body @"M.pick(_:_:_:)"#"(Swift.Bool, Swift.Int, Swift.Int) -> Swift.Int" loc=8:6 end=8:68 {
+  (return loc=8:51 (ternary ty="Swift.Int" loc=8:60 (var ty="Swift.Bool" loc=8:58 ref=@"c") (var ty="Swift.Int" loc=8:62 ref=@"a") (var ty="Swift.Int" loc=8:66 ref=@"b")))
+}
+body @"M.pair(_:)"#"((Swift.Int, Swift.Int)) -> Swift.Int" loc=9:6 end=9:48 {
+  (return loc=9:37 (elem ty="Swift.Int" loc=9:46 index=1 (var ty="(Swift.Int, Swift.Int)" loc=9:44 ref=@"p")))
+}
+body @"M.text()"#"() -> Swift.String" loc=10:6 end=10:37 {
+  (return loc=10:25 (string ty="Swift.String" loc=10:32 text="hi" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" allocating raw="Builtin.RawPointer"))
+}
+body @"M.place()"#"() -> Swift.Int" loc=11:6 end=11:36 {
+  (return loc=11:23 (int ty="Swift.Int" loc=11:30 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+}
+body @"M.list(_:)"#"(Swift.Int) -> Swift.Array<Swift.Int>" loc=12:6 end=12:46 {
+  (return loc=12:32 (array ty="Swift.Array<Swift.Int>" loc=12:39 (var ty="Swift.Int" loc=12:40 ref=@"a") (var ty="Swift.Int" loc=12:43 ref=@"a")))
+}
+body @"M.empty()"#"() -> Swift.Optional<Swift.Int>" loc=13:6 end=13:35 {
+  (return loc=13:24 (nil ty="Swift.Optional<Swift.Int>" loc=13:31 text=""))
+}
+body @"M.type(_:)"#"(M.A) -> M.A.Type" loc=14:6 end=14:50 {
+  (return loc=14:31 (type_of ty="M.A.Type" loc=14:38 (var ty="M.A" loc=14:47 ref=@"a")))
+}

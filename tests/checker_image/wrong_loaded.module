@@ -1,0 +1,20 @@
+import os
+import Foundation
+public enum Log { public static let main = Logger(subsystem: "a", category: "b") }
+public struct Place { public var name: String = "" ; public init() {} }
+
+public protocol Sink {
+    func accept(_ item: CustomStringConvertible)
+}
+
+public struct Item: CustomStringConvertible {
+    public var description: String { "item" }
+    public init() {}
+}
+
+public protocol TaskInput {}
+extension Int: TaskInput {}
+public func submit<T: TaskInput>(_ input: T) {}
+extension Item {
+    public func submit<T: TaskInput>(_ input: T) {}
+}

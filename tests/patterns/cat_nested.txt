@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum E1: Error { case x(Int) }
+enum E2: Error { case y(String) }
+//--- b.swift
+func inner(_ n: Int) throws {
+    do {
+        throw E1.x(n)
+    } catch E1.x(let v) where v > 5 {
+        print("inner", v)
+        throw E2.y("from \(v)")
+    }
+}
+func outer(_ n: Int) {
+    do { try inner(n) }
+    catch E2.y(let s) { print("outer", s) }
+    catch E1.x(let v) { print("outer x", v) }
+    catch { print("no") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        outer(1)
+        outer(9)
+    }
+}
+//=== expect
+outer x 1
+inner 9
+outer from 9

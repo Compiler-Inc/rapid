@@ -1,0 +1,5 @@
+print(sent(nil), sent(Tag()), isSent(nil), isSent(.some(nil)), isSent(Tag()))
+print(isSendable(nil), isSendable(1), reflectable(nil), reflectable(Other()), described(nil), described(Tag()))
+print(equatable(nil), equatable(Tag()), notEquatable(nil), notEquatable(Other()), encodable(nil), encodable(3))
+print(item(nil, of: Box(item: 1)) as Any, item(nil, of: Box(item: 1 as Int?)) as Any, item(4, of: Box(item: 1 as Int?)) as Any)
+print(item(4, of: Box(item: "")) as Any, isItem(nil, of: Box(item: 1 as Int?)), isItem(nil, of: Box(item: 1)), isItem(2, of: Box(item: 1)))

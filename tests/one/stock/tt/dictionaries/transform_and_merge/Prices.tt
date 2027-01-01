@@ -1,0 +1,59 @@
+decls {
+func text(_ prices: [String: Double]) -> String { }
+
+func discount(_ items: inout [Slot: Item], aisle: Int8) { }
+
+func lines(_ items: [Slot: Item]) -> [String] { }
+
+func expensive(_ prices: [String: Double]) -> [String: Double] { }
+}
+
+decls {
+struct Slot: Hashable {
+    let aisle: Int8
+    let shelf: Int
+}
+
+struct Item: Equatable {
+    var name: String
+    var price: Double
+}
+
+func raised(_ prices: [String: Double], by amount: Double) -> [String: Double] { }
+
+func combined(_ a: [String: Double], _ b: [String: Double]) -> [String: Double] { }
+
+func layout(_ names: [String]) -> [Slot: Item] { }
+}
+
+decls {
+let spring: Swift.Dictionary<Swift.String, Swift.Double> = ["tea": 2.5, "rice": 4.0, "salt": 0.75]
+let autumn: Swift.Dictionary<Swift.String, Swift.Double> = ["tea": 3.25, "rice": 3.5, "figs": 9.0]
+var items: Swift.Dictionary<M.Slot, M.Item> = layout(["jam", "oil", "soap", "wax", "string"])
+let pairs: Swift.Dictionary<Swift.String, Swift.Double> = Dictionary(uniqueKeysWithValues: zip(["x", "y"], [1.5, -2.0]))
+}
+
+body @"M.Slot.__derived_struct_equals(_:_:)"#"(M.Slot, M.Slot) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Slot.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Slot.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Slot>" func="(borrowing M.Slot) -> Swift.Int" (var ty="M.Slot" ref=@"self")))
+}
+body @"M.Item.__derived_struct_equals(_:_:)"#"(M.Item, M.Item) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.raised(_:by:)"#"(Swift.Dictionary<Swift.String, Swift.Double>, Swift.Double) -> Swift.Dictionary<Swift.String, Swift.Double>" {
+  (return loc=12:5 (call ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=12:19 ref=@"Swift.Dictionary.mapValues(_:)"#"(@noescape ($0_1) throws($1_1) -> $1_0) throws($1_1) -> Swift.Dictionary<$0_0, $1_0>" subs="<Swift.String, Swift.Double, Swift.Double, Swift.Never>" base=(var ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=12:12 ref=@"prices") func="(@noescape (Swift.Double) -> Swift.Double) -> Swift.Dictionary<Swift.String, Swift.Double>" (closure ty="@noescape (Swift.Double) -> Swift.Double" loc=12:29 number=0 iso=none params={ (param @"$0" ty="Swift.Double") } captures={ (value var=@"amount" ty="Swift.Double") } {
+    (return (call ty="Swift.Double" loc=12:34 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=12:34) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=12:31 ref=@"$0") (var ty="Swift.Double" loc=12:36 ref=@"amount")))
+  })))
+}
+body @"M.combined(_:_:)"#"(Swift.Dictionary<Swift.String, Swift.Double>, Swift.Dictionary<Swift.String, Swift.Double>) -> Swift.Dictionary<Swift.String, Swift.Double>" {
+  (return loc=16:5 (call ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=16:14 ref=@"Swift.Dictionary.merging(_:uniquingKeysWith:)"#"(consuming Swift.Dictionary<$0_0, $0_1>, @noescape ($0_1, $0_1) throws($1_0) -> $0_1) throws($1_0) -> Swift.Dictionary<$0_0, $0_1>" subs="<Swift.String, Swift.Double, Swift.Never>" base=(var ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=16:12 ref=@"a") func="(consuming Swift.Dictionary<Swift.String, Swift.Double>, @noescape (Swift.Double, Swift.Double) -> Swift.Double) -> Swift.Dictionary<Swift.String, Swift.Double>" (var ty="Swift.Dictionary<Swift.String, Swift.Double>" loc=16:22 ref=@"b") (closure ty="@noescape (Swift.Double, Swift.Double) -> Swift.Double" loc=16:25 number=0 iso=none params={ (param @"old" ty="Swift.Double") (param @"new" ty="Swift.Double") } {
+    (return (ternary ty="Swift.Double" loc=16:49 (call ty="Swift.Bool" loc=16:43 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=16:43) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=16:39 ref=@"old") (var ty="Swift.Double" loc=16:45 ref=@"new")) (var ty="Swift.Double" loc=16:51 ref=@"old") (var ty="Swift.Double" loc=16:57 ref=@"new")))
+  })))
+}
+body @"M.layout(_:)"#"(Swift.Array<Swift.String>) -> Swift.Dictionary<M.Slot, M.Item>" {
+  (let_var loc=20:5 pat=(var ty="Swift.Dictionary<M.Slot, M.Item>" var @"out") init=(dict ty="Swift.Dictionary<M.Slot, M.Item>" loc=20:29))
+  (for_in loc=21:5 pat=(tuple ty="(offset: Swift.Int, element: Swift.String)" (var ty="Swift.Int" let @"index") (var ty="Swift.String" let @"name")) iterator=(call ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" loc=21:26 ref=@"Swift.EnumeratedSequence.makeIterator()"#"() -> Swift.EnumeratedSequence.Iterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.EnumeratedSequence<Swift.Array<Swift.String>>" loc=21:32 ref=@"Swift.Sequence.enumerated()"#"() -> Swift.EnumeratedSequence<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=21:26 ref=@"names") func="() -> Swift.EnumeratedSequence<Swift.Array<Swift.String>>") func="() -> Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<(offset: Swift.Int, element: Swift.String)>" loc=21:5 ref=@"Swift.EnumeratedSequence.Iterator.next()"#"() -> Swift.Optional<(offset: Swift.Int, element: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" lvalue loc=21:5 hole=1) func="() -> Swift.Optional<(offset: Swift.Int, element: Swift.String)>") do= {
+    (let_var loc=22:9 pat=(var ty="M.Slot" let @"slot") init=(call ty="M.Slot" loc=22:20 ref=@"M.Slot.init(aisle:shelf:)"#"(Swift.Int8, Swift.Int) -> M.Slot" allocating base=(type ty="M.Slot.Type" loc=22:20) func="(Swift.Int8, Swift.Int) -> M.Slot" (call ty="Swift.Int8" loc=22:32 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int8, Swift.Int>" allocating base=(type ty="Swift.Int8.Type" loc=22:32) func="(Swift.Int) -> Swift.Int8" (call ty="Swift.Int" loc=22:43 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=22:37 ref=@"index") (int ty="Swift.Int" loc=22:45 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (call ty="Swift.Int" loc=22:66 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:66) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=22:62 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:62) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=22:56 ref=@"index") (int ty="Swift.Int" loc=22:64 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=22:68 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    (expr (assign ty="()" loc=23:19 (subscript ty="Swift.Optional<M.Item>" lvalue loc=23:12 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<M.Slot, M.Item>" base=(var ty="Swift.Dictionary<M.Slot, M.Item>" lvalue loc=23:9 ref=@"out") func="(M.Slot) -> Swift.Optional<M.Item>" (var ty="M.Slot" loc=23:13 ref=@"slot")) (convert ty="Swift.Optional<M.Item>" how=wrap (call ty="M.Item" loc=23:21 ref=@"M.Item.init(name:price:)"#"(Swift.String, Swift.Double) -> M.Item" allocating base=(type ty="M.Item.Type" loc=23:21) func="(Swift.String, Swift.Double) -> M.Item" (var ty="Swift.String" loc=23:32 ref=@"name") (call ty="Swift.Double" loc=23:59 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=23:59) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=23:45 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=23:45) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=23:52 ref=@"index")) (float ty="Swift.Double" loc=23:61 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))))
+  })
+  (return loc=25:5 (load ty="Swift.Dictionary<M.Slot, M.Item>" loc=25:12 (var ty="Swift.Dictionary<M.Slot, M.Item>" lvalue loc=25:12 ref=@"out")))
+}

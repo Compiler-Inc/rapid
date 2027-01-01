@@ -1,0 +1,34 @@
+// What nested_associated.tt lowers to. The metadata and conformances of Part and Leaf come out of the witness table of O.
+sil_stage canonical
+decls {
+  protocol Inner { associatedtype Leaf: Equatable; var leaf: Leaf { get } }
+  protocol Outer { associatedtype Part: Inner; var part: Part { get } }
+  func same<O: Outer>(_ a: O, _ b: O) -> Bool
+}
+sil hidden [ossa] @$s1M4sameySbx_xtAA5OuterRzlF : $@convention(thin) <$0_0 where $0_0: M.Outer> (@in_guaranteed $0_0, @in_guaranteed $0_0) -> Swift.Bool {
+bb0(%0 : $*$0_0, %1 : $*$0_0):
+  %2 = metatype $@thick $0_0.[M.Outer]Part.[M.Inner]Leaf.Type
+  %3 = alloc_stack $$0_0.[M.Outer]Part
+  %4 = witness_method $$0_0, #M.Outer.part!getter : ($0_0) -> () -> $0_0.[M.Outer]Part : $@convention(witness_method: M.Outer) <$0_0 where $0_0: M.Outer> (@in_guaranteed $0_0) -> @out $0_0.[M.Outer]Part
+  apply %4<$0_0>(%3, %0) : $@convention(witness_method: M.Outer) <$0_0 where $0_0: M.Outer> (@in_guaranteed $0_0) -> @out $0_0.[M.Outer]Part
+  %5 = alloc_stack $$0_0.[M.Outer]Part.[M.Inner]Leaf
+  %6 = witness_method $$0_0.[M.Outer]Part, #M.Inner.leaf!getter : ($0_0) -> () -> $0_0.[M.Inner]Leaf : $@convention(witness_method: M.Inner) <$0_0 where $0_0: M.Inner> (@in_guaranteed $0_0) -> @out $0_0.[M.Inner]Leaf
+  apply %6<$0_0.[M.Outer]Part>(%5, %3) : $@convention(witness_method: M.Inner) <$0_0 where $0_0: M.Inner> (@in_guaranteed $0_0) -> @out $0_0.[M.Inner]Leaf
+  destroy_addr %3
+  %7 = alloc_stack $$0_0.[M.Outer]Part
+  %8 = witness_method $$0_0, #M.Outer.part!getter : ($0_0) -> () -> $0_0.[M.Outer]Part : $@convention(witness_method: M.Outer) <$0_0 where $0_0: M.Outer> (@in_guaranteed $0_0) -> @out $0_0.[M.Outer]Part
+  apply %8<$0_0>(%7, %1) : $@convention(witness_method: M.Outer) <$0_0 where $0_0: M.Outer> (@in_guaranteed $0_0) -> @out $0_0.[M.Outer]Part
+  %9 = alloc_stack $$0_0.[M.Outer]Part.[M.Inner]Leaf
+  %10 = witness_method $$0_0.[M.Outer]Part, #M.Inner.leaf!getter : ($0_0) -> () -> $0_0.[M.Inner]Leaf : $@convention(witness_method: M.Inner) <$0_0 where $0_0: M.Inner> (@in_guaranteed $0_0) -> @out $0_0.[M.Inner]Leaf
+  apply %10<$0_0.[M.Outer]Part>(%9, %7) : $@convention(witness_method: M.Inner) <$0_0 where $0_0: M.Inner> (@in_guaranteed $0_0) -> @out $0_0.[M.Inner]Leaf
+  destroy_addr %7
+  %11 = witness_method $$0_0.[M.Outer]Part.[M.Inner]Leaf, #Swift.Equatable."==" : ($0_0.Type) -> ($0_0, $0_0) -> Swift.Bool : $@convention(witness_method: Swift.Equatable) <$0_0 where $0_0: Swift.Equatable> (@in_guaranteed $0_0, @in_guaranteed $0_0, @thick $0_0.Type) -> Swift.Bool
+  %12 = apply %11<$0_0.[M.Outer]Part.[M.Inner]Leaf>(%5, %9, %2) : $@convention(witness_method: Swift.Equatable) <$0_0 where $0_0: Swift.Equatable> (@in_guaranteed $0_0, @in_guaranteed $0_0, @thick $0_0.Type) -> Swift.Bool
+  destroy_addr %9
+  dealloc_stack %9
+  dealloc_stack %7
+  destroy_addr %5
+  dealloc_stack %5
+  dealloc_stack %3
+  return %12
+}

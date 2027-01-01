@@ -1,0 +1,49 @@
+decls {
+func missing(_ workers: [Worker]) -> [String] { }
+
+func onlyOne(_ a: Worker, _ b: Worker) -> [String] { }
+
+func relation(_ a: Set<Int>, _ b: Set<Int>) -> String { }
+}
+
+decls {
+enum Skill: String, CaseIterable {
+    case paint, weld, drive, cook
+}
+
+struct Worker {
+    let name: String
+    let skills: Set<Skill>
+}
+
+func shared(_ a: Worker, _ b: Worker) -> Set<Skill> { }
+
+func together(_ workers: [Worker]) -> Set<Skill> { }
+
+func sortedNames(_ skills: Set<Skill>) -> [String] { }
+}
+
+decls {
+let ana: M.Worker = Worker(name: "Ana", skills: [.paint, .weld])
+let raj: M.Worker = Worker(name: "Raj", skills: [.weld, .drive])
+let new: M.Worker = Worker(name: "New", skills: [])
+}
+
+body @"M.Skill.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Skill>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Skill.allCases.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Skill.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.shared(_:_:)"#"(M.Worker, M.Worker) -> Swift.Set<M.Skill>" {
+  (return loc=11:5 (call ty="Swift.Set<M.Skill>" loc=11:21 ref=@"Swift.Set.intersection(_:)"#"(Swift.Set<$0_0>) -> Swift.Set<$0_0>" subs="<M.Skill>" base=(member ty="Swift.Set<M.Skill>" loc=11:14 ref=@"M.Worker.skills" base=(var ty="M.Worker" loc=11:12 ref=@"a")) func="(Swift.Set<M.Skill>) -> Swift.Set<M.Skill>" (member ty="Swift.Set<M.Skill>" loc=11:36 ref=@"M.Worker.skills" base=(var ty="M.Worker" loc=11:34 ref=@"b"))))
+}
+body @"M.together(_:)"#"(Swift.Array<M.Worker>) -> Swift.Set<M.Skill>" {
+  (let_var loc=15:5 pat=(var ty="Swift.Set<M.Skill>" var @"all") init=(array ty="Swift.Set<M.Skill>" loc=15:27 conf="Swift.Set<M.Skill>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<M.Skill>"))
+  (for_in loc=16:5 pat=(var ty="M.Worker" let @"worker") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Worker>>" loc=16:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Worker>>" base=(var ty="Swift.Array<M.Worker>" loc=16:19 ref=@"workers") func="() -> Swift.IndexingIterator<Swift.Array<M.Worker>>") hole=1 next=(call ty="Swift.Optional<M.Worker>" loc=16:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Worker>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Worker>>" lvalue loc=16:5 hole=1) func="() -> Swift.Optional<M.Worker>") do= {
+    (expr (call ty="()" loc=17:13 ref=@"Swift.Set.formUnion(_:)"#"(consuming $1_0) -> ()" subs="<M.Skill, Swift.Set<M.Skill>>" base=(var ty="Swift.Set<M.Skill>" lvalue loc=17:9 ref=@"all") func="(consuming Swift.Set<M.Skill>) -> ()" (member ty="Swift.Set<M.Skill>" loc=17:30 ref=@"M.Worker.skills" base=(var ty="M.Worker" loc=17:23 ref=@"worker"))))
+  })
+  (return loc=19:5 (load ty="Swift.Set<M.Skill>" loc=19:12 (var ty="Swift.Set<M.Skill>" lvalue loc=19:12 ref=@"all")))
+}
+body @"M.sortedNames(_:)"#"(Swift.Set<M.Skill>) -> Swift.Array<Swift.String>" {
+  (return loc=23:5 (call ty="Swift.Array<Swift.String>" loc=23:39 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=23:19 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Set<M.Skill>, Swift.String, Swift.Never>" base=(var ty="Swift.Set<M.Skill>" loc=23:12 ref=@"skills") func="(@noescape (M.Skill) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Skill) -> Swift.String" loc=23:23 number=0 iso=none params={ (param @"$0" ty="M.Skill") } {
+    (return (member ty="Swift.String" loc=23:28 ref=@"M.Skill.rawValue" base=(var ty="M.Skill" loc=23:25 ref=@"$0")))
+  })) func="() -> Swift.Array<Swift.String>"))
+}

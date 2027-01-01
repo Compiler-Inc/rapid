@@ -1,0 +1,74 @@
+in @"M.save(_:)"
+body @"M.save(_:)"
+in @"M.take(_:)"
+body @"M.take(_:)"
+expr 3 "f" type="@noescape () -> Swift.Int" keeps (ref @"f" direct)
+expr 3 "f()" type="Swift.Int" (call value func="@noescape () -> Swift.Int")
+// an item that the body never names is evaluated and given up, after those before it
+in @"M.unused(_:)"
+body @"M.unused(_:)"
+expr 6 "save { [a = mk()] in x }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 6 "{ [a = mk()] in x }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"a" ty="M.Box" let)})
+expr 6 "mk()" type="M.Box" (call (ref @"M.mk()" direct) func="() -> M.Box")
+expr 6 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.second()"
+body @"M.second()"
+expr 7 "save { [a = mk(), b = mk()] in look(a) }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 7 "{ [a = mk(), b = mk()] in look(a) }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"a" ty="M.Box" let) (capture @"b" ty="M.Box" let)})
+expr 7 "mk()" type="M.Box" (call (ref @"M.mk()" direct) func="() -> M.Box")
+expr 7 "mk()" nth=2 type="M.Box" (call (ref @"M.mk()" direct) func="() -> M.Box")
+expr 7 "look(a)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(M.Box) -> Swift.Int")
+expr 7 "a" type="M.Box" keeps (ref @"a" direct)
+in @"M.first()"
+body @"M.first()"
+expr 8 "save { [a = mk(), b = mk()] in look(b) }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 8 "{ [a = mk(), b = mk()] in look(b) }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"a" ty="M.Box" let) (capture @"b" ty="M.Box" let)})
+expr 8 "mk()" type="M.Box" (call (ref @"M.mk()" direct) func="() -> M.Box")
+expr 8 "mk()" nth=2 type="M.Box" (call (ref @"M.mk()" direct) func="() -> M.Box")
+expr 8 "look(b)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(M.Box) -> Swift.Int")
+expr 8 "b" type="M.Box" keeps (ref @"b" direct)
+in @"M.weakly(_:_:)"
+body @"M.weakly(_:_:)"
+expr 9 "save { [weak b = b] in x }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 9 "{ [weak b = b] in x }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"b~2" ty="Swift.Optional<M.Box>" var ref=weak)})
+expr 9 "b" type="M.Box" keeps (ref @"b" direct)
+expr 9 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.nested(_:)"
+body @"M.nested(_:)"
+expr 10 "save { [b = b] in take { look(b) } }" type="()" (call (ref @"M.save(_:)" direct) func="(() -> Swift.Int) -> ()")
+expr 10 "{ [b = b] in take { look(b) } }" type="() -> Swift.Int" iso=none (closure ty="() -> Swift.Int" captures={(capture @"b~2" ty="M.Box" let)})
+expr 10 "b" type="M.Box" keeps (ref @"b" direct)
+expr 10 "take { look(b) }" type="Swift.Int" (call (ref @"M.take(_:)" direct) func="(@noescape () -> Swift.Int) -> Swift.Int")
+expr 10 "{ look(b) }" type="@noescape () -> Swift.Int" iso=none (closure ty="@noescape () -> Swift.Int")
+expr 10 "look(b)" type="Swift.Int" (call (ref @"M.look(_:)" direct) func="(M.Box) -> Swift.Int")
+expr 10 "b" nth=2 type="M.Box" keeps (ref @"b~2" direct)
+// labels in another order would bind the wrong values
+in @"M.swapped(_:_:)"
+body @"M.swapped(_:_:)"
+expr 13 "p" type="M.Pair" keeps (ref @"p" direct)
+pattern 13 ".two(y: let a, x: let b)" type="M.Pair" case=@"M.Pair.two(x:y:)"
+pattern 13 "a" type="Swift.Int" var=@"a" let
+pattern 13 "b" type="Swift.Int" var=@"b" let
+expr 13 "b" type="Swift.Int" keeps (ref @"b" direct)
+expr 14 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.written(_:_:)"
+body @"M.written(_:_:)"
+expr 17 "o" type="Swift.Optional<Swift.Int>" keeps (ref @"o" direct)
+type 17 "Int" is="Swift.Int"
+pattern 17 "y" type="Swift.Int" var=@"y" let
+expr 17 "y" type="Swift.Int" keeps (ref @"y" direct)
+expr 18 "x" type="Swift.Int" keeps (ref @"x" direct)
+// the self of a clause ends with it
+in @"M.Box.clauses(_:)"
+body @"M.Box.clauses(_:)"
+expr 22 "o" type="Swift.Optional<M.Box>" keeps (ref @"o" direct)
+pattern 23 "self" type="M.Box" var=@"self~2" let
+expr 23 "self" type="M.Box" keeps (ref @"self~2" direct)
+expr 24 "self" type="M.Box" keeps
+in @"M.swapped(_:)"
+body @"M.swapped(_:)"
+let 29 "(y: a, x: b)" type="(x: Swift.Int, y: Swift.Int)"
+pattern 29 "a" type="Swift.Int" var=@"a" let
+pattern 29 "b" type="Swift.Int" var=@"b" let
+expr 29 "t" type="(x: Swift.Int, y: Swift.Int)" keeps (ref @"t" direct)
+expr 30 "b" type="Swift.Int" keeps (ref @"b" direct)

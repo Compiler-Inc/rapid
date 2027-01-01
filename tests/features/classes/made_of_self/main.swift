@@ -1,0 +1,2 @@
+func run(_ a: A) { print(type(of: a.dup()), type(of: type(of: a).make()), type(of: a).many().map { "\(type(of: $0))\($0.n)" }, type(of: a.copy()), a.copy().n, a.maybe(true)?.n ?? -1, a.maybe(false).map { $0.n } ?? -2, type(of: a.other()), type(of: a.inBox()), a.chained(), a.looped(), a.twin.n, type(of: a.link()), type(of: type(of: a).opt()!), type(of: type(of: a).pair().0)) }
+run(A()); run(B()); print(type(of: B(twice: 3)), B(n: 3).extra, type(of: F().dup()), type(of: F.make()), type(of: N().fresh()), type(of: H(1).with(2)), H(1).with(2).t!, H(1).none().t == nil)

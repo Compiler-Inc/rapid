@@ -1,0 +1,782 @@
+//// self_field_twice
+class C { var x = 1
+  func h() { m(&x, &x) } }
+func m(_ a: inout Int, _ b: inout Int) {}
+//// self_field_whole
+struct P { var a = 1 }
+class C { var p = P()
+  func h() { m(&p, &p.a) } }
+func m(_ a: inout P, _ b: inout Int) {}
+//// class_let_twice
+class C { var x = 1 }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { let c = C()
+  m(&c.x, &c.x) }
+//// class_var_twice
+class C { var x = 1 }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { var c = C()
+  c = C()
+  m(&c.x, &c.x) }
+//// class_closure
+class C { var x = 1
+  func h() { n(&x) { x = 2 } } }
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+//// inout_twice_field
+//! 3:26 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f(_ p: inout P) { m(&p.a, &p.a) }
+//// inout_field_whole
+//! 3:26 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout P) {}
+func f(_ p: inout P) { m(&p.a, &p) }
+//// box_captured
+//! 4:5 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout P) {}
+func f() -> () -> Void { var p = P()
+  m(&p.a, &p)
+  return { p.a = 3 } }
+//// in_closure
+//! 4:15 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout P) {}
+func f() { var p = P()
+  let c = { m(&p.a, &p) }
+  c() }
+//// in_nonesc_closure
+//! 5:11 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout P) {}
+func run(_ c: () -> Void) { c() }
+func f() { var p = P()
+  run { m(&p.a, &p) }
+  print(p) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// nested_closure
+//! 4:5 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func run(_ c: () -> Void) { c() }
+func f() { var x = 1
+  n(&x) { run { x = 2 } } }
+//// closure_two_fields
+struct P { var a = 1; var b = 2 }
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var p = P()
+  n(&p.a) { p.b = 2 } }
+//// closure_same_field
+//! 4:5 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var p = P()
+  n(&p.a) { p.a = 2 } }
+//// closure_reads_whole
+//! 4:5 overlapping accesses to 'p.a', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var p = P()
+  n(&p.a) { print(p) } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// two_closures
+func two(_ c: () -> Void, _ d: () -> Void) { c(); d() }
+func f() { var x = 1
+  two({ x = 2 }, { x = 3 }) }
+//// closure_reads_twice
+//! 3:5 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var x = 1
+  n(&x) { print(x); print(x); x = 3 } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// closure_writes_later
+//! 3:5 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func n(_ a: inout Int, _ c: (Bool) -> Void) { c(true) }
+func f() { var x = 1
+  n(&x) { b in if b { print(x) }
+    x = 3 } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// first_reads
+struct S { var a = 1
+  func see(_ x: inout Int) {}
+  mutating func ch(_ x: Int) {} }
+func f() { var s = S()
+  s.see(&s.a)
+  s.ch(s.a) }
+//// mut_self_field
+//! 4:3 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1
+  mutating func ch(_ x: inout Int) {} }
+func f() { var s = S()
+  s.ch(&s.a) }
+//// self_mut_self
+//! 3:23 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+//! 4:24 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1
+  mutating func ch(_ x: inout Int) {}
+  mutating func h() { ch(&a) }
+  mutating func h2() { ch(&self.a) } }
+//// three_same
+//! 4:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+//! 4:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1 }
+func t(_ x: inout S, _ y: inout Int, _ z: inout Int) {}
+func f() { var s = S()
+  t(&s, &s.a, &s.a) }
+//// twice_in_func
+//! 4:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+//! 5:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1 }
+func t(_ x: inout S, _ y: inout Int) {}
+func f() { var s = S()
+  t(&s, &s.a)
+  t(&s, &s.a) }
+//// opt_chain
+//! 4:5 overlapping accesses to 's.a', but modification requires exclusive access; consider copying to a local variable
+struct S { var a: Int? = 1; var b = 2 }
+func m(_ a: inout Int, _ b: inout Int?) {}
+func f() { var s = S()
+  m(&s.a!, &s.a) }
+//// static_prop
+//! 3:14 overlapping accesses to 'a.0', but modification requires exclusive access; consider copying to a local variable
+struct S { static nonisolated(unsafe) var a = (1, 2) }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { m(&S.a.0, &S.a.0)
+  m(&S.a.0, &S.a.1) }
+//// global_closure
+nonisolated(unsafe) var g = 1
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { n(&g) { g = 2 } }
+//// computed_two
+//! 6:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+struct S { var x = 1
+  var c: Int { get { x } set { x = newValue } }
+  var d: Int { get { x } set { x = newValue } } }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { var s = S()
+  m(&s.c, &s.d) }
+//// computed_and_stored
+//! 5:5 overlapping accesses to 's.y', but modification requires exclusive access; consider copying to a local variable
+struct S { var x = 1; var y = 1
+  var c: Int { get { x } set { x = newValue } } }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { var s = S()
+  m(&s.y, &s.c) }
+//// observed
+//! 5:5 overlapping accesses to 's', but modification requires exclusive access; consider copying to a local variable
+struct S { var x = 1 { didSet { } }
+  var y = 1 }
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { var s = S()
+  m(&s.x, &s.y) }
+//// defer_after
+func m(_ a: inout Int, _ b: inout Int) {}
+func f() { var a = 1
+  defer { a = 2 }
+  var t = (a, a)
+  m(&t.0, &t.1) }
+//// escaping_closure
+func n(_ a: inout Int, _ c: @escaping () -> Void) { c() }
+func f() { var x = 1
+  n(&x) { x = 2 } }
+//// closure_var
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var x = 1
+  let c = { x = 2 }
+  n(&x, c) }
+//// throwing
+//! 4:9 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func n(_ a: inout Int, _ c: () throws -> Void) rethrows { }
+func g() throws {}
+func f() throws { var x = 1
+  try n(&x) { x = 1; try g() } }
+//// init_self
+//! 2:25 overlapping accesses to 'self.a', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1; var b = 2
+  init() { m(&a, &b); m(&a, &a) } }
+func m(_ a: inout Int, _ b: inout Int) {}
+//// init_whole
+//! 2:14 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+struct S { var a = 1; var b = 2
+  init() { k(&self, &a) } }
+func k(_ a: inout S, _ b: inout Int) {}
+//// async
+//! 3:11 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func m(_ a: inout Int, _ c: () async -> Void) async { await c() }
+func f() async { var x = 1
+  await m(&x) { x = 2 } }
+//// param_shadow
+//! 2:28 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func m(_ a: inout Int, _ c: (Int) -> Void) {}
+func f(_ x: inout Int) { m(&x) { y in x = y } }
+//// nc_borrow_mod
+//! 4:8 overlapping accesses to 'n', but modification requires exclusive access
+struct N: ~Copyable { var a = 1 }
+func r(_ a: borrowing N, _ b: inout N) {}
+func f() { var n = N()
+  r(n, &n) }
+//// closure_first
+//! 3:16 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+func n(_ c: () -> Void, _ a: inout Int) { c() }
+func f() { var x = 1
+  n({ x = 2 }, &x) }
+//// closure_two_paths
+//! 4:5 overlapping accesses to 'p', but modification requires exclusive access; consider copying to a local variable
+struct P { var a = 1; var b = 2 }
+func n(_ a: inout P, _ c: () -> Void) { c() }
+func f() { var p = P()
+  n(&p) { p.b = 2
+    p.a = 3 } }
+//// closure_calls_local
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var x = 1
+  func r() { x = 3 }
+  n(&x) { r() } }
+//// closure_local_rec
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var x = 1
+  func r(_ i: Int) { if i > 0 { s(i - 1) } }
+  func s(_ i: Int) { x += 1; r(i) }
+  n(&x) { r(3) } }
+//// closure_direct
+func n(_ a: inout Int, _ b: Int) { }
+func f() { var x = 1
+  n(&x, { x }()) }
+//// closure_optional_param
+func n(_ a: inout Int, _ c: (() -> Void)?) { c?() }
+func f() { var x = 1
+  n(&x) { x = 2 } }
+//// local_func_direct
+func n(_ a: inout Int, _ c: () -> Void) { c() }
+func f() { var x = 1
+  func r() { x = 3 }
+  n(&x, r) }
+//// superinit
+//! 3:14 overlapping accesses to 'x', but modification requires exclusive access; consider copying to a local variable
+class A { init(_ a: inout Int, _ c: () -> Void) {} }
+class B: A { init() { var x = 1
+  super.init(&x) { x = 2 } } }
+//// let_deleg_before
+//! 3:12 'let' property 'a' may not be initialized directly; use "self.init(...)" or "self = ..." instead
+struct S { let a: Int; var b: Int
+  init(a: Int) { self.a = a; b = 1 }
+  init() { a = 2
+    self.init(a: 1) }
+  init(_ x: Bool) { self.init(a: 1)
+    b = 3 } }
+//// let_deleg_class_before
+//! 3:24 'let' property 'a' may not be initialized directly; use "self.init(...)" or "self = ..." instead
+//! 5:5 'let' property 'w' may not be initialized directly; use "self.init(...)" or "self = ..." instead
+class C { let a: Int; weak let w: C?
+  init(a: Int) { self.a = a; w = nil }
+  convenience init() { a = 2
+    self.init(a: 1)
+    w = nil } }
+//// let_deleg_ext
+//! 4:5 'let' property 'a' may not be initialized directly; use "self.init(...)" or "self = ..." instead
+struct S { let a: Int }
+extension S { init() { a = 3 }
+  init(_ x: String) { self.init(a: 2)
+    a = 4 } }
+//// let_deleg_generic
+//! 4:5 'let' property 'a' may not be initialized directly; use "self.init(...)" or "self = ..." instead
+struct S<T> { let a: T
+  init(a: T) { self.a = a }
+  init(_ x: T, _ y: Int) { self.init(a: x)
+    a = x } }
+//// let_deleg_proto
+protocol P { init() }
+extension P { init(_ x: Int) { self.init()
+    self = Self() } }
+//// let_deleg_closure
+struct S { let a: Int
+  init(a: Int) { self.a = a }
+  init() { self.init(a: 1)
+    let c = { [a] in a }
+    print(a, c()) } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dv_tuple_whole
+//! 2:9 constant 't.0' used before being initialized
+//! 5:9 variable 't.1' used before being initialized
+//! 9:11 variable 't.b.1' used before being initialized
+//! 14:13 variable 't.b.1' used before being initialized
+//! 15:16 variable 't.b.1' used before being initialized
+func f() { let t: (Int, String)
+  print(t) }
+func g() { var t: (Int, String)
+  t.0 = 1
+  print(t) }
+func h() { var t: (a: Int, b: (Int, Int))
+  t.a = 1
+  t.b.0 = 1
+  let u = t
+  print(u) }
+func i() { var t: (a: Int, b: (Int, Int))
+  t.a = 1
+  t.b.0 = 1
+  let u = t.b
+  print(u, t.b.1) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dv_let_part_again
+//! 3:7 immutable value 't.a' may only be initialized once
+//! 7:5 immutable value 't.0' may only be initialized once
+func f() { let t: (a: Int, b: Int)
+  t.a = 1
+  t.a = 2
+  t.b = 1 }
+func g() { let t: (Int, Int)
+  t.0 = 1
+  t = (1, 2) }
+//// dv_field
+//! 4:7 struct 'p' must be completely initialized before a member is stored to
+//! 6:7 variable 'p' used before being initialized
+//! 8:5 variable 'p' used before being initialized
+//! 10:3 constant 'p' used before being initialized
+//! 12:9 constant 'p' used before being initialized
+//! 14:3 constant 'q' used before being initialized
+//! 16:3 constant 'q' used before being initialized
+//! 18:9 constant 'q' used before being initialized
+struct P { var a = 1, b = 2; var c: Int { get { 1 } set {} }; mutating func m() {}; func n() {} }
+class Q { var a = 1; func n() {} }
+func f() { var p: P
+  p.a = 1 }
+func g() { var p: P
+  p.c = 1 }
+func h() { var p: P
+  p.m() }
+func i() { let p: P
+  p.n() }
+func j() { let p: P
+  print(p.a) }
+func k() { let q: Q
+  q.a = 1 }
+func l() { let q: Q
+  q.n() }
+func m() { let q: Q
+  print(q.a) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dv_optional
+//! 2:3 constant 'x' used before being initialized
+//! 4:11 constant 'x' used before being initialized
+func i() { let x: (() -> Void)
+  x() }
+func k() { let x: Int
+  let y = x; _ = y }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dv_closure
+//! 4:7 constant 'x' captured by a closure before being initialized
+//! 6:7 variable 'x' captured by a closure before being initialized
+//! 9:11 variable 'x' captured by a closure before being initialized
+//! 12:10 constant 'x' used before being initialized
+//! 15:11 variable 'x' captured by a closure before being initialized
+//! 17:9 variable 'x' used before being initialized
+//! 19:10 constant 'x' captured by a closure before being initialized
+//! 22:5 constant 'x' captured by a closure before being initialized
+func run(_ f: () -> Void) {}
+func esc(_ f: @escaping () -> Void) {}
+func f() { let x: Int
+  run { print(x) } }
+func g() { var x: Int
+  esc { print(x) }
+  x = 1 }
+func h() { var x: Int
+  let c = { x = 1 }
+  c() }
+func i() { let x: Int
+  esc { [x] in print(x) } }
+func j() { var x: Int
+  func l() { x = 2 }
+  let k = l
+  k()
+  print(x) }
+func n() -> Int { let x: Int
+  return { x }() }
+func o(_ a: @autoclosure () -> Int) {}
+func p() { let x: Int
+  o(x) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// ds_class
+//! 5:21 'self' used in method call 'm' before 'super.init' call
+//! 6:23 'self' used in property access 'q' before 'super.init' call
+//! 7:34 'self' used in method call 'm' before 'super.init' call
+//! 8:40 'self' used before 'super.init' call
+//! 9:34 'self' used in method call 'am' before 'super.init' call
+//! 10:36 'self' used in property access 'z' before 'super.init' call
+//! 11:40 'self' used in method call 'am' before 'super.init' call
+//! 12:42 immutable value 'self.b' may only be initialized once
+//! 12:32 property 'self.b' not initialized at super.init call
+//! 13:33 'super.init' isn't called on all paths before returning from initializer
+//! 14:26 'super.init' isn't called on all paths before returning from initializer
+//! 15:34 property 'self.a' not initialized at super.init call
+//! 16:54 'super.init' isn't called on all paths before returning from initializer
+//! 16:44 variable 'self.a' used before being initialized
+//! 17:43 'self' captured by a closure before all members were initialized
+//! 18:72 'super.init' isn't called on all paths before returning from initializer
+//! 19:56 'super.init' called multiple times in initializer
+class A { var z = 1; init() {}; init(_ x: Int) {}; func am() {} }
+class C: A { var a: Int; let b: String
+  var q: Int { 1 }
+  func m() {}
+  override init() { m(); a = 1; b = ""; super.init() }
+  init(a1: Int) { a = q; b = ""; super.init() }
+  init(a2: Int) { a = 1; b = ""; m(); super.init() }
+  init(a3: Int) { a = 1; b = ""; print(self); super.init() }
+  init(a4: Int) { a = 1; b = ""; am(); super.init() }
+  init(a5: Int) { a = 1; b = ""; z = 2; super.init() }
+  init(a6: Int) { a = 1; b = ""; super.am(); super.init() }
+  init(a7: Int) { a = 1; super.init(); b = "" }
+  init(a8: Int) { a = 1; b = "" }
+  init(a9: Int) { a = 1; }
+  init(b1: Int) { b = "" ; super.init(1) }
+  init(b2: Int) { b = "" ; print(b); print(a); a = 1 }
+  init(b3: Int) { b = "" ; a = 1; let c = { self.a }; _ = c; super.init() }
+  init(b4: Int) { b = "" ; a = 1; if b4 == 1 { return }; super.init(1) }
+  init(b5: Int) { b = "" ; a = 1; super.init(1); super.init(1) } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// stored_optional_reads
+//! 5:28 'self' used before all stored properties are initialized
+//! 11:33 constant 'self.detail' used before being initialized
+//! 12:32 constant 'self.detail' used before being initialized
+//! 15:9 constant 'self.detail' used before being initialized
+//! 16:3 return from initializer without initializing all stored properties
+struct Detail { let n: Int }
+struct Entry {
+  let detail: Detail?
+  let n: Int?
+  init(_ d: Detail?) { n = detail?.n; detail = d }
+  init(ok d: Detail?) { detail = d; n = detail?.n }
+}
+final class Record {
+  let detail: Detail?
+  let n: Int?
+  init(_ d: Detail?) { n = self.detail?.n; detail = d }
+  init(force d: Detail?) { n = detail!.n; detail = d }
+  init(_ on: Bool) {
+    if on { detail = nil }
+    n = detail?.n
+  }
+  init(_ d: Detail?, _ on: Bool) {
+    if on { detail = d } else { detail = nil }
+    n = detail?.n
+  }
+}
+//// stored_optional_lifetime
+//! 8:15 immutable value 'self.shape' may only be initialized once
+//! 13:5 return from initializer without initializing all stored properties
+//! 21:19 'self' used in method call 'record' before 'super.init' call
+struct Shape { let n: Int }
+struct Holder {
+    let shape: Shape?
+    let count: Int?
+    init(_ input: Shape?) {
+        shape = input
+        count = shape?.n
+        shape = nil
+    }
+    init(missing input: Shape?) {
+        shape = input
+        _ = shape?.n
+    }
+}
+class Base { init(_ n: Int) {} }
+final class Recorder { func record(_ base: Base) {} }
+final class Child: Base {
+    let recorder: Recorder?
+    init(_ input: Recorder?) {
+        recorder = input
+        recorder?.record(self)
+        super.init(2)
+    }
+}
+//// ds_root
+//! 4:12 'self' used in method call 'm' before all stored properties are initialized
+//! 5:23 'self' used in property access 'q' before all stored properties are initialized
+//! 6:32 variable 'self.b' used before being initialized
+//! 7:34 'self' captured by a closure before all members were initialized
+//! 8:32 variable 'self.b' used before being initialized
+//! 8:35 return from initializer without initializing all stored properties
+//! 9:42 variable 'self.b' used before being initialized
+//! 11:37 immutable value 'self.b' may only be initialized once
+class R { var a: Int; let b: String
+  var q: Int { 1 }
+  func m() {}
+  init() { m(); a = 1; b = "" }
+  init(a1: Int) { a = q; b = "" }
+  init(a2: Int) { a = 1; print(self); b = "" }
+  init(a3: Int) { a = 1; let c = { self.a }; _ = c; b = "" }
+  init(a4: Int) { a = 1; print(b) }
+  init(a5: Int) { a = 1; let c = { [weak self] in _ = self }; _ = c; b = "" }
+  init(a6: Int) throws { a = 1; try g(); b = "" }
+  init(a7: Int) { a = 1; b = "" ; b = "" }
+  func k() {} }
+func g() throws {}
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dt_class
+//! 5:30 'self' used before 'self.init' call or assignment to 'self'
+//! 6:31 'self' used before 'self.init' call or assignment to 'self'
+//! 7:35 'self' used before 'self.init' call or assignment to 'self'
+//! 8:35 'self' used before 'self.init' call or assignment to 'self'
+//! 9:30 'self' used before 'self.init' call or assignment to 'self'
+//! 10:36 'self' used before 'self.init' call or assignment to 'self'
+//! 11:60 'self.init' isn't called on all paths before returning from initializer
+//! 13:36 'self' used before 'self.init' call or assignment to 'self'
+//! 14:38 'self' used before 'self.init' call or assignment to 'self'
+//! 15:68 'self.init' isn't called on all paths before returning from initializer
+class C { var a: Int; let b: Int
+  func m() {}
+  var q: Int { 1 }
+  init(a: Int) { self.a = a; b = 1 }
+  convenience init(b: Int) { m(); self.init(a: 1) }
+  convenience init(b1: Int) { self.m(); self.init(a: 1) }
+  convenience init(b2: Int) { _ = q; self.init(a: 1) }
+  convenience init(b3: Int) { _ = self.q; self.init(a: 1) }
+  convenience init(c: Int) { a = 1; self.init(a: 1) }
+  convenience init(d: Int) { print(a); self.init(a: 1) }
+  convenience init(e: Int) { if e == 1 { self.init(a: 1) } }
+  convenience init(f: Int) { self.init(a: 1); self.init(a: 2) }
+  convenience init(g: Int) { print(self); self.init(a: 1) }
+  convenience init(h: Int) { let c = { self.m() }; self.init(a: 1); c() }
+  convenience init(i: Int) { if i == 1 { return }; self.init(a: 1) } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dt_enum
+//! 3:12 'self' used before 'self.init' call or assignment to 'self'
+//! 4:42 'self.init' isn't called on all paths before returning from initializer
+//! 5:24 'self' used before 'self.init' call or assignment to 'self'
+//! 5:30 'self.init' isn't called on all paths before returning from initializer
+//! 6:25 'self' used before 'self.init' call or assignment to 'self'
+//! 7:18 'self' used before 'self.init' call or assignment to 'self'
+enum E { case x, y, z(Int)
+  func m() {}
+  init() { m(); self = .x }
+  init(a: Int) { if a == 1 { self = .x } }
+  init(b: Int) { print(self) }
+  init(c: Int) { switch self { case .x: self = .y; default: self = .x } }
+  init(d: Int) { self.m(); self.init() } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dt_local_func
+//! 3:3 variable 'x' used by function definition before being initialized
+//! 12:11 constant 'x' used before being initialized
+//! 11:9 constant 'x' used before being initialized
+func f() { var x: Int
+  func l() { print(x) }
+  l()
+  x = 1 }
+func g() { let x: Int
+  func l() { print(x) }
+  x = 1
+  l() }
+func h() { let x: Int
+  func l() -> Int { x }
+  print(l())
+  let c = l
+  print(c()) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dt_derived
+//! 3:21 'self' used in property access 'z' before 'super.init' call
+//! 4:21 'self' used in property access 'z' before 'super.init' call
+//! 5:34 'self' used in property access 'z' before 'super.init' call
+//! 6:26 'self' used before 'super.init' call
+//! 8:25 property 'self.a' not initialized at super.init call
+//! 9:54 'super.init' isn't called on all paths before returning from initializer
+//! 10:19 'super.init' isn't called on all paths before returning from initializer
+//! 11:42 property 'self.a' not initialized at super.init call
+//! 12:53 property 'self.a' not initialized at super.init call
+//! 13:32 'self' used in property access 'w' before 'super.init' call
+//! 14:33 property 'self.a' not initialized at super.init call
+class A { var z = 1; let w = 2; init() {}; init(_ x: Int) {}; func am() {}; class func cm() {}; required init(r: Int) {} }
+class C: A { var a: Int
+  init(a1: Int) { a = z; super.init() }
+  init(a2: Int) { a = self.z; super.init() }
+  init(a3: Int) { a = 1; super.z = 1; super.init() }
+  init(a4: Int) { a = 1; self.z += 1; super.init() }
+  init(a5: Int) { a = 1; super.init(); super.am() }
+  init(a6: Int) { super.init(); a = 1 }
+  init(a7: Int) { a = 1; if a7 == 2 { super.init() } }
+  init(a8: Int) { }
+  init(a9: Int) { defer { a = 1 }; super.init() }
+  init?(b1: Int) { if b1 == 1 { return nil }; super.init() }
+  init(b2: Int) { a = 1; print(w); super.init(1) }
+  required init(r: Int) { super.init(r: r); a = 1 } }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// dt_struct
+//! 6:18 'self' used before 'self.init' call or assignment to 'self'
+//! 7:19 'self' used before 'self.init' call or assignment to 'self'
+//! 8:19 'self' used before 'self.init' call or assignment to 'self'
+//! 9:23 'self' used before 'self.init' call or assignment to 'self'
+//! 10:20 'self' used before 'self.init' call or assignment to 'self'
+//! 11:24 'self' used before 'self.init' call or assignment to 'self'
+//! 12:48 'self.init' isn't called on all paths before returning from initializer
+//! 14:24 'self' used before all stored properties are initialized
+//! 16:56 'self.init' isn't called on all paths before returning from initializer
+//! 17:83 'self.init' isn't called on all paths before returning from initializer
+struct S { var a: Int; var b: Int
+  func m() {}
+  mutating func n() {}
+  var q: Int { 1 }
+  init(a: Int) { self.a = a; b = 1 }
+  init(b: Int) { m(); self.init(a: 1) }
+  init(b1: Int) { self.m(); self.init(a: 1) }
+  init(b2: Int) { n(); self.init(a: 1) }
+  init(b3: Int) { _ = q; self.init(a: 1) }
+  init(c: Int) { a = 1; self.init(a: 1) }
+  init(d: Int) { print(a); self.init(a: 1) }
+  init(e: Int) { if e == 1 { self.init(a: 1) } }
+  init(f: Int) { self.init(a: 1); self.init(a: 2) }
+  init(g: Int) { print(self); self = S(a: 1) }
+  init(h: Int) { let c = { print(b1(0)) }; c(); self.init(a: 1) }
+  init(i: Int) { if i == 1 { return }; self.init(a: 1) }
+  init?(j: Int) { if j == 1 { return nil }; if j == 2 { return }; self.init(a: 1) } }
+func b1(_ i: Int) -> Int { i }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// du_assign
+//! 2:5 constant 'x' used before being initialized
+//! 5:7 constant 'x' used before being initialized
+//! 8:5 variable 'x.0' used before being initialized
+//! 9:5 variable 'x.1' used before being initialized
+//! 10:10 variable 'x.0' used before being initialized
+//! 17:7 constant 'p' used before being initialized
+//! 15:7 constant 'p' used before being initialized
+//! 18:5 constant 'p' used before being initialized
+//! 16:7 constant 'p' used before being initialized
+func f() { let x: Int; var y = 0
+  y = x
+  print(y) }
+func g() { let x: Int; var y: Any = 0
+  y = x
+  _ = y }
+func h() { var x: (Int, Int); var y = 0
+  y = x.0
+  _ = x.1
+  y = (x.0)
+  _ = y
+  print(y); x = (1, 1) }
+struct P { var a = 1; var c: Int { 1 } }
+func i() { let p: P; var y = 0
+  y = p.a
+  y = p.c
+  _ = p.a
+  _ = p
+  print(y) }
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// du_nobody_wants
+//! 4:5 constant 'p' used before being initialized
+//! 10:5 variable 'p.0' used before being initialized
+//! 15:9 variable 'p.0' used before being initialized
+//! 15:19 constant 'q' used before being initialized
+//! 18:5 constant 'p' used before being initialized
+//! 20:9 constant 'p' used before being initialized
+//! 24:14 'self' used before all stored properties are initialized
+//! 25:20 'self' used before all stored properties are initialized
+//! 27:20 'self' used before all stored properties are initialized
+func a() { let p: Int
+  p }
+func b<T>(_ t: T.Type) { let p: T
+  _ = p }
+func c<T>(_ t: T.Type) { var p: T
+  p }
+func d() { var p: (Int, Int)
+  p.1 }
+func e<T>(_ t: T) { var p: (T, Int)
+  _ = p.0
+  p = (t, 1) }
+class K { init() {}
+  convenience init(b: Int) { self.init(); self.init() } }
+func g() { var p: (Int, Int); let q: K
+  print(p); print(q) }
+struct NC: ~Copyable { var k = K() }
+func h() { let p: NC
+  _ = p }
+func i() { let p: NC
+  _ = p.k }
+func m() { let p: K
+  p }
+struct S { let k: K, n: Int
+  init() { _ = k; k = K(); n = 1 }
+  init(a: Int) { _ = self; k = K(); n = 1 }
+  init(b: Int) { self; k = K(); n = 1 }
+  init(c: Int) { _ = n; k = K(); n = 1 } }
+func print<T>(_ x: T) {}
+//// du_struct_written
+//! 5:12 'self' used before all stored properties are initialized
+//! 6:23 'self' used before all stored properties are initialized
+//! 8:29 'self' used before all stored properties are initialized
+//! 8:47 'self' used before all stored properties are initialized
+//! 9:50 'self' used before all stored properties are initialized
+//! 10:27 variable 'self.a' passed by reference before being initialized
+//! 11:35 'self' used before all stored properties are initialized
+//! 12:27 variable 'self.a' passed by reference before being initialized
+//! 13:31 variable 'self.a' captured by a closure before being initialized
+//! 13:41 return from initializer without initializing all stored properties
+//! 14:31 variable 'self.a' captured by a closure before being initialized
+//! 15:27 'self' used before all stored properties are initialized
+//! 15:53 return from initializer without initializing all stored properties
+struct R { var a: Int; let b: String
+  var q: Int { 1 }
+  var o: Int = 1 { didSet {} }
+  func m() {}
+  init() { self.m(); a = 1; b = "" }
+  init(a1: Int) { a = self.q; b = "" }
+  init(a3: Int) { a = 1; self.o = 2; b = "" }
+  init(a5: Int) { a = (self.a + 0); b = (self.b + "") }
+  init(a6: Int) { a = 1; self.a += 1; print(self.b.count); b = "" }
+  init(a7: Int) { b = ""; g(&a); a = 1 }
+  init(a8: Int) { b = ""; self.q2 = 1; a = 1 }
+  init(a9: Int) { b = ""; g(&self.a) }
+  init(b1: Int) { b = ""; run { a = 1 } }
+  init(b2: Int) { b = ""; run { print(self.a) }; a = 1 }
+  init(b3: Int) { b = ""; defer { a = 1 }; print(b) }
+  var q2: Int { get { 1 } set {} } }
+func g(_ x: inout Int) {}
+func run(_ f: () -> Void) {}
+func print<T>(_ x: T) {}; func print<T, U>(_ x: T, _ y: U) {}
+//// let_with_value
+//! 1:34 immutable value 'self.a' may only be initialized once
+//! 2:33 immutable value 'self.a' may only be initialized once
+//! 5:16 immutable value 'p' may only be initialized once
+struct S { let a = 1; init() { a = 2 } }
+class T { let a = 1; init() { a = 2 } }
+struct P { var x = 0 }
+func f() { let p: P
+  p = P(); p.x = 1 }
+//// local_func_twice
+func two(_ a: inout Int, _ f: () -> Void) { f() }
+func b1() { var x = 1; func g() { x += 1 }; two(&x, g) }
+func b2() { var x = 1; func g() { _ = x }; two(&x, g) }
+func b3() { var x = 1, y = 2; func g() { y += 1 }; two(&x, g); _ = y }
+//// local_func_self
+//! 4:45 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+//! 6:63 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+//! 7:45 overlapping accesses to 'self', but modification requires exclusive access; consider copying to a local variable
+struct S { var n = 0
+  mutating func with(_ f: () -> Void) { f() }
+  func look(_ f: () -> Void) { f() }
+  mutating func a1() { func g() { n += 1 }; with(g) }
+  mutating func a3() { func g() { _ = n }; look(g) }
+  mutating func a5() { func g() { n += 1 }; func h() { g() }; with(h) }
+  mutating func a6() { func g() { n += 1 }; with { g() } }
+  mutating func a7() { var k = 0; func g() { k += 1 }; with(g); _ = k } }
+//// called_on_the_spot
+func r(_ f: () -> Void) { { f() }() }
+//// existential_mutating_siblings
+protocol P { mutating func next() -> Int }
+struct S { var p: any P }
+func f(_ a: Int, _ b: Int) -> Int { a + b }
+func t1(_ p: inout any P) -> Int { f(p.next(), p.next()) }
+func t2(_ s: inout S) -> Int { f(s.p.next(), s.p.next()) }
+func t3(_ p: inout any P) -> Int { p.next() + p.next() }
+//// existential_mutating_throwing_siblings
+protocol P { mutating func next() throws -> Int }
+func f(_ a: Int, _ b: Int) -> Int { a + b }
+func t1(_ p: inout any P) throws -> Int { f(try p.next(), try p.next()) }
+//// existential_mutating_overlap
+//! 2:28 overlapping accesses to 'p', but modification requires exclusive access; consider copying to a local variable
+protocol P { mutating func take(_ other: inout any P) }
+func t(_ p: inout any P) { p.take(&p) }
+//// existential_mutating_closure_overlap
+//! 2:28 overlapping accesses to 'p', but modification requires exclusive access; consider copying to a local variable
+protocol P { mutating func run(_ body: () -> Void); mutating func bump() }
+func t(_ p: inout any P) { p.run { p.bump() } }
+//// existential_mutating_closure_read_overlap
+//! 2:28 overlapping accesses to 'p', but modification requires exclusive access; consider copying to a local variable
+protocol P { var v: Int { get }; mutating func run(_ body: () -> Void) }
+func t(_ p: inout any P) { p.run { _ = p.v } }

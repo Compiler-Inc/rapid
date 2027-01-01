@@ -1,0 +1,43 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Hold { case one(Obj), two(Obj, Obj) }
+//--- b.swift
+func test(_ h: Hold) -> String {
+    switch h {
+    case .one(let o) where o.id > 10: return "one big"
+    case .one(let o) where o.id > 5: return "one mid"
+    case .two(let a, let b) where a === b: return "same"
+    case .two(let a, _) where a.id == 0: return "zero"
+    case .one, .two: return "rest"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(test(.one(Obj(11))))
+        print(test(.one(Obj(6))))
+        print(test(.one(Obj(1))))
+        func same() {
+            let o = Obj(7)
+            print(test(.two(o, o)))
+        }
+        same()
+        print("end")
+    }
+}
+//=== expect
+deinit 11
+one big
+deinit 6
+one mid
+deinit 1
+rest
+same
+deinit 7
+end

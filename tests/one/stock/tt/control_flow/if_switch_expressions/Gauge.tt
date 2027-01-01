@@ -1,0 +1,68 @@
+decls {
+struct Gauge {
+    var value: Int
+
+    var summary: String { get { } }
+
+    var clamped: Int { get { } }
+
+    mutating func step() { }
+}
+}
+
+decls {
+enum Level: Int {
+    case low = 3
+    case middle = 20
+    case high = 700
+}
+
+func level(for value: Int) -> Level { }
+
+func label(_ level: Level) -> String { }
+
+func weight(_ level: Level, doubled: Bool) -> Double { }
+}
+
+decls {
+var gauge: M.Gauge = Gauge(value: -7)
+}
+
+body @"M.Gauge.summary.get" {
+  (let_var loc=5:9 pat=(var ty="M.Level" let @"current") init=(call ty="M.Level" loc=5:23 ref=@"M.level(for:)"#"(Swift.Int) -> M.Level" func="(Swift.Int) -> M.Level" (member ty="Swift.Int" loc=5:34 ref=@"M.Gauge.value" base=(var ty="M.Gauge" loc=5:34 ref=@"self"))))
+  (let_var loc=6:9 pat=(var ty="Swift.Optional<Swift.String>" let @"mark") init=(stmt ty="Swift.Optional<Swift.String>" loc=6:29 (if loc=6:29 cond=(call ty="Swift.Bool" loc=6:40 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Level>" dispatch=witness conf="M.Level: Swift.Equatable" base=(type ty="M.Level.Type" loc=6:40) func="(borrowing M.Level, borrowing M.Level) -> Swift.Bool" (var ty="M.Level" loc=6:32 ref=@"current") (case ty="M.Level" loc=6:44 ref=@"M.Level.high" func="() -> M.Level")) then= {
+      (yield_value (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=6:51 text="!" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    } else= {
+      (yield_value (nil ty="Swift.Optional<Swift.String>" loc=6:64))
+    })))
+  (let_var loc=7:9 pat=(var ty="Swift.String" let @"text") init=(stmt ty="Swift.String" loc=7:20 (switch loc=7:20 subject=(tuple ty="(M.Level, Swift.Bool)" loc=7:27 (var ty="M.Level" loc=7:28 ref=@"current") (call ty="Swift.Bool" loc=7:47 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=7:43 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=7:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=7:37 ref=@"M.Gauge.value" base=(var ty="M.Gauge" loc=7:37 ref=@"self")) (int ty="Swift.Int" loc=7:45 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=7:50 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (clause loc=8:9 pat=(tuple ty="(M.Level, Swift.Bool)" (case ty="M.Level" ref=@"M.Level.low") (bool ty="Swift.Bool" true)) do= {
+        (yield_value (string ty="Swift.String" loc=8:28 text="even low" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      })
+      (clause loc=9:9 pat=(tuple ty="(M.Level, Swift.Bool)" (case ty="M.Level" ref=@"M.Level.low") (bool ty="Swift.Bool" false)) do= {
+        (yield_value (string ty="Swift.String" loc=9:29 text="odd low" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      })
+      (clause loc=10:9 pat=(tuple ty="(M.Level, Swift.Bool)" (var ty="M.Level" let @"other") (any ty="Swift.Bool")) do= {
+        (yield_value (call ty="Swift.String" loc=10:30 ref=@"M.label(_:)"#"(M.Level) -> Swift.String" func="(M.Level) -> Swift.String" (var ty="M.Level" loc=10:36 ref=@"other")))
+      }))))
+  (return loc=12:9 (call ty="Swift.String" loc=12:21 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=12:21) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=12:16 ref=@"text") (call ty="Swift.String" loc=12:29 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (var ty="Swift.Optional<Swift.String>" loc=12:24 ref=@"mark") (closure ty="@noescape () throws -> Swift.String" loc=12:32 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=12:32 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) }))))
+}
+body @"M.Gauge.clamped.get" {
+  (return (stmt ty="Swift.Int" loc=16:9 (switch loc=16:9 subject=(member ty="Swift.Int" loc=16:16 ref=@"M.Gauge.value" base=(var ty="M.Gauge" loc=16:16 ref=@"self"))
+      (clause loc=17:9 pat=(expr ty="Swift.Int" hole=1 (call ty="Swift.Bool" loc=17:14 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.PartialRangeUpTo<Swift.Int>>" base=(type ty="Swift.PartialRangeUpTo<Swift.Int>.Type" loc=17:14) func="(Swift.PartialRangeUpTo<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.PartialRangeUpTo<Swift.Int>" loc=17:14 ref=@"Swift.Comparable...<(_:)"#"($0_0) -> Swift.PartialRangeUpTo<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=17:14) func="(Swift.Int) -> Swift.PartialRangeUpTo<Swift.Int>" (int ty="Swift.Int" loc=17:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (placeholder ty="Swift.Int" loc=17:17 hole=1))) do= {
+        (yield_value (int ty="Swift.Int" loc=17:20 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+      })
+      (clause loc=18:9 pat=(expr ty="Swift.Int" hole=2 (call ty="Swift.Bool" loc=18:14 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.ClosedRange<Swift.Int>>" base=(type ty="Swift.ClosedRange<Swift.Int>.Type" loc=18:14) func="(Swift.ClosedRange<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.ClosedRange<Swift.Int>" loc=18:15 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=18:15) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=18:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=18:18 text="500" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (placeholder ty="Swift.Int" loc=18:18 hole=2))) do= {
+        (yield_value (member ty="Swift.Int" loc=18:23 ref=@"M.Gauge.value" base=(var ty="M.Gauge" loc=18:23 ref=@"self")))
+      })
+      (clause loc=19:9 default do= {
+        (yield_value (int ty="Swift.Int" loc=19:18 text="500" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+      }))))
+}
+body @"M.Gauge.step()"#"() -> ()" {
+  (expr (assign ty="()" loc=24:15 (member ty="Swift.Int" lvalue loc=24:9 ref=@"M.Gauge.value" base=(var ty="M.Gauge" lvalue loc=24:9 ref=@"self")) (stmt ty="Swift.Int" loc=24:17 (if loc=24:17 cond=(call ty="Swift.Bool" loc=24:26 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=24:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=24:20 (member ty="Swift.Int" lvalue loc=24:20 ref=@"M.Gauge.value" base=(var ty="M.Gauge" lvalue loc=24:20 ref=@"self"))) (int ty="Swift.Int" loc=24:28 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+      (yield_value (call ty="Swift.Int" loc=24:32 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=24:32) func="(Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=24:33 (member ty="Swift.Int" lvalue loc=24:33 ref=@"M.Gauge.value" base=(var ty="M.Gauge" lvalue loc=24:33 ref=@"self")))))
+    } else= {
+      (yield_value (call ty="Swift.Int" loc=24:54 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=24:48 (member ty="Swift.Int" lvalue loc=24:48 ref=@"M.Gauge.value" base=(var ty="M.Gauge" lvalue loc=24:48 ref=@"self"))) (int ty="Swift.Int" loc=24:56 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))))
+}

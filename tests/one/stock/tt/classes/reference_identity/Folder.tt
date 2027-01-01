@@ -1,0 +1,41 @@
+decls {
+final class Folder {
+    var title: String
+    var size: Int
+
+    init(title: String, size: Int) { }
+
+    func isSame(as other: Folder) -> Bool { }
+}
+
+func duplicate(_ folder: Folder) -> Folder { }
+}
+
+decls {
+func position(of folder: Folder, in list: [Folder]) -> Int { }
+
+func compare(_ left: Folder?, _ right: Folder?) -> String { }
+
+func rename(_ folder: Folder, to title: String) -> Folder { }
+}
+
+decls {
+let docs: M.Folder = Folder(title: "docs", size: 12)
+let alias: M.Folder = docs
+let twin: M.Folder = duplicate(docs)
+let renamed: M.Folder = rename(alias, to: "papers")
+let shelf: Swift.Array<M.Folder> = [twin, Folder(title: "misc", size: 4), docs]
+}
+
+body @"M.Folder.init(title:size:)"#"(Swift.String, Swift.Int) -> M.Folder" {
+  (expr (assign ty="()" loc=6:20 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Folder.title" direct base=(var ty="M.Folder" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:22 ref=@"title")))
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.Int" lvalue loc=7:14 ref=@"M.Folder.size" direct base=(var ty="M.Folder" loc=7:9 ref=@"self")) (var ty="Swift.Int" loc=7:21 ref=@"size")))
+  (return)
+}
+body @"M.Folder.isSame(as:)"#"(M.Folder) -> Swift.Bool" {
+  (return loc=11:9 (call ty="Swift.Bool" loc=11:21 ref=@"Swift.===(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=11:16 how=erase (var ty="M.Folder" loc=11:16 ref=@"self"))) (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=11:25 how=erase (var ty="M.Folder" loc=11:25 ref=@"other")))))
+}
+body @"M.Folder.deinit" { }
+body @"M.duplicate(_:)"#"(M.Folder) -> M.Folder" {
+  (return loc=16:5 (call ty="M.Folder" loc=16:12 ref=@"M.Folder.init(title:size:)"#"(Swift.String, Swift.Int) -> M.Folder" allocating base=(type ty="M.Folder.Type" loc=16:12) func="(Swift.String, Swift.Int) -> M.Folder" (load ty="Swift.String" loc=16:33 (member ty="Swift.String" lvalue loc=16:33 ref=@"M.Folder.title" base=(var ty="M.Folder" loc=16:26 ref=@"folder"))) (load ty="Swift.Int" loc=16:53 (member ty="Swift.Int" lvalue loc=16:53 ref=@"M.Folder.size" base=(var ty="M.Folder" loc=16:46 ref=@"folder")))))
+}

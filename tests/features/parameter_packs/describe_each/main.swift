@@ -1,0 +1,7 @@
+print(shipment(-9))
+print(ticket("evening show", 45))
+print(ticket("matinee", 2))
+print(fieldSizes())
+print(describeAll(Pin(number: 100)), describeAll().count)
+let triple = grouped(6.25, "mid", -77)
+print(triple.0, triple.1, triple.2)

@@ -1,0 +1,158 @@
+=== private_and_internal/a.swift
+private enum K { static let v = 1 }
+private let g = 1
+private func f() {}
+private struct Both {}
+=== private_and_internal/b.swift
+enum K { static let v = 3.5 }
+let g = 2
+func f() {}
+private struct Both {}
+--- a.swift:1 invalid_redecl
+--- a.swift:2 invalid_redecl
+--- a.swift:3 invalid_redecl
+=== internal_and_private/a.swift
+enum K {}
+let g = 1
+func f() {}
+=== internal_and_private/b.swift
+fileprivate enum K {}
+private let g = 2
+private func f() {}
+--- b.swift:1 invalid_redecl
+--- b.swift:2 invalid_redecl
+--- b.swift:3 invalid_redecl
+=== private_members/a.swift
+struct S { private var a: Int { 1 }; private func f() {}; func g() {} }
+=== private_members/b.swift
+extension S { var a: Int { 2 }; func f() {}; private func g() {} }
+--- a.swift:1 invalid_redecl
+--- b.swift:1 invalid_redecl
+=== guard_then_let
+func f(_ a: Int?) -> Int {
+    guard let x = a else { return 0 }
+    let x = 2
+    return x
+}
+--- a.swift:3 invalid_redecl
+=== right_let_then_guard
+func f(_ a: Int?) -> Int {
+    let x = 2
+    guard let x = a else { return 0 }
+    return x
+}
+func g(_ a: Int?, _ b: Int?) -> Int {
+    guard let x = a else { return 0 }
+    guard let x = b else { return x }
+    return x
+}
+=== guard_then_others
+func f(_ a: Int?) {
+    guard let x = a, case let y = x, let (p, q) = Optional((1, 2)) else { return }
+    var y = 1
+    func x() {}
+    struct p {}
+    print(y, q)
+}
+--- a.swift:3 invalid_redecl
+--- a.swift:5 invalid_redecl
+=== twice_in_pattern
+func f(_ p: (Int, Int), _ l: [(Int, Int)]) {
+    let (a, a) = p
+    switch p { case (let x, let x): break }
+    switch p { case let (x, x): break }
+    for (x, x) in l {}
+    if case let (y, y) = p {}
+}
+--- a.swift:2 invalid_redecl
+--- a.swift:3 invalid_redecl
+--- a.swift:4 invalid_redecl
+--- a.swift:5 invalid_redecl
+--- a.swift:6 invalid_redecl
+=== twice_in_condition
+func f(_ a: Int?, _ b: Int?) {
+    if let x = a, let x = b { print(x) }
+    guard let y = a, let y = b else { return }
+    print(y)
+}
+=== twice_in_closure
+let f: (Int, Int) -> Int = { x, x in 1 }
+let g = { (y: Int, y: Int) -> Int in 1 }
+let h = { [f, f] in f(1, 2) }
+---6 a.swift:1 shared_immutable_state_decl
+--- a.swift:2 invalid_redecl
+--- a.swift:3 invalid_redecl
+---5 a.swift:1 invalid_redecl
+=== alias_and_associated
+protocol P { associatedtype A; typealias A = Int }
+struct S { typealias B = Int; typealias B = String }
+protocol Q { associatedtype C; associatedtype C }
+--- a.swift:1 invalid_redecl
+--- a.swift:2 invalid_redecl
+--- a.swift:3 invalid_redecl
+=== operator_twice
+infix operator +++
+infix operator +++
+precedencegroup G { higherThan: AdditionPrecedence }
+precedencegroup G { higherThan: AdditionPrecedence }
+--- a.swift:2 operator_redeclared
+--- a.swift:4 precedence_group_redeclared
+=== operator_twice_files/a.swift
+prefix operator +++
+=== operator_twice_files/b.swift
+prefix operator +++
+postfix operator +++
+=== group_circle
+precedencegroup G { higherThan: H }
+precedencegroup H { higherThan: G }
+--- a.swift:1 precedence_group_cycle
+=== local_functions
+func f() {
+    func a() {}
+    func a() {}
+    func b(_ x: Int) {}
+    func b(_ x: String) {}
+    let c = 1
+    func c() {}
+    print(c)
+}
+--- a.swift:3 invalid_redecl
+=== subscript_and_deinit
+class C { subscript(i: Int) -> Int { 1 }; subscript(j: Int) -> Int { 2 }; deinit {}; deinit {} }
+--- a.swift:1 invalid_redecl
+=== effects_only
+func f() throws {}
+func f() {}
+func g() async {}
+func g() {}
+func h(_ x: inout Int) {}
+func h(_ x: Int) {}
+func i(_ x: Int...) {}
+func i(_ x: [Int]) {}
+func j(_ x: @escaping () -> Void) {}
+func j(_ x: () -> Void) {}
+func k(_ x: @Sendable () -> Void) {}
+func k(_ x: () -> Void) {}
+--- a.swift:2 invalid_redecl
+--- a.swift:10 invalid_redecl
+=== generic_same
+func f<T>(_ x: T) {}
+func f<U>(_ y: U) {}
+func g<T: Equatable>(_ x: T) {}
+func g<T: Hashable>(_ x: T) {}
+func h<T>(_ x: T) where T: Equatable {}
+func h<T: Equatable>(_ x: T) {}
+func i(_ x: some Equatable) {}
+func i<T: Equatable>(_ x: T) {}
+--- a.swift:2 invalid_redecl
+--- a.swift:6 invalid_redecl
+--- a.swift:8 invalid_redecl
+=== results
+func f() -> Int { 1 }
+func f() -> String { "" }
+func g() -> some Equatable { 1 }
+func g() -> some Equatable { 2 }
+var v: Int { 1 }
+var v: String { "" }
+--- a.swift:4 invalid_redecl
+--- a.swift:6 invalid_redecl

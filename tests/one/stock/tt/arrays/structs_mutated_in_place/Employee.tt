@@ -1,0 +1,46 @@
+decls {
+func rename(_ employee: inout Employee, to name: String) { }
+
+func move(_ staff: inout [Employee], from: Int16, to: Int16) -> Int { }
+
+func reorganize(_ staff: [Employee]) -> [Employee] { }
+
+func line(_ e: Employee) -> String { }
+}
+
+decls {
+struct Address {
+    var street: String
+    var number: Int16
+}
+
+struct Employee {
+    var name: String
+    var active: Bool
+    var salary: Double
+    var address: Address
+    var tags: [String]
+
+    mutating func raise(by percent: Double) { }
+}
+
+func raiseAll(_ staff: inout [Employee], by percent: Double) { }
+}
+
+decls {
+var staff: Swift.Array<M.Employee> = [
+    Employee(name: "Ari", active: true, salary: 1000, address: Address(street: "Mill Road", number: 7), tags: ["new"]),
+    Employee(name: "Bea", active: false, salary: 2000, address: Address(street: "Lake Lane", number: -3), tags: []),
+    Employee(name: "Cy", active: true, salary: 512.5, address: Address(street: "Hill", number: 7), tags: ["x", "y"]),
+]
+let changed: Swift.Array<M.Employee> = reorganize(staff)
+}
+
+body @"M.Employee.raise(by:)"#"(Swift.Double) -> ()" {
+  (expr (call ty="()" loc=14:16 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=14:16) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=14:9 (member ty="Swift.Double" lvalue loc=14:9 ref=@"M.Employee.salary" base=(var ty="M.Employee" lvalue loc=14:9 ref=@"self"))) (call ty="Swift.Double" loc=14:36 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:36) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=14:26 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:26) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=14:19 (member ty="Swift.Double" lvalue loc=14:19 ref=@"M.Employee.salary" base=(var ty="M.Employee" lvalue loc=14:19 ref=@"self"))) (var ty="Swift.Double" loc=14:28 ref=@"percent")) (int ty="Swift.Double" loc=14:38 text="100" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.raiseAll(_:by:)"#"(inout Swift.Array<M.Employee>, Swift.Double) -> ()" {
+  (for_in loc=19:5 pat=(var ty="Swift.Int" let @"index") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=19:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(member ty="Swift.Range<Swift.Int>" loc=19:24 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<M.Employee>>" base=(load ty="Swift.Array<M.Employee>" loc=19:18 (var ty="Swift.Array<M.Employee>" lvalue loc=19:18 ref=@"staff"))) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=19:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=19:5 hole=1) func="() -> Swift.Optional<Swift.Int>") where=(load ty="Swift.Bool" loc=19:51 (member ty="Swift.Bool" lvalue loc=19:51 ref=@"M.Employee.active" base=(subscript ty="M.Employee" lvalue loc=19:43 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Employee>" base=(var ty="Swift.Array<M.Employee>" lvalue loc=19:38 ref=@"staff") func="(Swift.Int) -> M.Employee" (var ty="Swift.Int" loc=19:44 ref=@"index")))) do= {
+    (expr (call ty="()" loc=20:22 ref=@"M.Employee.raise(by:)"#"(Swift.Double) -> ()" base=(subscript ty="M.Employee" lvalue loc=20:14 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Employee>" base=(var ty="Swift.Array<M.Employee>" lvalue loc=20:9 ref=@"staff") func="(Swift.Int) -> M.Employee" (var ty="Swift.Int" loc=20:15 ref=@"index")) func="(Swift.Double) -> ()" (var ty="Swift.Double" loc=20:32 ref=@"percent")))
+  })
+}

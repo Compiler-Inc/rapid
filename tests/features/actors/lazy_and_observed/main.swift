@@ -1,0 +1,5 @@
+let settings = Settings()
+print(await settings.level, await settings.work(), await settings.level)
+print(await settings.squares, await settings.name, await settings.changes, await settings.watched)
+print(await Settings().squares.count)
+print(Base().count(), Derived().count(), Derived().pair)

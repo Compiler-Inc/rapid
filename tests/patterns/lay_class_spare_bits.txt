@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+final class C { let n: Int; init(_ n: Int) { self.n = n } }
+enum Ref { case a(C), b(C), c(C), none, empty }
+enum Mix { case obj(C), arr([Int]), flag }
+//--- b.swift
+func t(_ r: Ref) -> Int {
+    switch r {
+    case .a(let c): return c.n
+    case .b(let c): return c.n + 100
+    case .c(let c): return c.n + 200
+    case .none: return -1
+    case .empty: return -2
+    }
+}
+func t(_ m: Mix) -> Int {
+    switch m {
+    case .obj(let c): return c.n
+    case .arr(let a): return a.count
+    case .flag: return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let c = C(7)
+        print(t(Ref.a(c)), t(.b(c)), t(.c(c)), t(Ref.none), t(Ref.empty))
+        print(t(Mix.obj(c)), t(.arr([1, 2])), t(.flag))
+        print(MemoryLayout<Ref>.size, MemoryLayout<Ref?>.size, MemoryLayout<Mix>.size)
+    }
+}
+//=== expect
+7 107 207 -1 -2
+7 2 0
+8 8 9

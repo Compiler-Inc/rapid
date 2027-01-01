@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+struct Code: Equatable {
+    var n: Int
+    static let ok = Code(n: 200)
+    static let missing = Code(n: 404)
+}
+//--- b.swift
+func text(_ c: Code) -> String {
+    switch c {
+    case .ok: return "ok"
+    case .missing: return "missing"
+    case Code(n: 500): return "server"
+    default: return "code \(c.n)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(text(.ok))
+        print(text(Code(n: 404)))
+        print(text(Code(n: 500)))
+        print(text(Code(n: 1)))
+    }
+}
+//=== expect
+ok
+missing
+server
+code 1

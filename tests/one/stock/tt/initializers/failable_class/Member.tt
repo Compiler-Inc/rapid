@@ -1,0 +1,62 @@
+decls {
+final class Captain: Member {
+    let team: String
+    var wins: Int?
+
+    init?(name: String, age: Int, team: String) { }
+
+    override func badge() -> String { }
+}
+
+func roster(_ lines: [String]) -> [String] { }
+
+func captainBadge(_ name: String, _ age: Int, _ team: String) -> String { }
+}
+
+decls {
+class Member {
+    let name: String
+    let age: Int
+
+    init?(name: String, age: Int) { }
+
+    convenience init?(line: String) { }
+
+    func badge() -> String { }
+}
+}
+
+decls {
+}
+
+body @"M.Member.init(name:age:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.Member>" {
+  (if loc=6:9 cond=(member ty="Swift.Bool" loc=6:17 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=6:12 ref=@"name")) then= {
+    (return loc=6:27 (nil ty="Swift.Optional<M.Member>"))
+  })
+  (expr (assign ty="()" loc=7:19 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Member.name" direct base=(var ty="M.Member" loc=7:9 ref=@"self")) (var ty="Swift.String" loc=7:21 ref=@"name")))
+  (expr (assign ty="()" loc=8:18 (member ty="Swift.Int" lvalue loc=8:14 ref=@"M.Member.age" direct base=(var ty="M.Member" loc=8:9 ref=@"self")) (var ty="Swift.Int" loc=8:20 ref=@"age")))
+  (if loc=9:9 cond=(call ty="Swift.Bool" loc=9:16 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=9:16) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=9:12 ref=@"age") (int ty="Swift.Int" loc=9:18 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (return loc=9:22 (nil ty="Swift.Optional<M.Member>"))
+  })
+  (return)
+}
+body @"M.Member.init(line:)"#"(Swift.String) -> Swift.Optional<M.Member>" {
+  (let_var loc=13:9 pat=(var ty="Swift.Array<Swift.Substring>" let @"parts") init=(call ty="Swift.Array<Swift.Substring>" loc=13:26 ref=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" subs="<Swift.String>" base=(var ty="Swift.String" loc=13:21 ref=@"line") func="(Swift.Character, Swift.Int, Swift.Bool) -> Swift.Array<Swift.Substring>" (string ty="Swift.Character" loc=13:43 text="," conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer") (default_arg ty="Swift.Int" loc=13:31 func=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" param=1 subs="<Swift.String>") (default_arg ty="Swift.Bool" loc=13:31 func=@"Swift.Collection.split(separator:maxSplits:omittingEmptySubsequences:)"#"($0_0.[Swift.Sequence]Element, Swift.Int, Swift.Bool) -> Swift.Array<$0_0.[Swift.Collection]SubSequence>" param=2 subs="<Swift.String>")))
+  (guard loc=14:9 cond=(call ty="Swift.Bool" loc=14:27 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=14:21 ref=@"Swift.Array.count" subs="<Swift.Substring>" base=(var ty="Swift.Array<Swift.Substring>" loc=14:15 ref=@"parts")) (int ty="Swift.Int" loc=14:30 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"age")) (call ty="Swift.Optional<Swift.Int>" loc=14:43 ref=@"Swift.FixedWidthInteger.init(_:radix:)"#"($1_0, Swift.Int) -> Swift.Optional<$0_0>" subs="<Swift.Int, Swift.Substring>" allocating base=(type ty="Swift.Int.Type" loc=14:43) func="(Swift.Substring, Swift.Int) -> Swift.Optional<Swift.Int>" (subscript ty="Swift.Substring" loc=14:52 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Substring>" base=(var ty="Swift.Array<Swift.Substring>" loc=14:47 ref=@"parts") func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=14:53 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (default_arg ty="Swift.Int" loc=14:46 func=@"Swift.FixedWidthInteger.init(_:radix:)"#"($1_0, Swift.Int) -> Swift.Optional<$0_0>" param=1 subs="<Swift.Int, Swift.Substring>"))) else= {
+    (return loc=14:64 (nil ty="Swift.Optional<M.Member>"))
+  })
+  (expr (call ty="Swift.Optional<()>" loc=15:14 ref=@"M.Member.init(name:age:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.Member>" dispatch=class base=(convert ty="M.Member" loc=15:9 how=upcast (var ty="@dynamic_self M.Member" loc=15:9 ref=@"self")) func="(Swift.String, Swift.Int) -> Swift.Optional<M.Member>" (call ty="Swift.String" loc=15:25 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=15:25) func="(borrowing Swift.Substring) -> Swift.String" (subscript ty="Swift.Substring" loc=15:37 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Substring>" base=(var ty="Swift.Array<Swift.Substring>" loc=15:32 ref=@"parts") func="(Swift.Int) -> Swift.Substring" (int ty="Swift.Int" loc=15:38 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (var ty="Swift.Int" loc=15:48 ref=@"age")))
+  (return)
+}
+body @"M.Member.badge()"#"() -> Swift.String" {
+  (return (call ty="Swift.String" loc=18:30 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=18:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:30 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:32 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:32 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=18:33 ref=@"M.Member.name" base=(var ty="M.Member" loc=18:33 ref=@"self"))))
+    (expr (call ty="()" loc=18:38 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:38 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:38 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:40 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:40 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=18:41 ref=@"M.Member.age" base=(var ty="M.Member" loc=18:41 ref=@"self"))))
+    (expr (call ty="()" loc=18:45 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:45 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:45 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Member.deinit" { }

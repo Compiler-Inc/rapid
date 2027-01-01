@@ -1,0 +1,26 @@
+decls {
+func feed(_ meter: Meter, times: Int) { }
+}
+
+decls {
+final class Meter {
+    var total: Int
+
+    init(total: Int) { }
+
+    func add(_ n: Int) { }
+}
+}
+
+decls {
+let meter: M.Meter = Meter(total: -20)
+let alias: M.Meter = meter
+}
+
+body @"M.feed(_:times:)"#"(M.Meter, Swift.Int) -> ()" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"i") init=(int ty="Swift.Int" loc=2:13 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (while loc=3:5 cond=(call ty="Swift.Bool" loc=3:13 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=3:13) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=3:11 (var ty="Swift.Int" lvalue loc=3:11 ref=@"i")) (var ty="Swift.Int" loc=3:15 ref=@"times")) do= {
+    (expr (call ty="()" loc=4:15 ref=@"M.Meter.add(_:)"#"(Swift.Int) -> ()" base=(var ty="M.Meter" loc=4:9 ref=@"meter") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=4:19 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=5:11 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=5:11) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=5:9 (var ty="Swift.Int" lvalue loc=5:9 ref=@"i")) (int ty="Swift.Int" loc=5:14 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+}

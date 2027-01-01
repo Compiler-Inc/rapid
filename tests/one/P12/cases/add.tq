@@ -1,0 +1,23 @@
+in @"M.add(_:_:)"
+body @"M.add(_:_:)"
+expr 2 "a + b" type="Swift.Int" keeps
+  (call (ref @"Swift.Int.+(_:_:)" type of="Swift.Int.Type") func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int")
+expr 2 "a" type="Swift.Int" keeps (ref @"a")
+expr 2 "b" type="Swift.Int" keeps (ref @"b")
+in @"M.three()"
+body @"M.three()"
+expr 3 "3" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.nested()"
+body @"M.nested()"
+expr 4 "add(1, three())" type="Swift.Int" keeps (call (ref @"M.add(_:_:)") func="(Swift.Int, Swift.Int) -> Swift.Int")
+expr 4 "1" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+expr 4 "three()" type="Swift.Int" keeps (call (ref @"M.three()") func="() -> Swift.Int")
+in @"M.negative()"
+body @"M.negative()"
+expr 5 "-5" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")

@@ -1,0 +1,10 @@
+// What is refused, with the reason: packs in one expansion that need not have the same number of elements.
+decls {
+  func two<A, B>(_ a: A, _ b: B) -> Bool
+  func uneven<each A, each B>(_ a: repeat each A, _ b: repeat each B)
+}
+body @"M.uneven(_:_:)"#"(repeat each $0_0, repeat each $0_1) -> ()" {
+  (expr (pack_expand ty="repeat Swift.Bool" (call ty="Swift.Bool" ref=@"M.two(_:_:)"#"($0_0, $0_1) -> Swift.Bool"
+     subs="<@element(0, each $0_0), @element(0, each $0_1)>" func="(@element(0, each $0_0), @element(0, each $0_1)) -> Swift.Bool"
+     (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"a")) (pack_each ty="@element(0, each $0_1)" (var ty="repeat each $0_1" ref=@"b")))))
+}

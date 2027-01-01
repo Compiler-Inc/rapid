@@ -1,0 +1,77 @@
+sil_stage raw
+
+import Builtin
+import Swift
+
+struct Pair {
+  var a: Int
+}
+
+private struct Twin {
+}
+
+private struct Twin {
+}
+
+// good
+sil hidden [ossa] @good : $@convention(thin) (Int) -> Int {
+bb0(%0 : $Int):
+  return %0 : $Int
+} // end sil function 'good'
+
+// named_type
+sil hidden [ossa] @named_type : $@convention(thin) (Builtin.RawPointer, Builtin.Word) -> () {
+bb0(%0 : $Builtin.RawPointer, %1 : $Builtin.Word):
+  %2 = metatype $@thick Int.Type
+  %3 = builtin "destroyArray"<Int>(%2 : $@thick Int.Type, %0 : $Builtin.RawPointer, %1 : $Builtin.Word) : $()
+  %4 = tuple ()
+  return %4 : $()
+} // end sil function 'named_type'
+
+// two reasons, one of them twice
+sil hidden [ossa] @no_instruction : $@convention(thin) (Int) -> () {
+bb0(%0 : $Int):
+  %1 = no_such_instruction %0 : $Int
+  %2 = no_such_instruction %1 : $Int
+  %3 = builtin "noSuchBuiltin"(%2 : $Int) : $Builtin.Int1
+  %4 = tuple ()
+  return %4 : $()
+} // end sil function 'no_instruction'
+
+// no_flag
+sil hidden [ossa] @no_flag : $@convention(thin) (@in_guaranteed Int) -> Int {
+bb0(%0 : $*Int):
+  %1 = load [no_such_flag] %0 : $*Int
+  return %1 : $Int
+} // end sil function 'no_flag'
+
+// no_type
+sil hidden [ossa] @no_type : $@convention(thin) (@thin Int.Type) -> () {
+bb0(%0 : $@thin Int.Type):
+  %1 = metatype $@thin NoSuchType.Type
+  %2 = tuple ()
+  return %2 : $()
+} // end sil function 'no_type'
+
+// no_name
+sil private [ossa] @no_name : $@convention(thin) (Twin) -> () {
+bb0(%0 : $Twin):
+  %1 = tuple ()
+  return %1 : $()
+} // end sil function 'no_name'
+
+// no_protocol
+sil hidden [ossa] @no_protocol : $@convention(thin) <T where T : Hashable> (@in_guaranteed T) -> () {
+bb0(%0 : $*T):
+  %1 = metatype $@thick T.NoSuchMember.Type
+  %2 = tuple ()
+  return %2 : $()
+} // end sil function 'no_protocol'
+
+// no_opaque
+sil hidden [ossa] @no_opaque : $@convention(thin) () -> () {
+bb0:
+  %0 = metatype $@thick (@_opaqueReturnTypeOf("$s5Other5shapeQryF", 0) __).Type
+  %1 = tuple ()
+  return %1 : $()
+} // end sil function 'no_opaque'

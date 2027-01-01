@@ -1,0 +1,79 @@
+decls {
+final class Cache {
+    private let list: M.CacheList = CacheList()
+    private var nodes: [String: CacheNode] = [:]
+    let capacity: Int
+    private(set) var hits: Swift.Int = 0
+    private(set) var misses: Swift.Int = 0
+    var onEvict: ((String, Double) -> Void)?
+
+    init?(capacity: Int) { }
+
+    func value(for key: String, make: () -> Double) -> Double { }
+
+    private func insert(_ value: Double, for key: String) { }
+
+    var keys: [String] { get { } }
+}
+}
+
+decls {
+final class CacheNode {
+    let key: String
+    var value: Double
+    var next: CacheNode?
+    weak var previous: CacheNode?
+
+    init(key: String, value: Double) { }
+}
+
+final class CacheList {
+    private(set) var head: CacheNode?
+    private(set) weak var tail: CacheNode?
+
+    func pushFront(_ node: CacheNode) { }
+
+    func unlink(_ node: CacheNode) { }
+}
+}
+
+decls {
+func exercise(_ cache: Cache) { }
+
+}
+
+body @"M.CacheNode.init(key:value:)"#"(Swift.String, Swift.Double) -> M.CacheNode" {
+  (expr (assign ty="()" loc=8:18 (member ty="Swift.String" lvalue loc=8:14 ref=@"M.CacheNode.key" direct base=(var ty="M.CacheNode" loc=8:9 ref=@"self")) (var ty="Swift.String" loc=8:20 ref=@"key")))
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.Double" lvalue loc=9:14 ref=@"M.CacheNode.value" direct base=(var ty="M.CacheNode" loc=9:9 ref=@"self")) (var ty="Swift.Double" loc=9:22 ref=@"value")))
+  (return)
+}
+body @"M.CacheNode.deinit" { }
+body @"M.CacheList.pushFront(_:)"#"(M.CacheNode) -> ()" {
+  (expr (assign ty="()" loc=18:19 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=18:14 ref=@"M.CacheNode.next" base=(var ty="M.CacheNode" loc=18:9 ref=@"node")) (load ty="Swift.Optional<M.CacheNode>" loc=18:21 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=18:21 ref=@"M.CacheList.head" base=(var ty="M.CacheList" loc=18:21 ref=@"self")))))
+  (expr (assign ty="()" loc=19:23 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=19:14 ref=@"M.CacheNode.previous" base=(var ty="M.CacheNode" loc=19:9 ref=@"node")) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=19:23 how=lvalue_ref (nil ty="Swift.Optional<M.CacheNode>" loc=19:25))))
+  (expr (opt_scope ty="Swift.Optional<()>" loc=20:24 (convert ty="Swift.Optional<()>" how=wrap (assign ty="()" loc=20:24 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=20:15 ref=@"M.CacheNode.previous" base=(load ty="M.CacheNode" loc=20:13 (opt_bind ty="M.CacheNode" lvalue loc=20:13 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=20:9 ref=@"M.CacheList.head" base=(var ty="M.CacheList" loc=20:9 ref=@"self"))))) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=20:24 how=lvalue_ref (convert ty="Swift.Optional<M.CacheNode>" how=wrap (var ty="M.CacheNode" loc=20:26 ref=@"node")))))))
+  (expr (assign ty="()" loc=21:14 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=21:9 ref=@"M.CacheList.head" base=(var ty="M.CacheList" loc=21:9 ref=@"self")) (convert ty="Swift.Optional<M.CacheNode>" how=wrap (var ty="M.CacheNode" loc=21:16 ref=@"node"))))
+  (if loc=22:9 cond=(call ty="Swift.Bool" loc=22:17 ref=@"Swift.Optional.==(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<M.CacheNode>" base=(type ty="Swift.Optional<M.CacheNode>.Type" loc=22:17) func="@Sendable (borrowing Swift.Optional<M.CacheNode>, Swift._OptionalNilComparisonType) -> Swift.Bool" (convert ty="Swift.Optional<M.CacheNode>" loc=22:12 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.CacheNode>" loc=22:12 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=22:12 ref=@"M.CacheList.tail" base=(var ty="M.CacheList" loc=22:12 ref=@"self")))) (nil ty="Swift._OptionalNilComparisonType" loc=22:20 conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")) then= {
+    (expr (assign ty="()" loc=22:31 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=22:26 ref=@"M.CacheList.tail" base=(var ty="M.CacheList" loc=22:26 ref=@"self")) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=22:31 how=lvalue_ref (convert ty="Swift.Optional<M.CacheNode>" how=wrap (var ty="M.CacheNode" loc=22:33 ref=@"node")))))
+  })
+}
+body @"M.CacheList.unlink(_:)"#"(M.CacheNode) -> ()" {
+  (let_var loc=26:9 pat=(var ty="Swift.Optional<M.CacheNode>" let @"next") init=(load ty="Swift.Optional<M.CacheNode>" loc=26:25 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=26:25 ref=@"M.CacheNode.next" base=(var ty="M.CacheNode" loc=26:20 ref=@"node"))))
+  (let_var loc=27:9 pat=(var ty="Swift.Optional<M.CacheNode>" let @"previous") init=(convert ty="Swift.Optional<M.CacheNode>" loc=27:29 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.CacheNode>" loc=27:29 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=27:29 ref=@"M.CacheNode.previous" base=(var ty="M.CacheNode" loc=27:24 ref=@"node")))))
+  (if loc=28:9 cond=(match pat=(some ty="Swift.Optional<M.CacheNode>" (var ty="M.CacheNode" let @"previous~2")) (var ty="Swift.Optional<M.CacheNode>" loc=28:16 ref=@"previous")) then= {
+    (expr (assign ty="()" loc=28:41 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=28:36 ref=@"M.CacheNode.next" base=(var ty="M.CacheNode" loc=28:27 ref=@"previous~2")) (var ty="Swift.Optional<M.CacheNode>" loc=28:43 ref=@"next")))
+  } else= {
+    (expr (assign ty="()" loc=28:62 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=28:57 ref=@"M.CacheList.head" base=(var ty="M.CacheList" loc=28:57 ref=@"self")) (var ty="Swift.Optional<M.CacheNode>" loc=28:64 ref=@"next")))
+  })
+  (if loc=29:9 cond=(match pat=(some ty="Swift.Optional<M.CacheNode>" (var ty="M.CacheNode" let @"next~2")) (var ty="Swift.Optional<M.CacheNode>" loc=29:16 ref=@"next")) then= {
+    (expr (assign ty="()" loc=29:37 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=29:28 ref=@"M.CacheNode.previous" base=(var ty="M.CacheNode" loc=29:23 ref=@"next~2")) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=29:37 how=lvalue_ref (var ty="Swift.Optional<M.CacheNode>" loc=29:39 ref=@"previous"))))
+  } else= {
+    (expr (assign ty="()" loc=29:62 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=29:57 ref=@"M.CacheList.tail" base=(var ty="M.CacheList" loc=29:57 ref=@"self")) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=29:62 how=lvalue_ref (var ty="Swift.Optional<M.CacheNode>" loc=29:64 ref=@"previous"))))
+  })
+  (expr (assign ty="()" loc=30:19 (member ty="Swift.Optional<M.CacheNode>" lvalue loc=30:14 ref=@"M.CacheNode.next" base=(var ty="M.CacheNode" loc=30:9 ref=@"node")) (nil ty="Swift.Optional<M.CacheNode>" loc=30:21)))
+  (expr (assign ty="()" loc=31:23 (member ty="@sil_weak Swift.Optional<M.CacheNode>" lvalue loc=31:14 ref=@"M.CacheNode.previous" base=(var ty="M.CacheNode" loc=31:9 ref=@"node")) (convert ty="@sil_weak Swift.Optional<M.CacheNode>" loc=31:23 how=lvalue_ref (nil ty="Swift.Optional<M.CacheNode>" loc=31:25))))
+}
+body @"M.CacheList.deinit" { }
+body @"M.CacheList.init()"#"() -> M.CacheList" {
+  (return)
+}

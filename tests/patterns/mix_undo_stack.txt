@@ -1,0 +1,60 @@
+//=== Main
+//--- a.swift
+indirect enum Edit { case insert(Int, String), delete(Int, count: Int), group([Edit]), inverse(Edit) }
+//--- b.swift
+struct Buffer {
+    var text: [Character] = []
+    mutating func apply(_ e: Edit) -> Edit? {
+        switch e {
+        case .insert(let at, let s) where at < 0 || at > text.count || s.isEmpty: return nil
+        case .insert(let at, let s):
+            text.insert(contentsOf: s, at: at)
+            return .delete(at, count: s.count)
+        case .delete(_, count: ...0): return nil
+        case .delete(let at, count: let n):
+            guard at >= 0, at + n <= text.count else { return nil }
+            let old = String(text[at..<at + n])
+            text.removeSubrange(at..<at + n)
+            return .insert(at, old)
+        case .group(let es):
+            var back: [Edit] = []
+            for x in es {
+                guard let u = apply(x) else { continue }
+                back.insert(u, at: 0)
+            }
+            return .group(back)
+        case .inverse(.inverse(let x)): return apply(x)
+        case .inverse(let x):
+            var copy = self
+            guard let u = copy.apply(x) else { return nil }
+            return apply(u)
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var b = Buffer()
+        var undo: [Edit] = []
+        let es: [Edit] = [.insert(0, "hello"), .insert(5, " world"), .insert(99, "x"), .delete(0, count: 0), .group([.delete(0, count: 1), .insert(0, "J"), .delete(50, count: 1)]), .inverse(.inverse(.insert(0, ">")))]
+        for e in es {
+            if case let u? = b.apply(e) { undo.append(u); print(String(b.text)) } else { print("rejected") }
+        }
+        while case let u? = undo.popLast() {
+            _ = b.apply(u)
+            print("undo:", String(b.text))
+        }
+    }
+}
+//=== expect
+hello
+hello world
+rejected
+rejected
+Jello world
+>Jello world
+undo: Jello world
+undo: hello world
+undo: hello
+undo: 

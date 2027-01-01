@@ -1,0 +1,19 @@
+decls {
+func moved(_ p: Point, dx: Int, dy: Int) -> Point { }
+}
+
+decls {
+struct Point {
+    var x: Int
+    var y: Int
+}
+}
+
+decls {
+let a: M.Point = Point(x: 3, y: -8)
+let b: M.Point = moved(a, dx: 10, dy: 20)
+}
+
+body @"M.moved(_:dx:dy:)"#"(M.Point, Swift.Int, Swift.Int) -> M.Point" {
+  (return loc=2:5 (call ty="M.Point" loc=2:12 ref=@"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" allocating base=(type ty="M.Point.Type" loc=2:12) func="(Swift.Int, Swift.Int) -> M.Point" (call ty="Swift.Int" loc=2:25 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=2:23 ref=@"M.Point.x" base=(var ty="M.Point" loc=2:21 ref=@"p")) (var ty="Swift.Int" loc=2:27 ref=@"dx")) (call ty="Swift.Int" loc=2:38 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:38) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=2:36 ref=@"M.Point.y" base=(var ty="M.Point" loc=2:34 ref=@"p")) (var ty="Swift.Int" loc=2:40 ref=@"dy"))))
+}

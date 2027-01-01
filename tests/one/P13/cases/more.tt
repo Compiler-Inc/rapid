@@ -1,0 +1,55 @@
+types { @"M.E" @"M.Node" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.save(_:)"#"(() -> ()) -> ()" loc=1:6 end=1:37 { }
+body @"M.touch(_:)"#"(M.Node) -> ()" loc=2:6 end=2:24 { }
+body @"M.die()"#"() -> Swift.Never" loc=3:6 end=3:29 {
+  (return loc=3:29 (call ty="Swift.Never" loc=3:23 ref=@"M.die()"#"() -> Swift.Never" func="() -> Swift.Never"))
+}
+body @"M.Node.hold()"#"() -> ()" loc=6:10 end=11:5 {
+  (expr loc=7:9 (call ty="()" loc=7:9 ref=@"M.save(_:)"#"(() -> ()) -> ()" func="(() -> ()) -> ()" (closure ty="() -> ()" loc=7:14 number=0 from=7:14 end=10:9 captures={ (weak inner=@"self~2" ty="Swift.Optional<M.Node>" init=(convert ty="Swift.Optional<M.Node>" loc=7:22 how=wrap (var ty="M.Node" loc=7:22 ref=@"self"))) } {
+    (guard loc=8:13 cond=(match pat=(some ty="Swift.Optional<M.Node>" loc=8:19 (var ty="M.Node" loc=8:23 let @"self~3")) (convert ty="Swift.Optional<M.Node>" loc=8:23 how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Node>" loc=8:23 (var ty="@sil_weak Swift.Optional<M.Node>" lvalue loc=8:23 ref=@"self~2")))) else={
+      (return loc=8:35)
+    })
+    (expr loc=9:13 (call ty="()" loc=9:13 ref=@"M.touch(_:)"#"(M.Node) -> ()" func="(M.Node) -> ()" (var ty="M.Node" loc=9:19 ref=@"self~3")))
+  })))
+}
+body @"M.Node.plain()"#"() -> ()" loc=12:10 end=14:5 {
+  (expr loc=13:9 (call ty="()" loc=13:9 ref=@"M.save(_:)"#"(() -> ()) -> ()" func="(() -> ()) -> ()" (closure ty="() -> ()" loc=13:14 number=0 from=13:14 end=13:28 captures={ (value var=@"self" ty="M.Node") } {
+    (return loc=13:28 (call ty="()" loc=13:16 ref=@"M.touch(_:)"#"(M.Node) -> ()" func="(M.Node) -> ()" (var ty="M.Node" loc=13:22 ref=@"self")))
+  })))
+}
+body @"M.switched(_:_:_:)"#"(Swift.Bool, Swift.Int, M.E) throws -> Swift.Optional<Swift.Int>" loc=20:6 end=25:1 {
+  (return loc=21:5 (stmt ty="Swift.Optional<Swift.Int>" loc=21:12 (switch loc=21:12 subject=(var ty="Swift.Bool" loc=21:19 ref=@"b")
+    (clause loc=22:5 pat=(bool ty="Swift.Bool" loc=22:10 true) do={
+      (yield_value loc=22:16 (convert ty="Swift.Optional<Swift.Int>" loc=22:16 how=wrap (var ty="Swift.Int" loc=22:16 ref=@"x")))
+    })
+    (clause loc=23:5 pat=(bool ty="Swift.Bool" loc=23:10 false) do={
+      (throw loc=23:17 (convert ty="any Swift.Error" loc=23:23 how=erase confs={ "M.E: Swift.Error" } (var ty="M.E" loc=23:23 ref=@"e")))
+    }))))
+}
+body @"M.stops(_:)"#"(Swift.Int) -> Swift.Int" loc=26:6 end=26:37 {
+  (return loc=26:37 (never ty="Swift.Int" loc=26:31 (call ty="Swift.Never" loc=26:31 ref=@"M.die()"#"() -> Swift.Never" func="() -> Swift.Never")))
+}
+body @"M.leaves(_:)"#"(Swift.Bool) -> ()" loc=27:6 end=32:1 {
+  (do loc=28:12 id=1 do={
+    (if loc=29:9 cond=(var ty="Swift.Bool" loc=29:12 ref=@"a") then={
+      (break loc=29:16 to=1)
+    })
+  })
+  (if loc=31:12 id=2 cond=(var ty="Swift.Bool" loc=31:15 ref=@"a") then={
+    (break loc=31:19 to=2)
+  })
+}
+body @"M.starts(_:)"#"(Swift.Optional<Swift.Int>) -> Swift.Optional<Swift.Int>" loc=33:6 end=36:1 {
+  (let_var loc=34:9 pat=(var ty="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>)" loc=34:9 var @"p") init=(tuple ty="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>)" loc=34:9 (nil ty="Swift.Optional<Swift.Int>" loc=34:9 text="") (nil ty="Swift.Optional<Swift.Int>" loc=34:9 text="")))
+  (return loc=35:5 (var ty="Swift.Optional<Swift.Int>" loc=35:12 ref=@"a"))
+}
+body @"M.reused(_:_:)"#"(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>) -> Swift.Int" loc=37:6 end=41:1 {
+  (if loc=38:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=38:8 (var ty="Swift.Int" loc=38:12 let @"a~2")) (var ty="Swift.Optional<Swift.Int>" loc=38:12 ref=@"a")) then={
+    (return loc=38:16 (var ty="Swift.Int" loc=38:23 ref=@"a~2"))
+  })
+  (guard loc=39:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=39:11 (var ty="Swift.Int" loc=39:15 let @"b~2")) (var ty="Swift.Optional<Swift.Int>" loc=39:15 ref=@"b")) else={
+    (expr loc=39:24 (call ty="Swift.Never" loc=39:24 ref=@"M.die()"#"() -> Swift.Never" func="() -> Swift.Never"))
+  })
+  (return loc=40:5 (var ty="Swift.Int" loc=40:12 ref=@"b~2"))
+}

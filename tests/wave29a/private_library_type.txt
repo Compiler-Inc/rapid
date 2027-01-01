@@ -1,0 +1,12 @@
+//=== Main
+//--- a.swift
+private enum Result { case success(Int); case other }
+private struct Set { var n: Int }
+func one() -> Int { let r = Result.success(Set(n: 4).n); switch r { case .success(let n): return n; case .other: return 0 } }
+//--- b.swift
+func two(_ s: Set<Int>) -> Int { return s.count }
+func three(_ r: Result<Int, Never>) -> Int { switch r { case .success(let n): return n } }
+//--- main.swift
+print(one(), two([1, 2, 2]), three(.success(9)))
+//=== expect
+4 2 9

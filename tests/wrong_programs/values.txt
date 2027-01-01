@@ -1,0 +1,136 @@
+=== right_characters
+let a: Character = "a"
+let b: Character = "\r\n"
+let c: Character = "é"
+let d: Unicode.Scalar = "\u{e9}"
+let e: Character = "👨‍👩‍👧"
+let f: [Character] = ["a", "b"]
+func g(_ c: Character) -> Bool { c == "x" || c == "\n" || c == "\u{65}\u{301}" }
+func h(_ s: Unicode.Scalar) -> Bool { switch s { case "a"..."z", "\"": true; default: false } }
+let i: Character = """
+  a
+  """
+let j: Character = #"\#n"#
+=== characters
+let a: Character = "ab"
+let b: Character = ""
+let c: Unicode.Scalar = "ab"
+func f(_ c: Character) -> Character {
+  _ = c == "xy"
+  if c == "a" { return "ab" }
+  _ = f("ab")
+  var d: Character = "a"
+  d = "ab"
+  _ = d
+  let e: [Character] = ["a", "bc"]
+  _ = e
+  let g: Character? = "ab"
+  _ = g
+  switch c { case "ab": break; default: break }
+  return true ? "a" : "bc"
+}
+let s: Unicode.Scalar = "e\u{301}"
+--- a.swift:1 cannot_convert_initializer_value
+--- a.swift:2 cannot_convert_initializer_value
+--- a.swift:3 cannot_convert_initializer_value
+--- a.swift:18 cannot_convert_initializer_value
+--- a.swift:5 cannot_apply_binop_to_args
+--- a.swift:6 cannot_convert_to_return_type
+--- a.swift:7 cannot_convert_argument_value
+--- a.swift:9 cannot_convert_assign
+--- a.swift:11 cannot_convert_array_element
+--- a.swift:13 cannot_convert_initializer_value
+--- a.swift:15 cannot_match_expr_pattern_with_value
+--- a.swift:16 cannot_convert_to_return_type
+=== right_metatypes
+struct S { static let a = 1; struct I {} }
+func t(_ x: Any.Type) {}
+func g<T>(_ x: T.Type, _ y: T) -> T.Type { t(T.self); return x }
+func f() {
+  t(S.self); t(S.I.self); _ = S(); _ = S.a; _ = [S](); _ = [S.I]().count; _ = [String: S]()
+  _ = g(S.self, S()); _ = S.init; _ = (S).self; _ = [S].self; _ = (S, Int).self; _ = S?.none; _ = Optional<S>.none
+  let x = S.self; _ = x; _ = type(of: S()) == S.self
+  _ = MemoryLayout<S>.size; _ = \S.self; _ = 1 as Any is S
+}
+=== metatypes
+struct S { struct I {} }
+func t(_ x: Any.Type) {}
+func f<T>(_ v: T) -> Any.Type {
+  let a = S
+  _ = a
+  t(S)
+  let b = S.I
+  _ = b
+  let c = T
+  _ = c
+  _ = S
+  _ = [S, S]
+  _ = (S, 1)
+  return S
+}
+func g() { S }
+func h() { let a = [Int]; _ = a; let b = Array<Int>; _ = b }
+--- a.swift:4 value_of_metatype_type
+--- a.swift:6 value_of_metatype_type
+--- a.swift:7 value_of_metatype_type
+--- a.swift:9 value_of_metatype_type
+--- a.swift:11 value_of_metatype_type
+--- a.swift:12 value_of_metatype_type
+--- a.swift:13 value_of_metatype_type
+--- a.swift:14 value_of_metatype_type
+--- a.swift:16 value_of_metatype_type
+--- a.swift:17 value_of_metatype_type
+=== other_enum
+enum E { case a, c(Int) }
+enum F { case b, c(Int) }
+struct S { enum E { case a } }
+func f(_ e: E, _ o: E?) {
+  switch e { case F.b: break; default: break }
+  switch e { case F.c(let x): _ = x; default: break }
+  switch o { case F.b: break; default: break }
+  if case F.b = e {}
+  switch e { case S.E.a: break; default: break }
+}
+--- a.swift:5 cannot_match_value_with_pattern
+--- a.swift:6 cannot_match_value_with_pattern
+--- a.swift:7 cannot_match_value_with_pattern
+--- a.swift:8 cannot_convert_initializer_value
+--- a.swift:9 cannot_match_value_with_pattern
+=== right_enum_paths
+enum E { case a, c(Int) }
+typealias G = E
+struct S { typealias H = E; enum K<T> { case k(T) } }
+func f(_ e: E, _ o: E?, _ k: S.K<Int>) {
+  switch e { case E.a: break; case G.c(let x): _ = x }
+  if case S.K.k(let v) = k { _ = v }
+  if case S.K<Int>.k = k {}
+}
+=== right_optional_paths
+enum E { case a, c(Int), b }
+func f(_ o: E?) {
+  switch o { case .some(E.a): break; case E.b?: break; default: break }
+}
+func g(_ o: E?) {
+  switch o { case E.a?: break; case .c?: break; case .b: break; case nil: break }
+}
+func h(_ o: E?) {
+  switch o { case .some: break; case .none: break }
+}
+=== optional_paths_enum
+enum E { case a, c(Int) }
+func f(_ o: E?) { switch o { case E.a: break; default: break } }
+--- a.swift:2 cannot_match_value_with_pattern
+=== optional_paths_payload
+enum E { case a, c(Int) }
+func f(_ o: E?) { switch o { case E.c(let x): _ = x; default: break } }
+--- a.swift:2 cannot_match_value_with_pattern
+=== optional_paths_bare_payload
+enum E { case a, c(Int) }
+func f(_ o: E?) { switch o { case E.c: break; default: break } }
+--- a.swift:2 cannot_match_value_with_pattern
+=== optional_paths_none
+enum E { case a, c(Int) }
+func f(_ o: E?) { switch o { case Optional.none: break; default: break } }
+=== optional_paths_short
+enum E { case a, c(Int) }
+func f(_ o: E?) { switch o { case .c(let x): _ = x; case .a: break; default: break } }

@@ -1,0 +1,32 @@
+sil hidden [decl=#"M.endless(_:)"] [ossa] @$s1M7endlessyAA1CCADF : $@convention(thin) (@guaranteed M.C) -> @owned M.C {
+bb0(%0 : @guaranteed $M.C):
+  br bb2
+
+bb1:
+  unreachable
+
+bb2:
+  %1 = class_method %0, #M.C.ok : (M.C) -> () -> Swift.Bool, $@convention(method) (@guaranteed M.C) -> Swift.Bool
+  %2 = apply %1(%0) : $@convention(method) (@guaranteed M.C) -> Swift.Bool
+  %3 = struct_extract %2, #Swift.Bool._value
+  cond_br %3, bb4, bb3
+
+bb3:
+  br bb2
+
+bb4:
+  %4 = copy_value %0
+  return %4
+}
+sil hidden [decl=#"M.always(_:)"] [ossa] @$s1M6alwaysyAA1CCADF : $@convention(thin) (@guaranteed M.C) -> @owned M.C {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  return %1
+
+bb1:
+  unreachable
+}
+// folded
+// refused: unsupported, base: the end of the function is reached or not depending on a condition that may be constant
+// missing
+// refused: source, base: missing return in global function expected to return 'C'

@@ -1,0 +1,87 @@
+decls {
+final class Cook: OvenDelegate {
+    let name: String
+    private(set) var readings: [Int] = []
+
+    init(name: String) { }
+
+    deinit { }
+
+    func oven(_ oven: Oven, reached degrees: Int) { }
+
+    func ovenDidFinish(_ oven: Oven) { }
+}
+
+func shift(_ name: String, at oven: Oven, steps: Int) { }
+}
+
+decls {
+protocol OvenDelegate: AnyObject {
+    var name: String { get }
+    func oven(_ oven: Oven, reached degrees: Int)
+    func ovenDidFinish(_ oven: Oven)
+}
+
+final class Oven {
+    let model: String
+    private(set) var degrees: Swift.Int = 20
+    weak var delegate: (any OvenDelegate)?
+
+    init(model: String) { }
+
+    func heat(steps: Int) { }
+
+    var delegateName: String { get { } }
+}
+}
+
+decls {
+let oven: M.Oven = Oven(model: "brick")
+}
+
+body @"M.Cook.init(name:)"#"(Swift.String) -> M.Cook" {
+  (expr (assign ty="()" loc=6:19 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Cook.name" direct base=(var ty="M.Cook" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:21 ref=@"name")))
+  (return)
+}
+body @"M.Cook.deinit" {
+  (expr (call ty="()" loc=10:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:15 (convert ty="Any" loc=10:15 how=erase (call ty="Swift.String" loc=10:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="26" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=10:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:15 text="cook " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:22 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:22 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=10:23 ref=@"M.Cook.name" direct base=(var ty="M.Cook" loc=10:23 ref=@"self"))))
+    (expr (call ty="()" loc=10:28 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:28 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:28 text=" left after " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:41 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:41 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=10:51 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(load ty="Swift.Array<Swift.Int>" loc=10:42 (member ty="Swift.Array<Swift.Int>" lvalue loc=10:42 ref=@"M.Cook.readings" direct base=(var ty="M.Cook" loc=10:42 ref=@"self"))))))
+    (expr (call ty="()" loc=10:57 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:57 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:57 text=" readings" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=10:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.Cook.oven(_:reached:)"#"(M.Oven, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=14:18 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=14:9 ref=@"M.Cook.readings" base=(var ty="M.Cook" loc=14:9 ref=@"self")) func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=14:25 ref=@"degrees")))
+}
+body @"M.Cook.ovenDidFinish(_:)"#"(M.Oven) -> ()" {
+  (expr (call ty="()" loc=18:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=18:15 (convert ty="Any" loc=18:15 how=erase (call ty="Swift.String" loc=18:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=18:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:15 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:17 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:17 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=18:18 ref=@"M.Cook.name" base=(var ty="M.Cook" loc=18:18 ref=@"self"))))
+    (expr (call ty="()" loc=18:23 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:23 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:23 text=" sees " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:30 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=18:36 ref=@"M.Oven.model" base=(var ty="M.Oven" loc=18:31 ref=@"oven"))))
+    (expr (call ty="()" loc=18:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:42 text=" done at " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:52 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:52 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=18:58 ref=@"M.Oven.degrees" base=(var ty="M.Oven" loc=18:53 ref=@"oven"))))
+    (expr (call ty="()" loc=18:66 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:66 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:66 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))) (default_arg ty="Swift.String" loc=18:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=18:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.shift(_:at:steps:)"#"(Swift.String, M.Oven, Swift.Int) -> ()" {
+  (let_var loc=23:5 pat=(var ty="M.Cook" let @"cook") init=(call ty="M.Cook" loc=23:16 ref=@"M.Cook.init(name:)"#"(Swift.String) -> M.Cook" allocating base=(type ty="M.Cook.Type" loc=23:16) func="(Swift.String) -> M.Cook" (var ty="Swift.String" loc=23:27 ref=@"name")))
+  (expr (call ty="()" loc=24:5 ref=@"Swift.withExtendedLifetime(_:_:)"#"(borrowing $0_0, @noescape () throws($0_1) -> $0_2) throws($0_1) -> $0_2" subs="<M.Cook, Swift.Never, ()>" func="(borrowing M.Cook, @noescape () -> ()) -> ()" (var ty="M.Cook" loc=24:26 ref=@"cook") (closure ty="@noescape () -> ()" loc=24:32 number=0 iso=none params={ } captures={ (value var=@"oven" ty="M.Oven") (value var=@"cook" ty="M.Cook") (value var=@"steps" ty="Swift.Int") } {
+    (expr (assign ty="()" loc=25:23 (member ty="@sil_weak Swift.Optional<any M.OvenDelegate>" lvalue loc=25:14 ref=@"M.Oven.delegate" base=(var ty="M.Oven" loc=25:9 ref=@"oven")) (convert ty="@sil_weak Swift.Optional<any M.OvenDelegate>" loc=25:23 how=lvalue_ref (convert ty="Swift.Optional<any M.OvenDelegate>" how=wrap (convert ty="any M.OvenDelegate" loc=25:25 how=erase confs={ "M.Cook: M.OvenDelegate" } (var ty="M.Cook" loc=25:25 ref=@"cook"))))))
+    (expr (call ty="()" loc=26:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=26:15 (convert ty="Any" loc=26:15 how=erase (call ty="Swift.String" loc=26:15 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=26:16 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=26:16 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=26:15 text="on duty: " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=26:26 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=26:26 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=26:32 ref=@"M.Oven.delegateName" base=(var ty="M.Oven" loc=26:27 ref=@"oven"))))
+      (expr (call ty="()" loc=26:45 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=26:45 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=26:45 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    }))))) (default_arg ty="Swift.String" loc=26:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=26:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+    (expr (call ty="()" loc=27:14 ref=@"M.Oven.heat(steps:)"#"(Swift.Int) -> ()" base=(var ty="M.Oven" loc=27:9 ref=@"oven") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=27:26 ref=@"steps")))
+    (expr (call ty="()" loc=28:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=28:15 (convert ty="Any" loc=28:20 how=erase (member ty="Swift.Array<Swift.Int>" loc=28:20 ref=@"M.Cook.readings" base=(var ty="M.Cook" loc=28:15 ref=@"cook")))) (default_arg ty="Swift.String" loc=28:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=28:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })))
+}

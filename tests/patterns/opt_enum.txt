@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+enum Suit { case clubs, hearts, spades }
+func parse(_ s: String) -> Suit? {
+    switch s {
+    case "c": return .clubs
+    case "h": return .hearts
+    case "s": return .spades
+    default: return nil
+    }
+}
+//--- b.swift
+func points(_ s: String) -> Int {
+    switch parse(s) {
+    case .clubs: return 1
+    case .hearts?: return 2
+    case .some(.spades): return 3
+    case nil: return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["c", "h", "s", "x"] { print(s, points(s)) }
+    }
+}
+//=== expect
+c 1
+h 2
+s 3
+x 0

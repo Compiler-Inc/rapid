@@ -1,0 +1,13 @@
+//=== Main
+//--- a.swift
+private protocol Q { func go() -> Int }
+private struct A1: Q { func go() -> Int { return 1 } }
+func one() -> Int { let q: any Q = A1(); return q.go() }
+//--- b.swift
+private protocol Q { func first() -> Int; func go() -> Int }
+private struct B1: Q { func first() -> Int { return 5 }; func go() -> Int { return 2 } }
+func two() -> Int { let q: any Q = B1(); return q.go() }
+//--- main.swift
+print(one(), two())
+//=== expect
+1 2

@@ -1,0 +1,64 @@
+decls {
+struct Shift {
+    var name: String
+    var hours: Range<Int>
+
+    func covers(_ hour: Int) -> Bool { }
+
+    func overlap(with other: Shift) -> Range<Int>? { }
+}
+
+func closed(_ a: Double, _ b: Double) -> ClosedRange<Double> { }
+}
+
+decls {
+func covering(_ shifts: [Shift], _ hour: Int) -> [String] { }
+
+func overlapText(_ a: Shift, _ b: Shift) -> String { }
+
+func clamp(_ value: Double, _ limits: ClosedRange<Double>) -> Double { }
+
+func matches(_ n: Int) -> [Bool] { }
+}
+
+decls {
+let shifts: Swift.Array<M.Shift> = [
+    Shift(name: "early", hours: 6..<14),
+    Shift(name: "day", hours: 9..<17),
+    Shift(name: "night", hours: 17..<23),
+    Shift(name: "off", hours: 8..<8),
+]
+}
+
+body @"M.covering(_:_:)"#"(Swift.Array<M.Shift>, Swift.Int) -> Swift.Array<Swift.String>" {
+  (return loc=2:5 (call ty="Swift.Array<Swift.String>" loc=2:46 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Shift>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Shift>" loc=2:19 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shift>, Swift.Never>" base=(var ty="Swift.Array<M.Shift>" loc=2:12 ref=@"shifts") func="(@noescape (M.Shift) -> Swift.Bool) -> Swift.Array<M.Shift>" (closure ty="@noescape (M.Shift) -> Swift.Bool" loc=2:26 number=0 iso=none params={ (param @"$0" ty="M.Shift") } captures={ (value var=@"hour" ty="Swift.Int") } {
+    (return (call ty="Swift.Bool" loc=2:31 ref=@"M.Shift.covers(_:)"#"(Swift.Int) -> Swift.Bool" base=(var ty="M.Shift" loc=2:28 ref=@"$0") func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=2:38 ref=@"hour")))
+  })) func="(@noescape (M.Shift) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Shift) -> Swift.String" loc=2:50 number=1 iso=none params={ (param @"$0~2" ty="M.Shift") } {
+    (return (member ty="Swift.String" loc=2:55 ref=@"M.Shift.name" base=(var ty="M.Shift" loc=2:52 ref=@"$0~2")))
+  })))
+}
+body @"M.overlapText(_:_:)"#"(M.Shift, M.Shift) -> Swift.String" {
+  (guard loc=6:5 cond=(match pat=(some ty="Swift.Optional<Swift.Range<Swift.Int>>" (var ty="Swift.Range<Swift.Int>" let @"range")) (call ty="Swift.Optional<Swift.Range<Swift.Int>>" loc=6:25 ref=@"M.Shift.overlap(with:)"#"(M.Shift) -> Swift.Optional<Swift.Range<Swift.Int>>" base=(var ty="M.Shift" loc=6:23 ref=@"a") func="(M.Shift) -> Swift.Optional<Swift.Range<Swift.Int>>" (var ty="M.Shift" loc=6:39 ref=@"b"))) else= {
+    (return loc=6:49 (string ty="Swift.String" loc=6:56 text="none" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (return loc=7:5 (call ty="Swift.String" loc=7:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=7:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=7:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:14 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=7:21 ref=@"Swift.Range.lowerBound" subs="<Swift.Int>" base=(var ty="Swift.Range<Swift.Int>" loc=7:15 ref=@"range"))))
+    (expr (call ty="()" loc=7:32 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:32 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:32 text=" to " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=7:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:37 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=7:44 ref=@"Swift.Range.upperBound" subs="<Swift.Int>" base=(var ty="Swift.Range<Swift.Int>" loc=7:38 ref=@"range"))))
+    (expr (call ty="()" loc=7:55 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:55 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:55 text=" = " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=7:59 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:59 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=7:66 ref=@"Swift.Collection.count" subs="<Swift.Range<Swift.Int>>" base=(var ty="Swift.Range<Swift.Int>" loc=7:60 ref=@"range"))))
+    (expr (call ty="()" loc=7:72 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=7:72 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=7:72 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.clamp(_:_:)"#"(Swift.Double, Swift.ClosedRange<Swift.Double>) -> Swift.Double" {
+  (return loc=11:5 (call ty="Swift.Double" loc=11:12 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Double>" func="(Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=11:16 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Double>" func="(Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=11:20 ref=@"value") (member ty="Swift.Double" loc=11:34 ref=@"Swift.ClosedRange.lowerBound" subs="<Swift.Double>" base=(var ty="Swift.ClosedRange<Swift.Double>" loc=11:27 ref=@"limits"))) (member ty="Swift.Double" loc=11:54 ref=@"Swift.ClosedRange.upperBound" subs="<Swift.Double>" base=(var ty="Swift.ClosedRange<Swift.Double>" loc=11:47 ref=@"limits"))))
+}
+body @"M.matches(_:)"#"(Swift.Int) -> Swift.Array<Swift.Bool>" {
+  (let_var loc=15:5 pat=(var ty="Swift.PartialRangeFrom<Swift.Int>" let @"from") init=(call ty="Swift.PartialRangeFrom<Swift.Int>" loc=15:17 ref=@"Swift.Comparable....(_:)"#"($0_0) -> Swift.PartialRangeFrom<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=15:17) func="(Swift.Int) -> Swift.PartialRangeFrom<Swift.Int>" (int ty="Swift.Int" loc=15:16 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=16:5 pat=(var ty="Swift.PartialRangeUpTo<Swift.Int>" let @"upTo") init=(call ty="Swift.PartialRangeUpTo<Swift.Int>" loc=16:16 ref=@"Swift.Comparable...<(_:)"#"($0_0) -> Swift.PartialRangeUpTo<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=16:16) func="(Swift.Int) -> Swift.PartialRangeUpTo<Swift.Int>" (int ty="Swift.Int" loc=16:19 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=17:5 pat=(var ty="Swift.PartialRangeThrough<Swift.Int>" let @"through") init=(call ty="Swift.PartialRangeThrough<Swift.Int>" loc=17:19 ref=@"Swift.Comparable....(_:)"#"($0_0) -> Swift.PartialRangeThrough<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=17:19) func="(Swift.Int) -> Swift.PartialRangeThrough<Swift.Int>" (int ty="Swift.Int" loc=17:22 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=18:5 (array ty="Swift.Array<Swift.Bool>" loc=18:12 (call ty="Swift.Bool" loc=18:18 ref=@"Swift.PartialRangeFrom.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.PartialRangeFrom<Swift.Int>" loc=18:13 ref=@"from") func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=18:27 ref=@"n")) (call ty="Swift.Bool" loc=18:36 ref=@"Swift.PartialRangeUpTo.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.PartialRangeUpTo<Swift.Int>" loc=18:31 ref=@"upTo") func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=18:45 ref=@"n")) (call ty="Swift.Bool" loc=18:57 ref=@"Swift.PartialRangeThrough.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.PartialRangeThrough<Swift.Int>" loc=18:49 ref=@"through") func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=18:66 ref=@"n")) (call ty="Swift.Bool" loc=18:76 ref=@"Swift.RangeExpression.~=(_:_:)"#"($0_0, $0_0.[Swift.RangeExpression]Bound) -> Swift.Bool" subs="<Swift.ClosedRange<Swift.Int>>" base=(type ty="Swift.ClosedRange<Swift.Int>.Type" loc=18:76) func="(Swift.ClosedRange<Swift.Int>, Swift.Int) -> Swift.Bool" (call ty="Swift.ClosedRange<Swift.Int>" loc=18:71 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=18:71) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=18:70 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=18:74 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (var ty="Swift.Int" loc=18:79 ref=@"n"))))
+}

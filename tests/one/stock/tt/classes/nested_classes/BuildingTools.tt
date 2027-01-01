@@ -1,0 +1,96 @@
+decls {
+final class Building {
+    final class Room {
+        let number: Int
+        var fixtures: [Fixture] = []
+
+        init(number: Int) { }
+
+        final class Fixture {
+            let label: String
+            var watts: Double
+
+            init(label: String, watts: Double) { }
+        }
+
+        var watts: Double { get { } }
+    }
+
+    struct Address {
+        var street: String
+        var house: Int16
+    }
+
+    var address: Address
+    private(set) var rooms: [Room] = []
+
+    init(address: Address) { }
+
+    func addRoom(_ number: Int) -> Room { }
+}
+}
+
+decls {
+func install(_ label: String, watts: Double, in room: Building.Room) -> Building.Room.Fixture { }
+
+func describe(_ building: Building) -> String { }
+
+extension Building {
+    final class Inspector {
+        var visits: Swift.Int = 0
+
+        func brightest(in building: Building) -> Room? { }
+    }
+}
+}
+
+decls {
+let home: M.Building = Building(address: Building.Address(street: "Canal Lane", house: 218))
+let kitchen: M.Building.Room = home.addRoom(4)
+let attic: M.Building.Room = home.addRoom(31)
+let inspector: M.Building.Inspector = Building.Inspector()
+let lamp: M.Building.Room.Fixture = install("lamp", watts: 7.5, in: kitchen)
+}
+
+body @"M.install(_:watts:in:)"#"(Swift.String, Swift.Double, M.Building.Room) -> M.Building.Room.Fixture" {
+  (let_var loc=2:5 pat=(var ty="M.Building.Room.Fixture" let @"fixture") init=(call ty="M.Building.Room.Fixture" loc=2:33 ref=@"M.Building.Room.Fixture.init(label:watts:)"#"(Swift.String, Swift.Double) -> M.Building.Room.Fixture" allocating base=(type ty="M.Building.Room.Fixture.Type" loc=2:19) func="(Swift.String, Swift.Double) -> M.Building.Room.Fixture" (var ty="Swift.String" loc=2:48 ref=@"label") (var ty="Swift.Double" loc=2:62 ref=@"watts")))
+  (expr (call ty="()" loc=3:19 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Building.Room.Fixture>" base=(member ty="Swift.Array<M.Building.Room.Fixture>" lvalue loc=3:10 ref=@"M.Building.Room.fixtures" base=(var ty="M.Building.Room" loc=3:5 ref=@"room")) func="(consuming M.Building.Room.Fixture) -> ()" (var ty="M.Building.Room.Fixture" loc=3:26 ref=@"fixture")))
+  (return loc=4:5 (var ty="M.Building.Room.Fixture" loc=4:12 ref=@"fixture"))
+}
+body @"M.describe(_:)"#"(M.Building) -> Swift.String" {
+  (let_var loc=8:5 pat=(var ty="Swift.String" var @"text") init=(call ty="Swift.String" loc=8:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=8:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:18 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=8:36 (member ty="Swift.String" lvalue loc=8:36 ref=@"M.Building.Address.street" base=(member ty="M.Building.Address" lvalue loc=8:28 ref=@"M.Building.address" base=(var ty="M.Building" loc=8:19 ref=@"building"))))))
+    (expr (call ty="()" loc=8:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:43 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:43 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=8:45 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int16>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:45 ref=@"$interpolation") func="(Swift.Int16) -> ()" (load ty="Swift.Int16" loc=8:63 (member ty="Swift.Int16" lvalue loc=8:63 ref=@"M.Building.Address.house" base=(member ty="M.Building.Address" lvalue loc=8:55 ref=@"M.Building.address" base=(var ty="M.Building" loc=8:46 ref=@"building"))))))
+    (expr (call ty="()" loc=8:69 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:69 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:69 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+  (for_in loc=9:5 pat=(var ty="M.Building.Room" let @"room") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Building.Room>>" loc=9:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Building.Room>>" base=(member ty="Swift.Array<M.Building.Room>" loc=9:26 ref=@"M.Building.rooms" base=(var ty="M.Building" loc=9:17 ref=@"building")) func="() -> Swift.IndexingIterator<Swift.Array<M.Building.Room>>") hole=1 next=(call ty="Swift.Optional<M.Building.Room>" loc=9:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Building.Room>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Building.Room>>" lvalue loc=9:5 hole=1) func="() -> Swift.Optional<M.Building.Room>") do= {
+    (expr (call ty="()" loc=10:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=10:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=10:9 (var ty="Swift.String" lvalue loc=10:9 ref=@"text")) (call ty="Swift.String" loc=10:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=10:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:18 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:17 text=" | " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=10:22 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:22 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=10:28 ref=@"M.Building.Room.number" base=(var ty="M.Building.Room" loc=10:23 ref=@"room"))))
+      (expr (call ty="()" loc=10:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:35 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:35 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=10:38 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:38 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=10:53 ref=@"Swift.Array.count" subs="<M.Building.Room.Fixture>" base=(load ty="Swift.Array<M.Building.Room.Fixture>" loc=10:44 (member ty="Swift.Array<M.Building.Room.Fixture>" lvalue loc=10:44 ref=@"M.Building.Room.fixtures" base=(var ty="M.Building.Room" loc=10:39 ref=@"room"))))))
+      (expr (call ty="()" loc=10:59 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:59 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:59 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=10:61 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:61 ref=@"$interpolation~2") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=10:67 ref=@"M.Building.Room.watts" base=(var ty="M.Building.Room" loc=10:62 ref=@"room"))))
+      (expr (call ty="()" loc=10:73 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:73 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:73 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+    })))))
+  })
+  (return loc=12:5 (load ty="Swift.String" loc=12:12 (var ty="Swift.String" lvalue loc=12:12 ref=@"text")))
+}
+body @"M.Building.Inspector.brightest(in:)"#"(M.Building) -> Swift.Optional<M.Building.Room>" {
+  (expr (call ty="()" loc=20:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=20:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=20:13 (member ty="Swift.Int" lvalue loc=20:13 ref=@"M.Building.Inspector.visits" base=(var ty="M.Building.Inspector" loc=20:13 ref=@"self"))) (member ty="Swift.Int" loc=20:38 ref=@"Swift.Array.count" subs="<M.Building.Room>" base=(member ty="Swift.Array<M.Building.Room>" loc=20:32 ref=@"M.Building.rooms" base=(var ty="M.Building" loc=20:23 ref=@"building")))))
+  (let_var loc=21:13 pat=(var ty="Swift.Optional<M.Building.Room>" var @"best") init=(nil ty="Swift.Optional<M.Building.Room>"))
+  (for_in loc=22:13 pat=(var ty="M.Building.Room" let @"room") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Building.Room>>" loc=22:25 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Building.Room>>" base=(member ty="Swift.Array<M.Building.Room>" loc=22:34 ref=@"M.Building.rooms" base=(var ty="M.Building" loc=22:25 ref=@"building")) func="() -> Swift.IndexingIterator<Swift.Array<M.Building.Room>>") hole=1 next=(call ty="Swift.Optional<M.Building.Room>" loc=22:13 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Building.Room>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Building.Room>>" lvalue loc=22:13 hole=1) func="() -> Swift.Optional<M.Building.Room>") where=(call ty="Swift.Bool" loc=22:57 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=22:57) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=22:51 ref=@"M.Building.Room.watts" base=(var ty="M.Building.Room" loc=22:46 ref=@"room")) (call ty="Swift.Double" loc=22:72 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Double>" func="(consuming Swift.Optional<Swift.Double>, @autoclosure @noescape () throws -> Swift.Double) throws -> Swift.Double" (opt_scope ty="Swift.Optional<Swift.Double>" loc=22:66 (convert ty="Swift.Optional<Swift.Double>" how=wrap (member ty="Swift.Double" loc=22:66 ref=@"M.Building.Room.watts" base=(load ty="M.Building.Room" loc=22:64 (opt_bind ty="M.Building.Room" lvalue loc=22:64 (var ty="Swift.Optional<M.Building.Room>" lvalue loc=22:60 ref=@"best")))))) (closure ty="@noescape () throws -> Swift.Double" loc=22:75 number=0 auto iso=none params={ } { (return (int ty="Swift.Double" loc=22:75 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) }))) do= {
+    (expr (assign ty="()" loc=23:22 (var ty="Swift.Optional<M.Building.Room>" lvalue loc=23:17 ref=@"best") (convert ty="Swift.Optional<M.Building.Room>" how=wrap (var ty="M.Building.Room" loc=23:24 ref=@"room"))))
+  })
+  (return loc=25:13 (load ty="Swift.Optional<M.Building.Room>" loc=25:20 (var ty="Swift.Optional<M.Building.Room>" lvalue loc=25:20 ref=@"best")))
+}
+body @"M.Building.Inspector.deinit" { }
+body @"M.Building.Inspector.init()"#"() -> M.Building.Inspector" {
+  (return)
+}

@@ -1,0 +1,55 @@
+decls {
+struct Item: Codable, Equatable {
+    var code: String
+    var count: Int16
+    var weight: Double
+}
+
+struct Inventory: Codable, Equatable {
+    var items: [Item] = []
+    var limits: [String: Int] = [:]
+    var shelves: [Int: [String]] = [:]
+    var featured: [String: Item] = [:]
+    var flags: [Bool] = []
+}
+
+extension Inventory {
+    var totalWeight: Double { get { } }
+
+    var sortedLimitNames: [String] { get { } }
+}
+}
+
+decls {
+import Foundation
+
+func inventoryText(_ inventory: Inventory) throws -> String { }
+
+func inventory(from text: String) throws -> Inventory { }
+
+func items(from text: String) throws -> [Item] { }
+
+func restocked(_ inventory: Inventory, with extra: [Item]) -> Inventory { }
+}
+
+decls {
+let bolt: M.Item = Item(code: "bolt", count: 250, weight: 0.5)
+let start: M.Inventory = Inventory(items: [bolt], limits: ["bolt": 900, "anvil": -2], shelves: [3: ["top", "low"], 12: []], flags: [true, false, true])
+let extra: Swift.Array<M.Item> = try items(from: #"[{"code":"nut","count":-6,"weight":0.25},{"code":"anvil","count":2,"weight":70.5}]"#)
+let full: M.Inventory = restocked(start, with: extra)
+let text: Swift.String = try inventoryText(full)
+let back: M.Inventory = try inventory(from: text)
+}
+
+body @"M.inventoryText(_:)"#"(M.Inventory) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.inventory(from:)"#"(Swift.String) throws -> M.Inventory" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.items(from:)"#"(Swift.String) throws -> Swift.Array<M.Item>" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.restocked(_:with:)"#"(M.Inventory, Swift.Array<M.Item>) -> M.Inventory" {
+  (let_var loc=18:5 pat=(var ty="M.Inventory" var @"result") init=(var ty="M.Inventory" loc=18:18 ref=@"inventory"))
+  (for_in loc=19:5 pat=(var ty="M.Item" let @"item") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Item>>" loc=19:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Item>>" base=(var ty="Swift.Array<M.Item>" loc=19:17 ref=@"extra") func="() -> Swift.IndexingIterator<Swift.Array<M.Item>>") hole=1 next=(call ty="Swift.Optional<M.Item>" loc=19:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Item>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Item>>" lvalue loc=19:5 hole=1) func="() -> Swift.Optional<M.Item>") do= {
+    (expr (call ty="()" loc=20:22 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Item>" base=(member ty="Swift.Array<M.Item>" lvalue loc=20:16 ref=@"M.Inventory.items" base=(var ty="M.Inventory" lvalue loc=20:9 ref=@"result")) func="(consuming M.Item) -> ()" (var ty="M.Item" loc=20:29 ref=@"item")))
+    (expr (assign ty="()" loc=21:36 (subscript ty="Swift.Optional<M.Item>" lvalue loc=21:24 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<Swift.String, M.Item>" base=(member ty="Swift.Dictionary<Swift.String, M.Item>" lvalue loc=21:16 ref=@"M.Inventory.featured" base=(var ty="M.Inventory" lvalue loc=21:9 ref=@"result")) func="(Swift.String) -> Swift.Optional<M.Item>" (member ty="Swift.String" loc=21:30 ref=@"M.Item.code" base=(var ty="M.Item" loc=21:25 ref=@"item"))) (convert ty="Swift.Optional<M.Item>" how=wrap (var ty="M.Item" loc=21:38 ref=@"item"))))
+    (expr (call ty="()" loc=22:48 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=22:48) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=22:9 (subscript ty="Swift.Int" lvalue loc=22:22 ref=@"Swift.Dictionary.subscript(_:default:)"#"($0_0, @autoclosure @noescape () -> $0_1) -> $0_1" subs="<Swift.String, Swift.Int>" base=(member ty="Swift.Dictionary<Swift.String, Swift.Int>" lvalue loc=22:16 ref=@"M.Inventory.limits" base=(var ty="M.Inventory" lvalue loc=22:9 ref=@"result")) func="(Swift.String, @autoclosure @noescape () -> Swift.Int) -> Swift.Int" (member ty="Swift.String" loc=22:28 ref=@"M.Item.code" base=(var ty="M.Item" loc=22:23 ref=@"item")) (closure ty="@noescape () -> Swift.Int" loc=22:43 number=0 auto iso=none params={ } { (return (int ty="Swift.Int" loc=22:43 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))) (call ty="Swift.Int" loc=22:51 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int16>" allocating base=(type ty="Swift.Int.Type" loc=22:51) func="(Swift.Int16) -> Swift.Int" (member ty="Swift.Int16" loc=22:60 ref=@"M.Item.count" base=(var ty="M.Item" loc=22:55 ref=@"item")))))
+  })
+  (return loc=24:5 (load ty="M.Inventory" loc=24:12 (var ty="M.Inventory" lvalue loc=24:12 ref=@"result")))
+}

@@ -1,0 +1,72 @@
+// What builder_body.tt lowers to. The two children live in boxes, as `var`s do; the result goes to the caller's memory with
+// the underlying type, which this file may see.
+sil_stage canonical
+decls {
+  protocol Piece { associatedtype Body: Piece; var body: Body { get } }
+  extension Never: Piece { var body: Never { get } }
+  struct Text: Piece { var text: String; var body: Never { get } }
+  struct Both<A: Piece, B: Piece>: Piece { var a: A; var b: B; var body: Never { get } }
+  @resultBuilder enum Pieces { static func buildBlock<A: Piece, B: Piece>(_ a: A, _ b: B) -> Both<A, B> }
+  struct Page: Piece { var title: String; @Pieces var body: some Piece { get } }
+}
+opaque @"M.Page.body" { "M.Both<M.Text, M.Text>" }
+sil hidden [ossa] @$s1M4PageV4bodyQrvg : $@convention(method) (@guaranteed M.Page) -> @out @opaque(M.Page.body, 0) {
+bb0(%0 : $*M.Both<M.Text, M.Text>, %1 : @guaranteed $M.Page):
+  %2 = alloc_box $M.Text, var, name "$__builder0"
+  %3 = begin_borrow %2
+  %4 = project_box %3, $M.Text
+  %5 = metatype $@thin M.Text.Type
+  %6 = struct_extract %1, #M.Page.title
+  %7 = copy_value %6
+  %8 = function_ref @$s1M4TextV4textACSS_tcfC : $@convention(method) (@owned Swift.String, @thin M.Text.Type) -> @owned M.Text
+  %9 = apply %8(%7, %5) : $@convention(method) (@owned Swift.String, @thin M.Text.Type) -> @owned M.Text
+  store %9 to [init] %4
+  %10 = alloc_box $M.Text, var, name "$__builder1"
+  %11 = begin_borrow %10
+  %12 = project_box %11, $M.Text
+  %13 = metatype $@thin M.Text.Type
+  %14 = string_literal utf8 "end"
+  %15 = integer_literal $Builtin.Word, 3
+  %16 = integer_literal $Builtin.Int1, -1
+  %17 = metatype $@thin Swift.String.Type
+  %18 = function_ref @$sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC : $@convention(method) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, @thin Swift.String.Type) -> @owned Swift.String
+  %19 = apply %18(%14, %15, %16, %17) : $@convention(method) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, @thin Swift.String.Type) -> @owned Swift.String
+  %20 = function_ref @$s1M4TextV4textACSS_tcfC : $@convention(method) (@owned Swift.String, @thin M.Text.Type) -> @owned M.Text
+  %21 = apply %20(%19, %13) : $@convention(method) (@owned Swift.String, @thin M.Text.Type) -> @owned M.Text
+  store %21 to [init] %12
+  %22 = metatype $@thin M.Pieces.Type
+  %23 = begin_access [read] %4
+  %24 = load [copy] %23
+  end_access %23
+  %25 = alloc_stack $M.Text
+  store %24 to [init] %25
+  %26 = begin_access [read] %12
+  %27 = load [copy] %26
+  end_access %26
+  %28 = alloc_stack $M.Text
+  store %27 to [init] %28
+  %29 = function_ref @$s1M6PiecesO10buildBlockyAA4BothVyxq_Gx_q_tAA5PieceRzAaHR_r0_lFZ : $@convention(method) <$0_0, $0_1 where $0_0: M.Piece, $0_1: M.Piece> (@in_guaranteed $0_0, @in_guaranteed $0_1, @thin M.Pieces.Type) -> @out M.Both<$0_0, $0_1>
+  apply %29<M.Text, M.Text>(%0, %25, %28, %22) : $@convention(method) <$0_0, $0_1 where $0_0: M.Piece, $0_1: M.Piece> (@in_guaranteed $0_0, @in_guaranteed $0_1, @thin M.Pieces.Type) -> @out M.Both<$0_0, $0_1>
+  destroy_addr %28
+  dealloc_stack %28
+  destroy_addr %25
+  dealloc_stack %25
+  end_borrow %11
+  destroy_value %10
+  end_borrow %3
+  destroy_value %2
+  return
+}
+sil hidden [ossa] @$s1M6PiecesO10buildBlockyAA4BothVyxq_Gx_q_tAA5PieceRzAaHR_r0_lFZ : $@convention(method) <$0_0, $0_1 where $0_0: M.Piece, $0_1: M.Piece> (@in_guaranteed $0_0, @in_guaranteed $0_1, @thin M.Pieces.Type) -> @out M.Both<$0_0, $0_1> {
+bb0(%0 : $*M.Both<$0_0, $0_1>, %1 : $*$0_0, %2 : $*$0_1, %3 : $@thin M.Pieces.Type):
+  %4 = metatype $@thin M.Both<$0_0, $0_1>.Type
+  %5 = alloc_stack $$0_0
+  copy_addr %1 to [init] %5
+  %6 = alloc_stack $$0_1
+  copy_addr %2 to [init] %6
+  %7 = function_ref @$s1M4BothV1a1bACyxq_Gx_q_tcfC : $@convention(method) <$0_0, $0_1 where $0_0: M.Piece, $0_1: M.Piece> (@in $0_0, @in $0_1, @thin M.Both<$0_0, $0_1>.Type) -> @out M.Both<$0_0, $0_1>
+  apply %7<$0_0, $0_1>(%0, %5, %6, %4) : $@convention(method) <$0_0, $0_1 where $0_0: M.Piece, $0_1: M.Piece> (@in $0_0, @in $0_1, @thin M.Both<$0_0, $0_1>.Type) -> @out M.Both<$0_0, $0_1>
+  dealloc_stack %6
+  dealloc_stack %5
+  return
+}

@@ -1,0 +1,58 @@
+decls {
+class Widget {
+    let id: Int
+    var caption: String
+
+    required init(id: Int) { }
+
+    func clone() -> Self { }
+
+    func describe() -> String { }
+}
+}
+
+decls {
+final class Slider: Widget {
+    var position: Double
+
+    required init(id: Int) { }
+
+    init(position: Double) { }
+
+    override func describe() -> String { }
+}
+
+final class Knob: Widget {
+    var turns: Int8 = 11
+
+    override func describe() -> String { }
+}
+
+func build(_ types: [Widget.Type], startingAt first: Int) -> [Widget] { }
+}
+
+decls {
+let slider: M.Slider = Slider(position: -3.5)
+let knob: M.Knob = Knob(id: 90)
+}
+
+body @"M.Widget.init(id:)"#"(Swift.Int) -> M.Widget" {
+  (expr (assign ty="()" loc=6:17 (member ty="Swift.Int" lvalue loc=6:14 ref=@"M.Widget.id" direct base=(var ty="M.Widget" loc=6:9 ref=@"self")) (var ty="Swift.Int" loc=6:19 ref=@"id")))
+  (expr (assign ty="()" loc=7:22 (member ty="Swift.String" lvalue loc=7:14 ref=@"M.Widget.caption" direct base=(var ty="M.Widget" loc=7:9 ref=@"self")) (string ty="Swift.String" loc=7:24 text="widget" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (return)
+}
+body @"M.Widget.clone()"#"() -> @dynamic_self M.Widget" {
+  (return loc=11:9 (call ty="@dynamic_self M.Widget" loc=11:31 ref=@"M.Widget.init(id:)"#"(Swift.Int) -> M.Widget" dispatch=class allocating base=(convert ty="M.Widget.Type" loc=11:16 how=upcast_meta (type_of ty="(@dynamic_self M.Widget).Type" loc=11:16 (var ty="@dynamic_self M.Widget" loc=11:25 ref=@"self"))) func="(Swift.Int) -> @dynamic_self M.Widget" (call ty="Swift.Int" loc=11:43 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=11:40 ref=@"M.Widget.id" base=(convert ty="M.Widget" loc=11:40 how=upcast (var ty="@dynamic_self M.Widget" loc=11:40 ref=@"self"))) (int ty="Swift.Int" loc=11:45 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Widget.describe()"#"() -> Swift.String" {
+  (return (call ty="Swift.String" loc=14:33 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=14:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=14:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=14:33 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=14:35 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=14:35 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=14:36 (member ty="Swift.String" lvalue loc=14:36 ref=@"M.Widget.caption" dispatch=class base=(var ty="M.Widget" loc=14:36 ref=@"self")))))
+    (expr (call ty="()" loc=14:44 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=14:44 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=14:44 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=14:46 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=14:46 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=14:47 ref=@"M.Widget.id" base=(var ty="M.Widget" loc=14:47 ref=@"self"))))
+    (expr (call ty="()" loc=14:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=14:50 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=14:50 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Widget.deinit" { }

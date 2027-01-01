@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+protocol Named { var name: String { get } }
+protocol Sized { var size: Int { get } }
+struct A: Named { var name = "a" }
+struct B: Sized { var size = 4 }
+struct C: Named, Sized { var name = "c"; var size = 7 }
+struct D {}
+//--- b.swift
+func text(_ v: Any) -> String {
+    switch v {
+    case let x as Named & Sized: return "both \(x.name) \(x.size)"
+    case let x as Named: return "named \(x.name)"
+    case let x as Sized: return "sized \(x.size)"
+    default: return "neither"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let vs: [Any] = [A(), B(), C(), D()]
+        for v in vs { print(text(v)) }
+    }
+}
+//=== expect
+named a
+sized 4
+both c 7
+neither

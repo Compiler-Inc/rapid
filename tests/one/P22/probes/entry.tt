@@ -1,0 +1,12 @@
+// entry.swift
+decls {
+  struct Failure: Error {}
+  @main struct App {
+    static func main() throws
+  }
+}
+types { @"M.Failure" @"M.App"  }
+body @"M.App.main()"#"() throws -> ()" {
+  (throw (convert ty="any Swift.Error" how=error confs={"M.Failure: Swift.Error"}
+    (call ty="M.Failure" ref=@"M.Failure.init()"#"() -> M.Failure" allocating base=(type ty="M.Failure.Type") func="() -> M.Failure")))
+}

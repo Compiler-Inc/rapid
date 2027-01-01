@@ -1,0 +1,44 @@
+decls {
+func loadRows(into screen: Screen, count: Int) async -> Int { }
+
+@MainActor
+func render(_ screen: Screen) -> String { }
+}
+
+decls {
+@MainActor
+final class Screen {
+    let title: String
+    private(set) var rows: [String] = []
+    var scale: Double = 1.25
+    var selected: Int?
+
+    init(title: String) { }
+
+    func show(_ row: String) -> Int { }
+
+    func select(_ index: Int) { }
+
+    nonisolated func version() -> Int { }
+}
+}
+
+decls {
+let screen: M.Screen = Screen(title: "list")
+}
+
+body @"M.Screen.init(title:)"#"(Swift.String) -> M.Screen" {
+  (expr (assign ty="()" loc=9:20 (member ty="Swift.String" lvalue loc=9:14 ref=@"M.Screen.title" direct base=(var ty="M.Screen" loc=9:9 ref=@"self")) (var ty="Swift.String" loc=9:22 ref=@"title")))
+  (return)
+}
+body @"M.Screen.show(_:)"#"(Swift.String) -> Swift.Int" {
+  (expr (call ty="()" loc=13:14 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=13:9 ref=@"M.Screen.rows" base=(var ty="M.Screen" loc=13:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=13:21 ref=@"row")))
+  (return loc=14:9 (member ty="Swift.Int" loc=14:21 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=14:16 (member ty="Swift.Array<Swift.String>" lvalue loc=14:16 ref=@"M.Screen.rows" base=(var ty="M.Screen" loc=14:16 ref=@"self")))))
+}
+body @"M.Screen.select(_:)"#"(Swift.Int) -> ()" {
+  (expr (assign ty="()" loc=18:18 (member ty="Swift.Optional<Swift.Int>" lvalue loc=18:9 ref=@"M.Screen.selected" base=(var ty="M.Screen" loc=18:9 ref=@"self")) (ternary ty="Swift.Optional<Swift.Int>" loc=18:49 (call ty="Swift.Bool" loc=18:33 ref=@"Swift.Range.contains(_:)"#"($0_0) -> Swift.Bool" subs="<Swift.Int>" base=(member ty="Swift.Range<Swift.Int>" loc=18:25 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=18:20 (member ty="Swift.Array<Swift.String>" lvalue loc=18:20 ref=@"M.Screen.rows" base=(var ty="M.Screen" loc=18:20 ref=@"self")))) func="(Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=18:42 ref=@"index")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=18:51 ref=@"index")) (nil ty="Swift.Optional<Swift.Int>" loc=18:59))))
+}
+body @"M.Screen.version()"#"() -> Swift.Int" {
+  (return (int ty="Swift.Int" loc=21:41 text="208" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Screen.deinit" { }

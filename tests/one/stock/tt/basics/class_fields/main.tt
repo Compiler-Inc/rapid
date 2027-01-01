@@ -1,0 +1,26 @@
+decls {
+func feed(_ meter: Meter, times: Int) { }
+}
+
+decls {
+final class Meter {
+    var total: Int
+
+    init(total: Int) { }
+
+    func add(_ n: Int) { }
+}
+}
+
+decls {
+let meter: M.Meter = Meter(total: -20)
+let alias: M.Meter = meter
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Meter" let @"M.meter") init=(call ty="M.Meter" loc=1:13 ref=@"M.Meter.init(total:)"#"(Swift.Int) -> M.Meter" allocating base=(type ty="M.Meter.Type" loc=1:13) func="(Swift.Int) -> M.Meter" (int ty="Swift.Int" loc=1:26 text="20" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Meter" let @"M.alias") init=(var ty="M.Meter" loc=2:13 ref=@"M.meter"))
+  (expr (call ty="()" loc=3:1 ref=@"M.feed(_:times:)"#"(M.Meter, Swift.Int) -> ()" func="(M.Meter, Swift.Int) -> ()" (var ty="M.Meter" loc=3:6 ref=@"M.meter") (int ty="Swift.Int" loc=3:20 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=4:7 ref=@"M.Meter.add(_:)"#"(Swift.Int) -> ()" base=(var ty="M.Meter" loc=4:1 ref=@"M.alias") func="(Swift.Int) -> ()" (int ty="Swift.Int" loc=4:11 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:13 how=erase (load ty="Swift.Int" loc=5:13 (member ty="Swift.Int" lvalue loc=5:13 ref=@"M.Meter.total" base=(var ty="M.Meter" loc=5:7 ref=@"M.meter")))) (convert ty="Any" loc=5:26 how=erase (load ty="Swift.Int" loc=5:26 (member ty="Swift.Int" lvalue loc=5:26 ref=@"M.Meter.total" base=(var ty="M.Meter" loc=5:20 ref=@"M.alias"))))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

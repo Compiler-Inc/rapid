@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+enum S { case n(Int), pair(Int, S2) }
+enum S2 { case n(Int), z }
+//--- b.swift
+func run(_ s: S) -> Int {
+    let n = 1
+    switch s {
+    case .n(let n): return n + 1
+    case .pair(let a, .n(let n)): return a * n
+    case .pair(let a, .z): return a + n
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.n(10)))
+        print(run(.pair(3, .n(4))))
+        print(run(.pair(3, .z)))
+    }
+}
+//=== expect
+11
+12
+4

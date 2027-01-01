@@ -1,0 +1,64 @@
+// Wrapping, forcing, chains and the conversion of what is inside.
+decls {
+  class C { func go() -> Int; func next() -> C? }
+  class D: C {}
+  func wrap(_ c: C) -> C?
+  func wrapTwice(_ c: C) -> C??
+  func wrapGeneric<T>(_ c: T) -> T?
+  func wrapVoid(_ c: ()) -> ()?
+  func map(_ c: D?) -> C?
+  func mapGeneric<T>(_ c: T?) -> Any?
+  func force(_ c: C?) -> C
+  func forceInt(_ c: Int?) -> Int
+  func forceGeneric<T>(_ c: T?) -> T
+  func forceImplicit(_ c: C!) -> C
+  func chain(_ c: C?) -> Int?
+  func chainTwo(_ c: C?) -> Int?
+  func chainIgnored(_ c: C?)
+  func chainOptional(_ c: C?) -> C?
+  func chainGeneric<T>(_ c: T?) -> T?
+}
+body @"M.wrap(_:)" { (return (convert ty="Swift.Optional<M.C>" how=wrap (var ty="M.C" ref=@"c"))) }
+body @"M.wrapTwice(_:)" {
+  (return (convert ty="Swift.Optional<Swift.Optional<M.C>>" how=wrap
+    (convert ty="Swift.Optional<M.C>" how=wrap (var ty="M.C" ref=@"c"))))
+}
+body @"M.wrapGeneric(_:)" { (return (convert ty="Swift.Optional<$0_0>" how=wrap (var ty="$0_0" ref=@"c"))) }
+body @"M.wrapVoid(_:)" { (return (convert ty="Swift.Optional<()>" how=wrap (var ty="()" ref=@"c"))) }
+body @"M.map(_:)" {
+  (return (convert ty="Swift.Optional<M.C>" how=map_optional hole=1
+                   inner=(convert ty="M.C" how=upcast (placeholder ty="M.D" hole=1)) (var ty="Swift.Optional<M.D>" ref=@"c")))
+}
+body @"M.mapGeneric(_:)" {
+  (return (convert ty="Swift.Optional<Any>" how=map_optional hole=1
+                   inner=(convert ty="Any" how=erase (placeholder ty="$0_0" hole=1)) (var ty="Swift.Optional<$0_0>" ref=@"c")))
+}
+body @"M.force(_:)" { (return (force ty="M.C" loc=31:20 (var ty="Swift.Optional<M.C>" ref=@"c"))) }
+body @"M.forceInt(_:)" { (return (force ty="Swift.Int" (var ty="Swift.Optional<Swift.Int>" ref=@"c"))) }
+body @"M.forceGeneric(_:)" { (return (force ty="$0_0" (var ty="Swift.Optional<$0_0>" ref=@"c"))) }
+body @"M.forceImplicit(_:)" { (return (convert ty="M.C" how=iuo (var ty="Swift.Optional<M.C>" ref=@"c"))) }
+body @"M.chain(_:)" {
+  (return (opt_scope ty="Swift.Optional<Swift.Int>" (convert ty="Swift.Optional<Swift.Int>" how=wrap
+    (call ty="Swift.Int" ref=@"M.C.go()" dispatch=class func="() -> Swift.Int"
+          base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c"))))))
+}
+body @"M.chainTwo(_:)" {
+  (return (opt_scope ty="Swift.Optional<Swift.Int>" (convert ty="Swift.Optional<Swift.Int>" how=wrap
+    (call ty="Swift.Int" ref=@"M.C.go()" dispatch=class func="() -> Swift.Int"
+          base=(opt_bind ty="M.C" (call ty="Swift.Optional<M.C>" ref=@"M.C.next()" dispatch=class
+            func="() -> Swift.Optional<M.C>" base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c"))))))))
+}
+body @"M.chainIgnored(_:)" {
+  (expr (discard ty="()" (opt_scope ty="Swift.Optional<Swift.Int>" (convert ty="Swift.Optional<Swift.Int>" how=wrap
+    (call ty="Swift.Int" ref=@"M.C.go()" dispatch=class func="() -> Swift.Int"
+          base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c")))))))
+}
+body @"M.chainOptional(_:)" {
+  (return (opt_scope ty="Swift.Optional<M.C>"
+    (call ty="Swift.Optional<M.C>" ref=@"M.C.next()" dispatch=class func="() -> Swift.Optional<M.C>"
+          base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c")))))
+}
+body @"M.chainGeneric(_:)" {
+  (return (opt_scope ty="Swift.Optional<$0_0>" (convert ty="Swift.Optional<$0_0>" how=wrap
+    (opt_bind ty="$0_0" (var ty="Swift.Optional<$0_0>" ref=@"c")))))
+}

@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+indirect enum Tree<T: Comparable> { case leaf, node(Tree<T>, T, Tree<T>) }
+//--- b.swift
+extension Tree {
+    func inserting(_ v: T) -> Tree {
+        switch self {
+        case .leaf: return .node(.leaf, v, .leaf)
+        case let .node(l, x, r):
+            if v < x { return .node(l.inserting(v), x, r) }
+            return .node(l, x, r.inserting(v))
+        }
+    }
+    var items: [T] {
+        switch self {
+        case .leaf: return []
+        case let .node(l, x, r): return l.items + [x] + r.items
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var a = Tree<Int>.leaf
+        for v in [3, 1, 2] { a = a.inserting(v) }
+        var b = Tree<String>.leaf
+        for v in ["pear", "apricot", "fig"] { b = b.inserting(v) }
+        print(a.items, b.items)
+    }
+}
+//=== expect
+[1, 2, 3] ["apricot", "fig", "pear"]

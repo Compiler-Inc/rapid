@@ -1,0 +1,22 @@
+// `async` for a completion handler: with an error, without a result, with a bridged one.
+decls {
+  import Probe
+  import Foundation
+  func fetch(_ o: PObj, _ n: Int) async throws -> Data
+  func ping(_ o: PObj) async
+  func ask(_ o: PObj) async -> String
+}
+body @"M.fetch(_:_:)"#"(Probe.PObj, Swift.Int) async throws -> Foundation.Data" {
+  (return (try ty="Foundation.Data" (await ty="Foundation.Data"
+    (call ty="Foundation.Data" ref=@"Probe.PObj.fetch(_:)"#"(Swift.Int) async throws -> Foundation.Data"
+          dispatch=objc base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Int) async throws -> Foundation.Data" throws async
+          (var ty="Swift.Int" ref=@"n")))))
+}
+body @"M.ping(_:)"#"(Probe.PObj) async -> ()" {
+  (expr (await ty="()" (call ty="()" ref=@"Probe.PObj.ping()"#"() async -> ()"
+              dispatch=objc base=(var ty="Probe.PObj" ref=@"o") func="() async -> ()" async)))
+}
+body @"M.ask(_:)"#"(Probe.PObj) async -> Swift.String" {
+  (return (await ty="Swift.String" (call ty="Swift.String" ref=@"Probe.PObj.ask()"#"() async -> Swift.String"
+                dispatch=objc base=(var ty="Probe.PObj" ref=@"o") func="() async -> Swift.String" async)))
+}

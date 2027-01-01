@@ -1,0 +1,48 @@
+decls {
+struct Book {
+    var lent: Bool
+    var title: String
+    var pages: Int
+    var price: Double
+    var editor: String?
+}
+
+func titles(_ books: [Book]) -> [String] { }
+
+func lentTitles(_ books: [Book]) -> [String] { }
+
+func editors(_ books: [Book]) -> [String] { }
+
+func cheapFirst(_ books: [Book]) -> [Book] { }
+
+func apply(_ transform: (Book) -> Int, to books: [Book]) -> [Int] { }
+}
+
+decls {
+extension Array {
+    func sorted<Key: Comparable>(by path: KeyPath<Element, Key>, descending: Bool = false) -> [Element] { }
+
+    func total(_ path: KeyPath<Element, Int>) -> Int { }
+}
+}
+
+decls {
+let books: Swift.Array<M.Book> = [
+    Book(lent: true, title: "rivers", pages: 320, price: 12.5, editor: "vik"),
+    Book(lent: false, title: "maps", pages: 48, price: 30),
+    Book(lent: true, title: "a history of knots", pages: 1001, price: -1, editor: "sol"),
+]
+}
+
+body @"M.(Swift.Array).sorted(by:descending:)"#"(Swift.KeyPath<$0_0, $1_0>, Swift.Bool) -> Swift.Array<$0_0>" {
+  (return loc=3:9 (call ty="Swift.Array<$0_0>" loc=3:16 ref=@"Swift.Sequence.sorted(by:)"#"(@noescape ($0_0.[Swift.Sequence]Element, $0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=3:16 ref=@"self") func="(@noescape ($0_0, $0_0) throws -> Swift.Bool) throws -> Swift.Array<$0_0>" (convert ty="@noescape ($0_0, $0_0) throws -> Swift.Bool" loc=3:23 how=func (closure ty="@noescape ($0_0, $0_0) -> Swift.Bool" loc=3:23 number=0 iso=none params={ (param @"a" ty="$0_0") (param @"b" ty="$0_0") } captures={ (value var=@"path" ty="Swift.KeyPath<$0_0, $1_0>") (value var=@"descending" ty="Swift.Bool") } {
+    (let_var loc=4:13 pat=(var ty="$1_0" let @"left") init=(apply_keypath ty="$1_0" loc=4:25 (var ty="$0_0" loc=4:24 ref=@"a") (var ty="Swift.KeyPath<$0_0, $1_0>" loc=4:35 ref=@"path")))
+    (let_var loc=5:13 pat=(var ty="$1_0" let @"right") init=(apply_keypath ty="$1_0" loc=5:26 (var ty="$0_0" loc=5:25 ref=@"b") (var ty="Swift.KeyPath<$0_0, $1_0>" loc=5:36 ref=@"path")))
+    (return loc=6:13 (ternary ty="Swift.Bool" loc=6:31 (var ty="Swift.Bool" loc=6:20 ref=@"descending") (call ty="Swift.Bool" loc=6:38 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$1_0>" dispatch=witness conf="$1_0: Swift.Comparable" base=(type ty="$1_0.Type" loc=6:38) func="(borrowing $1_0, borrowing $1_0) -> Swift.Bool" (var ty="$1_0" loc=6:33 ref=@"left") (var ty="$1_0" loc=6:40 ref=@"right")) (call ty="Swift.Bool" loc=6:53 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$1_0>" dispatch=witness conf="$1_0: Swift.Comparable" base=(type ty="$1_0.Type" loc=6:53) func="(borrowing $1_0, borrowing $1_0) -> Swift.Bool" (var ty="$1_0" loc=6:48 ref=@"left") (var ty="$1_0" loc=6:55 ref=@"right"))))
+  }))))
+}
+body @"M.(Swift.Array).total(_:)"#"(Swift.KeyPath<$0_0, Swift.Int>) -> Swift.Int" {
+  (return loc=11:9 (call ty="Swift.Int" loc=11:16 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<$0_0>, Swift.Int>" base=(var ty="Swift.Array<$0_0>" loc=11:16 ref=@"self") func="(Swift.Int, @noescape (Swift.Int, $0_0) throws -> Swift.Int) throws -> Swift.Int" (int ty="Swift.Int" loc=11:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Int, $0_0) throws -> Swift.Int" loc=11:26 how=func (closure ty="@noescape (Swift.Int, $0_0) -> Swift.Int" loc=11:26 number=0 iso=none params={ (param @"$0" ty="Swift.Int") (param @"$1" ty="$0_0") } captures={ (value var=@"path" ty="Swift.KeyPath<$0_0, Swift.Int>") } {
+    (return (call ty="Swift.Int" loc=11:31 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=11:28 ref=@"$0") (apply_keypath ty="Swift.Int" loc=11:35 (var ty="$0_0" loc=11:33 ref=@"$1") (var ty="Swift.KeyPath<$0_0, Swift.Int>" loc=11:45 ref=@"path"))))
+  }))))
+}

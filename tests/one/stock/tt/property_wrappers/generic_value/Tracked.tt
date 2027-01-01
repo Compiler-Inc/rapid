@@ -1,0 +1,59 @@
+decls {
+struct Draft {
+    @Tracked var flag: Bool = false
+    @Tracked var title: String = "none"
+    @Tracked var score: Swift.Double = 1.5
+    @Tracked var parent: Int? = nil
+
+    mutating func undoTitle() { }
+}
+
+func edit(_ draft: Draft) -> Draft { }
+
+func depth(_ draft: Draft) -> Int { }
+}
+
+decls {
+@propertyWrapper
+struct Tracked<Value> {
+    private var current: Value
+    private(set) var history: [Value]
+
+    init(wrappedValue: Value) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+
+    var projectedValue: [Value] { get { } }
+
+    mutating func undo() { }
+}
+}
+
+decls {
+let plain: M.Draft = Draft()
+let custom: M.Draft = Draft(flag: true, title: "plan", score: -4, parent: 6)
+}
+
+body @"M.Tracked.init(wrappedValue:)"#"($0_0) -> M.Tracked<$0_0>" {
+  (expr (assign ty="()" loc=7:17 (member ty="$0_0" lvalue loc=7:9 ref=@"M.Tracked.current" subs="<$0_0>" direct base=(var ty="M.Tracked<$0_0>" lvalue loc=7:9 ref=@"self")) (var ty="$0_0" loc=7:19 ref=@"wrappedValue")))
+  (expr (assign ty="()" loc=8:17 (member ty="Swift.Array<$0_0>" lvalue loc=8:9 ref=@"M.Tracked.history" subs="<$0_0>" direct base=(var ty="M.Tracked<$0_0>" lvalue loc=8:9 ref=@"self")) (array ty="Swift.Array<$0_0>" loc=8:19)))
+  (return)
+}
+body @"M.Tracked.wrappedValue.get" {
+  (return (member ty="$0_0" loc=12:15 ref=@"M.Tracked.current" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" loc=12:15 ref=@"self")))
+}
+body @"M.Tracked.wrappedValue.set" {
+  (expr (call ty="()" loc=14:21 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=14:13 ref=@"M.Tracked.history" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" lvalue loc=14:13 ref=@"self")) func="(consuming $0_0) -> ()" (load ty="$0_0" loc=14:28 (member ty="$0_0" lvalue loc=14:28 ref=@"M.Tracked.current" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" lvalue loc=14:28 ref=@"self")))))
+  (expr (assign ty="()" loc=15:21 (member ty="$0_0" lvalue loc=15:13 ref=@"M.Tracked.current" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" lvalue loc=15:13 ref=@"self")) (var ty="$0_0" loc=15:23 ref=@"newValue")))
+}
+body @"M.Tracked.projectedValue.get" {
+  (return (member ty="Swift.Array<$0_0>" loc=19:35 ref=@"M.Tracked.history" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" loc=19:35 ref=@"self")))
+}
+body @"M.Tracked.undo()"#"() -> ()" {
+  (if loc=22:9 cond=(match pat=(some ty="Swift.Optional<$0_0>" (var ty="$0_0" let @"last")) (call ty="Swift.Optional<$0_0>" loc=22:31 ref=@"Swift.RangeReplaceableCollection.popLast()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(member ty="Swift.Array<$0_0>" lvalue loc=22:23 ref=@"M.Tracked.history" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" lvalue loc=22:23 ref=@"self")) func="() -> Swift.Optional<$0_0>")) then= {
+    (expr (assign ty="()" loc=23:21 (member ty="$0_0" lvalue loc=23:13 ref=@"M.Tracked.current" subs="<$0_0>" base=(var ty="M.Tracked<$0_0>" lvalue loc=23:13 ref=@"self")) (var ty="$0_0" loc=23:23 ref=@"last")))
+  })
+}

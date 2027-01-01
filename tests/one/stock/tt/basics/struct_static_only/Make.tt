@@ -1,0 +1,21 @@
+decls {
+struct Convert {
+    static func feet(_ meters: Double) -> Double { }
+}
+}
+
+decls {
+func feetOf(_ converter: Convert) -> Double { }
+
+func madeElsewhere() -> Double { }
+}
+
+decls {
+}
+
+body @"M.feetOf(_:)"#"(M.Convert) -> Swift.Double" {
+  (return loc=2:5 (call ty="Swift.Double" loc=2:20 ref=@"M.Convert.feet(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="M.Convert.Type" loc=2:12) func="(Swift.Double) -> Swift.Double" (int ty="Swift.Double" loc=2:25 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.madeElsewhere()"#"() -> Swift.Double" {
+  (return loc=6:5 (call ty="Swift.Double" loc=6:30 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=6:30) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=6:12 ref=@"M.feetOf(_:)"#"(M.Convert) -> Swift.Double" func="(M.Convert) -> Swift.Double" (call ty="M.Convert" loc=6:19 ref=@"M.Convert.init()"#"() -> M.Convert" allocating base=(type ty="M.Convert.Type" loc=6:19) func="() -> M.Convert")) (int ty="Swift.Double" loc=6:32 text="6" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}

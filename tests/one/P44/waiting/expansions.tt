@@ -1,0 +1,66 @@
+// `repeat` in arguments, tuples, results and statements.
+decls {
+  protocol P { func go() -> Int }
+  struct Row<T> { var value: T; init(_ value: T) }
+  struct Wrap<T> { var t: T; init(_ t: T) }
+  func take<each T>(_ t: repeat each T)
+  func give<each T>(_ t: repeat each T) -> (repeat each T)
+  func same<T>(_ t: T) -> T
+  func makeRow<each C>(_ c: repeat each C) -> Row<(repeat each C)>
+  func forward<each T>(_ t: repeat each T)
+  func mixed<each T>(_ t: repeat each T)
+  func wrapped<each T>(_ t: repeat each T)
+  func goAll<each T: P>(_ t: repeat each T)
+  func tuple<each T>(_ n: Int, _ t: repeat each T) -> (Int, repeat each T)
+  func ofTuple<each T>(_ t: (repeat each T))
+  func result<each T>(_ t: repeat each T) -> (repeat each T)
+  func known(_ n: Int, _ s: String) -> (Int, String)
+}
+body @"M.makeRow(_:)"#"(repeat each $0_0) -> M.Row<(repeat each $0_0)>" {
+  (return (call ty="M.Row<(repeat each $0_0)>" ref=@"M.Row.init(_:)"#"($0_0) -> M.Row<$0_0>" subs="<(repeat each $0_0)>" allocating
+                base=(type ty="M.Row<(repeat each $0_0)>.Type") func="((repeat each $0_0)) -> M.Row<(repeat each $0_0)>"
+                (tuple ty="(repeat each $0_0)"
+                  (pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"c"))))))
+}
+body @"M.forward(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+              pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))}))
+}
+body @"M.mixed(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0, Swift.Int.Type}>"
+              func="(repeat each $0_0, Swift.Int.Type) -> ()"
+              pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))
+                    (type ty="Swift.Int.Type")}))
+}
+body @"M.wrapped(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat M.Wrap<each $0_0>}>"
+              func="(repeat M.Wrap<each $0_0>) -> ()"
+              pack={(pack_expand ty="repeat M.Wrap<each $0_0>"
+                      (call ty="M.Wrap<@element(0, each $0_0)>" ref=@"M.Wrap.init(_:)"#"($0_0) -> M.Wrap<$0_0>"
+                            subs="<@element(0, each $0_0)>" allocating base=(type ty="M.Wrap<@element(0, each $0_0)>.Type")
+                            func="(@element(0, each $0_0)) -> M.Wrap<@element(0, each $0_0)>"
+                            (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))))}))
+}
+body @"M.goAll(_:)"#"(repeat each $0_0) -> ()" {
+  (expr (pack_expand ty="repeat Swift.Int"
+     (call ty="Swift.Int" ref=@"M.P.go()"#"() -> Swift.Int" subs="<@element(0, each $0_0)>" dispatch=witness conf="@element(0, each $0_0): M.P" func="() -> Swift.Int"
+           base=(pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))
+}
+body @"M.ofTuple(_:)"#"((repeat each $0_0)) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(repeat each $0_0) -> ()" subs="<Pack{repeat each $0_0}>" func="(repeat each $0_0) -> ()"
+              pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="(repeat each $0_0)" ref=@"t")))}))
+}
+body @"M.result(_:)"#"(repeat each $0_0) -> (repeat each $0_0)" {
+  (return (call ty="(repeat each $0_0)" ref=@"M.give(_:)"#"(repeat each $0_0) -> (repeat each $0_0)" subs="<Pack{repeat each $0_0}>"
+                func="(repeat each $0_0) -> (repeat each $0_0)"
+                pack={(pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))}))
+}
+body @"M.known(_:_:)"#"(Swift.Int, Swift.String) -> (Swift.Int, Swift.String)" {
+  (return (call ty="(Swift.Int, Swift.String)" ref=@"M.give(_:)"#"(repeat each $0_0) -> (repeat each $0_0)" subs="<Pack{Swift.Int, Swift.String}>"
+                func="(Swift.Int, Swift.String) -> (Swift.Int, Swift.String)"
+                pack={(var ty="Swift.Int" ref=@"n") (var ty="Swift.String" ref=@"s")}))
+}
+body @"M.tuple(_:_:)"#"(Swift.Int, repeat each $0_0) -> (Swift.Int, repeat each $0_0)" {
+  (return (tuple ty="(Swift.Int, repeat each $0_0)" (var ty="Swift.Int" ref=@"n")
+                 (pack_expand ty="repeat each $0_0" (pack_each ty="@element(0, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))))
+}

@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+struct Version: Equatable, Comparable {
+    var major: Int, minor: Int
+    static let first = Version(major: 1, minor: 0)
+    static func < (a: Version, b: Version) -> Bool { (a.major, a.minor) < (b.major, b.minor) }
+}
+enum Need { case exactly(Version), from(Version), between(ClosedRange<Version>), any }
+//--- b.swift
+func meets(_ v: Version, _ n: Need) -> Bool {
+    switch (n, v) {
+    case (.exactly(.first), .first): return true
+    case (.exactly(let w), _): return v == w
+    case (.from(let w), let x) where x >= w: return true
+    case (.from, _): return false
+    case (.between(let r), _): return r ~= v
+    case (.any, _): return true
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let v10 = Version.first, v12 = Version(major: 1, minor: 2), v20 = Version(major: 2, minor: 0)
+        let needs: [Need] = [.exactly(v10), .exactly(v12), .from(v12), .between(v10...v12), .any]
+        for v in [v10, v12, v20] { print(needs.map { meets(v, $0) }) }
+    }
+}
+//=== expect
+[true, false, false, true, true]
+[false, true, true, true, true]
+[false, false, true, false, true]

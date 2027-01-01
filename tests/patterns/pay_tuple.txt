@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum Seg { case span((lo: Int, hi: Int)), pt(Int) }
+//--- b.swift
+func len(_ s: Seg) -> Int {
+    switch s {
+    case .span(let t): return t.hi - t.lo
+    case .pt: return 1
+    }
+}
+func isFromZero(_ s: Seg) -> Bool {
+    if case .span((lo: 0, hi: let h)) = s { return h > 0 }
+    return false
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(len(.span((lo: 2, hi: 9))), len(.pt(4)))
+        print(isFromZero(.span((lo: 0, hi: 9))), isFromZero(.span((lo: 1, hi: 9))), isFromZero(.pt(0)))
+    }
+}
+//=== expect
+7 1
+true false false

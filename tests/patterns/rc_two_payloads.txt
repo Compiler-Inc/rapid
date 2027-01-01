@@ -1,0 +1,45 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let name: String
+    init(_ name: String) { self.name = name }
+    deinit { print("bye", name) }
+}
+enum Pair { case both(Obj, Obj), left(Obj, Int), none(Int) }
+//--- b.swift
+func pick(_ p: Pair) -> Obj? {
+    switch p {
+    case .both(_, let r): return r
+    case .left(let l, let n) where n > 0: return l
+    case .left, .none: return nil
+    }
+}
+func run(_ make: () -> Pair) {
+    let got = pick(make())
+    print("got", got?.name ?? "nil")
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run { .both(Obj("a"), Obj("b")) }
+        print("--")
+        run { .left(Obj("c"), 1) }
+        print("--")
+        run { .left(Obj("d"), 0) }
+        print("--")
+        run { .none(5) }
+    }
+}
+//=== expect
+bye a
+got b
+bye b
+--
+got c
+bye c
+--
+bye d
+got nil
+--
+got nil

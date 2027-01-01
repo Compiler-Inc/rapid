@@ -1,0 +1,39 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Hold { case one(Obj), none }
+//--- b.swift
+func swapIt(_ h: Hold) -> Int {
+    switch h {
+    case .one(var o):
+        let old = o.id
+        o = Obj(old + 100)
+        return old + o.id
+    case .none:
+        return 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        func run() {
+            let h = Hold.one(Obj(1))
+            let n = swapIt(h)
+            print("n", n)
+            if case .one(let o) = h { print("still", o.id) }
+        }
+        run()
+        print(swapIt(Hold.none))
+    }
+}
+//=== expect
+deinit 101
+n 102
+still 1
+deinit 1
+0

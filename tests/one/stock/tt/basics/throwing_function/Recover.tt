@@ -1,0 +1,27 @@
+decls {
+enum CheckError: Error {
+    case tooLow
+    case tooHigh
+}
+
+func checked(_ n: Int) throws -> Int { }
+}
+
+decls {
+func outcome(_ n: Int) -> Int { }
+}
+
+decls {
+}
+
+body @"M.outcome(_:)"#"(Swift.Int) -> Swift.Int" {
+  (do loc=2:5 thrown="any Swift.Error" exhaustive do= {
+    (return loc=3:9 (try ty="Swift.Int" loc=3:20 (call ty="Swift.Int" loc=3:20 ref=@"M.checked(_:)"#"(Swift.Int) throws -> Swift.Int" func="(Swift.Int) throws -> Swift.Int" throws (var ty="Swift.Int" loc=3:28 ref=@"n"))))
+  }
+    (clause loc=4:7 pat=(is ty="any Swift.Error" to="M.CheckError" (case ty="M.CheckError" ref=@"M.CheckError.tooLow")) do= {
+      (return loc=5:9 (int ty="Swift.Int" loc=5:16 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=6:7 pat=(var ty="any Swift.Error" let @"error") do= {
+      (return loc=7:9 (int ty="Swift.Int" loc=7:16 text="2" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    }))
+}

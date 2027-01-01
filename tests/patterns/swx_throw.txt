@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum Bad: Error { case zero, negative(Int) }
+//--- b.swift
+func half(_ n: Int) throws -> Int {
+    let r = switch n {
+    case 0: throw Bad.zero
+    case ..<0: throw Bad.negative(n)
+    default: n / 2
+    }
+    return r
+}
+func tryIt(_ n: Int) {
+    do { print(try half(n)) }
+    catch Bad.zero { print("zero") }
+    catch Bad.negative(let v) { print("negative", v) }
+    catch { print("other") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        tryIt(9)
+        tryIt(0)
+        tryIt(-4)
+    }
+}
+//=== expect
+4
+zero
+negative -4

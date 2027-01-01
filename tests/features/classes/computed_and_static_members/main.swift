@@ -1,0 +1,11 @@
+print(limits())
+let plain = Thermostat(celsius: 10)
+print(report(plain))
+warm(plain, byFahrenheit: 18)
+print(report(plain))
+plain.fahrenheit = 32
+print(plain.celsius, plain.isFreezing)
+print(Thermostat.clamp(-300), Thermostat.clamp(12), Thermostat.clamp(900))
+print(report(Thermostat.make(at: -60)))
+print(report(WallThermostat.make(at: 100)))
+print(Thermostat.kind, WallThermostat.kind, WallThermostat.range)

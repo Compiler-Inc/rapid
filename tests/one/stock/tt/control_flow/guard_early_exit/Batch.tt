@@ -1,0 +1,67 @@
+decls {
+final class Ledger {
+    private(set) var entries: [String] = []
+    private(set) var skipped: Swift.Int = 0
+
+    func record(_ order: Order) { }
+
+    func recordAll(_ orders: [Order]) { }
+}
+
+func average(_ values: [Int]) -> Int? { }
+}
+
+decls {
+struct Order {
+    var code: Int8
+    var customer: String?
+    var quantity: Int
+    var price: Double?
+}
+
+func validate(_ order: Order) -> String { }
+}
+
+decls {
+let orders: Swift.Array<M.Order> = [
+    Order(code: 4, customer: "Mira", quantity: 3, price: 2.25),
+    Order(code: -9, customer: "Jon", quantity: 1, price: 5),
+    Order(code: 5, customer: nil, quantity: 1, price: 5),
+    Order(code: 5, customer: "", quantity: 1, price: 5),
+    Order(code: 6, customer: "Ravi", quantity: -2, price: 5),
+    Order(code: 7, customer: "Lena", quantity: 2, price: nil),
+    Order(code: 8, customer: "Tom", quantity: 0, price: 1.5),
+    Order(code: 8, customer: "Eve", quantity: 1, price: -1.5),
+]
+let ledger: M.Ledger = Ledger()
+}
+
+body @"M.Ledger.record(_:)"#"(M.Order) -> ()" {
+  (guard loc=6:9 cond=(call ty="Swift.Bool" loc=6:30 ref=@"Swift.Int.!=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=6:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=6:21 ref=@"M.Order.quantity" base=(var ty="M.Order" loc=6:15 ref=@"order")) (int ty="Swift.Int" loc=6:33 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=6:42)
+  })
+  (expr (call ty="()" loc=7:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=7:9 ref=@"M.Ledger.entries" base=(var ty="M.Ledger" loc=7:9 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=7:24 ref=@"M.validate(_:)"#"(M.Order) -> Swift.String" func="(M.Order) -> Swift.String" (var ty="M.Order" loc=7:33 ref=@"order"))))
+}
+body @"M.Ledger.recordAll(_:)"#"(Swift.Array<M.Order>) -> ()" {
+  (for_in loc=11:9 id=1 pat=(var ty="M.Order" let @"order") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Order>>" loc=11:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Order>>" base=(var ty="Swift.Array<M.Order>" loc=11:22 ref=@"orders") func="() -> Swift.IndexingIterator<Swift.Array<M.Order>>") hole=1 next=(call ty="Swift.Optional<M.Order>" loc=11:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Order>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Order>>" lvalue loc=11:9 hole=1) func="() -> Swift.Optional<M.Order>") do= {
+    (guard loc=12:13 cond=(match pat=(some ty="Swift.Optional<Swift.Double>" (var ty="Swift.Double" let @"price")) (member ty="Swift.Optional<Swift.Double>" loc=12:37 ref=@"M.Order.price" base=(var ty="M.Order" loc=12:31 ref=@"order"))) cond=(call ty="Swift.Bool" loc=12:50 ref=@"Swift.Comparable.>=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=12:50) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=12:44 ref=@"price") (int ty="Swift.Double" loc=12:53 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) else= {
+      (expr (call ty="()" loc=13:25 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=13:25) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=13:17 (member ty="Swift.Int" lvalue loc=13:17 ref=@"M.Ledger.skipped" base=(var ty="M.Ledger" loc=13:17 ref=@"self"))) (int ty="Swift.Int" loc=13:28 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (continue loc=14:17 to=1)
+    })
+    (expr (call ty="()" loc=16:13 ref=@"M.Ledger.record(_:)"#"(M.Order) -> ()" base=(var ty="M.Ledger" loc=16:13 ref=@"self") func="(M.Order) -> ()" (var ty="M.Order" loc=16:20 ref=@"order")))
+  })
+}
+body @"M.Ledger.deinit" { }
+body @"M.Ledger.init()"#"() -> M.Ledger" {
+  (return)
+}
+body @"M.average(_:)"#"(Swift.Array<Swift.Int>) -> Swift.Optional<Swift.Int>" {
+  (guard loc=22:5 cond=(call ty="Swift.Bool" loc=22:11 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=22:11) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=22:19 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=22:12 ref=@"values"))) else= {
+    (return loc=22:34 (nil ty="Swift.Optional<Swift.Int>" loc=22:41))
+  })
+  (let_var loc=23:5 pat=(var ty="Swift.Int" var @"sum") init=(int ty="Swift.Int" loc=23:15 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=24:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=24:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=24:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=24:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=24:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=24:31 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=24:31) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=24:27 (var ty="Swift.Int" lvalue loc=24:27 ref=@"sum")) (var ty="Swift.Int" loc=24:34 ref=@"value")))
+  })
+  (return loc=25:5 (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=25:16 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=25:16) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=25:12 (var ty="Swift.Int" lvalue loc=25:12 ref=@"sum")) (member ty="Swift.Int" loc=25:25 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=25:18 ref=@"values")))))
+}

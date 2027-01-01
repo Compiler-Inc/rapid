@@ -1,0 +1,53 @@
+decls {
+struct Unit {
+    let symbol: String
+    let factor: Double
+
+    static let gram: M.Unit = Unit(symbol: "g", factor: 1)
+    static let kilo: M.Unit = Unit(symbol: "kg", factor: 1000)
+    static let all: Swift.Array<M.Unit> = [gram, kilo, Unit(symbol: "mg", factor: 0.001)]
+    static let longest: Int = {
+        var best = 0
+        for unit in all where unit.symbol.count > best {
+            best = unit.symbol.count
+        }
+        return best
+    }()
+}
+
+let defaultUnit: M.Unit = Unit.kilo
+let precision: Int8 = -4
+}
+
+decls {
+struct Weight {
+    static let heavy: M.Weight = Weight(amount: 12.5, unit: .kilo)
+    static let feather: M.Weight = Weight(amount: 3, unit: Unit.all[2])
+
+    var amount: Double
+    var unit: Unit = defaultUnit
+
+    var grams: Double { get { } }
+}
+
+func unit(named symbol: String) -> Unit? { }
+}
+
+decls {
+}
+
+global pat=(var ty="M.Weight" let @"M.Weight.heavy") {
+  (return (call ty="M.Weight" loc=2:24 ref=@"M.Weight.init(amount:unit:)"#"(Swift.Double, M.Unit) -> M.Weight" allocating base=(type ty="M.Weight.Type" loc=2:24) func="(Swift.Double, M.Unit) -> M.Weight" (float ty="Swift.Double" loc=2:39 text="12.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (var ty="M.Unit" loc=2:52 ref=@"M.Unit.kilo" base=(type ty="M.Unit.Type" loc=2:51))))
+}
+global pat=(var ty="M.Weight" let @"M.Weight.feather") {
+  (return (call ty="M.Weight" loc=3:26 ref=@"M.Weight.init(amount:unit:)"#"(Swift.Double, M.Unit) -> M.Weight" allocating base=(type ty="M.Weight.Type" loc=3:26) func="(Swift.Double, M.Unit) -> M.Weight" (int ty="Swift.Double" loc=3:41 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (subscript ty="M.Unit" loc=3:58 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Unit>" base=(var ty="Swift.Array<M.Unit>" loc=3:55 ref=@"M.Unit.all" base=(type ty="M.Unit.Type" loc=3:50)) func="(Swift.Int) -> M.Unit" (int ty="Swift.Int" loc=3:59 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Weight.grams.get" {
+  (return loc=9:9 (call ty="Swift.Double" loc=9:23 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=9:23) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=9:16 ref=@"M.Weight.amount" base=(var ty="M.Weight" loc=9:16 ref=@"self")) (member ty="Swift.Double" loc=9:30 ref=@"M.Unit.factor" base=(member ty="M.Unit" loc=9:25 ref=@"M.Weight.unit" base=(var ty="M.Weight" loc=9:25 ref=@"self")))))
+}
+body @"M.unit(named:)"#"(Swift.String) -> Swift.Optional<M.Unit>" {
+  (for_in loc=14:5 pat=(var ty="M.Unit" let @"unit") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Unit>>" loc=14:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Unit>>" base=(var ty="Swift.Array<M.Unit>" loc=14:22 ref=@"M.Unit.all" base=(type ty="M.Unit.Type" loc=14:17)) func="() -> Swift.IndexingIterator<Swift.Array<M.Unit>>") hole=1 next=(call ty="Swift.Optional<M.Unit>" loc=14:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Unit>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Unit>>" lvalue loc=14:5 hole=1) func="() -> Swift.Optional<M.Unit>") where=(call ty="Swift.Bool" loc=14:44 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=14:44) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (member ty="Swift.String" loc=14:37 ref=@"M.Unit.symbol" base=(var ty="M.Unit" loc=14:32 ref=@"unit")) (var ty="Swift.String" loc=14:47 ref=@"symbol")) do= {
+    (return loc=15:9 (convert ty="Swift.Optional<M.Unit>" how=wrap (var ty="M.Unit" loc=15:16 ref=@"unit")))
+  })
+  (return loc=17:5 (nil ty="Swift.Optional<M.Unit>" loc=17:12))
+}

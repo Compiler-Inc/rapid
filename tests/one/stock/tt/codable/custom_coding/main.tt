@@ -1,0 +1,58 @@
+decls {
+import Foundation
+
+struct Millimeters: Codable, Equatable {
+    var value: Double
+
+    init(value: Double) { }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+
+struct Brush: Codable, Equatable {
+    var width: Millimeters
+    var tint: Tint
+}
+
+func brushText(_ brush: Brush) throws -> String { }
+
+func brush(from text: String) throws -> Brush { }
+}
+
+decls {
+struct Tint: Equatable {
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+    var name: String?
+}
+
+extension Tint: Codable {
+    private enum Keys: String, CodingKey {
+        case channels
+        case name
+    }
+
+    init(from decoder: any Decoder) throws { }
+
+    func encode(to encoder: any Encoder) throws { }
+}
+}
+
+decls {
+let wide: M.Brush = Brush(width: Millimeters(value: 4.5), tint: Tint(red: 200, green: 17, blue: 3, name: "rust"))
+let text: Swift.String = try brushText(wide)
+let short: M.Brush = try brush(from: #"{"width":25,"tint":{"channels":[1,2]}}"#)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Brush" let @"M.wide") init=(call ty="M.Brush" loc=1:12 ref=@"M.Brush.init(width:tint:)"#"(M.Millimeters, M.Tint) -> M.Brush" allocating base=(type ty="M.Brush.Type" loc=1:12) func="(M.Millimeters, M.Tint) -> M.Brush" (call ty="M.Millimeters" loc=1:25 ref=@"M.Millimeters.init(value:)"#"(Swift.Double) -> M.Millimeters" allocating base=(type ty="M.Millimeters.Type" loc=1:25) func="(Swift.Double) -> M.Millimeters" (float ty="Swift.Double" loc=1:44 text="4.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (call ty="M.Tint" loc=1:56 ref=@"M.Tint.init(red:green:blue:name:)"#"(Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.Optional<Swift.String>) -> M.Tint" allocating base=(type ty="M.Tint.Type" loc=1:56) func="(Swift.UInt8, Swift.UInt8, Swift.UInt8, Swift.Optional<Swift.String>) -> M.Tint" (int ty="Swift.UInt8" loc=1:66 text="200" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=1:78 text="17" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (int ty="Swift.UInt8" loc=1:88 text="3" conf="Swift.UInt8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt8" raw="Builtin.IntLiteral") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=1:97 text="rust" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (let_var loc=2:1 pat=(var ty="Swift.String" let @"M.text") init=(try ty="Swift.String" loc=2:16 (call ty="Swift.String" loc=2:16 ref=@"M.brushText(_:)"#"(M.Brush) throws -> Swift.String" func="(M.Brush) throws -> Swift.String" throws (var ty="M.Brush" loc=2:26 ref=@"M.wide"))))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (var ty="Swift.String" loc=3:7 ref=@"M.text"))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:29 how=erase (try ty="Swift.Bool" loc=4:29 (call ty="Swift.Bool" loc=4:29 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Brush>" dispatch=witness conf="M.Brush: Swift.Equatable" base=(type ty="M.Brush.Type" loc=4:29) func="(borrowing M.Brush, borrowing M.Brush) -> Swift.Bool" (call ty="M.Brush" loc=4:11 ref=@"M.brush(from:)"#"(Swift.String) throws -> M.Brush" func="(Swift.String) throws -> M.Brush" throws (var ty="Swift.String" loc=4:23 ref=@"M.text")) (var ty="M.Brush" loc=4:32 ref=@"M.wide"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=5:1 pat=(var ty="M.Brush" let @"M.short") init=(try ty="M.Brush" loc=5:17 (call ty="M.Brush" loc=5:17 ref=@"M.brush(from:)"#"(Swift.String) throws -> M.Brush" func="(Swift.String) throws -> M.Brush" throws (string ty="Swift.String" loc=5:29 text="{\"width\":25,\"tint\":{\"channels\":[1,2]}}" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:19 how=erase (member ty="Swift.Double" loc=6:19 ref=@"M.Millimeters.value" base=(member ty="M.Millimeters" loc=6:13 ref=@"M.Brush.width" base=(var ty="M.Brush" loc=6:7 ref=@"M.short")))) (convert ty="Any" loc=6:37 how=erase (member ty="Swift.UInt8" loc=6:37 ref=@"M.Tint.red" base=(member ty="M.Tint" loc=6:32 ref=@"M.Brush.tint" base=(var ty="M.Brush" loc=6:26 ref=@"M.short")))) (convert ty="Any" loc=6:53 how=erase (member ty="Swift.UInt8" loc=6:53 ref=@"M.Tint.green" base=(member ty="M.Tint" loc=6:48 ref=@"M.Brush.tint" base=(var ty="M.Brush" loc=6:42 ref=@"M.short")))) (convert ty="Any" loc=6:71 how=erase (member ty="Swift.UInt8" loc=6:71 ref=@"M.Tint.blue" base=(member ty="M.Tint" loc=6:66 ref=@"M.Brush.tint" base=(var ty="M.Brush" loc=6:60 ref=@"M.short")))) (convert ty="Any" loc=6:93 how=erase (call ty="Swift.String" loc=6:93 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (member ty="Swift.Optional<Swift.String>" loc=6:88 ref=@"M.Tint.name" base=(member ty="M.Tint" loc=6:83 ref=@"M.Brush.tint" base=(var ty="M.Brush" loc=6:77 ref=@"M.short"))) (closure ty="@noescape () throws -> Swift.String" loc=6:96 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (string ty="Swift.String" loc=6:96 text="none" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:11 how=erase (try ty="Swift.String" loc=7:11 (call ty="Swift.String" loc=7:11 ref=@"M.brushText(_:)"#"(M.Brush) throws -> Swift.String" func="(M.Brush) throws -> Swift.String" throws (var ty="M.Brush" loc=7:21 ref=@"M.short"))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

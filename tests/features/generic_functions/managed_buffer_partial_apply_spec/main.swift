@@ -1,0 +1,6 @@
+var t = TableView(initial: 10)
+t.bump(42)
+let c = t.duplicate()
+t.bump(8)
+print(t.snapshot())
+print(c.snapshot())

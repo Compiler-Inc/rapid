@@ -1,0 +1,202 @@
+=== right_guarded
+@available(macOS 99, *) func new() -> Int { 1 }
+@available(macOS 99, *) struct New { var a = 1; init() {}; static func make() -> New { New() } }
+func a() { if #available(macOS 99, *) { print(new(), New().a, New.make()) } }
+func b() { guard #available(macOS 99, *) else { return }; print(new()); let n = New(); print(n.a) }
+func c() { while #available(macOS 99, *), new() > 2 { print(new()) } }
+func d() { if #unavailable(macOS 99) { print(1) } else { print(new()) } }
+func e() -> [() -> Int] { if #available(macOS 100, *) { return [{ new() }, { New().a }] }; return [] }
+@available(macOS 99, *) extension New { func f() -> New { new() == 1 ? self : New() } }
+@available(macOS 99, *) var g: Int { new() }
+struct S {
+    @available(macOS 99, *) var n: New { New() }
+    @available(macOS 99, *) func h(_ x: New) -> New? { x }
+    var i: Int { if #available(macOS 99, *) { return new() } else { return 2 } }
+}
+@available(macOS 10.13, *) func old() {}
+func j() { old() }
+@available(iOS 99, *) func other() {}
+func k() { other() }
+=== not_guarded
+@available(macOS 99, *) func new() -> Int { 1 }
+@available(macOS 99.1, *) struct New { var a = 1; init() {} }
+func a() { if #available(macOS 98, *) { print(new()) } }
+func b() { if #available(macOS 99, *) { print(new()) } else { print(new()) } }
+func c() { guard #available(macOS 99, *) else { print(new()); return } }
+func d() { if #unavailable(macOS 99) { print(new()) }; print(1) }
+func e() { if #available(macOS 99, *) { print(new()) }; print(new()) }
+struct S {
+    var a: Int { new() }
+    let b = new()
+    func c() { let f = { new() }; print(f()) }
+    @available(macOS 99, *) func d() -> Int { new() }
+    func e() { print(d()) }
+}
+@available(macOS 99, *) func f() { print(New()) }
+extension New { func g() {} }
+--- a.swift:10 availability_decl_only_in
+--- a.swift:16 availability_decl_only_in
+--- a.swift:3 availability_decl_only_in
+--- a.swift:4 availability_decl_only_in
+--- a.swift:5 availability_decl_only_in
+--- a.swift:6 availability_decl_only_in
+--- a.swift:7 availability_decl_only_in
+--- a.swift:9 availability_decl_only_in
+--- a.swift:11 availability_decl_only_in
+--- a.swift:13 availability_decl_only_in
+--- a.swift:15 availability_decl_only_in
+=== members
+class C { @available(macOS 99, *) func a() {}; @available(macOS 99, *) init(x: Int) {}; init() {}; @available(macOS 99, *) var b: Int { 1 } }
+func a() {
+    C().a()
+    print(C(x: 1))
+    print(C().b)
+    print(\C.b)
+}
+enum E { case a; @available(macOS 99, *) case b }
+func b(_ e: E) -> Int { switch e { case .a: return 1; case .b: return 2 } }
+func c() -> E { .b }
+struct T { @available(macOS 99, *) subscript(i: Int) -> Int { i } }
+func d() { print(T()[1]) }
+--- a.swift:3 availability_decl_only_in
+--- a.swift:4 availability_decl_only_in
+--- a.swift:5 availability_decl_only_in
+--- a.swift:6 availability_decl_only_in
+--- a.swift:10 availability_decl_only_in
+--- a.swift:12 availability_decl_only_in
+=== gone
+@available(*, unavailable) func f() {}
+@available(*, unavailable, message: "no") struct S {}
+@available(*, unavailable) func g() { f() }
+func h(_ x: S) { f() }
+struct T { @available(*, unavailable) init() {}; init(_ x: Int) {}; @available(*, unavailable) var a: Int { 1 } }
+func i() { print(T(1).a) }
+func j() { _ = T() }
+@available(*, unavailable) extension T { func k() { f() }; func l() {} }
+func m() { T(1).l() }
+@available(iOS, unavailable) func n() {}
+@available(macOS, unavailable) func o() {}
+func p() { n(); o() }
+--- a.swift:4 availability_decl_unavailable
+--- a.swift:3 availability_decl_unavailable
+--- a.swift:6 availability_decl_unavailable
+--- a.swift:7 availability_decl_unavailable
+--- a.swift:8 availability_decl_unavailable
+--- a.swift:9 availability_decl_unavailable
+--- a.swift:12 availability_decl_unavailable
+=== types
+@available(macOS 99, *) struct New {}
+@available(macOS 99, *) protocol P {}
+struct A { var a: New? { nil } }
+struct B: P {}
+func c(_ x: [New]) -> New? { nil }
+typealias D = New
+func e<T: P>(_ x: T) {}
+func f() { let a: New? = nil; print(a as Any) }
+func g() { print(New.self) }
+class H { func i(_ x: any P) {} }
+@available(macOS 99, *) typealias J = New
+@available(macOS 99, *) class K {}
+class L: K {}
+--- a.swift:3 availability_decl_only_in
+--- a.swift:5 availability_decl_only_in
+--- a.swift:6 availability_decl_only_in
+--- a.swift:7 availability_decl_only_in
+--- a.swift:10 availability_decl_only_in
+--- a.swift:13 availability_decl_only_in
+--- a.swift:8 availability_decl_only_in
+--- a.swift:9 availability_decl_only_in
+=== library
+import Foundation
+func a() { print("x".utf8.span.count) }
+@available(macOS 26, *) func b() { print("x".utf8.span.count) }
+func c() { if #available(macOS 26, *) { print("x".utf8.span.count) } }
+--- a.swift:2 availability_decl_only_in
+=== overrides_unavailable
+class A { @available(*, unavailable) func f() {}; func g() {} }
+class B: A { override func g() { f() } }
+class C: A { override func f() {} }
+--- a.swift:3 cannot_override_unavailable
+--- a.swift:2 availability_decl_unavailable
+=== gone_inside
+@available(*, unavailable) struct S { var a = 1; func f() { print(a) } ; func g() { f() } ; init() {}
+    static func h() -> S { S() }
+    func i(_ x: S) -> S { x }
+}
+@available(*, unavailable) func j(_ x: S) { print(x.a) }
+struct T {
+    @available(*, unavailable) func k() {}
+    @available(*, unavailable) func l() { k() }
+    @available(*, unavailable) init() { self.init(1) }
+    init(_ x: Int) {}
+}
+@available(*, unavailable) extension T {
+    func m() {}
+    func n() { m() }
+}
+func o(_ x: S?) {}
+--- a.swift:16 availability_decl_unavailable
+--- a.swift:8 availability_decl_unavailable
+=== behind_unavailable
+@available(macOS 99, *) func new() {}
+@available(macOS 98, *) func less() {}
+func a(_ go: Bool) {
+    if #unavailable(macOS 99), go { new() } else { new() }
+    if #unavailable(macOS 98), #unavailable(macOS 99) { less() } else { new() }
+    if go { new() } else if #unavailable(macOS 99) { new() } else if go { new() } else { new() }
+    if #unavailable(macOS 98) { less() } else { new() }
+}
+func b() {
+    guard #unavailable(macOS 99) else { new(); return }
+    new()
+}
+func c() {
+    while #unavailable(macOS 99) { new() }
+    new()
+}
+func d() { if #unavailable(macOS 99) { return }; new() }
+--- a.swift:4 availability_decl_only_in
+--- a.swift:5 availability_decl_only_in
+--- a.swift:6 availability_decl_only_in
+--- a.swift:7 availability_decl_only_in
+--- a.swift:11 availability_decl_only_in
+--- a.swift:14 availability_decl_only_in
+--- a.swift:15 availability_decl_only_in
+--- a.swift:17 availability_decl_only_in
+=== right_behind_unavailable
+@available(macOS 99, *) func new() {}
+@available(macOS 98, *) func less() {}
+func a(_ go: Bool) {
+    if #unavailable(macOS 99), go {} else { new() }
+    if #unavailable(macOS 98), #unavailable(macOS 99) {} else { new(); less() }
+    if go {} else if #unavailable(macOS 99) {} else if go { new() } else { new() }
+}
+func b() { guard #unavailable(macOS 99) else { new(); return } }
+
+=== obsoleted_and_swift_version
+@available(macOS, introduced: 10.9, obsoleted: 12) func oldMac() {}
+@available(macOS, obsoleted: 11) struct OldType {}
+@available(swift 9) struct FutureSwift {}
+@available(swift, obsoleted: 5) func oldSwift() {}
+@available(*, unavailable) struct GoneType { func f() {} }
+extension GoneType {}
+struct NewerGetter { var a: Int { @available(macOS 26, *) get { 1 } } }
+func use(_ t: OldType, _ s: NewerGetter) {
+    oldMac()
+    _ = FutureSwift()
+    oldSwift()
+    _ = s.a
+}
+--- a.swift:6 availability_decl_unavailable
+--- a.swift:8 availability_decl_unavailable
+--- a.swift:9 availability_decl_unavailable
+--- a.swift:10 availability_decl_unavailable
+--- a.swift:11 availability_decl_unavailable
+--- a.swift:12 availability_decl_only_in
+=== right_obsoleted_future
+@available(macOS, obsoleted: 99) func stillHere() {}
+@available(swift 5.9) func swift59() {}
+func use() {
+    stillHere()
+    swift59()
+}

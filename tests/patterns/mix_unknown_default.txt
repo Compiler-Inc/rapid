@@ -1,0 +1,47 @@
+//=== Main
+//--- a.swift
+enum Step { case round(FloatingPointRoundingRule), clamp(ClosedRange<Double>), flip }
+//--- b.swift
+func text(_ s: Step) -> String {
+    switch s {
+    case .round(let r):
+        switch r {
+        case .up, .awayFromZero: return "grow"
+        case .down, .towardZero: return "shrink"
+        case .toNearestOrEven, .toNearestOrAwayFromZero: return "near"
+        @unknown default: return "round"
+        }
+    case .clamp(let c) where c.lowerBound == c.upperBound: return "constant"
+    case .clamp: return "clamp"
+    case .flip: return "flip"
+    }
+}
+func apply(_ s: [Step], _ v: Double) -> Double {
+    s.reduce(v) { acc, step in
+        switch step {
+        case .round(.up): return acc.rounded(.up)
+        case .round(let r): return acc.rounded(r)
+        case .clamp(let c): return min(max(acc, c.lowerBound), c.upperBound)
+        case .flip: return -acc
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let steps: [Step] = [.round(.up), .flip, .clamp(-3...0), .round(.towardZero), .clamp(1...1), .round(.toNearestOrEven)]
+        for s in steps { print(text(s)) }
+        for v in [0.2, 2.5, 9] { print(apply(Array(steps.prefix(4)), v), apply(steps, v)) }
+    }
+}
+//=== expect
+grow
+flip
+clamp
+shrink
+constant
+near
+-1.0 1.0
+-3.0 1.0
+-3.0 1.0

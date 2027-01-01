@@ -1,0 +1,32 @@
+//=== Main
+//--- a.swift
+struct P24 { var a: Int; var b: Double; var c: Int32 }
+enum E24 { case big(P24), three(Int, Int, Int), small(UInt8), z, y }
+//--- b.swift
+func t(_ v: E24) -> String {
+    switch v {
+    case .big(let p): return "\(p.a) \(p.b) \(p.c)"
+    case .three(let a, 0, let c): return "\(a) zero \(c)"
+    case .three(let a, let b, let c): return "\(a + b + c)"
+    case .small(let u): return "u\(u)"
+    case .z: return "z"
+    case .y: return "y"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let list: [E24] = [.big(P24(a: 1, b: 2.5, c: -3)), .three(1, 0, 2), .three(1, 2, 3), .small(200), .z, .y]
+        for v in list { print(t(v)) }
+        print(MemoryLayout<E24>.size, MemoryLayout<E24>.stride)
+    }
+}
+//=== expect
+1 2.5 -3
+1 zero 2
+6
+u200
+z
+y
+25 32

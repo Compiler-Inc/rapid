@@ -1,0 +1,5 @@
+let shelf = Shelf()
+subscripts(shelf)
+names(shelf)
+await search(shelf)
+errors()

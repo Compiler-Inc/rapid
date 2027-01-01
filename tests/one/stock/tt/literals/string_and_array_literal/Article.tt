@@ -1,0 +1,57 @@
+decls {
+struct Article {
+    let title: Tag
+    var tags: TagList = ["draft", "unread"]
+}
+
+func publish(_ article: Article) -> Article { }
+
+func line(_ article: Article) -> String { }
+}
+
+decls {
+struct Tag: ExpressibleByStringLiteral {
+    let text: String
+    let weight: Double
+
+    init(stringLiteral value: String) { }
+}
+
+struct TagList: ExpressibleByArrayLiteral {
+    private(set) var tags: [Tag]
+    var pinned: Swift.Bool = false
+
+    init(arrayLiteral elements: Tag...) { }
+
+    mutating func add(_ tag: Tag) { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+let article: M.Article = Article(title: "rivers")
+let single: Tag = "abc"
+var list: TagList = ["one", single]
+}
+
+body @"M.publish(_:)"#"(M.Article) -> M.Article" {
+  (let_var loc=7:5 pat=(var ty="M.Article" var @"copy") init=(var ty="M.Article" loc=7:16 ref=@"article"))
+  (expr (assign ty="()" loc=8:15 (member ty="M.TagList" lvalue loc=8:10 ref=@"M.Article.tags" base=(var ty="M.Article" lvalue loc=8:5 ref=@"copy")) (array ty="M.TagList" loc=8:17 conf="M.TagList: Swift.ExpressibleByArrayLiteral" init=@"M.TagList.init(arrayLiteral:)"#"(M.Tag...) -> M.TagList" (string ty="M.Tag" loc=8:18 text="public" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String"))))
+  (expr (call ty="()" loc=9:15 ref=@"M.TagList.add(_:)"#"(M.Tag) -> ()" base=(member ty="M.TagList" lvalue loc=9:10 ref=@"M.Article.tags" base=(var ty="M.Article" lvalue loc=9:5 ref=@"copy")) func="(M.Tag) -> ()" (string ty="M.Tag" loc=9:19 text="fresh from the garden press" conf="M.Tag: Swift.ExpressibleByStringLiteral" init=@"M.Tag.init(stringLiteral:)"#"(Swift.String) -> M.Tag" raw="Swift.String")))
+  (expr (assign ty="()" loc=10:22 (member ty="Swift.Bool" lvalue loc=10:15 ref=@"M.TagList.pinned" base=(member ty="M.TagList" lvalue loc=10:10 ref=@"M.Article.tags" base=(var ty="M.Article" lvalue loc=10:5 ref=@"copy"))) (bool ty="Swift.Bool" loc=10:24 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (return loc=11:5 (load ty="M.Article" loc=11:12 (var ty="M.Article" lvalue loc=11:12 ref=@"copy")))
+}
+body @"M.line(_:)"#"(M.Article) -> Swift.String" {
+  (return loc=15:5 (call ty="Swift.String" loc=15:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:14 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=15:29 ref=@"M.Tag.text" base=(member ty="M.Tag" loc=15:23 ref=@"M.Article.title" base=(var ty="M.Article" loc=15:15 ref=@"article")))))
+    (expr (call ty="()" loc=15:34 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:34 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:34 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:37 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=15:51 ref=@"M.TagList.text" base=(member ty="M.TagList" loc=15:46 ref=@"M.Article.tags" base=(var ty="M.Article" loc=15:38 ref=@"article")))))
+    (expr (call ty="()" loc=15:56 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:56 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:56 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:58 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Bool>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:58 ref=@"$interpolation") func="(Swift.Bool) -> ()" (member ty="Swift.Bool" loc=15:72 ref=@"M.TagList.pinned" base=(member ty="M.TagList" loc=15:67 ref=@"M.Article.tags" base=(var ty="M.Article" loc=15:59 ref=@"article")))))
+    (expr (call ty="()" loc=15:79 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:79 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:79 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

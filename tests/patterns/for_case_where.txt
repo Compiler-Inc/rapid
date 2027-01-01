@@ -1,0 +1,20 @@
+//=== Main
+//--- a.swift
+enum Shot { case hit(Int), miss }
+//--- b.swift
+func best(_ xs: [Shot]) {
+    for case .hit(let n) in xs where n > 5 { print("good", n) }
+    for case .hit(let n) in xs where n <= 5 { print("poor", n) }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        best([.hit(3), .miss, .hit(9), .hit(5), .miss, .hit(6)])
+    }
+}
+//=== expect
+good 9
+good 6
+poor 3
+poor 5

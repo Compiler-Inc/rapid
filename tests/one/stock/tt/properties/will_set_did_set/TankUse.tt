@@ -1,0 +1,50 @@
+decls {
+final class Journal {
+    var lines: [String] = []
+}
+
+struct Tank {
+    let journal: Journal
+
+    var level: Int = 5 {
+        willSet { }
+        didSet (oldValue) { }
+    }
+
+    var label: String = "tank" {
+        didSet(previous) { }
+    }
+
+    var changes: Int8 = 0
+
+    init(journal: Journal, level: Int) { }
+}
+}
+
+decls {
+func fill(_ tank: inout Tank, by amounts: [Int]) { }
+
+func bump(_ number: inout Int) { }
+
+func rename(_ tank: inout Tank, _ names: [String]) { }
+}
+
+decls {
+let journal: M.Journal = Journal()
+var tank: M.Tank = Tank(journal: journal, level: 40)
+}
+
+body @"M.fill(_:by:)"#"(inout M.Tank, Swift.Array<Swift.Int>) -> ()" {
+  (for_in loc=2:5 pat=(var ty="Swift.Int" let @"amount") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=2:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=2:19 ref=@"amounts") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=2:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=2:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=3:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=3:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=3:9 (member ty="Swift.Int" lvalue loc=3:14 ref=@"M.Tank.level" base=(var ty="M.Tank" lvalue loc=3:9 ref=@"tank"))) (var ty="Swift.Int" loc=3:23 ref=@"amount")))
+  })
+}
+body @"M.bump(_:)"#"(inout Swift.Int) -> ()" {
+  (expr (call ty="()" loc=8:12 ref=@"Swift.Int.*=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=8:12) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=8:5 (var ty="Swift.Int" lvalue loc=8:5 ref=@"number")) (int ty="Swift.Int" loc=8:15 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=9:12 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=9:12) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=9:5 (var ty="Swift.Int" lvalue loc=9:5 ref=@"number")) (int ty="Swift.Int" loc=9:15 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.rename(_:_:)"#"(inout M.Tank, Swift.Array<Swift.String>) -> ()" {
+  (for_in loc=13:5 pat=(var ty="Swift.String" let @"name") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=13:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=13:17 ref=@"names") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=13:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=13:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (assign ty="()" loc=14:20 (member ty="Swift.String" lvalue loc=14:14 ref=@"M.Tank.label" base=(var ty="M.Tank" lvalue loc=14:9 ref=@"tank")) (var ty="Swift.String" loc=14:22 ref=@"name")))
+  })
+}

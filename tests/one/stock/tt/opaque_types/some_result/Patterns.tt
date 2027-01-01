@@ -1,0 +1,68 @@
+decls {
+func paint<P: Pattern>(_ pattern: P, count: Int) -> String { }
+
+func sampler() -> [String] { }
+
+func evenTotal(_ limit: Int) -> Int { }
+}
+
+decls {
+protocol Pattern {
+    func cell(_ index: Int) -> String
+}
+
+private struct Stripes: Pattern {
+    let width: Int
+    let mark: String
+
+    func cell(_ index: Int) -> String { }
+}
+
+private struct Offset<Base: Pattern>: Pattern {
+    let tilt: Int8
+    let base: Base
+
+    func cell(_ index: Int) -> String { }
+}
+
+func stripes(width: Int) -> some Pattern { }
+
+func shifted(_ tilt: Int8, _ mark: String) -> some Pattern { }
+
+struct Palette {
+    let mark: String
+
+    var main: some Pattern { get { } }
+}
+
+func evenNumbers(upTo limit: Int) -> some Collection<Int> { }
+}
+
+decls {
+let pair = [stripes(width: 1), stripes(width: 2)]
+}
+
+opaque @"M.stripes(width:)"#"(Swift.Int) -> @opaque(M.stripes(width:), 0)" { "M.Stripes" }
+opaque @"M.shifted(_:_:)"#"(Swift.Int8, Swift.String) -> @opaque(M.shifted(_:_:), 0)" { "M.Offset<M.Stripes>" }
+opaque @"M.Palette.main" { "M.Stripes" }
+opaque @"M.evenNumbers(upTo:)"#"(Swift.Int) -> @opaque(M.evenNumbers(upTo:), 0)" { "Swift.Array<Swift.Int>" }
+body @"M.Stripes.cell(_:)"#"(Swift.Int) -> Swift.String" {
+  (return loc=10:9 (ternary ty="Swift.String" loc=10:41 (call ty="Swift.Bool" loc=10:36 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=10:36) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=10:32 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=10:23 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=10:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:17 ref=@"index") (member ty="Swift.Int" loc=10:25 ref=@"M.Stripes.width" base=(var ty="M.Stripes" loc=10:25 ref=@"self"))) (int ty="Swift.Int" loc=10:34 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=10:39 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (member ty="Swift.String" loc=10:43 ref=@"M.Stripes.mark" base=(var ty="M.Stripes" loc=10:43 ref=@"self")) (string ty="Swift.String" loc=10:50 text="." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Offset.cell(_:)"#"(Swift.Int) -> Swift.String" {
+  (return loc=19:9 (call ty="Swift.String" loc=19:21 ref=@"M.Pattern.cell(_:)"#"(Swift.Int) -> Swift.String" subs="<$0_0>" dispatch=witness conf="$0_0: M.Pattern" base=(member ty="$0_0" loc=19:16 ref=@"M.Offset.base" subs="<$0_0>" base=(var ty="M.Offset<$0_0>" loc=19:16 ref=@"self")) func="(Swift.Int) -> Swift.String" (call ty="Swift.Int" loc=19:32 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=19:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:26 ref=@"index") (call ty="Swift.Int" loc=19:34 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=19:34) func="(Swift.Int8) -> Swift.Int" (member ty="Swift.Int8" loc=19:38 ref=@"M.Offset.tilt" subs="<$0_0>" base=(var ty="M.Offset<$0_0>" loc=19:38 ref=@"self"))))))
+}
+body @"M.stripes(width:)"#"(Swift.Int) -> @opaque(M.stripes(width:), 0)" {
+  (return loc=24:5 (convert ty="@opaque(M.stripes(width:), 0)" loc=24:12 how=to_opaque (call ty="M.Stripes" loc=24:12 ref=@"M.Stripes.init(width:mark:)"#"(Swift.Int, Swift.String) -> M.Stripes" allocating base=(type ty="M.Stripes.Type" loc=24:12) func="(Swift.Int, Swift.String) -> M.Stripes" (var ty="Swift.Int" loc=24:27 ref=@"width") (string ty="Swift.String" loc=24:40 text="#" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+}
+body @"M.shifted(_:_:)"#"(Swift.Int8, Swift.String) -> @opaque(M.shifted(_:_:), 0)" {
+  (return loc=28:5 (convert ty="@opaque(M.shifted(_:_:), 0)" loc=28:12 how=to_opaque (call ty="M.Offset<M.Stripes>" loc=28:12 ref=@"M.Offset.init(tilt:base:)"#"(Swift.Int8, $0_0) -> M.Offset<$0_0>" subs="<M.Stripes>" allocating base=(type ty="M.Offset<M.Stripes>.Type" loc=28:12) func="(Swift.Int8, M.Stripes) -> M.Offset<M.Stripes>" (var ty="Swift.Int8" loc=28:25 ref=@"tilt") (call ty="M.Stripes" loc=28:37 ref=@"M.Stripes.init(width:mark:)"#"(Swift.Int, Swift.String) -> M.Stripes" allocating base=(type ty="M.Stripes.Type" loc=28:37) func="(Swift.Int, Swift.String) -> M.Stripes" (int ty="Swift.Int" loc=28:52 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.String" loc=28:61 ref=@"mark")))))
+}
+body @"M.Palette.main.get" {
+  (return loc=35:9 (convert ty="@opaque(M.Palette.main, 0)" loc=35:16 how=to_opaque (call ty="M.Stripes" loc=35:16 ref=@"M.Stripes.init(width:mark:)"#"(Swift.Int, Swift.String) -> M.Stripes" allocating base=(type ty="M.Stripes.Type" loc=35:16) func="(Swift.Int, Swift.String) -> M.Stripes" (int ty="Swift.Int" loc=35:31 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (member ty="Swift.String" loc=35:40 ref=@"M.Palette.mark" base=(var ty="M.Palette" loc=35:40 ref=@"self")))))
+}
+body @"M.evenNumbers(upTo:)"#"(Swift.Int) -> @opaque(M.evenNumbers(upTo:), 0)" {
+  (return loc=40:5 (convert ty="@opaque(M.evenNumbers(upTo:), 0)" loc=40:24 how=to_opaque (call ty="Swift.Array<Swift.Int>" loc=40:24 ref=@"Swift.Sequence.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.ClosedRange<Swift.Int>, Swift.Never>" base=(call ty="Swift.ClosedRange<Swift.Int>" loc=40:14 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=40:14) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=40:13 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=40:17 ref=@"limit")) func="(@noescape (Swift.Int) -> Swift.Bool) -> Swift.Array<Swift.Int>" (closure ty="@noescape (Swift.Int) -> Swift.Bool" loc=40:31 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } {
+    (return (call ty="Swift.Bool" loc=40:40 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=40:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=40:36 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=40:36) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=40:33 ref=@"$0") (int ty="Swift.Int" loc=40:38 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=40:43 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }))))
+}

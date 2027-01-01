@@ -1,0 +1,112 @@
+=== right_async_beside_variable
+class C {
+    private var path: Int?
+    private func path() async -> Int { 1 }
+    var a: Int = 0
+    func b() -> Int { 1 }
+    func b() async -> Int { 2 }
+}
+=== variable_beside_function
+class C {
+    private var path: Int?
+    private func path() -> Int { 1 }
+    static var x = 1
+    func x() {}
+}
+--- a.swift:3 invalid_redecl
+---6 a.swift:4 shared_mutable_state_decl
+=== right_class_in_final_class
+final class Outer {
+    class Base { func f() {} }
+    final class Leaf: Base { override func f() {} }
+}
+extension Outer {
+    class Other { func f() {} }
+    final class Below: Other { override func f() {} }
+    final class More: Base {}
+}
+=== final_class_nested
+final class Outer { final class Base {} }
+extension Outer { class Below: Base {} }
+--- a.swift:2 inheritance_from_final_class
+=== right_required_unavailable
+class A { init(x: Int) {}; @available(*, unavailable) required init?(y: Int) { return nil } }
+class B: A { init() { super.init(x: 1) } }
+final class C: B { init(z: Int) { super.init() } }
+=== required_available
+class A { init(x: Int) {}; @available(macOS 11, *) required init?(y: Int) { return nil } }
+class B: A { init() { super.init(x: 1) } }
+--- a.swift:3 required_initializer_missing
+=== right_local_function_uses_later
+func f(_ a: Int) -> Int {
+    func g() -> Int { later + a }
+    let later = a + 1
+    func h() -> Int { let deep = { later }; return deep() }
+    return g() + h()
+}
+=== local_function_own_later
+func f() -> Int {
+    func g() -> Int { let a = own; let own = 1; return a + own }
+    return g()
+}
+--- a.swift:2 use_local_before_declaration
+=== right_error_named_error
+import Foundation
+protocol Shown: Swift.Error { var localizedDescription: String { get } }
+protocol Checked: Shown { func shown(_ a: Bool) -> Bool }
+extension Checked { func shown(_ a: Bool) -> Bool { a } }
+class Field {}
+extension Field {
+    enum State { case valid; case invalid(_ error: Checked) }
+    @frozen enum Error: Checked, Equatable {
+        case empty(localizedDescription: String)
+        case wrong(localizedDescription: String)
+        public var localizedDescription: String {
+            switch self {
+            case .empty(let localizedDescription): return localizedDescription
+            case .wrong(let localizedDescription): return localizedDescription
+            }
+        }
+    }
+}
+=== right_reply_handler
+import WebKit
+class C: NSObject {}
+extension C: WKScriptMessageHandlerWithReply {
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        replyHandler(nil, nil)
+    }
+}
+---6 a.swift:3 type_does_not_conform
+=== right_reply_handler_same
+import WebKit
+class C: NSObject, WKScriptMessageHandlerWithReply {
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+        replyHandler(nil, nil)
+    }
+}
+=== right_reply_async
+import WebKit
+class C<P: Decodable>: NSObject, WKScriptMessageHandlerWithReply {
+    @MainActor
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) { (nil, nil) }
+}
+=== right_download_async
+import WebKit
+class D: NSObject {}
+extension D: WKDownloadDelegate {
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? { nil }
+}
+=== reply_nothing
+import WebKit
+class C: NSObject, WKScriptMessageHandlerWithReply {}
+--- a.swift:2 type_does_not_conform
+=== right_library_enum_raw_value
+import Foundation
+let a: Calendar.Identifier? = nil
+let b: ComparisonResult.RawValue = 1
+func f(_ x: FloatingPointSign.RawValue) {}
+=== right_member_type_unknown_module
+struct S: Encodable { var a: [String: Bool]; var b: T? ; struct T: Encodable { var c: Int } }

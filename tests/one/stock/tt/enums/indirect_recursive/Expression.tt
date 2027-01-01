@@ -1,0 +1,46 @@
+decls {
+indirect enum Expression {
+    case number(Int)
+    case add(Expression, Expression)
+    case multiply(Expression, Expression)
+    case negate(Expression)
+}
+
+func evaluate(_ expression: Expression) -> Int { }
+}
+
+decls {
+enum Tree {
+    case empty
+    indirect case node(left: Tree, value: Int, right: Tree)
+
+    func inserting(_ new: Int) -> Tree { }
+
+    var sorted: [Int] { get { } }
+}
+
+func render(_ expression: Expression) -> String { }
+}
+
+decls {
+let sum: M.Expression = Expression.add(.number(7), .negate(.number(12)))
+let product: M.Expression = Expression.multiply(sum, .add(sum, .number(3)))
+var tree: M.Tree = Tree.empty
+let smaller: M.Tree = tree
+}
+
+body @"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" {
+  (switch loc=9:5 subject=(var ty="M.Expression" loc=9:12 ref=@"expression")
+    (clause loc=10:5 pat=(case ty="M.Expression" ref=@"M.Expression.number(_:)" (var ty="Swift.Int" let @"value")) do= {
+      (return loc=11:9 (var ty="Swift.Int" loc=11:16 ref=@"value"))
+    })
+    (clause loc=12:5 pat=(case ty="M.Expression" ref=@"M.Expression.add(_:_:)" (var ty="M.Expression" let @"left") (var ty="M.Expression" let @"right")) do= {
+      (return loc=13:9 (call ty="Swift.Int" loc=13:31 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=13:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=13:16 ref=@"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" func="(M.Expression) -> Swift.Int" (var ty="M.Expression" loc=13:25 ref=@"left")) (call ty="Swift.Int" loc=13:33 ref=@"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" func="(M.Expression) -> Swift.Int" (var ty="M.Expression" loc=13:42 ref=@"right"))))
+    })
+    (clause loc=14:5 pat=(case ty="M.Expression" ref=@"M.Expression.multiply(_:_:)" (var ty="M.Expression" let @"left~2") (var ty="M.Expression" let @"right~2")) do= {
+      (return loc=15:9 (call ty="Swift.Int" loc=15:31 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=15:16 ref=@"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" func="(M.Expression) -> Swift.Int" (var ty="M.Expression" loc=15:25 ref=@"left~2")) (call ty="Swift.Int" loc=15:33 ref=@"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" func="(M.Expression) -> Swift.Int" (var ty="M.Expression" loc=15:42 ref=@"right~2"))))
+    })
+    (clause loc=16:5 pat=(case ty="M.Expression" ref=@"M.Expression.negate(_:)" (var ty="M.Expression" let @"inner")) do= {
+      (return loc=17:9 (call ty="Swift.Int" loc=17:16 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=17:16) func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=17:17 ref=@"M.evaluate(_:)"#"(M.Expression) -> Swift.Int" func="(M.Expression) -> Swift.Int" (var ty="M.Expression" loc=17:26 ref=@"inner"))))
+    }))
+}

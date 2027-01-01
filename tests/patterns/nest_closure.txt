@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+enum Cmd { case push(Int), pop, add }
+//--- b.swift
+func machine() -> (Cmd) -> Int {
+    var stack: [Int] = []
+    return { c in
+        switch c {
+        case .push(let n): stack.append(n)
+        case .pop: stack.removeLast()
+        case .add:
+            let b = stack.removeLast()
+            let a = stack.removeLast()
+            stack.append(a + b)
+        }
+        return stack.last ?? 0
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let m = machine()
+        print(m(.push(4)))
+        print(m(.push(6)))
+        print(m(.add))
+        print(m(.push(1)))
+        print(m(.pop))
+        print(m(.pop))
+    }
+}
+//=== expect
+4
+6
+10
+1
+10
+0

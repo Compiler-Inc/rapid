@@ -1,0 +1,44 @@
+decls {
+func average(_ values: [Double]) -> Double { }
+
+func floatAverage(_ a: Float, _ b: Float, _ c: Float) -> Float { }
+
+func leftOver(_ a: Double, _ b: Double) -> Double { }
+
+func gapAfterScaling(_ measure: Measure) -> Double { }
+}
+
+decls {
+struct Measure {
+    var exact: Double
+    var rough: Float
+    var tag: Int8
+
+    var gap: Double { get { } }
+
+    func scaled(by factor: Double) -> Measure { }
+}
+
+func rounded(_ value: Double) -> [Double] { }
+}
+
+decls {
+let measure: M.Measure = Measure(exact: 2.75, rough: 2.5, tag: -9)
+}
+
+body @"M.average(_:)"#"(Swift.Array<Swift.Double>) -> Swift.Double" {
+  (let_var loc=2:5 pat=(var ty="Swift.Double" var @"sum") init=(float ty="Swift.Double" loc=2:15 text="0.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=3:5 pat=(var ty="Swift.Double" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=3:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (call ty="()" loc=4:13 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=4:13) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=4:9 (var ty="Swift.Double" lvalue loc=4:9 ref=@"sum")) (var ty="Swift.Double" loc=4:16 ref=@"value")))
+  })
+  (return loc=6:5 (call ty="Swift.Double" loc=6:16 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=6:16) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=6:12 (var ty="Swift.Double" lvalue loc=6:12 ref=@"sum")) (call ty="Swift.Double" loc=6:18 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=6:18) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=6:32 ref=@"Swift.Array.count" subs="<Swift.Double>" base=(var ty="Swift.Array<Swift.Double>" loc=6:25 ref=@"values")))))
+}
+body @"M.floatAverage(_:_:_:)"#"(Swift.Float, Swift.Float, Swift.Float) -> Swift.Float" {
+  (return loc=10:5 (call ty="Swift.Float" loc=10:24 ref=@"Swift.Float./(_:_:)"#"(Swift.Float, Swift.Float) -> Swift.Float" base=(type ty="Swift.Float.Type" loc=10:24) func="@Sendable (Swift.Float, Swift.Float) -> Swift.Float" (call ty="Swift.Float" loc=10:19 ref=@"Swift.Float.+(_:_:)"#"(Swift.Float, Swift.Float) -> Swift.Float" base=(type ty="Swift.Float.Type" loc=10:19) func="@Sendable (Swift.Float, Swift.Float) -> Swift.Float" (call ty="Swift.Float" loc=10:15 ref=@"Swift.Float.+(_:_:)"#"(Swift.Float, Swift.Float) -> Swift.Float" base=(type ty="Swift.Float.Type" loc=10:15) func="@Sendable (Swift.Float, Swift.Float) -> Swift.Float" (var ty="Swift.Float" loc=10:13 ref=@"a") (var ty="Swift.Float" loc=10:17 ref=@"b")) (var ty="Swift.Float" loc=10:21 ref=@"c")) (int ty="Swift.Float" loc=10:26 text="3" conf="Swift.Float: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Float.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Float" raw="Builtin.IntLiteral")))
+}
+body @"M.leftOver(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" {
+  (return loc=14:5 (call ty="Swift.Double" loc=14:14 ref=@"Swift.FloatingPoint.truncatingRemainder(dividingBy:)"#"($0_0) -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=14:12 ref=@"a") func="(Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=14:46 ref=@"b")))
+}
+body @"M.gapAfterScaling(_:)"#"(M.Measure) -> Swift.Double" {
+  (return loc=18:5 (member ty="Swift.Double" loc=18:34 ref=@"M.Measure.gap" base=(call ty="M.Measure" loc=18:20 ref=@"M.Measure.scaled(by:)"#"(Swift.Double) -> M.Measure" base=(var ty="M.Measure" loc=18:12 ref=@"measure") func="(Swift.Double) -> M.Measure" (int ty="Swift.Double" loc=18:31 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}

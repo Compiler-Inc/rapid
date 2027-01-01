@@ -1,0 +1,99 @@
+decls {
+protocol CacheObserver: AnyObject {
+    func cacheDropped(_ description: String)
+}
+
+struct CacheKey<Owner: Hashable>: Hashable {
+    let owner: Owner
+    let page: Int8
+}
+
+final class Cache<Key: Hashable, Value> {
+    private var values: [Key: Value] = [:]
+    private var order: [Key] = []
+    private(set) var misses: Swift.Int = 0
+    let capacity: Int
+    weak var observer: (any CacheObserver)?
+
+    init(capacity: Int) { }
+
+    func value(for key: Key, make: (Key) throws -> Value) rethrows -> Value { }
+
+    subscript(key: Key) -> Value? { get { } }
+}
+
+extension Cache where Value: Comparable {
+    var largest: Value? { get { } }
+}
+}
+
+decls {
+enum Shelf: Hashable {
+    case fiction
+    case numbered(Int)
+}
+
+enum PageError: Error {
+    case missing(Int8)
+}
+
+final class DropLog: CacheObserver {
+    private(set) var lines: [String] = []
+
+    func cacheDropped(_ description: String) { }
+}
+
+struct PageLoader {
+    let cache: M.Cache<M.CacheKey<M.Shelf>, Swift.String> = Cache<CacheKey<Shelf>, String>(capacity: 2)
+
+    func load(_ shelf: Shelf, page: Int8) throws -> String { }
+}
+}
+
+decls {
+let log: M.DropLog = DropLog()
+let loader: M.PageLoader = PageLoader()
+let requests: [(Shelf, Int8)] = [
+    (.fiction, 4), (.numbered(12), 4), (.fiction, 4), (.numbered(13), 4), (.fiction, 4), (.fiction, -9),
+]
+let squares: M.Cache<Swift.Int, Swift.Int> = Cache<Int, Int>(capacity: 10)
+}
+
+body @"M.CacheKey.__derived_struct_equals(_:_:)"#"(M.CacheKey<$0_0>, M.CacheKey<$0_0>) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.CacheKey.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.CacheKey.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.CacheKey<$0_0>>" func="(borrowing M.CacheKey<$0_0>) -> Swift.Int" (var ty="M.CacheKey<$0_0>" ref=@"self")))
+}
+body @"M.Cache.init(capacity:)"#"(Swift.Int) -> M.Cache<$0_0, $0_1>" {
+  (expr (assign ty="()" loc=18:23 (member ty="Swift.Int" lvalue loc=18:14 ref=@"M.Cache.capacity" subs="<$0_0, $0_1>" direct base=(var ty="M.Cache<$0_0, $0_1>" loc=18:9 ref=@"self")) (var ty="Swift.Int" loc=18:25 ref=@"capacity")))
+  (return)
+}
+body @"M.Cache.value(for:make:)"#"($0_0, @noescape ($0_0) throws -> $0_1) throws -> $0_1" {
+  (if loc=22:9 cond=(match pat=(some ty="Swift.Optional<$0_1>" (var ty="$0_1" let @"found")) (load ty="Swift.Optional<$0_1>" loc=22:30 (subscript ty="Swift.Optional<$0_1>" lvalue loc=22:30 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<$0_0, $0_1>" base=(member ty="Swift.Dictionary<$0_0, $0_1>" lvalue loc=22:24 ref=@"M.Cache.values" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=22:24 ref=@"self")) func="($0_0) -> Swift.Optional<$0_1>" (var ty="$0_0" loc=22:31 ref=@"key")))) then= {
+    (return loc=23:13 (var ty="$0_1" loc=23:20 ref=@"found"))
+  })
+  (expr (call ty="()" loc=25:16 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=25:16) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=25:9 (member ty="Swift.Int" lvalue loc=25:9 ref=@"M.Cache.misses" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=25:9 ref=@"self"))) (int ty="Swift.Int" loc=25:19 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=26:9 pat=(var ty="$0_1" let @"made") init=(try ty="$0_1" loc=26:24 (call ty="$0_1" loc=26:24 value=(var ty="@noescape ($0_0) throws -> $0_1" loc=26:24 ref=@"make") func="@noescape ($0_0) throws -> $0_1" throws (var ty="$0_0" loc=26:29 ref=@"key"))))
+  (expr (assign ty="()" loc=27:21 (subscript ty="Swift.Optional<$0_1>" lvalue loc=27:15 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<$0_0, $0_1>" base=(member ty="Swift.Dictionary<$0_0, $0_1>" lvalue loc=27:9 ref=@"M.Cache.values" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=27:9 ref=@"self")) func="($0_0) -> Swift.Optional<$0_1>" (var ty="$0_0" loc=27:16 ref=@"key")) (convert ty="Swift.Optional<$0_1>" how=wrap (var ty="$0_1" loc=27:23 ref=@"made"))))
+  (expr (call ty="()" loc=28:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<$0_0>" base=(member ty="Swift.Array<$0_0>" lvalue loc=28:9 ref=@"M.Cache.order" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=28:9 ref=@"self")) func="(consuming $0_0) -> ()" (var ty="$0_0" loc=28:22 ref=@"key")))
+  (if loc=29:9 cond=(call ty="Swift.Bool" loc=29:24 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=29:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=29:18 ref=@"Swift.Array.count" subs="<$0_0>" base=(load ty="Swift.Array<$0_0>" loc=29:12 (member ty="Swift.Array<$0_0>" lvalue loc=29:12 ref=@"M.Cache.order" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=29:12 ref=@"self")))) (member ty="Swift.Int" loc=29:26 ref=@"M.Cache.capacity" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=29:26 ref=@"self"))) then= {
+    (let_var loc=30:13 pat=(var ty="$0_0" let @"oldest") init=(call ty="$0_0" loc=30:32 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<$0_0>>" base=(member ty="Swift.Array<$0_0>" lvalue loc=30:26 ref=@"M.Cache.order" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=30:26 ref=@"self")) func="() -> $0_0"))
+    (if loc=31:13 cond=(match pat=(some ty="Swift.Optional<$0_1>" (var ty="$0_1" let @"dropped")) (call ty="Swift.Optional<$0_1>" loc=31:37 ref=@"Swift.Dictionary.removeValue(forKey:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<$0_0, $0_1>" base=(member ty="Swift.Dictionary<$0_0, $0_1>" lvalue loc=31:30 ref=@"M.Cache.values" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=31:30 ref=@"self")) func="($0_0) -> Swift.Optional<$0_1>" (var ty="$0_0" loc=31:57 ref=@"oldest"))) then= {
+      (expr (opt_scope ty="Swift.Optional<()>" loc=32:27 (convert ty="Swift.Optional<()>" how=wrap (open ty="()" loc=32:27 hole=1 opened=1 value=(opt_bind ty="any M.CacheObserver" loc=32:25 (convert ty="Swift.Optional<any M.CacheObserver>" loc=32:17 how=lvalue_ref (load ty="@sil_weak Swift.Optional<any M.CacheObserver>" loc=32:17 (member ty="@sil_weak Swift.Optional<any M.CacheObserver>" lvalue loc=32:17 ref=@"M.Cache.observer" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=32:17 ref=@"self"))))) body=(call ty="()" loc=32:27 ref=@"M.CacheObserver.cacheDropped(_:)"#"(Swift.String) -> ()" subs="<@opened(1, any M.CacheObserver)>" dispatch=witness conf="@opened(1, any M.CacheObserver): M.CacheObserver" base=(placeholder ty="@opened(1, any M.CacheObserver)" loc=32:17 hole=1) func="(Swift.String) -> ()" (call ty="Swift.String" loc=32:40 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=32:41 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:41 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:40 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=32:42 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<$0_1>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:42 ref=@"$interpolation") func="($0_1) -> ()" (var ty="$0_1" loc=32:43 ref=@"dropped")))
+        (expr (call ty="()" loc=32:51 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:51 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:51 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))))))
+    })
+  })
+  (return loc=35:9 (var ty="$0_1" loc=35:16 ref=@"made"))
+}
+body @"M.Cache.subscript(_:).get"#"($0_0) -> Swift.Optional<$0_1>" {
+  (return loc=39:9 (load ty="Swift.Optional<$0_1>" loc=39:22 (subscript ty="Swift.Optional<$0_1>" lvalue loc=39:22 ref=@"Swift.Dictionary.subscript(_:)"#"($0_0) -> Swift.Optional<$0_1>" subs="<$0_0, $0_1>" base=(member ty="Swift.Dictionary<$0_0, $0_1>" lvalue loc=39:16 ref=@"M.Cache.values" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=39:16 ref=@"self")) func="($0_0) -> Swift.Optional<$0_1>" (var ty="$0_0" loc=39:23 ref=@"key"))))
+}
+body @"M.Cache.deinit" { }
+body @"M.Cache.largest.get" {
+  (return loc=45:9 (call ty="Swift.Optional<$0_1>" loc=45:30 ref=@"Swift.Sequence.max()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Dictionary.Values<$0_0, $0_1>>" base=(load ty="Swift.Dictionary.Values<$0_0, $0_1>" loc=45:23 (member ty="Swift.Dictionary.Values<$0_0, $0_1>" lvalue loc=45:23 ref=@"Swift.Dictionary.values" subs="<$0_0, $0_1>" base=(member ty="Swift.Dictionary<$0_0, $0_1>" lvalue loc=45:16 ref=@"M.Cache.values" subs="<$0_0, $0_1>" base=(var ty="M.Cache<$0_0, $0_1>" loc=45:16 ref=@"self")))) func="() -> Swift.Optional<$0_1>"))
+}

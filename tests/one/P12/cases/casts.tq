@@ -1,0 +1,54 @@
+in @"M.soft(_:)"
+body @"M.soft(_:)"
+type 4 "B" nth=2 is="M.B"
+expr 4 "a as? B" type="Swift.Optional<M.B>" keeps
+expr 4 "a" type="M.A" keeps (ref @"a")
+in @"M.hard(_:)"
+body @"M.hard(_:)"
+type 5 "B" nth=2 is="M.B"
+expr 5 "a as! B" type="M.B" keeps
+expr 5 "a" type="M.A" keeps (ref @"a")
+in @"M.asks(_:)"
+body @"M.asks(_:)"
+type 6 "B" is="M.B"
+expr 6 "a is B" type="Swift.Bool" keeps
+expr 6 "a" type="M.A" keeps (ref @"a")
+in @"M.up(_:)"
+body @"M.up(_:)"
+type 7 "A" nth=2 is="M.A"
+expr 7 "b as A" type="M.A" keeps
+expr 7 "b" type="M.B" want="M.A" keeps (ref @"b")
+in @"M.pick(_:_:_:)"
+body @"M.pick(_:_:_:)"
+expr 8 "c ? a : b" type="Swift.Int" keeps
+expr 8 "c" type="Swift.Bool" keeps (ref @"c")
+expr 8 "a" type="Swift.Int" keeps (ref @"a")
+expr 8 "b" type="Swift.Int" keeps (ref @"b")
+in @"M.pair(_:)"
+body @"M.pair(_:)"
+expr 9 "p.1" type="Swift.Int" keeps
+expr 9 "p" type="(Swift.Int, Swift.Int)" keeps (ref @"p")
+in @"M.text()"
+body @"M.text()"
+expr 10 "\"hi\"" type="Swift.String" keeps
+  (literal ty="Swift.String" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral"
+           init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"
+           raw="Builtin.RawPointer")
+in @"M.place()"
+body @"M.place()"
+expr 11 "#line" type="Swift.Int" keeps
+  (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.list(_:)"
+body @"M.list(_:)"
+expr 12 "[a, a]" type="Swift.Array<Swift.Int>" keeps (literal ty="Swift.Array<Swift.Int>")
+expr 12 "a" type="Swift.Int" keeps (ref @"a")
+expr 12 "a" nth=2 type="Swift.Int" keeps (ref @"a")
+in @"M.empty()"
+body @"M.empty()"
+expr 13 "nil" type="Swift.Optional<Swift.Int>" keeps (literal ty="Swift.Optional<Swift.Int>")
+in @"M.type(_:)"
+body @"M.type(_:)"
+expr 14 "type(of: a)" type="M.A.Type" keeps
+  (call (ref @"Swift.type(of:)" subs="<M.A, M.A.Type>") func="(M.A) -> M.A.Type")
+expr 14 "a" type="M.A" keeps (ref @"a")

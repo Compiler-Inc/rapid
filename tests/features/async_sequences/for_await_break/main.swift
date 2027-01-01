@@ -1,0 +1,5 @@
+print(await collect(base: 7, below: 60))
+print(await collect(base: 9, below: 9))
+print(await meeting(12, 18) ?? -1)
+print(await meeting(1000, 7) ?? -1)
+print(await firstSquare(over: 200))

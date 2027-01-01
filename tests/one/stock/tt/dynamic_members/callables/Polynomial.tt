@@ -1,0 +1,49 @@
+decls {
+@dynamicCallable
+struct Command {
+    let name: String
+
+    func dynamicallyCall(withArguments values: [Int]) -> String { }
+
+    func dynamicallyCall(withKeywordArguments pairs: KeyValuePairs<String, Int>) -> String { }
+}
+
+func runAll(_ command: Command, _ curve: Polynomial) -> [String] { }
+}
+
+decls {
+struct Polynomial {
+    var factors: [Double]
+
+    func callAsFunction(_ x: Double) -> Double { }
+
+    func callAsFunction(from low: Int, to high: Int) -> [Double] { }
+}
+
+struct Dice {
+    var seed: Int
+
+    mutating func callAsFunction() -> Int { }
+}
+}
+
+decls {
+let curve: M.Polynomial = Polynomial(factors: [1, -2, 0.5])
+}
+
+body @"M.Polynomial.callAsFunction(_:)"#"(Swift.Double) -> Swift.Double" {
+  (let_var loc=5:9 pat=(var ty="Swift.Double" var @"sum") init=(float ty="Swift.Double" loc=5:19 text="0.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=6:9 pat=(var ty="Swift.Double" let @"factor") iterator=(call ty="Swift.ReversedCollection.Iterator<Swift.Array<Swift.Double>>" loc=6:23 ref=@"Swift.ReversedCollection.makeIterator()"#"() -> Swift.ReversedCollection.Iterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(call ty="Swift.ReversedCollection<Swift.Array<Swift.Double>>" loc=6:31 ref=@"Swift.BidirectionalCollection.reversed()"#"() -> Swift.ReversedCollection<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(member ty="Swift.Array<Swift.Double>" loc=6:23 ref=@"M.Polynomial.factors" base=(var ty="M.Polynomial" loc=6:23 ref=@"self")) func="() -> Swift.ReversedCollection<Swift.Array<Swift.Double>>") func="() -> Swift.ReversedCollection.Iterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=6:9 ref=@"Swift.ReversedCollection.Iterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.ReversedCollection.Iterator<Swift.Array<Swift.Double>>" lvalue loc=6:9 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (assign ty="()" loc=7:17 (var ty="Swift.Double" lvalue loc=7:13 ref=@"sum") (call ty="Swift.Double" loc=7:27 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:27) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=7:23 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:23) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=7:19 (var ty="Swift.Double" lvalue loc=7:19 ref=@"sum")) (var ty="Swift.Double" loc=7:25 ref=@"x")) (var ty="Swift.Double" loc=7:29 ref=@"factor"))))
+  })
+  (return loc=9:9 (load ty="Swift.Double" loc=9:16 (var ty="Swift.Double" lvalue loc=9:16 ref=@"sum")))
+}
+body @"M.Polynomial.callAsFunction(from:to:)"#"(Swift.Int, Swift.Int) -> Swift.Array<Swift.Double>" {
+  (return loc=13:9 (call ty="Swift.Array<Swift.Double>" loc=13:29 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.ClosedRange<Swift.Int>, Swift.Double, Swift.Never>" base=(call ty="Swift.ClosedRange<Swift.Int>" loc=13:20 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=13:20) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (var ty="Swift.Int" loc=13:17 ref=@"low") (var ty="Swift.Int" loc=13:23 ref=@"high")) func="(@noescape (Swift.Int) -> Swift.Double) -> Swift.Array<Swift.Double>" (closure ty="@noescape (Swift.Int) -> Swift.Double" loc=13:33 number=0 iso=none params={ (param @"$0" ty="Swift.Int") } captures={ (value var=@"self" ty="M.Polynomial") } {
+    (return (call ty="Swift.Double" loc=13:35 ref=@"M.Polynomial.callAsFunction(_:)"#"(Swift.Double) -> Swift.Double" base=(var ty="M.Polynomial" loc=13:35 ref=@"self") func="(Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=13:50 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=13:50) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=13:57 ref=@"$0"))))
+  })))
+}
+body @"M.Dice.callAsFunction()"#"() -> Swift.Int" {
+  (expr (assign ty="()" loc=21:14 (member ty="Swift.Int" lvalue loc=21:9 ref=@"M.Dice.seed" base=(var ty="M.Dice" lvalue loc=21:9 ref=@"self")) (call ty="Swift.Int" loc=21:32 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=21:32) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=21:27 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=21:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=21:22 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=21:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=21:17 (member ty="Swift.Int" lvalue loc=21:17 ref=@"M.Dice.seed" base=(var ty="M.Dice" lvalue loc=21:17 ref=@"self"))) (int ty="Swift.Int" loc=21:24 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=21:29 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=21:34 text="101" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (return loc=22:9 (call ty="Swift.Int" loc=22:25 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=22:21 ref=@"Swift.Int.%(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=22:16 (member ty="Swift.Int" lvalue loc=22:16 ref=@"M.Dice.seed" base=(var ty="M.Dice" lvalue loc=22:16 ref=@"self"))) (int ty="Swift.Int" loc=22:23 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.Int" loc=22:27 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

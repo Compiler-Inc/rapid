@@ -1,0 +1,1 @@
+for x in [S(), 1, "s", Box(t: 1), Box(t: "a"), Box(t: Box(t: S())), [1, 2], ["a"], [[1], [2]], Optional(3) as Any, Two(a: 1, b: 2), Two(a: 1, b: "x"), Two(a: { 1 }, b: 2), K<Int>(), K<() -> Void>(), KD(), [Box(t: 1)]] as [Any] { print(f(x)) }

@@ -1,0 +1,13 @@
+var layout = Layout(name: "card", size: 8)
+print(text(layout.top))
+print(text(layout.bottom))
+shift(&layout.top.corner, by: 2.5)
+layout.bottom.width += 100
+print(text(layout.top))
+print(text(layout.bottom))
+let swapped = swapEdges(layout)
+print(text(swapped.top))
+print(text(swapped.bottom))
+print(swapped.name, swapped.weight, layout.bottom.corner.y)
+let loose = Layout.Point(x: 1.5, y: -2.5)
+print(loose.x, loose.y)

@@ -1,0 +1,125 @@
+// What a scope owns is given back on every way out of it: the end, return, break, continue, throw, and what never returns.
+decls {
+  class C { func ok() -> Bool; func risky() throws -> C }
+  func make() -> C
+  func use(_ c: C)
+  func flag() -> Bool
+  func risky() throws -> C
+  func three(_ a: C, _ b: consuming C, _ c: C) -> C
+  func fatal() -> Never
+  func same<T>(_ t: T) -> T
+  func generic<E: Error>(_ c: C, _ e: E.Type) throws(E) -> C
+  func twoReturns() -> C
+  func guarded() -> C
+  func bothReturn() -> C
+  func loop()
+  func thirdThrows() throws -> C
+  func caught()
+  func caughtInLoop()
+  func genericEarly<T>(_ t: T) -> T
+  func neverArgument() -> C
+  func deferred() -> C
+  func setLater() -> C
+  func rethrown() throws
+  func nested()
+  func both<T>(_ c: C, _ t: T) -> C
+  func unwanted<T>(_ t: T)
+  func pair(_ c: C) -> (C, C)
+  func unwantedPair()
+}
+body @"M.twoReturns()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") then={
+    (return (var ty="M.C" ref=@"o")) })
+  (let_var pat=(var ty="M.C" let @"p") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (return (var ty="M.C" ref=@"p"))
+}
+body @"M.guarded()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (guard cond=(call ty="Swift.Bool" ref=@"M.C.ok()"#"() -> Swift.Bool" dispatch=class base=(var ty="M.C" ref=@"o")
+                    func="() -> Swift.Bool") else={
+    (return (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")) })
+  (return (var ty="M.C" ref=@"o"))
+}
+body @"M.bothReturn()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool")
+      then={ (return (var ty="M.C" ref=@"o")) }
+      else={ (return (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")) })
+}
+body @"M.loop()"#"() -> ()" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (while id=1 cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") do={
+    (let_var pat=(var ty="M.C" let @"p") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+    (if cond=(call ty="Swift.Bool" ref=@"M.C.ok()"#"() -> Swift.Bool" dispatch=class base=(var ty="M.C" ref=@"p")
+                   func="() -> Swift.Bool") then={ (break to=1) })
+    (let_var pat=(var ty="M.C" let @"q") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+    (if cond=(call ty="Swift.Bool" ref=@"M.C.ok()"#"() -> Swift.Bool" dispatch=class base=(var ty="M.C" ref=@"q")
+                   func="() -> Swift.Bool") then={ (continue to=1) })
+    (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") then={ (return) })
+    (expr (call ty="()" ref=@"M.use(_:)"#"(M.C) -> ()" func="(M.C) -> ()" (var ty="M.C" ref=@"q")))
+  })
+  (expr (call ty="()" ref=@"M.use(_:)"#"(M.C) -> ()" func="(M.C) -> ()" (var ty="M.C" ref=@"o")))
+}
+body @"M.thirdThrows()"#"() throws -> M.C" {
+  (return (try ty="M.C" (call ty="M.C" ref=@"M.three(_:_:_:)" func="(M.C, consuming M.C, M.C) -> M.C"
+     (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")
+     (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")
+     (call ty="M.C" ref=@"M.C.risky()"#"() throws -> M.C" dispatch=class func="() throws -> M.C" throws
+           base=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")))))
+}
+body @"M.caught()"#"() -> ()" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (do thrown="any Swift.Error" exhaustive do={
+      (let_var pat=(var ty="M.C" let @"p") init=(try ty="M.C" (call ty="M.C" ref=@"M.risky()"#"() throws -> M.C" func="() throws -> M.C" throws)))
+      (expr (try ty="M.C" (call ty="M.C" ref=@"M.C.risky()"#"() throws -> M.C" dispatch=class func="() throws -> M.C" throws
+                                base=(var ty="M.C" ref=@"p"))))
+    } (clause pat=(var ty="any Swift.Error" let @"error") do={
+      (expr (call ty="()" ref=@"M.use(_:)"#"(M.C) -> ()" func="(M.C) -> ()" (var ty="M.C" ref=@"o"))) }))
+  (expr (call ty="()" ref=@"M.use(_:)"#"(M.C) -> ()" func="(M.C) -> ()" (var ty="M.C" ref=@"o")))
+}
+body @"M.caughtInLoop()"#"() -> ()" {
+  (while id=1 cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") do={
+    (let_var pat=(var ty="M.C" let @"p") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+    (do thrown="any Swift.Error" exhaustive do={
+        (expr (try ty="M.C" (call ty="M.C" ref=@"M.C.risky()"#"() throws -> M.C" dispatch=class func="() throws -> M.C" throws
+                                  base=(var ty="M.C" ref=@"p"))))
+        (break to=1)
+      } (clause pat=(var ty="any Swift.Error" let @"error") do={ (continue to=1) }))
+  })
+}
+body @"M.genericEarly(_:)"#"($0_0) -> $0_0" {
+  (let_var pat=(var ty="$0_0" let @"u") init=(call ty="$0_0" ref=@"M.same(_:)"#"($0_0) -> $0_0" subs="<$0_0>" func="($0_0) -> $0_0"
+                                                    (var ty="$0_0" ref=@"t")))
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") then={
+    (return (var ty="$0_0" ref=@"u")) })
+  (return (call ty="$0_0" ref=@"M.same(_:)"#"($0_0) -> $0_0" subs="<$0_0>" func="($0_0) -> $0_0" (var ty="$0_0" ref=@"u")))
+}
+body @"M.neverArgument()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (expr (call ty="Swift.Never" ref=@"M.fatal()"#"() -> Swift.Never" func="() -> Swift.Never"))
+}
+body @"M.deferred()"#"() -> M.C" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (defer { (expr (call ty="()" ref=@"M.use(_:)"#"(M.C) -> ()" func="(M.C) -> ()" (var ty="M.C" ref=@"o"))) })
+  (if cond=(call ty="Swift.Bool" ref=@"M.flag()"#"() -> Swift.Bool" func="() -> Swift.Bool") then={
+    (return (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")) })
+  (return (var ty="M.C" ref=@"o"))
+}
+body @"M.rethrown()"#"() throws -> ()" {
+  (let_var pat=(var ty="M.C" let @"o") init=(call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C"))
+  (do thrown="any Swift.Error" exhaustive do={
+      (expr (try ty="M.C" (call ty="M.C" ref=@"M.risky()"#"() throws -> M.C" func="() throws -> M.C" throws)))
+    } (clause pat=(var ty="any Swift.Error" let @"error") do={ (throw (var ty="any Swift.Error" ref=@"error")) }))
+}
+// What nobody wants ends first, then the object made for the call, then what was made for it in memory.
+body @"M.unwanted(_:)"#"($0_0) -> ()" {
+  (expr (call ty="M.C" ref=@"M.both(_:_:)"#"(M.C, $0_0) -> M.C" subs="<$0_0>" func="(M.C, $0_0) -> M.C"
+         (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")
+         (call ty="$0_0" ref=@"M.same(_:)"#"($0_0) -> $0_0" subs="<$0_0>" func="($0_0) -> $0_0" (var ty="$0_0" ref=@"t"))))
+}
+// Of a tuple that nobody wants the elements are taken out: they end after what was made for the call, the last one first.
+body @"M.unwantedPair()"#"() -> ()" {
+  (expr (call ty="(M.C, M.C)" ref=@"M.pair(_:)"#"(M.C) -> (M.C, M.C)" func="(M.C) -> (M.C, M.C)"
+         (call ty="M.C" ref=@"M.make()"#"() -> M.C" func="() -> M.C")))
+}

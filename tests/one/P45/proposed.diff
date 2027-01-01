@@ -1,0 +1,404 @@
+--- a/one/dcl_storage.c
++++ b/one/dcl_storage.c
+@@ -104,5 +104,6 @@
+     uint32_t bits = s->written | BIT(DCL_GET);
+     const bool requirement = d->parent->kind == DCL_PROTOCOL && !(d->flags & DCL_F_OBJC);
+-    if ((requirement || has_slot(d)) && is_noncopyable(cx, d)) {             /* what cannot be copied is lent to the caller */
++    const bool lent_field = s->stored && !(d->flags & DCL_F_OBJC);
++    if ((requirement || has_slot(d) || lent_field) && is_noncopyable(cx, d)) {             /* what cannot be copied is lent to the caller */
+         if (requirement || s->stored) bits &= ~BIT(DCL_GET);
+         bits |= BIT(DCL_READ);
+--- a/one/em_value.c
++++ b/one/em_value.c
+@@ -229,4 +229,13 @@
+     if (ty_is(t, TY_NOMINAL) && ty_decl(t)->kind == DCL_ENUM) return count_enum(e, retain, t, at, clear);
+     return count_parts(e, retain, t, at, clear);
++}
++
++/* lw_open_destroys has made calls of all deinits. One that is still here would never run. */
++static bool has_deinit(EmFn *e, const Ty *t) {
++    DclList members;
++    if (!ty_is(t, TY_NOMINAL)) return false;
++    if (!dcl_members(e->cx, ty_decl(t), &members)) return true;
++    for (uint32_t i = 0; i < members.count; i++) if (members.items[i]->kind == DCL_DEINIT) return true;
++    return false;
+ }
+ 
+@@ -234,4 +243,5 @@
+     const TlClass k = tl_class(e->cx, t, e->f->generics);
+     if (!k.known) return ev_refuse(e, ONE_WHY_UNKNOWN, ONE_CAP_BASE, "kind of a type is not known");
++    if (!k.copyable && has_deinit(e, t)) return ev_refuse(e, ONE_WHY_BUG, ONE_CAP_OWNERSHIP, "a value with a deinit goes away without it");
+     if (k.trivial) return true;
+     if (k.address_only) return ev_refuse(e, ONE_WHY_BUG, ONE_CAP_BASE, "a value that lives in memory was taken apart");
+--- a/one/ir_init.c
++++ b/one/ir_init.c
+@@ -11,4 +11,6 @@
+ #include "ir_pass.h"
+ 
++bool ir_move_pass(IrModule *m, IrFunc *f);
++
+ #include <stdlib.h>
+ 
+@@ -932,9 +934,11 @@
+ 
+ /* An object that cannot be copied is consumed at most once in any valid IR, so its mark has nothing left to ask. What
+- * is moved out of memory would have to be followed there. */
+-static bool check_moves(In *in, const Uses *uses) {
+-    for (uint32_t m = 0; m < uses->moves.count; m++)
+-        if (uses->moves.items[m]->operands[0]->is_addr)
+-            return IN_REFUSE(in, uses->moves.items[m], ONE_WHY_UNSUPPORTED, "a noncopyable value in memory");
++ * is moved out of memory is followed first; nothing is left to decide about it afterwards. */
++static bool check_moves(In *in, Uses *uses) {
++    bool in_memory = false;
++    for (uint32_t m = 0; m < uses->moves.count; m++) in_memory |= uses->moves.items[m]->operands[0]->is_addr;
++    if (!in_memory) return true;
++    if (!ir_move_pass(in->m, in->f)) return false;
++    *uses = find_uses(in);
+     return true;
+ }
+--- a/one/lw_call.c
++++ b/one/lw_call.c
+@@ -44,4 +44,6 @@
+ }
+ 
++bool lw_can_copy(LwFn *f, const Ty *lowered);                /* lw_ownership.c */
++
+ /* ---- Operands ---- */
+ 
+@@ -492,4 +494,10 @@
+ }
+ 
++/* A method that consumes a self which cannot be copied takes it away at once; it could not be taken from a borrowed one. */
++static LwUse use_of_self(LwFn *f, const TtExpr *base, const IrSig *sig) {
++    if (ty_is(base->ty, TY_METATYPE) || !sig->param_count || lw_can_copy(f, lw_type(f, base->ty))) return LW_BORROWED;
++    return use_for(sig->params[sig->param_count - 1].conv);
++}
++
+ static bool call(LwFn *f, const TtExpr *e, LwWant want, LwVal *out) {
+     const TtCall *c = &e->as.call;
+@@ -507,6 +515,7 @@
+             self_place = lw_place(f, base);
+             if (!self_place) return false;
+-        } else if (base && !is_late_self(base) && !lw_expr(f, base, lw_want(LW_BORROWED), &self)) return false;
++        }
+         if (!lw_describe(f, &ref, &callee)) return false;
++        if (base && !base->lvalue && !is_late_self(base) && !lw_expr(f, base, lw_want(use_of_self(f, base, callee.sig)), &self)) return false;
+     }
+     Args args;
+--- a/one/lw_core.c
++++ b/one/lw_core.c
+@@ -59,5 +59,5 @@
+     ONE_VEC(ErrorTarget) errors;
+     ONE_VEC(LwJump *) nils;
+-    Map vars, holes, shared, funcs;
++    Map vars, holes, shared, moved, funcs;
+     LwVal *params;
+     IrValue *const *outs;                                    /* the addresses in front of the parameters */
+@@ -154,4 +154,10 @@
+ bool lw_is_shared(LwFn *f, const Dcl *decl) { return map_get(&f->state->shared, decl->id) != NULL; }
+ void lw_set_shared(LwFn *f, const Dcl *decl) { map_set(f->cx->arena, &f->state->shared, decl->id, f->state); }
++
++/* Variables that a `consume` names. */
++bool lw_is_moved(LwFn *f, const Dcl *decl);
++void lw_set_moved(LwFn *f, const Dcl *decl);
++bool lw_is_moved(LwFn *f, const Dcl *decl) { return map_get(&f->state->moved, decl->id) != NULL; }
++void lw_set_moved(LwFn *f, const Dcl *decl) { map_set(f->cx->arena, &f->state->moved, decl->id, f->state); }
+ 
+ /* Local functions, by their declaration. A copy of the pointer is kept, so the map holds a writable cell. */
+--- a/one/lw_deinit.c
++++ b/one/lw_deinit.c
+@@ -10,4 +10,6 @@
+ #include "lw_whole.h"
+ 
++bool lw_deinit_value(IrModule *m, const TtBody *body, const Dcl *type);   /* lw_ownership.c */
++
+ static bool refuse_deinit(OneCx *cx, const Dcl *cls, OneWhy why, OneCap cap, const char *text) {
+     return one_refuse(cx, ONE_LOWER, why, cap, cls->loc, "%s", text);
+@@ -226,5 +228,6 @@
+     }
+     if (cls->kind != DCL_CLASS && cls->kind != DCL_ACTOR) {
+-        return refuse_deinit(cx, cls, ONE_WHY_TODO, ONE_CAP_OWNERSHIP, "a deinit of a type that cannot be copied");
++        return body ? lw_deinit_value(m, body, cls)
++                    : refuse_deinit(cx, cls, ONE_WHY_BUG, ONE_CAP_OWNERSHIP, "a struct or enum without a deinit is asked for one");
+     }
+     if (!one_use(cx, ONE_LOWER, cls->kind == DCL_ACTOR ? ONE_CAP_ACTORS : ONE_CAP_CLASSES, cls->loc)) return false;
+--- a/one/lw_init.c
++++ b/one/lw_init.c
+@@ -57,17 +57,24 @@
+ }
+ 
+-/* `self`: the variable, or the object. It is copied; the cleanups destroy the original. */
++bool lw_can_copy(LwFn *f, const Ty *lowered);                /* lw_ownership.c */
++
++/* `self`: the variable, or the object. It is copied, and the cleanups destroy the original; or moved if it has to be. */
+ static bool return_self(LwFn *f, IrValue *self, bool failable) {
++    const uint8_t how = lw_can_copy(f, self->ty) ? IR_F_COPY : IR_F_TAKE;
+     const Dcl *some = failable ? wf_optional_case(f, true) : NULL;
+     if (failable && !some) return false;
+     if (self->is_addr && lw_class(f, self->ty).address_only) {
+-        if (!failable) return lw_return(f, lw_plain(self));
++        if (!failable && how == IR_F_COPY) return lw_return(f, lw_plain(self));
+         IrValue *out = f->func->blocks.items[0]->params.items[0];
+         const IrAttrs at = {.decl = some};
+-        irb_copy_addr(&f->b, self, irb_inst(&f->b, IR_INIT_ENUM_DATA_ADDR_OP, &out, 1, &at, NULL, 0)->results[0], IR_F_INIT);
++        if (!failable) {
++            irb_copy_addr(&f->b, self, out, IR_F_INIT | IR_F_TAKE);
++            return lw_return(f, lw_plain(NULL));
++        }
++        irb_copy_addr(&f->b, self, irb_inst(&f->b, IR_INIT_ENUM_DATA_ADDR_OP, &out, 1, &at, NULL, 0)->results[0], how == IR_F_TAKE ? IR_F_INIT | IR_F_TAKE : IR_F_INIT);
+         irb_inst(&f->b, IR_INJECT_ENUM_ADDR_OP, &out, 1, &at, NULL, 0);
+         return lw_return(f, lw_plain(NULL));
+     }
+-    IrValue *v = self->is_addr ? irb_load(&f->b, self, IR_F_COPY) : irb_copy(&f->b, self);
++    IrValue *v = self->is_addr ? irb_load(&f->b, self, how) : irb_copy(&f->b, self);
+     if (failable) v = irb_enum(&f->b, f->func->sig->results[0].ty, some, v);
+     return lw_return(f, lw_own(f, v));
+--- a/one/lw_place.c
++++ b/one/lw_place.c
+@@ -6,4 +6,7 @@
+ #include "lw_place.h"
+ 
++bool lw_can_copy(LwFn *f, const Ty *lowered);                /* lw_ownership.c */
++bool lw_may_take(LwFn *f, const IrValue *addr);
++
+ static bool unknown(LwFn *f, const char *what) {
+     return lw_refuse(f, ONE_WHY_UNKNOWN, ONE_CAP_ACCESSORS, f->b.loc, "%s", what);
+@@ -187,4 +190,26 @@
+     *out = lw_class(f, lowered);
+     return out->known || unknown(f, "it is not known how a type is held");
++}
++
++/* What cannot be copied is taken away or looked at where it lies; then the access stays open as long as the scope. */
++static bool read_uncopyable(LwFn *f, LwPlace *p, LwWant want, bool address_only, LwVal *out) {
++    *out = lw_plain(NULL);
++    if (want.use == LW_IGNORE) return true;
++    if (want.use == LW_ANY || want.use == LW_BORROWED) {
++        *out = lw_plain(place_address(f, p, IR_ACCESS_READ));
++        return out->v != NULL;
++    }
++    IrValue *own = !address_only ? NULL : want.use == LW_INTO ? want.into : lw_temp(f, wanted_type(f, p, want));
++    const LwScope scope = lw_scope(f);
++    IrValue *addr = place_address(f, p, IR_ACCESS_MODIFY);
++    if (!addr || !lw_may_take(f, addr)) return false;
++    if (addr->ty != wanted_type(f, p, want)) {
++        return lw_refuse(f, ONE_WHY_TODO, ONE_CAP_OWNERSHIP, p->loc, "a value is moved that is held in another way");
++    }
++    if (address_only) irb_copy_addr(&f->b, addr, own, IR_F_TAKE | IR_F_INIT);
++    else own = irb_load(&f->b, addr, IR_F_TAKE);
++    lw_end_scope(f, scope);
++    *out = address_only && want.use == LW_INTO ? lw_plain(NULL) : lw_own(f, own);
++    return true;
+ }
+ 
+@@ -193,4 +218,5 @@
+     TlClass c;
+     if (!known_class(f, wanted_type(f, p, want), &c)) return false;
++    if (!c.copyable && !ty_is(p->formal, TY_REF)) return read_uncopyable(f, p, want, c.address_only, out);
+     IrValue *memory = NULL;
+     if (c.address_only && want.use != LW_IGNORE) {
+@@ -240,15 +266,5 @@
+ }
+ 
+-/* What cannot be copied may be looked at where it lies, but not taken away: that needs the check of moves. */
+-static bool would_copy(LwFn *f, const LwPlace *p, LwWant want) {
+-    if (p->kind == PLACE_ACCESSOR || ty_is(p->formal, TY_REF)) return false;
+-    if (tl_class(f->cx, lw_type(f, p->formal), f->sig).copyable) return false;
+-    return want.use != LW_BORROWED || (place_in_memory(p) && !is_bare_memory(p));
+-}
+-
+ bool place_read_value(LwFn *f, LwPlace *p, LwWant want, LwVal *out) {
+-    if (would_copy(f, p, want)) {
+-        return lw_refuse(f, ONE_WHY_TODO, ONE_CAP_OWNERSHIP, p->loc, "a value that cannot be copied is taken out of a place");
+-    }
+     if (!read_any(f, p, want, out)) return false;
+     if (out->v && ty_is(out->v->ty, TY_REF) && !place_strong(f, *out, out)) return false;
+@@ -455,4 +471,10 @@
+     p->is_dynamic = var->box != NULL || (var->global && !(d->flags & DCL_F_LET));
+     return p;
++}
++
++/* A part of a value that cannot be copied may be moved on its own, so the value is not lent as a whole. */
++static bool stays_where_it_is(LwFn *f, const TtExpr *e) {
++    const bool has_place = e->kind == TT_E_VAR || e->kind == TT_E_MEMBER || e->kind == TT_E_ELEM;
++    return has_place && !ty_is(e->ty, TY_METATYPE) && !lw_can_copy(f, lw_type(f, e->ty));
+ }
+ 
+@@ -462,5 +484,5 @@
+     *value = lw_plain(NULL);
+     if (!ref->base) return true;
+-    if (!ref->base->lvalue) return lw_expr(f, ref->base, lw_want(LW_BORROWED), value);
++    if (!ref->base->lvalue && !stays_where_it_is(f, ref->base)) return lw_expr(f, ref->base, lw_want(LW_BORROWED), value);
+     *place = place_find(f, ref->base, access);
+     return *place != NULL;
+@@ -526,5 +548,5 @@
+ static LwPlace *find_part(LwFn *f, const TtExpr *e, const TtExpr *of, PlaceKind kind, IrAccess access) {
+     LwPlace *base = NULL;
+-    if (of->lvalue) {
++    if (of->lvalue || stays_where_it_is(f, of)) {
+         base = place_find(f, of, access);
+     } else {
+--- a/one/lw_ref.c
++++ b/one/lw_ref.c
+@@ -210,4 +210,6 @@
+ /* ---- Names and members ---- */
+ 
++bool lw_can_copy(LwFn *f, const Ty *lowered);                /* lw_ownership.c */
++
+ static bool misused_place(LwFn *f, const TtExpr *e) {
+     return lw_refuse(f, ONE_WHY_BUG, ONE_CAP_BASE, e->loc, "a place is used as a value without a load");
+@@ -241,4 +243,5 @@
+                           ref->base->ty->as.nominal.decl->kind == DCL_STRUCT;
+     if (!part_of_struct || !dcl_storage(f->cx, ref->decl, &st) || st.is_ref) return read_place(f, e, want, out);
++    if (!lw_can_copy(f, lw_type(f, ref->base->ty))) return read_place(f, e, want, out);    /* a part may be taken alone */
+     LwVal base;
+     if (!lw_expr(f, ref->base, lw_want(LW_BORROWED), &base)) return false;
+--- a/one/lw_value.c
++++ b/one/lw_value.c
+@@ -17,4 +17,10 @@
+ bool lw_as_self(LwFn *f, LwVal *v, const Ty *to);
+ 
++/* lw_ownership.c */
++bool lw_can_copy(LwFn *f, const Ty *lowered);
++bool lw_may_take(LwFn *f, const IrValue *addr);
++IrValue *lw_take(LwFn *f, IrValue *v);
++LwVal lw_lend(LwFn *f, IrValue *addr);
++
+ static bool address_only(LwFn *f, const Ty *lowered) {
+     TlClass c = lw_class(f, lowered);
+@@ -48,4 +54,5 @@
+     bool ours = v.cleanup.index != 0;
+     if (ours) lw_cleanup_off(f, v.cleanup);
++    else if (!lw_can_copy(f, v.v->ty)) return lw_take(f, v.v);
+     if (!v.v->is_addr) return ours ? v.v : irb_copy(&f->b, v.v);
+     if (!address_only(f, v.v->ty)) return irb_load(&f->b, v.v, ours ? IR_F_TAKE : IR_F_COPY);
+@@ -57,4 +64,8 @@
+ 
+ LwVal lw_copy(LwFn *f, LwVal v) {
++    if (v.v && v.v->own != IR_NONE && !lw_can_copy(f, v.v->ty)) {
++        lw_refuse(f, ONE_WHY_TODO, ONE_CAP_OWNERSHIP, f->b.loc, "a value that cannot be copied is needed twice");
++        return v;
++    }
+     v.cleanup.index = 0;                                     /* the original stays what it is */
+     return lw_own(f, lw_forward(f, v));
+@@ -96,4 +107,5 @@
+ IrValue *lw_borrowed(LwFn *f, LwVal v) {
+     if (!v.v || !v.v->is_addr || address_only(f, v.v->ty)) return v.v;
++    if (!lw_can_copy(f, v.v->ty)) return lw_lend(f, v.v).v;
+     return lw_own(f, lw_forward(f, v)).v;
+ }
+@@ -102,5 +114,10 @@
+     if (!v.v || v.v == into) return;
+     if (!v.v->is_addr) { irb_store(&f->b, lw_forward(f, v), into, IR_F_INIT); return; }
+-    uint32_t how = IR_F_INIT | (v.cleanup.index ? IR_F_TAKE : 0u);
++    bool taken = v.cleanup.index != 0;
++    if (!taken && !lw_can_copy(f, v.v->ty)) {
++        if (!lw_may_take(f, v.v)) return;
++        taken = true;
++    }
++    uint32_t how = IR_F_INIT | (taken ? IR_F_TAKE : 0u);
+     lw_cleanup_off(f, v.cleanup);
+     irb_copy_addr(&f->b, v.v, into, how);
+@@ -114,6 +131,9 @@
+     }
+     if (!v.v) return v;
+-    if (v.v->is_addr && !address_only(f, v.v->ty)) return lw_own(f, lw_forward(f, v));
+-    if (want.use == LW_OWNED && !v.cleanup.index && (v.v->is_addr || v.v->own != IR_NONE)) return lw_copy(f, v);
++    if (v.v->is_addr && !address_only(f, v.v->ty)) {
++        if (want.use != LW_OWNED && !lw_can_copy(f, v.v->ty)) return lw_lend(f, v.v);
++        return lw_own(f, lw_forward(f, v));
++    }
++    if (want.use == LW_OWNED && !v.cleanup.index && (v.v->is_addr || v.v->own != IR_NONE)) return lw_own(f, lw_forward(f, v));
+     return v;
+ }
+--- a/one/lw_var.c
++++ b/one/lw_var.c
+@@ -9,4 +9,8 @@
+ bool lw_is_shared(LwFn *f, const Dcl *decl);
+ void lw_set_shared(LwFn *f, const Dcl *decl);
++bool lw_is_movable(LwFn *f, const Dcl *var, const Ty *lowered);       /* lw_ownership.c */
++void lw_note_consume(LwFn *f, const TtExpr *consume);
++IrValue *lw_follow(LwFn *f, IrValue *memory);
++bool lw_bind_param(LwFn *f, uint32_t index, const Ty *formal, LwVal value, bool is_inout);
+ void lw_set_local_func(LwFn *f, const TtBody *body);
+ const TtBody *lw_find_local_func(LwFn *f, const Dcl *decl);
+@@ -149,7 +153,11 @@
+         scan_expr(f, e->as.load.place);
+         scan_expr(f, e->as.load.hop.actor);
++        break;
++    case TT_E_CONSUME:
++        lw_note_consume(f, e);
++        scan_expr(f, e->as.unary);
+         break;
+     case TT_E_DISCARD: case TT_E_INOUT: case TT_E_OPT_SCOPE: case TT_E_OPT_BIND: case TT_E_FORCE: case TT_E_TRY:
+-    case TT_E_TRY_OPT: case TT_E_TRY_FORCE: case TT_E_AWAIT: case TT_E_TYPE_OF: case TT_E_CONSUME: case TT_E_COPY:
++    case TT_E_TRY_OPT: case TT_E_TRY_FORCE: case TT_E_AWAIT: case TT_E_TYPE_OF: case TT_E_COPY:
+     case TT_E_PACK_EXPAND: case TT_E_PACK_EACH: case TT_E_NEVER:
+         scan_expr(f, e->as.unary);
+@@ -226,4 +234,5 @@
+         out->addr = irb_alloc_stack(&f->b, ty, decl);
+         lw_push_dealloc(f, out->addr);
++        if (lw_is_movable(f, decl, ty)) out->addr = lw_follow(f, out->addr);
+         out->set = lw_push_destroy_addr(f, out->addr);
+     }
+@@ -259,5 +268,5 @@
+         IrValue *stack = irb_alloc_stack(&f->b, ty, decl);
+         lw_push_dealloc(f, stack);
+-        addr = irb_mark_uninit(&f->b, stack, IR_UNINIT_VAR, decl);
++        addr = lw_is_movable(f, decl, ty) ? lw_follow(f, stack) : irb_mark_uninit(&f->b, stack, IR_UNINIT_VAR, decl);
+         lw_push_destroy_addr(f, addr);
+     }
+@@ -280,5 +289,5 @@
+     if (!(decl->flags & DCL_F_LET) || lw_is_shared(f, decl)) return true;
+     const Ty *ty = storage_type(f, decl, formal);
+-    return ty && (ty_is(ty, TY_REF) || lw_class(f, ty).address_only);
++    return ty && (ty_is(ty, TY_REF) || lw_class(f, ty).address_only || lw_is_movable(f, decl, ty));
+ }
+ 
+@@ -290,5 +299,5 @@
+         bool in_memory = value.v && value.v->is_addr;
+         bool stays = in_memory && value.cleanup.index && (pat->decl->flags & DCL_F_LET) &&
+-                     lw_class(f, value.v->ty).address_only;
++                     lw_class(f, value.v->ty).address_only && !lw_is_movable(f, pat->decl, value.v->ty);
+         if (stays) { lw_bind(f, pat->decl, value); return true; }
+         if (!needs_memory(f, pat->decl, pat->ty)) {
+@@ -412,7 +421,8 @@
+         }
+         LwVal value;
+-        if (at < end && sig->params[at].conv == IR_INDIRECT_INOUT) value = given[at++];
++        const bool is_inout = at < end && sig->params[at].conv == IR_INDIRECT_INOUT;
++        if (is_inout) value = given[at++];
+         else if (!lw_gather(f, given, lw_type(f, formal), sig->params, end, &at, &value)) return false;
+-        lw_bind(f, p, value);
++        if (!lw_bind_param(f, i, formal, value, is_inout)) return false;
+     }
+     if (at != end) return wrong_params(f);
+--- a/one/pipe.c
++++ b/one/pipe.c
+@@ -15,4 +15,6 @@
+ #include <time.h>
+ #include <unistd.h>
++
++bool lw_open_destroys(IrModule *m, IrFunc *f);               /* lw_ownership.c */
+ 
+ static uint64_t micros_now(void) {
+@@ -297,5 +299,5 @@
+     r->cx.symbol = f->symbol;
+     bool ok = ir_verify_func(r->ir, f);
+-    if (ok && f->stage == IR_RAW) ok = ir_init_pass(r->ir, f) && ir_verify_func(r->ir, f);
++    if (ok && f->stage == IR_RAW) ok = ir_init_pass(r->ir, f) && ir_verify_func(r->ir, f) && lw_open_destroys(r->ir, f) && ir_verify_func(r->ir, f);
+     r->cx.symbol = NULL;
+     arena_reset(r->cx.scratch);
+--- a/tests/one/P37/test_pipe.c
++++ b/tests/one/P37/test_pipe.c
+@@ -302,8 +302,8 @@
+     Outcome out = compile(&options, good, 3, 0, NULL);
+     expect(out.result == PIPE_WRITTEN && exists(object) && left_behind() == 1, "good file", out.why);
+-    expect(emitted == 8 && initialized == 8 && verified == 16, "good file", "each function once");
++    expect(emitted == 8 && initialized == 8 && verified == 24, "good file", "each function once");
+     static const char start[] = "branches forms branches forms branches forms headers images names names names expand expanded expand "
+-        "expanded expand expanded members members members infer index check build tree scan lower raw init canonical "
+-        "raw init canonical raw init canonical module protocols categories function function function thunk raw init canonical function box ";
++        "expanded expand expanded members members members infer index check build tree scan lower raw init canonical canonical "
++        "raw init canonical canonical raw init canonical canonical module protocols categories function function function thunk raw init canonical canonical function box ";
+     expect(!strncmp(ran, start, sizeof(start) - 1), "good file", "order of the stages");
+     size_t length = strlen(ran);

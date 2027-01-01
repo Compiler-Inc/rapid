@@ -1,0 +1,40 @@
+// Sets and dictionaries converted and cast; the key of a dictionary changes too.
+decls {
+  func up(_ s: Set<String>) -> Set<AnyHashable>
+  func trySet(_ x: Set<AnyHashable>) -> Set<Int>?
+  func forceSet(_ x: Set<AnyHashable>) -> Set<Int>
+  func forceDict(_ x: Dictionary<AnyHashable, Any>) -> Dictionary<String, Int>
+  func isArray(_ x: Array<Any>) -> Bool
+  func tryArrayOptional(_ x: Array<Any>?) -> Array<Int>?
+  func forceArrayOptional(_ x: Array<Any>?) -> Array<Int>
+  func forceOptional(_ x: Any?) -> Int
+  func isSet(_ x: Set<AnyHashable>) -> Bool
+}
+body @"M.up(_:)" {
+  (return (convert ty="Swift.Set<Swift.AnyHashable>" how=collection hole=1
+    inner=(convert ty="Swift.AnyHashable" how=hashable confs={"Swift.String: Swift.Hashable"} (placeholder ty="Swift.String" hole=1))
+    (var ty="Swift.Set<Swift.String>" ref=@"s")))
+}
+body @"M.trySet(_:)" {
+  (return (as_opt ty="Swift.Optional<Swift.Set<Swift.Int>>" to="Swift.Set<Swift.Int>" (var ty="Swift.Set<Swift.AnyHashable>" ref=@"x")))
+}
+body @"M.forceSet(_:)" {
+  (return (as_force ty="Swift.Set<Swift.Int>" to="Swift.Set<Swift.Int>" (var ty="Swift.Set<Swift.AnyHashable>" ref=@"x")))
+}
+body @"M.forceDict(_:)" {
+  (return (as_force ty="Swift.Dictionary<Swift.String, Swift.Int>" to="Swift.Dictionary<Swift.String, Swift.Int>"
+                    (var ty="Swift.Dictionary<Swift.AnyHashable, Any>" ref=@"x")))
+}
+body @"M.isSet(_:)" {
+  (return (is ty="Swift.Bool" to="Swift.Set<Swift.Int>" (var ty="Swift.Set<Swift.AnyHashable>" ref=@"x")))
+}
+body @"M.isArray(_:)" { (return (is ty="Swift.Bool" to="Swift.Array<Swift.Int>" (var ty="Swift.Array<Any>" ref=@"x"))) }
+body @"M.tryArrayOptional(_:)" {
+  (return (as_opt ty="Swift.Optional<Swift.Array<Swift.Int>>" to="Swift.Array<Swift.Int>" (var ty="Swift.Optional<Swift.Array<Any>>" ref=@"x")))
+}
+body @"M.forceArrayOptional(_:)" {
+  (return (as_force ty="Swift.Array<Swift.Int>" to="Swift.Array<Swift.Int>" loc=9:8 (var ty="Swift.Optional<Swift.Array<Any>>" ref=@"x")))
+}
+body @"M.forceOptional(_:)" {
+  (return (as_force ty="Swift.Int" to="Swift.Int" loc=10:8 (var ty="Swift.Optional<Any>" ref=@"x")))
+}

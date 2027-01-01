@@ -1,0 +1,7 @@
+print(plainTower())
+print(genericTower(on: Ground(height: 5)))
+print(genericTower(on: Sheet(below: Ground(height: 2), thickness: 2)))
+print(writtenOut(on: Ground(height: 7)))
+print(wide(on: Ground(height: 3)))
+print(mixed(on: Ground(height: 6)))
+print(rows(Ground(height: 1), 5, Ground(height: 2), Sheet(below: Ground(height: 8), thickness: 1)))

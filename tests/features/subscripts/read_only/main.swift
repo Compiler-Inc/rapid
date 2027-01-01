@@ -1,0 +1,7 @@
+let first = Week(hours: [8, 7, 9, 6, 5, 2, 1], scale: 1.5)
+let second = Week(hours: [4, 10, 9, 0, 12, -3, 20], scale: -0.5)
+print(first[0], first[scaled: 2], first["mon"] ?? -1, first["sun"] ?? -1, first["may"] ?? -1)
+print(weekend(first), weekend(second), second[scaled: 6])
+let schedule = Schedule(weeks: [first, second])
+print(schedule[0, 3], schedule[1, 4])
+print(difference(schedule, on: 6), difference(schedule, on: 0))

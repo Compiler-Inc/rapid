@@ -1,0 +1,36 @@
+//=== Main
+//--- a.swift
+enum Stop: Error { case now(Int) }
+func work(_ n: Int) throws {
+    defer { print("clean", n) }
+    if n > 1 { throw Stop.now(n) }
+    print("work", n)
+}
+//--- b.swift
+func run() {
+    for n in 1...3 {
+        defer { print("next") }
+        do { try work(n) }
+        catch Stop.now(2) { print("two"); continue }
+        catch { print("stop"); break }
+        print("done", n)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run()
+    }
+}
+//=== expect
+work 1
+clean 1
+done 1
+next
+clean 2
+two
+next
+clean 3
+stop
+next

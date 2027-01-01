@@ -1,0 +1,66 @@
+decls {
+enum Shape {
+    case circle(radius: Double)
+    case rectangle(width: Double, height: Double)
+    case polygon(sides: Int8, name: String, regular: Bool)
+    case empty
+}
+
+func area(_ shape: Shape) -> Double { }
+
+extension Shape {
+    var title: String { get { } }
+}
+}
+
+decls {
+func scaled(_ shape: Shape, by factor: Double) -> Shape { }
+
+func corners(_ shapes: [Shape]) -> Int { }
+}
+
+decls {
+let shapes: [Shape] = [
+    .circle(radius: 1.5),
+    .rectangle(width: 2.5, height: 4),
+    .rectangle(width: 3, height: 3),
+    .rectangle(width: 7, height: 0),
+    .polygon(sides: 5, name: "pentagon with a long name", regular: true),
+    .empty,
+]
+}
+
+body @"M.scaled(_:by:)"#"(M.Shape, Swift.Double) -> M.Shape" {
+  (switch loc=2:5 subject=(var ty="M.Shape" loc=2:12 ref=@"shape")
+    (clause loc=3:5 pat=(case ty="M.Shape" ref=@"M.Shape.circle(radius:)" (var ty="Swift.Double" let @"radius")) do= {
+      (return loc=4:9 (case ty="M.Shape" loc=4:17 ref=@"M.Shape.circle(radius:)" func="(Swift.Double) -> M.Shape" (call ty="Swift.Double" loc=4:39 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=4:39) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=4:32 ref=@"radius") (var ty="Swift.Double" loc=4:41 ref=@"factor"))))
+    })
+    (clause loc=5:5 pat=(case ty="M.Shape" ref=@"M.Shape.rectangle(width:height:)" (var ty="Swift.Double" let @"width") (var ty="Swift.Double" let @"height")) do= {
+      (return loc=6:9 (case ty="M.Shape" loc=6:17 ref=@"M.Shape.rectangle(width:height:)" func="(Swift.Double, Swift.Double) -> M.Shape" (call ty="Swift.Double" loc=6:40 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=6:40) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=6:34 ref=@"width") (var ty="Swift.Double" loc=6:42 ref=@"factor")) (call ty="Swift.Double" loc=6:65 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=6:65) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=6:58 ref=@"height") (var ty="Swift.Double" loc=6:67 ref=@"factor"))))
+    })
+    (clause loc=7:5 pat=(case ty="M.Shape" ref=@"M.Shape.polygon(sides:name:regular:)" (var ty="Swift.Int8" let @"sides") (var ty="Swift.String" let @"name") (any ty="Swift.Bool")) do= {
+      (return loc=8:9 (case ty="M.Shape" loc=8:17 ref=@"M.Shape.polygon(sides:name:regular:)" func="(Swift.Int8, Swift.String, Swift.Bool) -> M.Shape" (var ty="Swift.Int8" loc=8:32 ref=@"sides") (call ty="Swift.String" loc=8:50 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=8:50) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=8:45 ref=@"name") (string ty="Swift.String" loc=8:52 text="'" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (bool ty="Swift.Bool" loc=8:66 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+    })
+    (clause loc=9:5 pat=(case ty="M.Shape" ref=@"M.Shape.empty") do= {
+      (return loc=10:9 (var ty="M.Shape" loc=10:16 ref=@"shape"))
+    }))
+}
+body @"M.corners(_:)"#"(Swift.Array<M.Shape>) -> Swift.Int" {
+  (let_var loc=15:5 pat=(var ty="Swift.Int" var @"count") init=(int ty="Swift.Int" loc=15:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=16:5 id=1 pat=(var ty="M.Shape" let @"shape") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" loc=16:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Shape>>" base=(var ty="Swift.Array<M.Shape>" loc=16:18 ref=@"shapes") func="() -> Swift.IndexingIterator<Swift.Array<M.Shape>>") hole=1 next=(call ty="Swift.Optional<M.Shape>" loc=16:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shape>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Shape>>" lvalue loc=16:5 hole=1) func="() -> Swift.Optional<M.Shape>") do= {
+    (switch loc=17:9 subject=(var ty="M.Shape" loc=17:16 ref=@"shape")
+      (clause loc=18:9 pat=(case ty="M.Shape" ref=@"M.Shape.rectangle(width:height:)" (any ty="Swift.Double") (expr ty="Swift.Double" hole=2 (call ty="Swift.Bool" loc=18:43 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.Double>" func="(Swift.Double, Swift.Double) -> Swift.Bool" (int ty="Swift.Double" loc=18:43 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (placeholder ty="Swift.Double" loc=18:43 hole=2)))) do= {
+        (expr (call ty="()" loc=19:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:13 (var ty="Swift.Int" lvalue loc=19:13 ref=@"count")) (int ty="Swift.Int" loc=19:22 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      })
+      (clause loc=20:9 pat=(case ty="M.Shape" ref=@"M.Shape.rectangle(width:height:)" (any ty="Swift.Double") (any ty="Swift.Double")) do= {
+        (expr (call ty="()" loc=21:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=21:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=21:13 (var ty="Swift.Int" lvalue loc=21:13 ref=@"count")) (int ty="Swift.Int" loc=21:22 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      })
+      (clause loc=22:9 pat=(case ty="M.Shape" ref=@"M.Shape.polygon(sides:name:regular:)" (var ty="Swift.Int8" let @"sides") (any ty="Swift.String") (any ty="Swift.Bool")) do= {
+        (expr (call ty="()" loc=23:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=23:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=23:13 (var ty="Swift.Int" lvalue loc=23:13 ref=@"count")) (call ty="Swift.Int" loc=23:22 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=23:22) func="(Swift.Int8) -> Swift.Int" (var ty="Swift.Int8" loc=23:26 ref=@"sides"))))
+      })
+      (clause loc=24:9 pat=(case ty="M.Shape" ref=@"M.Shape.circle(radius:)" (any ty="Swift.Double")) pat=(case ty="M.Shape" ref=@"M.Shape.empty") do= {
+        (continue loc=25:13 to=1)
+      }))
+  })
+  (return loc=28:5 (load ty="Swift.Int" loc=28:12 (var ty="Swift.Int" lvalue loc=28:12 ref=@"count")))
+}

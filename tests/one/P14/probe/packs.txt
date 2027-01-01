@@ -1,0 +1,25 @@
+# Closure of breaks.swift, function that it is passed to, and its type there in the SIL of the stock compiler. With - the stock
+# compiler has an answer because it knows what the packs stand for; the two types alone do not tell it: () may be no
+# element or one that is (), and (Int, Cls) two elements or one tuple.
+a0	call	(@pack_guaranteed Pack{}) -> ()
+a1	call	(@pack_guaranteed Pack{Int}) -> ()
+a2	call	(@pack_guaranteed Pack{Int, Cls}) -> ()
+m0	mix	(@inout Int, @pack_guaranteed Pack{}) -> ()
+m1	mix	(@inout Int, @pack_guaranteed Pack{String}) -> ()
+e0	end	(@pack_guaranteed Pack{}, @owned Cls) -> ()
+e1	end	(@pack_guaranteed Pack{Int}, @owned Cls) -> ()
+r0	ret	-
+r1	ret	() -> @pack_out Pack{Int}
+r2	ret	-
+p0	pair	() -> (Int, @pack_out Pack{})
+p1	pair	() -> (Int, @pack_out Pack{Cls})
+t0	tup	-
+t1	tup	(@pack_guaranteed Pack{Int}) -> ()
+t2	tup	-
+u0	ptup	(Int, @pack_guaranteed Pack{}) -> ()
+u1	ptup	(Int, @pack_guaranteed Pack{Cls}) -> ()
+o0	own	(@owned String, @pack_guaranteed Pack{}, Int) -> ()
+o1	own	(@owned String, @pack_guaranteed Pack{Cls}, Int) -> ()
+a0	two	(@pack_guaranteed Pack{}, @pack_guaranteed Pack{}) -> ()
+a1	two	-
+a2	two	-

@@ -1,0 +1,8 @@
+print(cut(.disc))
+print(cut(.disc.inset(by: 1)))
+print(cut(.disc(5).inset(by: 1).inset(by: 2)))
+print(cut(.tile.inset(by: 1)))
+print(cut(.tile.inset(by: 1).turned()))
+print(cutSome(.disc.inset(by: 2), times: 3))
+print(cutSome(.disc(4).turned().turned()))
+print(cutSome(.tile))

@@ -1,0 +1,39 @@
+decls {
+@MainActor private(set) var updates: Swift.Int = 0
+private(set) nonisolated(unsafe) var plain: Swift.Array<Swift.Int> = [1]
+private(set) var made: Int { get { } set { } }
+struct S { private(set) var n: Swift.Int = 1; @MainActor private(set) static var m: Swift.Int = 2; private(set) var h: Int { get { } set { } } }
+@MainActor func bump() { }
+}
+
+decls {
+func far() async -> Int { }
+@MainActor func near(_ s: S) -> Int { }
+}
+
+decls {
+}
+
+global pat=(var ty="Swift.Int" var @"M.updates") {
+  (return (int ty="Swift.Int" loc=1:39 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+global pat=(var ty="Swift.Array<Swift.Int>" var @"M.plain") {
+  (return (array ty="Swift.Array<Swift.Int>" loc=2:46 (int ty="Swift.Int" loc=2:47 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Int" var @"M.S.m") {
+  (return (int ty="Swift.Int" loc=4:75 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.made.get" {
+  (return (int ty="Swift.Int" loc=3:36 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.made.set" { }
+body @"M.S.h.get" {
+  (return (int ty="Swift.Int" loc=4:110 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.S.h.set" { }
+body @"M.S.init()"#"() -> M.S" {
+  (return)
+}
+body @"M.bump()"#"() -> ()" {
+  (expr (call ty="()" loc=5:34 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=5:34) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=5:26 (var ty="Swift.Int" lvalue loc=5:26 ref=@"M.updates")) (int ty="Swift.Int" loc=5:37 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

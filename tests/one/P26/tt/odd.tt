@@ -1,0 +1,92 @@
+// Calls with types, places and texts that a handler could take for something else; three with wrong arguments.
+decls {
+  protocol P: AnyObject {}
+  final class C { var n: Int }
+  class Tail {}
+  class Gen<T> {}
+  struct Wrap { var c: C }
+  func makeC() -> C
+  func side() -> Builtin.RawPointer
+  func flag() -> Builtin.Int1
+  func text(_ p: Builtin.RawPointer) -> Builtin.RawPointer
+  func ignored(_ p: Builtin.RawPointer)
+  func toNativeP(_ c: any P) -> Builtin.NativeObject
+  func castRefP(_ c: any P) -> C
+  func castRefToP(_ c: C) -> any P
+  func castRefObj<T: AnyObject>(_ c: T) -> C
+  func castRefFromObj<T: AnyObject>(_ c: C) -> T
+  func castRefAnyC<T>(_ c: T) -> C
+  func bridgeToC(_ c: Builtin.BridgeObject) -> C
+  func cToBridge(_ c: C) -> Builtin.BridgeObject
+  func bridgeOpt(_ c: Optional<Builtin.BridgeObject>) -> C?
+  func bridgeRaw(_ c: Builtin.BridgeObject) -> Builtin.RawPointer
+  func rawBridge(_ p: Builtin.RawPointer) -> Builtin.BridgeObject
+  func toRawP(_ c: any P) -> Builtin.RawPointer
+  func toRawOpt(_ c: C?) -> Builtin.RawPointer
+  func toRawT<T>(_ c: T) -> Builtin.RawPointer
+  func fromRawP(_ p: Builtin.RawPointer) -> any P
+  func fromRawOpt(_ p: Builtin.RawPointer) -> C?
+  func fromRawT<T>(_ p: Builtin.RawPointer) -> T
+  func uniqueP(_ c: inout any P) -> Builtin.Int1
+  func uniqueT<T>(_ c: inout T) -> Builtin.Int1
+  func uniqueValue(_ c: C) -> Builtin.Int1
+  func beginOpt(_ c: inout C?) -> Builtin.Int1
+  func reNative(_ c: Builtin.BridgeObject) -> C
+  func reP(_ c: any P) -> C
+  func retainWrap(_ c: Wrap)
+  func releaseTemp()
+  func retainT<T>(_ c: T)
+  func fixTemp()
+  func storeOrder()
+  func failText()
+  func failCall()
+  func failSide(_ b: Builtin.Int1)
+  func nested(_ p: Builtin.RawPointer, _ n: Builtin.Word) -> C
+  func deep<T>(_ p: Builtin.RawPointer) -> Gen<Gen<T?>>
+  func pairs<T>(_ p: Builtin.RawPointer) -> (T, (C, ()))
+  func nothing(_ p: Builtin.RawPointer)
+  func fewer()
+  func noTypes(_ p: Builtin.RawPointer) -> Builtin.RawPointer
+  func otherClass(_ n: Builtin.Word) -> Tail
+  func longName(_ p: Builtin.RawPointer)
+}
+body @"M.toNativeP(_:)"#"(any M.P) -> Builtin.NativeObject" { (return (builtin ty="Builtin.NativeObject" name="unsafeCastToNativeObject" subs="<any M.P>" (var ty="any M.P" ref=@"c"))) }
+body @"M.castRefP(_:)"#"(any M.P) -> M.C" { (return (builtin ty="M.C" name="castReference" subs="<any M.P, M.C>" (var ty="any M.P" ref=@"c"))) }
+body @"M.castRefToP(_:)"#"(M.C) -> any M.P" { (return (builtin ty="any M.P" name="castReference" subs="<M.C, any M.P>" (var ty="M.C" ref=@"c"))) }
+body @"M.castRefObj(_:)"#"($0_0) -> M.C" { (return (builtin ty="M.C" name="castReference" subs="<$0_0, M.C>" (var ty="$0_0" ref=@"c"))) }
+body @"M.castRefFromObj(_:)"#"(M.C) -> $0_0" { (return (builtin ty="$0_0" name="castReference" subs="<M.C, $0_0>" (var ty="M.C" ref=@"c"))) }
+body @"M.castRefAnyC(_:)"#"($0_0) -> M.C" { (return (builtin ty="M.C" name="castReference" subs="<$0_0, M.C>" (var ty="$0_0" ref=@"c"))) }
+body @"M.bridgeToC(_:)"#"(Builtin.BridgeObject) -> M.C" { (return (builtin ty="M.C" name="castReference" subs="<Builtin.BridgeObject, M.C>" (var ty="Builtin.BridgeObject" ref=@"c"))) }
+body @"M.cToBridge(_:)"#"(M.C) -> Builtin.BridgeObject" { (return (builtin ty="Builtin.BridgeObject" name="castReference" subs="<M.C, Builtin.BridgeObject>" (var ty="M.C" ref=@"c"))) }
+body @"M.bridgeOpt(_:)"#"(Swift.Optional<Builtin.BridgeObject>) -> Swift.Optional<M.C>" { (return (builtin ty="Swift.Optional<M.C>" name="castReference" subs="<Swift.Optional<Builtin.BridgeObject>, Swift.Optional<M.C>>" (var ty="Swift.Optional<Builtin.BridgeObject>" ref=@"c"))) }
+body @"M.bridgeRaw(_:)"#"(Builtin.BridgeObject) -> Builtin.RawPointer" { (return (builtin ty="Builtin.RawPointer" name="bridgeToRawPointer" subs="<Builtin.BridgeObject>" (var ty="Builtin.BridgeObject" ref=@"c"))) }
+body @"M.rawBridge(_:)"#"(Builtin.RawPointer) -> Builtin.BridgeObject" { (return (builtin ty="Builtin.BridgeObject" name="bridgeFromRawPointer" subs="<Builtin.BridgeObject>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.toRawP(_:)"#"(any M.P) -> Builtin.RawPointer" { (return (builtin ty="Builtin.RawPointer" name="bridgeToRawPointer" subs="<any M.P>" (var ty="any M.P" ref=@"c"))) }
+body @"M.toRawOpt(_:)"#"(Swift.Optional<M.C>) -> Builtin.RawPointer" { (return (builtin ty="Builtin.RawPointer" name="bridgeToRawPointer" subs="<Swift.Optional<M.C>>" (var ty="Swift.Optional<M.C>" ref=@"c"))) }
+body @"M.toRawT(_:)"#"($0_0) -> Builtin.RawPointer" { (return (builtin ty="Builtin.RawPointer" name="bridgeToRawPointer" subs="<$0_0>" (var ty="$0_0" ref=@"c"))) }
+body @"M.fromRawP(_:)"#"(Builtin.RawPointer) -> any M.P" { (return (builtin ty="any M.P" name="bridgeFromRawPointer" subs="<any M.P>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.fromRawOpt(_:)"#"(Builtin.RawPointer) -> Swift.Optional<M.C>" { (return (builtin ty="Swift.Optional<M.C>" name="bridgeFromRawPointer" subs="<Swift.Optional<M.C>>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.fromRawT(_:)"#"(Builtin.RawPointer) -> $0_0" { (return (builtin ty="$0_0" name="bridgeFromRawPointer" subs="<$0_0>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.uniqueP(_:)"#"(inout any M.P) -> Builtin.Int1" { (return (builtin ty="Builtin.Int1" name="isUnique" subs="<any M.P>" (inout ty="any M.P" (var ty="any M.P" lvalue ref=@"c")))) }
+body @"M.uniqueT(_:)"#"(inout $0_0) -> Builtin.Int1" { (return (builtin ty="Builtin.Int1" name="isUnique" subs="<$0_0>" (inout ty="$0_0" (var ty="$0_0" lvalue ref=@"c")))) }
+body @"M.uniqueValue(_:)"#"(M.C) -> Builtin.Int1" { (return (builtin ty="Builtin.Int1" name="isUnique" subs="<M.C>" (var ty="M.C" ref=@"c"))) }
+body @"M.beginOpt(_:)"#"(inout Swift.Optional<M.C>) -> Builtin.Int1" { (return (builtin ty="Builtin.Int1" name="beginCOWMutation" subs="<Swift.Optional<M.C>>" (inout ty="Swift.Optional<M.C>" (var ty="Swift.Optional<M.C>" lvalue ref=@"c")))) }
+body @"M.reNative(_:)"#"(Builtin.BridgeObject) -> M.C" { (return (builtin ty="M.C" name="reinterpretCast" subs="<Builtin.BridgeObject, M.C>" (var ty="Builtin.BridgeObject" ref=@"c"))) }
+body @"M.reP(_:)"#"(any M.P) -> M.C" { (return (builtin ty="M.C" name="reinterpretCast" subs="<any M.P, M.C>" (var ty="any M.P" ref=@"c"))) }
+body @"M.retainWrap(_:)"#"(M.Wrap) -> ()" { (expr (builtin ty="()" name="retain" subs="<M.Wrap>" (var ty="M.Wrap" ref=@"c"))) }
+body @"M.releaseTemp()"#"() -> ()" { (expr (builtin ty="()" name="release" subs="<M.C>" (call ty="M.C" ref=@"M.makeC()" func="() -> M.C" ))) }
+body @"M.retainT(_:)"#"($0_0) -> ()" { (expr (builtin ty="()" name="retain" subs="<$0_0>" (var ty="$0_0" ref=@"c"))) }
+body @"M.fixTemp()"#"() -> ()" { (expr (builtin ty="()" name="fixLifetime" subs="<M.C>" (call ty="M.C" ref=@"M.makeC()" func="() -> M.C" ))) }
+body @"M.storeOrder()"#"() -> ()" { (expr (builtin ty="()" name="storeRaw" subs="<M.C>" (call ty="M.C" ref=@"M.makeC()" func="() -> M.C" ) (call ty="Builtin.RawPointer" ref=@"M.side()" func="() -> Builtin.RawPointer" ))) }
+body @"M.failText()"#"() -> ()" { (expr (builtin ty="()" name="condfail_message" (call ty="Builtin.Int1" ref=@"M.flag()" func="() -> Builtin.Int1" ) (string ty="Builtin.RawPointer" text="the message"))) }
+body @"M.failCall()"#"() -> ()" { (expr (builtin ty="()" name="condfail_message" (call ty="Builtin.Int1" ref=@"M.flag()" func="() -> Builtin.Int1" ) (call ty="Builtin.RawPointer" ref=@"M.text(_:)" func="(Builtin.RawPointer) -> Builtin.RawPointer" (string ty="Builtin.RawPointer" text="not the message")))) }
+body @"M.failSide(_:)"#"(Builtin.Int1) -> ()" { (expr (builtin ty="()" name="condfail_message" (var ty="Builtin.Int1" ref=@"b") (call ty="Builtin.RawPointer" ref=@"M.side()" func="() -> Builtin.RawPointer" ))) }
+body @"M.nested(_:_:)"#"(Builtin.RawPointer, Builtin.Word) -> M.C" { (return (builtin ty="M.C" name="take" subs="<M.C>" (builtin ty="Builtin.RawPointer" name="gep_Word" subs="<M.C>" (builtin ty="Builtin.RawPointer" name="bridgeToRawPointer" subs="<M.C>" (call ty="M.C" ref=@"M.makeC()" func="() -> M.C" )) (var ty="Builtin.Word" ref=@"n")))) }
+body @"M.deep(_:)"#"(Builtin.RawPointer) -> M.Gen<M.Gen<Swift.Optional<$0_0>>>" { (return (builtin ty="M.Gen<M.Gen<Swift.Optional<$0_0>>>" name="loadRaw" subs="<M.Gen<M.Gen<Swift.Optional<$0_0>>>>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.pairs(_:)"#"(Builtin.RawPointer) -> ($0_0, (M.C, ()))" { (return (builtin ty="($0_0, (M.C, ()))" name="take" subs="<($0_0, (M.C, ()))>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.nothing(_:)"#"(Builtin.RawPointer) -> ()" { (expr (builtin ty="()" name="take" subs="<()>" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.fewer()"#"() -> ()" { (expr (builtin ty="()" name="storeRaw" subs="<M.C>" (call ty="M.C" ref=@"M.makeC()" func="() -> M.C" ))) }
+body @"M.noTypes(_:)"#"(Builtin.RawPointer) -> Builtin.RawPointer" { (return (builtin ty="Builtin.RawPointer" name="gep_Word" (var ty="Builtin.RawPointer" ref=@"p") (builtin ty="Builtin.Word" name="sizeof" subs="<M.C>"))) }
+body @"M.otherClass(_:)"#"(Builtin.Word) -> M.Tail" { (return (builtin ty="M.Tail" name="allocWithTailElems_1" subs="<M.C, M.C>" (var ty="Builtin.Word" ref=@"n"))) }
+body @"M.longName(_:)"#"(Builtin.RawPointer) -> ()" { (expr (builtin ty="()" name="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" (var ty="Builtin.RawPointer" ref=@"p"))) }
+body @"M.ignored(_:)"#"(Builtin.RawPointer) -> ()" { (expr (discard ty="()" (builtin ty="M.C" name="take" subs="<M.C>" (var ty="Builtin.RawPointer" ref=@"p")))) (expr (builtin ty="M.C" name="loadRaw" subs="<M.C>" (var ty="Builtin.RawPointer" ref=@"p"))) (expr (builtin ty="Builtin.Int1" name="isUnique" subs="<M.C>" (var ty="Builtin.RawPointer" ref=@"p"))) }

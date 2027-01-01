@@ -1,0 +1,1135 @@
+sil_stage raw
+
+import Builtin
+import Swift
+import SwiftShims
+
+struct Bad : Error {
+  init()
+}
+
+class C {
+  @objc deinit
+  init()
+}
+
+struct Box<T> {
+  @_hasStorage var v: T { get set }
+  func get() -> T
+  init(v: T)
+}
+
+func e1(_ f: @escaping (Int) throws(Bad) -> C) -> Box<(Int) throws(Bad) -> C>
+
+func e2(_ f: @escaping @Sendable (Int) async throws -> C) -> Box<@Sendable (Int) async throws -> C>
+
+func e3(_ f: @escaping @MainActor @Sendable (Int) -> Int) -> Box<@MainActor @Sendable (Int) -> Int>
+
+func e4(_ f: @escaping (__owned C, consuming String) -> Int) -> Box<(__owned C, consuming String) -> Int>
+
+func e5(_ f: @escaping @convention(block) (Int) -> Int) -> Box<@convention(block) (Int) -> Int>
+
+func e6(_ f: @escaping (Int) async -> sending C) -> Box<(Int) async -> sending C>
+
+func e7(_ f: @escaping (sending C) -> ()) -> Box<(sending C) -> ()>
+
+func e8(_ f: @escaping (@autoclosure () -> Int) -> ()) -> Box<(@autoclosure () -> Int) -> ()>
+
+func e9(_ f: @escaping @isolated(any) (Int) async -> Int) -> Box<@isolated(any) (Int) async -> Int>
+
+func f1(_ f: nonisolated(nonsending) @escaping (Int) async -> Int) -> Box<nonisolated(nonsending) (Int) async -> Int>
+
+func f2(_ f: @escaping (isolated (any Actor)?) async -> Int) -> Box<(isolated (any Actor)?) async -> Int>
+
+func f3(_ f: @escaping () -> any Error.Type) -> Box<() -> any Error.Type>
+
+func f4(_ f: @escaping ((any Error).Type) -> any AnyObject.Type) -> Box<((any Error).Type) -> any AnyObject.Type>
+
+func f5<E>(_ f: @escaping () throws(E) -> C) -> Box<() throws(E) -> C> where E : Error
+
+func withE<T, E>(_ f: () throws(E) -> T) throws(E) -> T where E : Error
+
+func g1() -> (Int) -> Int
+
+func g2(_ x: [() -> Int]) -> [Int]
+
+func g3(_ x: (Int) -> Int) -> Int
+
+func g4(_ x: () -> Int) -> Int
+
+func g5(_ x: [any Error]) -> [any Error.Type]
+
+func g6(_ x: [(Int) -> Int]) -> [((Int) -> Int)?]
+
+// Bad.init()
+// Isolation: unspecified
+sil [ossa] @$s1M3BadVACycfC : $@convention(method) (@thin Bad.Type) -> Bad {
+bb0(%0 : $@thin Bad.Type):
+  %1 = alloc_box ${ var Bad }, var, name "self"
+  %2 = mark_uninitialized [rootself] %1 : ${ var Bad }
+  %3 = begin_borrow [var_decl] %2 : ${ var Bad }
+  %4 = project_box %3 : ${ var Bad }, 0
+  %5 = load [trivial] %4 : $*Bad
+  end_borrow %3 : ${ var Bad }
+  destroy_value %2 : ${ var Bad }
+  return %5 : $Bad
+} // end sil function '$s1M3BadVACycfC'
+
+// protocol witness for Error._domain.getter in conformance Bad
+// Isolation: unspecified
+sil shared [transparent] [serialized] [thunk] [ossa] @$s1M3BadVs5ErrorAAsADP7_domainSSvgTW : $@convention(witness_method: Error) (@in_guaranteed Bad) -> @owned String {
+bb0(%0 : $*Bad):
+  // function_ref Error._domain.getter
+  %1 = function_ref @$ss5ErrorPsE7_domainSSvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+  %2 = apply %1<Bad>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+  return %2 : $String
+} // end sil function '$s1M3BadVs5ErrorAAsADP7_domainSSvgTW'
+
+// Error._domain.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE7_domainSSvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+
+// protocol witness for Error._code.getter in conformance Bad
+// Isolation: unspecified
+sil shared [transparent] [serialized] [thunk] [ossa] @$s1M3BadVs5ErrorAAsADP5_codeSivgTW : $@convention(witness_method: Error) (@in_guaranteed Bad) -> Int {
+bb0(%0 : $*Bad):
+  // function_ref Error._code.getter
+  %1 = function_ref @$ss5ErrorPsE5_codeSivg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+  %2 = apply %1<Bad>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+  return %2 : $Int
+} // end sil function '$s1M3BadVs5ErrorAAsADP5_codeSivgTW'
+
+// Error._code.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE5_codeSivg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+
+// protocol witness for Error._userInfo.getter in conformance Bad
+// Isolation: unspecified
+sil shared [transparent] [serialized] [thunk] [ossa] @$s1M3BadVs5ErrorAAsADP9_userInfoyXlSgvgTW : $@convention(witness_method: Error) (@in_guaranteed Bad) -> @owned Optional<AnyObject> {
+bb0(%0 : $*Bad):
+  // function_ref Error._userInfo.getter
+  %1 = function_ref @$ss5ErrorPsE9_userInfoyXlSgvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  %2 = apply %1<Bad>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  return %2 : $Optional<AnyObject>
+} // end sil function '$s1M3BadVs5ErrorAAsADP9_userInfoyXlSgvgTW'
+
+// Error._userInfo.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE9_userInfoyXlSgvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+
+// protocol witness for Error._getEmbeddedNSError() in conformance Bad
+// Isolation: unspecified
+sil shared [transparent] [serialized] [thunk] [ossa] @$s1M3BadVs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW : $@convention(witness_method: Error) (@in_guaranteed Bad) -> @owned Optional<AnyObject> {
+bb0(%0 : $*Bad):
+  // function_ref Error._getEmbeddedNSError()
+  %1 = function_ref @$ss5ErrorPsE19_getEmbeddedNSErroryXlSgyF : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  %2 = apply %1<Bad>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  return %2 : $Optional<AnyObject>
+} // end sil function '$s1M3BadVs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW'
+
+// Error._getEmbeddedNSError()
+// Isolation: unspecified
+sil @$ss5ErrorPsE19_getEmbeddedNSErroryXlSgyF : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+
+// C.deinit
+// Isolation: unspecified
+sil [ossa] @$s1M1CCfd : $@convention(method) (@guaranteed C) -> @owned Builtin.NativeObject {
+bb0(%0 : @guaranteed $C):
+  debug_value %0 : $C, let, name "self", argno 1
+  %2 = unchecked_ref_cast %0 : $C to $Builtin.NativeObject
+  %3 = unchecked_ownership_conversion %2 : $Builtin.NativeObject, @guaranteed to @owned
+  return %3 : $Builtin.NativeObject
+} // end sil function '$s1M1CCfd'
+
+// C.__deallocating_deinit
+// Isolation: nonisolated
+sil [ossa] @$s1M1CCfD : $@convention(method) (@owned C) -> () {
+bb0(%0 : @owned $C):
+  debug_value %0 : $C, let, name "self", argno 1
+  // function_ref C.deinit
+  %2 = function_ref @$s1M1CCfd : $@convention(method) (@guaranteed C) -> @owned Builtin.NativeObject
+  %3 = begin_borrow %0 : $C
+  %4 = apply %2(%3) : $@convention(method) (@guaranteed C) -> @owned Builtin.NativeObject
+  end_borrow %3 : $C
+  end_lifetime %0 : $C
+  %7 = unchecked_ref_cast %4 : $Builtin.NativeObject to $C
+  dealloc_ref %7 : $C
+  %9 = tuple ()
+  return %9 : $()
+} // end sil function '$s1M1CCfD'
+
+// C.__allocating_init()
+// Isolation: unspecified
+sil [serialized] [exact_self_class] [ossa] @$s1M1CCACycfC : $@convention(method) (@thick C.Type) -> @owned C {
+bb0(%0 : $@thick C.Type):
+  %1 = alloc_ref $C
+  // function_ref C.init()
+  %2 = function_ref @$s1M1CCACycfc : $@convention(method) (@owned C) -> @owned C
+  %3 = apply %2(%1) : $@convention(method) (@owned C) -> @owned C
+  return %3 : $C
+} // end sil function '$s1M1CCACycfC'
+
+// C.init()
+// Isolation: unspecified
+sil [ossa] @$s1M1CCACycfc : $@convention(method) (@owned C) -> @owned C {
+bb0(%0 : @owned $C):
+  debug_value %0 : $C, let, name "self", argno 1
+  %2 = mark_uninitialized [rootself] %0 : $C
+  %3 = copy_value %2 : $C
+  destroy_value %2 : $C
+  return %3 : $C
+} // end sil function '$s1M1CCACycfc'
+
+// Box.v.getter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3BoxV1vxvg : $@convention(method) <T> (@in_guaranteed Box<T>) -> @out T {
+bb0(%0 : $*T, %1 : $*Box<T>):
+  debug_value %1 : $*Box<T>, let, name "self", argno 1, expr op_deref
+  %3 = struct_element_addr %1 : $*Box<T>, #Box.v
+  copy_addr %3 to [init] %0 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M3BoxV1vxvg'
+
+// Box.v.setter
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3BoxV1vxvs : $@convention(method) <T> (@in T, @inout Box<T>) -> () {
+bb0(%0 : $*T, %1 : $*Box<T>):
+  debug_value %0 : $*T, let, name "value", argno 1, expr op_deref
+  debug_value %1 : $*Box<T>, var, name "self", argno 2, expr op_deref
+  %4 = alloc_stack $T
+  copy_addr %0 to [init] %4 : $*T
+  %6 = begin_access [modify] [unknown] %1 : $*Box<T>
+  %7 = struct_element_addr %6 : $*Box<T>, #Box.v
+  copy_addr [take] %4 to %7 : $*T
+  end_access %6 : $*Box<T>
+  dealloc_stack %4 : $*T
+  destroy_addr %0 : $*T
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M3BoxV1vxvs'
+
+// Box.v.modify
+// Isolation: unspecified
+sil [transparent] [ossa] @$s1M3BoxV1vxvM : $@yield_once @convention(method) <T> (@inout Box<T>) -> @yields @inout T {
+bb0(%0 : $*Box<T>):
+  debug_value %0 : $*Box<T>, var, name "self", argno 1, expr op_deref
+  %2 = begin_access [modify] [unknown] %0 : $*Box<T>
+  %3 = struct_element_addr %2 : $*Box<T>, #Box.v
+  yield %3 : $*T, resume bb1, unwind bb2
+
+bb1:
+  end_access %2 : $*Box<T>
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %2 : $*Box<T>
+  unwind 
+} // end sil function '$s1M3BoxV1vxvM'
+
+// Box.get()
+// Isolation: unspecified
+sil [ossa] @$s1M3BoxV3getxyF : $@convention(method) <T> (@in_guaranteed Box<T>) -> @out T {
+bb0(%0 : $*T, %1 : $*Box<T>):
+  debug_value %1 : $*Box<T>, let, name "self", argno 1, expr op_deref
+  %3 = struct_element_addr %1 : $*Box<T>, #Box.v
+  copy_addr %3 to [init] %0 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M3BoxV3getxyF'
+
+// Box.init(v:)
+// Isolation: unspecified
+sil [ossa] @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <T> (@in T, @thin Box<T>.Type) -> @out Box<T> {
+bb0(%0 : $*Box<T>, %1 : $*T, %2 : $@thin Box<T>.Type):
+  %3 = struct_element_addr %0 : $*Box<T>, #Box.v
+  copy_addr [take] %1 to [init] %3 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M3BoxV1vACyxGx_tcfC'
+
+// e1(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e1yAA3BoxVyAA1CCSiAA3BadVYKcGAFSiAHYKcF : $@convention(thin) (@guaranteed @callee_guaranteed (Int) -> (@owned C, @error Bad)) -> @owned Box<(Int) throws(Bad) -> C> {
+bb0(%0 : @guaranteed $@callee_guaranteed (Int) -> (@owned C, @error Bad)):
+  debug_value %0 : $@callee_guaranteed (Int) -> (@owned C, @error Bad), let, name "f", argno 1
+  %2 = alloc_stack $Box<(Int) throws(Bad) -> C>
+  %3 = metatype $@thin Box<(Int) throws(Bad) -> C>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <Int, Bad, C>
+  %5 = copy_value %0 : $@callee_guaranteed (Int) -> (@owned C, @error Bad)
+  // function_ref thunk for @escaping @callee_guaranteed (@unowned Int) -> (@owned C, @error @owned Bad)
+  %6 = function_ref @$sSi1M1CCAA3BadVIegyozo_SiAcEIegnrzr_TR : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> (@owned C, @error Bad)) -> (@out C, @error_indirect Bad)
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> (@owned C, @error Bad)) -> (@out C, @error_indirect Bad)
+  %8 = convert_function %7 : $@callee_guaranteed (@in_guaranteed Int) -> (@out C, @error_indirect Bad) to $@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <Int, Bad, C>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <Int, Bad, C>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(Int) throws(Bad) -> C>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <Int, Bad, C>
+  %13 = load [take] %2 : $*Box<(Int) throws(Bad) -> C>
+  dealloc_stack %2 : $*Box<(Int) throws(Bad) -> C>
+  return %13 : $Box<(Int) throws(Bad) -> C>
+} // end sil function '$s1M2e1yAA3BoxVyAA1CCSiAA3BadVYKcGAFSiAHYKcF'
+
+// thunk for @escaping @callee_guaranteed (@unowned Int) -> (@owned C, @error @owned Bad)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSi1M1CCAA3BadVIegyozo_SiAcEIegnrzr_TR : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> (@owned C, @error Bad)) -> (@out C, @error_indirect Bad) {
+bb0(%0 : $*C, %1 : $*Bad, %2 : $*Int, %3 : @guaranteed $@callee_guaranteed (Int) -> (@owned C, @error Bad)):
+  %4 = load [trivial] %2 : $*Int
+  try_apply %3(%4) : $@callee_guaranteed (Int) -> (@owned C, @error Bad), normal bb1, error bb2
+
+bb1(%6 : @owned $C):
+  store %6 to [init] %0 : $*C
+  %8 = tuple ()
+  return %8 : $()
+
+bb2(%10 : $Bad):
+  store %10 to [trivial] %1 : $*Bad
+  throw_addr 
+} // end sil function '$sSi1M1CCAA3BadVIegyozo_SiAcEIegnrzr_TR'
+
+// e2(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e2yAA3BoxVyAA1CCSiYaYbKcGAFSiYaYbKcF : $@convention(thin) (@guaranteed @Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)) -> @owned Box<@Sendable (Int) async throws -> C> {
+bb0(%0 : @guaranteed $@Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)):
+  debug_value %0 : $@Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error), let, name "f", argno 1
+  %2 = alloc_stack $Box<@Sendable (Int) async throws -> C>
+  %3 = metatype $@thin Box<@Sendable (Int) async throws -> C>.Type
+  %4 = alloc_stack $@Sendable @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> (@out τ_0_1, @error any Error) for <Int, C>
+  %5 = copy_value %0 : $@Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)
+  // function_ref thunk for @escaping @callee_guaranteed @Sendable @async (@unowned Int) -> (@owned C, @error @owned Error)
+  %6 = function_ref @$sSi1M1CCs5Error_pIeghHyozo_SiACsAD_pIeghHnrzo_TR : $@convention(thin) @Sendable @async (@in_guaranteed Int, @guaranteed @Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)) -> (@out C, @error any Error)
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) @Sendable @async (@in_guaranteed Int, @guaranteed @Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)) -> (@out C, @error any Error)
+  %8 = convert_function %7 : $@Sendable @async @callee_guaranteed (@in_guaranteed Int) -> (@out C, @error any Error) to $@Sendable @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> (@out τ_0_1, @error any Error) for <Int, C>
+  store %8 to [init] %4 : $*@Sendable @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> (@out τ_0_1, @error any Error) for <Int, C>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<@Sendable (Int) async throws -> C>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@Sendable @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> (@out τ_0_1, @error any Error) for <Int, C>
+  %13 = load [take] %2 : $*Box<@Sendable (Int) async throws -> C>
+  dealloc_stack %2 : $*Box<@Sendable (Int) async throws -> C>
+  return %13 : $Box<@Sendable (Int) async throws -> C>
+} // end sil function '$s1M2e2yAA3BoxVyAA1CCSiYaYbKcGAFSiYaYbKcF'
+
+// thunk for @escaping @callee_guaranteed @Sendable @async (@unowned Int) -> (@owned C, @error @owned Error)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSi1M1CCs5Error_pIeghHyozo_SiACsAD_pIeghHnrzo_TR : $@convention(thin) @Sendable @async (@in_guaranteed Int, @guaranteed @Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)) -> (@out C, @error any Error) {
+bb0(%0 : $*C, %1 : $*Int, %2 : @guaranteed $@Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error)):
+  %3 = load [trivial] %1 : $*Int
+  try_apply %2(%3) : $@Sendable @async @callee_guaranteed (Int) -> (@owned C, @error any Error), normal bb1, error bb2
+
+bb1(%5 : @owned $C):
+  store %5 to [init] %0 : $*C
+  %7 = tuple ()
+  return %7 : $()
+
+bb2(%9 : @owned $any Error):
+  throw %9 : $any Error
+} // end sil function '$sSi1M1CCs5Error_pIeghHyozo_SiACsAD_pIeghHnrzo_TR'
+
+// e3(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e3yAA3BoxVyS2iYbScMYccGS2iYbScMYccF : $@convention(thin) (@guaranteed @Sendable @callee_guaranteed (Int) -> Int) -> @owned Box<@MainActor @Sendable (Int) -> Int> {
+bb0(%0 : @guaranteed $@Sendable @callee_guaranteed (Int) -> Int):
+  debug_value %0 : $@Sendable @callee_guaranteed (Int) -> Int, let, name "f", argno 1
+  %2 = alloc_stack $Box<@MainActor @Sendable (Int) -> Int>
+  %3 = metatype $@thin Box<@MainActor @Sendable (Int) -> Int>.Type
+  %4 = alloc_stack $@Sendable @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %5 = copy_value %0 : $@Sendable @callee_guaranteed (Int) -> Int
+  // function_ref thunk for @escaping @callee_guaranteed @Sendable (@unowned Int) -> (@unowned Int)
+  %6 = function_ref @$sS2iIeghyd_S2iIeghnr_TR : $@convention(thin) @Sendable (@in_guaranteed Int, @guaranteed @Sendable @callee_guaranteed (Int) -> Int) -> @out Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) @Sendable (@in_guaranteed Int, @guaranteed @Sendable @callee_guaranteed (Int) -> Int) -> @out Int
+  %8 = convert_function %7 : $@Sendable @callee_guaranteed (@in_guaranteed Int) -> @out Int to $@Sendable @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  store %8 to [init] %4 : $*@Sendable @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<@MainActor @Sendable (Int) -> Int>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@Sendable @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %13 = load [take] %2 : $*Box<@MainActor @Sendable (Int) -> Int>
+  dealloc_stack %2 : $*Box<@MainActor @Sendable (Int) -> Int>
+  return %13 : $Box<@MainActor @Sendable (Int) -> Int>
+} // end sil function '$s1M2e3yAA3BoxVyS2iYbScMYccGS2iYbScMYccF'
+
+// thunk for @escaping @callee_guaranteed @Sendable (@unowned Int) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sS2iIeghyd_S2iIeghnr_TR : $@convention(thin) @Sendable (@in_guaranteed Int, @guaranteed @Sendable @callee_guaranteed (Int) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Int, %2 : @guaranteed $@Sendable @callee_guaranteed (Int) -> Int):
+  %3 = load [trivial] %1 : $*Int
+  %4 = apply %2(%3) : $@Sendable @callee_guaranteed (Int) -> Int
+  store %4 to [trivial] %0 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+} // end sil function '$sS2iIeghyd_S2iIeghnr_TR'
+
+// e4(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e4yAA3BoxVySiAA1CCn_SSntcGSiAFn_SSntcF : $@convention(thin) (@guaranteed @callee_guaranteed (@owned C, @owned String) -> Int) -> @owned Box<(__owned C, consuming String) -> Int> {
+bb0(%0 : @guaranteed $@callee_guaranteed (@owned C, @owned String) -> Int):
+  debug_value %0 : $@callee_guaranteed (@owned C, @owned String) -> Int, let, name "f", argno 1
+  %2 = alloc_stack $Box<(__owned C, consuming String) -> Int>
+  %3 = metatype $@thin Box<(__owned C, consuming String) -> Int>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in τ_0_0, @in τ_0_1) -> @out τ_0_2 for <C, String, Int>
+  %5 = copy_value %0 : $@callee_guaranteed (@owned C, @owned String) -> Int
+  // function_ref thunk for @escaping @callee_guaranteed (@owned C, @owned String) -> (@unowned Int)
+  %6 = function_ref @$s1M1CCSSSiIegxxd_ACSSSiIegiir_TR : $@convention(thin) (@in C, @in String, @guaranteed @callee_guaranteed (@owned C, @owned String) -> Int) -> @out Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@in C, @in String, @guaranteed @callee_guaranteed (@owned C, @owned String) -> Int) -> @out Int
+  %8 = convert_function %7 : $@callee_guaranteed (@in C, @in String) -> @out Int to $@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in τ_0_0, @in τ_0_1) -> @out τ_0_2 for <C, String, Int>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in τ_0_0, @in τ_0_1) -> @out τ_0_2 for <C, String, Int>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(__owned C, consuming String) -> Int>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in τ_0_0, @in τ_0_1) -> @out τ_0_2 for <C, String, Int>
+  %13 = load [take] %2 : $*Box<(__owned C, consuming String) -> Int>
+  dealloc_stack %2 : $*Box<(__owned C, consuming String) -> Int>
+  return %13 : $Box<(__owned C, consuming String) -> Int>
+} // end sil function '$s1M2e4yAA3BoxVySiAA1CCn_SSntcGSiAFn_SSntcF'
+
+// thunk for @escaping @callee_guaranteed (@owned C, @owned String) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$s1M1CCSSSiIegxxd_ACSSSiIegiir_TR : $@convention(thin) (@in C, @in String, @guaranteed @callee_guaranteed (@owned C, @owned String) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*C, %2 : $*String, %3 : @guaranteed $@callee_guaranteed (@owned C, @owned String) -> Int):
+  %4 = load [take] %1 : $*C
+  %5 = load [take] %2 : $*String
+  %6 = apply %3(%4, %5) : $@callee_guaranteed (@owned C, @owned String) -> Int
+  store %6 to [trivial] %0 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M1CCSSSiIegxxd_ACSSSiIegiir_TR'
+
+// e5(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e5yAA3BoxVyS2iXBGS2iXBF : $@convention(thin) (@guaranteed @convention(block) (Int) -> Int) -> @owned Box<@convention(block) (Int) -> Int> {
+bb0(%0 : @guaranteed $@convention(block) (Int) -> Int):
+  %1 = copy_block %0 : $@convention(block) (Int) -> Int
+  debug_value %1 : $@convention(block) (Int) -> Int, let, name "f", argno 1
+  %3 = alloc_stack $Box<@convention(block) (Int) -> Int>
+  %4 = metatype $@thin Box<@convention(block) (Int) -> Int>.Type
+  %5 = begin_borrow %1 : $@convention(block) (Int) -> Int
+  %6 = copy_value %5 : $@convention(block) (Int) -> Int
+  %7 = alloc_stack $@convention(block) (Int) -> Int
+  store %6 to [init] %7 : $*@convention(block) (Int) -> Int
+  // function_ref Box.init(v:)
+  %9 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %10 = apply %9<@convention(block) (Int) -> Int>(%3, %7, %4) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %7 : $*@convention(block) (Int) -> Int
+  end_borrow %5 : $@convention(block) (Int) -> Int
+  %13 = load [take] %3 : $*Box<@convention(block) (Int) -> Int>
+  dealloc_stack %3 : $*Box<@convention(block) (Int) -> Int>
+  destroy_value %1 : $@convention(block) (Int) -> Int
+  return %13 : $Box<@convention(block) (Int) -> Int>
+} // end sil function '$s1M2e5yAA3BoxVyS2iXBGS2iXBF'
+
+// e6(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e6yAA3BoxVyAA1CCSiYaYTcGAFSiYaYTcF : $@convention(thin) (@guaranteed @async @callee_guaranteed (Int) -> @sil_sending @owned C) -> @owned Box<(Int) async -> sending C> {
+bb0(%0 : @guaranteed $@async @callee_guaranteed (Int) -> @sil_sending @owned C):
+  debug_value %0 : $@async @callee_guaranteed (Int) -> @sil_sending @owned C, let, name "f", argno 1
+  %2 = alloc_stack $Box<(Int) async -> sending C>
+  %3 = metatype $@thin Box<(Int) async -> sending C>.Type
+  %4 = alloc_stack $@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @sil_sending @out τ_0_1 for <Int, C>
+  %5 = copy_value %0 : $@async @callee_guaranteed (Int) -> @sil_sending @owned C
+  // function_ref thunk for @escaping @callee_guaranteed @async (@unowned Int) -> sending (@owned C)
+  %6 = function_ref @$sSi1M1CCIegHTyo_SiACIegHTnr_TR : $@convention(thin) @async (@in_guaranteed Int, @guaranteed @async @callee_guaranteed (Int) -> @sil_sending @owned C) -> @sil_sending @out C
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) @async (@in_guaranteed Int, @guaranteed @async @callee_guaranteed (Int) -> @sil_sending @owned C) -> @sil_sending @out C
+  %8 = convert_function %7 : $@async @callee_guaranteed (@in_guaranteed Int) -> @sil_sending @out C to $@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @sil_sending @out τ_0_1 for <Int, C>
+  store %8 to [init] %4 : $*@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @sil_sending @out τ_0_1 for <Int, C>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(Int) async -> sending C>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @sil_sending @out τ_0_1 for <Int, C>
+  %13 = load [take] %2 : $*Box<(Int) async -> sending C>
+  dealloc_stack %2 : $*Box<(Int) async -> sending C>
+  return %13 : $Box<(Int) async -> sending C>
+} // end sil function '$s1M2e6yAA3BoxVyAA1CCSiYaYTcGAFSiYaYTcF'
+
+// thunk for @escaping @callee_guaranteed @async (@unowned Int) -> sending (@owned C)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSi1M1CCIegHTyo_SiACIegHTnr_TR : $@convention(thin) @async (@in_guaranteed Int, @guaranteed @async @callee_guaranteed (Int) -> @sil_sending @owned C) -> @sil_sending @out C {
+bb0(%0 : $*C, %1 : $*Int, %2 : @guaranteed $@async @callee_guaranteed (Int) -> @sil_sending @owned C):
+  %3 = load [trivial] %1 : $*Int
+  %4 = apply %2(%3) : $@async @callee_guaranteed (Int) -> @sil_sending @owned C
+  store %4 to [init] %0 : $*C
+  %6 = tuple ()
+  return %6 : $()
+} // end sil function '$sSi1M1CCIegHTyo_SiACIegHTnr_TR'
+
+// e7(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e7yAA3BoxVyyAA1CCnYucGyAFnYucF : $@convention(thin) (@guaranteed @callee_guaranteed (@sil_sending @owned C) -> ()) -> @owned Box<(sending C) -> ()> {
+bb0(%0 : @guaranteed $@callee_guaranteed (@sil_sending @owned C) -> ()):
+  debug_value %0 : $@callee_guaranteed (@sil_sending @owned C) -> (), let, name "f", argno 1
+  %2 = alloc_stack $Box<(sending C) -> ()>
+  %3 = metatype $@thin Box<(sending C) -> ()>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_sending @in τ_0_0) -> @out τ_0_1 for <C, ()>
+  %5 = copy_value %0 : $@callee_guaranteed (@sil_sending @owned C) -> ()
+  // function_ref thunk for @escaping @callee_guaranteed (@owned sending C) -> ()
+  %6 = function_ref @$s1M1CCIegxT_ACytIegiTr_TR : $@convention(thin) (@sil_sending @in C, @guaranteed @callee_guaranteed (@sil_sending @owned C) -> ()) -> @out ()
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@sil_sending @in C, @guaranteed @callee_guaranteed (@sil_sending @owned C) -> ()) -> @out ()
+  %8 = convert_function %7 : $@callee_guaranteed (@sil_sending @in C) -> @out () to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_sending @in τ_0_0) -> @out τ_0_1 for <C, ()>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_sending @in τ_0_0) -> @out τ_0_1 for <C, ()>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(sending C) -> ()>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_sending @in τ_0_0) -> @out τ_0_1 for <C, ()>
+  %13 = load [take] %2 : $*Box<(sending C) -> ()>
+  dealloc_stack %2 : $*Box<(sending C) -> ()>
+  return %13 : $Box<(sending C) -> ()>
+} // end sil function '$s1M2e7yAA3BoxVyyAA1CCnYucGyAFnYucF'
+
+// thunk for @escaping @callee_guaranteed (@owned sending C) -> ()
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$s1M1CCIegxT_ACytIegiTr_TR : $@convention(thin) (@sil_sending @in C, @guaranteed @callee_guaranteed (@sil_sending @owned C) -> ()) -> @out () {
+bb0(%0 : $*(), %1 : $*C, %2 : @guaranteed $@callee_guaranteed (@sil_sending @owned C) -> ()):
+  %3 = load [take] %1 : $*C
+  %4 = apply %2(%3) : $@callee_guaranteed (@sil_sending @owned C) -> ()
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M1CCIegxT_ACytIegiTr_TR'
+
+// e8(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e8yAA3BoxVyySiyXKcGySiyXKcF : $@convention(thin) (@guaranteed @callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()) -> @owned Box<(@autoclosure () -> Int) -> ()> {
+bb0(%0 : @guaranteed $@callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()):
+  debug_value %0 : $@callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> (), let, name "f", argno 1
+  %2 = alloc_stack $Box<(@autoclosure () -> Int) -> ()>
+  %3 = metatype $@thin Box<(@autoclosure () -> Int) -> ()>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <() -> Int, ()>
+  %5 = copy_value %0 : $@callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()
+  // function_ref thunk for @escaping @callee_guaranteed (@guaranteed @callee_guaranteed () -> (@unowned Int)) -> ()
+  %6 = function_ref @$sSiIgd_Iegg_xRi_zRi0_zlySiIsgr_ytIegnr_TR : $@convention(thin) (@in_guaranteed @noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>, @guaranteed @callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()) -> @out ()
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@in_guaranteed @noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>, @guaranteed @callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()) -> @out ()
+  %8 = convert_function %7 : $@callee_guaranteed (@in_guaranteed @noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>) -> @out () to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <() -> Int, ()>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <() -> Int, ()>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(@autoclosure () -> Int) -> ()>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <() -> Int, ()>
+  %13 = load [take] %2 : $*Box<(@autoclosure () -> Int) -> ()>
+  dealloc_stack %2 : $*Box<(@autoclosure () -> Int) -> ()>
+  return %13 : $Box<(@autoclosure () -> Int) -> ()>
+} // end sil function '$s1M2e8yAA3BoxVyySiyXKcGySiyXKcF'
+
+// thunk for @escaping @callee_guaranteed (@guaranteed @callee_guaranteed () -> (@unowned Int)) -> ()
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSiIgd_Iegg_xRi_zRi0_zlySiIsgr_ytIegnr_TR : $@convention(thin) (@in_guaranteed @noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>, @guaranteed @callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()) -> @out () {
+bb0(%0 : $*(), %1 : $*@noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>, %2 : @guaranteed $@callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()):
+  %3 = load_borrow %1 : $*@noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %4 = convert_function %3 : $@noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int> to $@noescape @callee_guaranteed () -> @out Int
+  %5 = copy_value %4 : $@noescape @callee_guaranteed () -> @out Int
+  // function_ref thunk for @callee_guaranteed () -> (@out Int)
+  %6 = function_ref @$sSiIgr_SiIegd_TR : $@convention(thin) (@guaranteed @noescape @callee_guaranteed () -> @out Int) -> Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@guaranteed @noescape @callee_guaranteed () -> @out Int) -> Int
+  %8 = convert_escape_to_noescape [not_guaranteed] %7 : $@callee_guaranteed () -> Int to $@noescape @callee_guaranteed () -> Int
+  %9 = begin_borrow %8 : $@noescape @callee_guaranteed () -> Int
+  %10 = apply %2(%9) : $@callee_guaranteed (@guaranteed @noescape @callee_guaranteed () -> Int) -> ()
+  %11 = tuple ()
+  end_borrow %9 : $@noescape @callee_guaranteed () -> Int
+  destroy_value %8 : $@noescape @callee_guaranteed () -> Int
+  destroy_value %7 : $@callee_guaranteed () -> Int
+  end_borrow %3 : $@noescape @callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  return %11 : $()
+} // end sil function '$sSiIgd_Iegg_xRi_zRi0_zlySiIsgr_ytIegnr_TR'
+
+// thunk for @callee_guaranteed () -> (@out Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSiIgr_SiIegd_TR : $@convention(thin) (@guaranteed @noescape @callee_guaranteed () -> @out Int) -> Int {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed () -> @out Int):
+  %1 = alloc_stack $Int
+  %2 = apply %0(%1) : $@noescape @callee_guaranteed () -> @out Int
+  %3 = load [trivial] %1 : $*Int
+  dealloc_stack %1 : $*Int
+  return %3 : $Int
+} // end sil function '$sSiIgr_SiIegd_TR'
+
+// e9(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2e9yAA3BoxVyS2iYaYAcGS2iYaYAcF : $@convention(thin) (@guaranteed @isolated(any) @async @callee_guaranteed (Int) -> Int) -> @owned Box<@isolated(any) (Int) async -> Int> {
+bb0(%0 : @guaranteed $@isolated(any) @async @callee_guaranteed (Int) -> Int):
+  debug_value %0 : $@isolated(any) @async @callee_guaranteed (Int) -> Int, let, name "f", argno 1
+  %2 = alloc_stack $Box<@isolated(any) (Int) async -> Int>
+  %3 = metatype $@thin Box<@isolated(any) (Int) async -> Int>.Type
+  %4 = alloc_stack $@isolated(any) @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %5 = copy_value %0 : $@isolated(any) @async @callee_guaranteed (Int) -> Int
+  %6 = begin_borrow %5 : $@isolated(any) @async @callee_guaranteed (Int) -> Int
+  %7 = function_extract_isolation %6 : $@isolated(any) @async @callee_guaranteed (Int) -> Int
+  %8 = copy_value %7 : $Optional<any Actor>
+  end_borrow %6 : $@isolated(any) @async @callee_guaranteed (Int) -> Int
+  // function_ref thunk for @escaping @isolated(any) @callee_guaranteed @async (@unowned Int) -> (@unowned Int)
+  %10 = function_ref @$sS2iIeAgHyd_S2iIeAgHnr_TR : $@convention(thin) @async (@in_guaranteed Int, @guaranteed Optional<any Actor>, @guaranteed @isolated(any) @async @callee_guaranteed (Int) -> Int) -> @out Int
+  %11 = partial_apply [callee_guaranteed] [isolated_any] %10(%8, %5) : $@convention(thin) @async (@in_guaranteed Int, @guaranteed Optional<any Actor>, @guaranteed @isolated(any) @async @callee_guaranteed (Int) -> Int) -> @out Int
+  %12 = convert_function %11 : $@isolated(any) @async @callee_guaranteed (@in_guaranteed Int) -> @out Int to $@isolated(any) @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  store %12 to [init] %4 : $*@isolated(any) @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  // function_ref Box.init(v:)
+  %14 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %15 = apply %14<@isolated(any) (Int) async -> Int>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@isolated(any) @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %17 = load [take] %2 : $*Box<@isolated(any) (Int) async -> Int>
+  dealloc_stack %2 : $*Box<@isolated(any) (Int) async -> Int>
+  return %17 : $Box<@isolated(any) (Int) async -> Int>
+} // end sil function '$s1M2e9yAA3BoxVyS2iYaYAcGS2iYaYAcF'
+
+// thunk for @escaping @isolated(any) @callee_guaranteed @async (@unowned Int) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sS2iIeAgHyd_S2iIeAgHnr_TR : $@convention(thin) @async (@in_guaranteed Int, @guaranteed Optional<any Actor>, @guaranteed @isolated(any) @async @callee_guaranteed (Int) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Int, %2 : @guaranteed $Optional<any Actor>, %3 : @guaranteed $@isolated(any) @async @callee_guaranteed (Int) -> Int):
+  %4 = load [trivial] %1 : $*Int
+  %5 = apply %3(%4) : $@isolated(any) @async @callee_guaranteed (Int) -> Int
+  store %5 to [trivial] %0 : $*Int
+  %7 = tuple ()
+  return %7 : $()
+} // end sil function '$sS2iIeAgHyd_S2iIeAgHnr_TR'
+
+// f1(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2f1yAA3BoxVyS2iYaYCcGS2iYaYCcF : $@convention(thin) (@guaranteed @caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int) -> @owned Box<nonisolated(nonsending) (Int) async -> Int> {
+bb0(%0 : @guaranteed $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int):
+  debug_value %0 : $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int, let, name "f", argno 1
+  %2 = alloc_stack $Box<nonisolated(nonsending) (Int) async -> Int>
+  %3 = metatype $@thin Box<nonisolated(nonsending) (Int) async -> Int>.Type
+  %4 = alloc_stack $@caller_isolated @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %5 = copy_value %0 : $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int
+  // function_ref thunk for @escaping @caller_isolated @callee_guaranteed @async (@guaranteed Builtin.ImplicitActor, @unowned Int) -> (@unowned Int)
+  %6 = function_ref @$sBAS2iIeNgHgILyd_BAS2iIeNgHgILnr_TR : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed Int, @guaranteed @caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int) -> @out Int
+  %7 = partial_apply [callee_guaranteed] [nonisolated_nonsending] %6(%5) : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed Int, @guaranteed @caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int) -> @out Int
+  %8 = convert_function %7 : $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed Int) -> @out Int to $@caller_isolated @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  store %8 to [init] %4 : $*@caller_isolated @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<nonisolated(nonsending) (Int) async -> Int>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@caller_isolated @async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %13 = load [take] %2 : $*Box<nonisolated(nonsending) (Int) async -> Int>
+  dealloc_stack %2 : $*Box<nonisolated(nonsending) (Int) async -> Int>
+  return %13 : $Box<nonisolated(nonsending) (Int) async -> Int>
+} // end sil function '$s1M2f1yAA3BoxVyS2iYaYCcGS2iYaYCcF'
+
+// thunk for @escaping @caller_isolated @callee_guaranteed @async (@guaranteed Builtin.ImplicitActor, @unowned Int) -> (@unowned Int)
+// Isolation: nonisolated(nonsending)
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sBAS2iIeNgHgILyd_BAS2iIeNgHgILnr_TR : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, @in_guaranteed Int, @guaranteed @caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : @guaranteed $Builtin.ImplicitActor, %2 : $*Int, %3 : @guaranteed $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int):
+  %4 = load [trivial] %2 : $*Int
+  hop_to_executor %1 : $Builtin.ImplicitActor
+  %6 = apply %3(%1, %4) : $@caller_isolated @async @callee_guaranteed (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor, Int) -> Int
+  store %6 to [trivial] %0 : $*Int
+  %8 = tuple ()
+  hop_to_executor %1 : $Builtin.ImplicitActor
+  return %8 : $()
+} // end sil function '$sBAS2iIeNgHgILyd_BAS2iIeNgHgILnr_TR'
+
+// f2(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2f2yAA3BoxVySiScA_pSgYiYacGSiAEYiYacF : $@convention(thin) (@guaranteed @async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int) -> @owned Box<(isolated Optional<any Actor>) async -> Int> {
+bb0(%0 : @guaranteed $@async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int):
+  debug_value %0 : $@async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int, let, name "f", argno 1
+  %2 = alloc_stack $Box<(isolated Optional<any Actor>) async -> Int>
+  %3 = metatype $@thin Box<(isolated Optional<any Actor>) async -> Int>.Type
+  %4 = alloc_stack $@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @in_guaranteed τ_0_0) -> @out τ_0_1 for <Optional<any Actor>, Int>
+  %5 = copy_value %0 : $@async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int
+  // function_ref thunk for @escaping @callee_guaranteed @async (@guaranteed isolated Actor?) -> (@unowned Int)
+  %6 = function_ref @$sScA_pSgSiIegHgId_AASiIegHnIr_TR : $@convention(thin) @async (@sil_isolated @in_guaranteed Optional<any Actor>, @guaranteed @async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int) -> @out Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) @async (@sil_isolated @in_guaranteed Optional<any Actor>, @guaranteed @async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int) -> @out Int
+  %8 = convert_function %7 : $@async @callee_guaranteed (@sil_isolated @in_guaranteed Optional<any Actor>) -> @out Int to $@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @in_guaranteed τ_0_0) -> @out τ_0_1 for <Optional<any Actor>, Int>
+  store %8 to [init] %4 : $*@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @in_guaranteed τ_0_0) -> @out τ_0_1 for <Optional<any Actor>, Int>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<(isolated Optional<any Actor>) async -> Int>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@async @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@sil_isolated @in_guaranteed τ_0_0) -> @out τ_0_1 for <Optional<any Actor>, Int>
+  %13 = load [take] %2 : $*Box<(isolated Optional<any Actor>) async -> Int>
+  dealloc_stack %2 : $*Box<(isolated Optional<any Actor>) async -> Int>
+  return %13 : $Box<(isolated Optional<any Actor>) async -> Int>
+} // end sil function '$s1M2f2yAA3BoxVySiScA_pSgYiYacGSiAEYiYacF'
+
+// thunk for @escaping @callee_guaranteed @async (@guaranteed isolated Actor?) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sScA_pSgSiIegHgId_AASiIegHnIr_TR : $@convention(thin) @async (@sil_isolated @in_guaranteed Optional<any Actor>, @guaranteed @async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Optional<any Actor>, %2 : @guaranteed $@async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int):
+  %3 = load_borrow %1 : $*Optional<any Actor>
+  %4 = apply %2(%3) : $@async @callee_guaranteed (@sil_isolated @guaranteed Optional<any Actor>) -> Int
+  store %4 to [trivial] %0 : $*Int
+  %6 = tuple ()
+  end_borrow %3 : $Optional<any Actor>
+  return %6 : $()
+} // end sil function '$sScA_pSgSiIegHgId_AASiIegHnIr_TR'
+
+// f3(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2f3yAA3BoxVys5Error_pXpycGsAE_pXpycF : $@convention(thin) (@guaranteed @callee_guaranteed () -> @thick any Error.Type) -> @owned Box<() -> any Error.Type> {
+bb0(%0 : @guaranteed $@callee_guaranteed () -> @thick any Error.Type):
+  debug_value %0 : $@callee_guaranteed () -> @thick any Error.Type, let, name "f", argno 1
+  %2 = alloc_stack $Box<() -> any Error.Type>
+  %3 = metatype $@thin Box<() -> any Error.Type>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <any Error.Type>
+  %5 = copy_value %0 : $@callee_guaranteed () -> @thick any Error.Type
+  // function_ref thunk for @escaping @callee_guaranteed () -> (@unowned @thick Error.Type)
+  %6 = function_ref @$ss5Error_pXmTIegd_sAA_pXmTIegr_TR : $@convention(thin) (@guaranteed @callee_guaranteed () -> @thick any Error.Type) -> @out @thick any Error.Type
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@guaranteed @callee_guaranteed () -> @thick any Error.Type) -> @out @thick any Error.Type
+  %8 = convert_function %7 : $@callee_guaranteed () -> @out @thick any Error.Type to $@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <any Error.Type>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <any Error.Type>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<() -> any Error.Type>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <any Error.Type>
+  %13 = load [take] %2 : $*Box<() -> any Error.Type>
+  dealloc_stack %2 : $*Box<() -> any Error.Type>
+  return %13 : $Box<() -> any Error.Type>
+} // end sil function '$s1M2f3yAA3BoxVys5Error_pXpycGsAE_pXpycF'
+
+// thunk for @escaping @callee_guaranteed () -> (@unowned @thick Error.Type)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$ss5Error_pXmTIegd_sAA_pXmTIegr_TR : $@convention(thin) (@guaranteed @callee_guaranteed () -> @thick any Error.Type) -> @out @thick any Error.Type {
+bb0(%0 : $*@thick any Error.Type, %1 : @guaranteed $@callee_guaranteed () -> @thick any Error.Type):
+  %2 = apply %1() : $@callee_guaranteed () -> @thick any Error.Type
+  store %2 to [trivial] %0 : $*@thick any Error.Type
+  %4 = tuple ()
+  return %4 : $()
+} // end sil function '$ss5Error_pXmTIegd_sAA_pXmTIegr_TR'
+
+// f4(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2f4yAA3BoxVyyXlXps5Error_pmcGyXlXpsAE_pmcF : $@convention(thin) (@guaranteed @callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type) -> @owned Box<((any Error).Type) -> any AnyObject.Type> {
+bb0(%0 : @guaranteed $@callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type):
+  debug_value %0 : $@callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type, let, name "f", argno 1
+  %2 = alloc_stack $Box<((any Error).Type) -> any AnyObject.Type>
+  %3 = metatype $@thin Box<((any Error).Type) -> any AnyObject.Type>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <(any Error).Type, any AnyObject.Type>
+  %5 = copy_value %0 : $@callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type
+  // function_ref thunk for @escaping @callee_guaranteed (@unowned @thin Error.Protocol) -> (@unowned @thick Swift.AnyObject.Type)
+  %6 = function_ref @$ss5Error_pXMtyXlXmTIegyd_sAA_pXMTyXlXmTIegnr_TR : $@convention(thin) (@in_guaranteed @thick (any Error).Type, @guaranteed @callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type) -> @out @thick any AnyObject.Type
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@in_guaranteed @thick (any Error).Type, @guaranteed @callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type) -> @out @thick any AnyObject.Type
+  %8 = convert_function %7 : $@callee_guaranteed (@in_guaranteed @thick (any Error).Type) -> @out @thick any AnyObject.Type to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <(any Error).Type, any AnyObject.Type>
+  store %8 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <(any Error).Type, any AnyObject.Type>
+  // function_ref Box.init(v:)
+  %10 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %11 = apply %10<((any Error).Type) -> any AnyObject.Type>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <(any Error).Type, any AnyObject.Type>
+  %13 = load [take] %2 : $*Box<((any Error).Type) -> any AnyObject.Type>
+  dealloc_stack %2 : $*Box<((any Error).Type) -> any AnyObject.Type>
+  return %13 : $Box<((any Error).Type) -> any AnyObject.Type>
+} // end sil function '$s1M2f4yAA3BoxVyyXlXps5Error_pmcGyXlXpsAE_pmcF'
+
+// thunk for @escaping @callee_guaranteed (@unowned @thin Error.Protocol) -> (@unowned @thick Swift.AnyObject.Type)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$ss5Error_pXMtyXlXmTIegyd_sAA_pXMTyXlXmTIegnr_TR : $@convention(thin) (@in_guaranteed @thick (any Error).Type, @guaranteed @callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type) -> @out @thick any AnyObject.Type {
+bb0(%0 : $*@thick any AnyObject.Type, %1 : $*@thick (any Error).Type, %2 : @guaranteed $@callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type):
+  %3 = load [trivial] %1 : $*@thick (any Error).Type
+  %4 = metatype $@thin (any Error).Type
+  %5 = apply %2(%4) : $@callee_guaranteed (@thin (any Error).Type) -> @thick any AnyObject.Type
+  store %5 to [trivial] %0 : $*@thick any AnyObject.Type
+  %7 = tuple ()
+  return %7 : $()
+} // end sil function '$ss5Error_pXMtyXlXmTIegyd_sAA_pXMTyXlXmTIegnr_TR'
+
+// f5<A>(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2f5yAA3BoxVyAA1CCyxYKcGAFyxYKcs5ErrorRzlF : $@convention(thin) <E where E : Error> (@guaranteed @callee_guaranteed @substituted <τ_0_0> () -> (@owned C, @error_indirect τ_0_0) for <E>) -> @owned Box<() throws(E) -> C> {
+bb0(%0 : @guaranteed $@callee_guaranteed @substituted <τ_0_0> () -> (@owned C, @error_indirect τ_0_0) for <E>):
+  debug_value %0 : $@callee_guaranteed @substituted <τ_0_0> () -> (@owned C, @error_indirect τ_0_0) for <E>, let, name "f", argno 1
+  %2 = alloc_stack $Box<() throws(E) -> C>
+  %3 = metatype $@thin Box<() throws(E) -> C>.Type
+  %4 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, C>
+  %5 = copy_value %0 : $@callee_guaranteed @substituted <τ_0_0> () -> (@owned C, @error_indirect τ_0_0) for <E>
+  %6 = convert_function %5 : $@callee_guaranteed @substituted <τ_0_0> () -> (@owned C, @error_indirect τ_0_0) for <E> to $@callee_guaranteed () -> (@owned C, @error_indirect E)
+  // function_ref thunk for @escaping @callee_guaranteed () -> (@owned C, @error @out A)
+  %7 = function_ref @$s1M1CCxIegozr_ACxIegrzr_s5ErrorRzlTR : $@convention(thin) <τ_0_0 where τ_0_0 : Error> (@guaranteed @callee_guaranteed () -> (@owned C, @error_indirect τ_0_0)) -> (@out C, @error_indirect τ_0_0)
+  %8 = partial_apply [callee_guaranteed] %7<E>(%6) : $@convention(thin) <τ_0_0 where τ_0_0 : Error> (@guaranteed @callee_guaranteed () -> (@owned C, @error_indirect τ_0_0)) -> (@out C, @error_indirect τ_0_0)
+  %9 = convert_function %8 : $@callee_guaranteed () -> (@out C, @error_indirect E) to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, C>
+  store %9 to [init] %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, C>
+  // function_ref Box.init(v:)
+  %11 = function_ref @$s1M3BoxV1vACyxGx_tcfC : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  %12 = apply %11<() throws(E) -> C>(%2, %4, %3) : $@convention(method) <τ_0_0> (@in τ_0_0, @thin Box<τ_0_0>.Type) -> @out Box<τ_0_0>
+  dealloc_stack %4 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, C>
+  %14 = load [take] %2 : $*Box<() throws(E) -> C>
+  dealloc_stack %2 : $*Box<() throws(E) -> C>
+  return %14 : $Box<() throws(E) -> C>
+} // end sil function '$s1M2f5yAA3BoxVyAA1CCyxYKcGAFyxYKcs5ErrorRzlF'
+
+// thunk for @escaping @callee_guaranteed () -> (@owned C, @error @out A)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$s1M1CCxIegozr_ACxIegrzr_s5ErrorRzlTR : $@convention(thin) <E where E : Error> (@guaranteed @callee_guaranteed () -> (@owned C, @error_indirect E)) -> (@out C, @error_indirect E) {
+bb0(%0 : $*C, %1 : $*E, %2 : @guaranteed $@callee_guaranteed () -> (@owned C, @error_indirect E)):
+  %3 = alloc_stack $E
+  try_apply %2(%3) : $@callee_guaranteed () -> (@owned C, @error_indirect E), normal bb1, error bb2
+
+bb1(%5 : @owned $C):
+  store %5 to [init] %0 : $*C
+  %7 = tuple ()
+  dealloc_stack %3 : $*E
+  return %7 : $()
+
+bb2:
+  %10 = alloc_stack $E
+  copy_addr [take] %3 to [init] %10 : $*E
+  copy_addr [take] %10 to [init] %1 : $*E
+  dealloc_stack %10 : $*E
+  dealloc_stack %3 : $*E
+  throw_addr 
+} // end sil function '$s1M1CCxIegozr_ACxIegrzr_s5ErrorRzlTR'
+
+// withE<A, B>(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M5withEyxxyq_YKXEq_YKs5ErrorR_r0_lF : $@convention(thin) <T, E where E : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>) -> (@out T, @error_indirect E) {
+bb0(%0 : $*T, %1 : $*E, %2 : @guaranteed $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>):
+  debug_value %2 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>, let, name "f", argno 1
+  %4 = copy_value %2 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  %5 = alloc_stack $E
+  %6 = begin_borrow %4 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  try_apply %6(%0, %5) : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>, normal bb1, error bb2
+
+bb1(%8 : $()):
+  end_borrow %6 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  dealloc_stack %5 : $*E
+  destroy_value %4 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  %12 = tuple ()
+  return %12 : $()
+
+bb2:
+  copy_addr [take] %5 to [init] %1 : $*E
+  end_borrow %6 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  dealloc_stack %5 : $*E
+  destroy_value %4 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <E, T>
+  throw_addr 
+} // end sil function '$s1M5withEyxxyq_YKXEq_YKs5ErrorR_r0_lF'
+
+// g1()
+// Isolation: unspecified
+sil [ossa] @$s1M2g1S2icyF : $@convention(thin) () -> @owned @callee_guaranteed (Int) -> Int {
+bb0:
+  %0 = alloc_stack $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  // function_ref closure #1 in g1()
+  %1 = function_ref @$s1M2g1S2icyFS2icyXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, (Int) -> Int>
+  %2 = thin_to_thick_function %1 : $@convention(thin) @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, (Int) -> Int> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, (Int) -> Int> // ownership: none
+  // function_ref withE<A, B>(_:)
+  %3 = function_ref @$s1M5withEyxxyq_YKXEq_YKs5ErrorR_r0_lF : $@convention(thin) <τ_0_0, τ_0_1 where τ_0_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <τ_0_1, τ_0_0>) -> (@out τ_0_0, @error_indirect τ_0_1)
+  %4 = alloc_stack $Never
+  try_apply %3<(Int) -> Int, Never>(%0, %4, %2) : $@convention(thin) <τ_0_0, τ_0_1 where τ_0_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <τ_0_1, τ_0_0>) -> (@out τ_0_0, @error_indirect τ_0_1), normal bb1, error bb2
+
+bb1(%6 : $()):
+  dealloc_stack %4 : $*Never
+  %8 = load [take] %0 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %9 = convert_function %8 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int> to $@callee_guaranteed (@in_guaranteed Int) -> @out Int
+  // function_ref thunk for @escaping @callee_guaranteed (@in_guaranteed Int) -> (@out Int)
+  %10 = function_ref @$sS2iIegnr_S2iIegyd_TR : $@convention(thin) (Int, @guaranteed @callee_guaranteed (@in_guaranteed Int) -> @out Int) -> Int
+  %11 = partial_apply [callee_guaranteed] %10(%9) : $@convention(thin) (Int, @guaranteed @callee_guaranteed (@in_guaranteed Int) -> @out Int) -> Int
+  dealloc_stack %0 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  return %11 : $@callee_guaranteed (Int) -> Int
+
+bb2:
+  unreachable 
+} // end sil function '$s1M2g1S2icyF'
+
+// closure #1 in g1()
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g1S2icyFS2icyXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, (Int) -> Int> {
+bb0(%0 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>, %1 : $*Never):
+  // function_ref closure #1 in closure #1 in g1()
+  %2 = function_ref @$s1M2g1S2icyFS2icyXEfU_S2icfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %3 = thin_to_thick_function %2 : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int> to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int> // ownership: none
+  store %3 to [init] %0 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M2g1S2icyFS2icyXEfU_'
+
+// closure #1 in closure #1 in g1()
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g1S2icyFS2icyXEfU_S2icfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int> {
+bb0(%0 : $*Int, %1 : $*Int):
+  %2 = load [trivial] %1 : $*Int
+  debug_value %2 : $Int, let, name "$0", argno 1
+  store %2 to [trivial] %0 : $*Int
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M2g1S2icyFS2icyXEfU_S2icfU_'
+
+// thunk for @escaping @callee_guaranteed (@in_guaranteed Int) -> (@out Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sS2iIegnr_S2iIegyd_TR : $@convention(thin) (Int, @guaranteed @callee_guaranteed (@in_guaranteed Int) -> @out Int) -> Int {
+bb0(%0 : $Int, %1 : @guaranteed $@callee_guaranteed (@in_guaranteed Int) -> @out Int):
+  %2 = alloc_stack $Int
+  store %0 to [trivial] %2 : $*Int
+  %4 = alloc_stack $Int
+  %5 = apply %1(%4, %2) : $@callee_guaranteed (@in_guaranteed Int) -> @out Int
+  %6 = load [trivial] %4 : $*Int
+  dealloc_stack %4 : $*Int
+  dealloc_stack %2 : $*Int
+  return %6 : $Int
+} // end sil function '$sS2iIegnr_S2iIegyd_TR'
+
+// g2(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2g2ySaySiGSaySiycGF : $@convention(thin) (@guaranteed Array<() -> Int>) -> @owned Array<Int> {
+bb0(%0 : @guaranteed $Array<() -> Int>):
+  debug_value %0 : $Array<() -> Int>, let, name "x", argno 1
+  %2 = alloc_stack $Array<() -> Int>
+  %3 = store_borrow %0 to %2 : $*Array<() -> Int>
+  // function_ref closure #1 in g2(_:)
+  %4 = function_ref @$s1M2g2ySaySiGSaySiycGFS2iycXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <() -> Int, Never, Int>
+  %5 = thin_to_thick_function %4 : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <() -> Int, Never, Int> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <() -> Int, Never, Int> // ownership: none
+  // function_ref Collection.map<A, B>(_:)
+  %6 = function_ref @$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1)
+  %7 = alloc_stack $Never
+  try_apply %6<Array<() -> Int>, Int, Never>(%7, %5, %3) : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1), normal bb1, error bb2
+
+bb1(%9 : @owned $Array<Int>):
+  dealloc_stack %7 : $*Never
+  end_borrow %3 : $*Array<() -> Int>
+  dealloc_stack %2 : $*Array<() -> Int>
+  return %9 : $Array<Int>
+
+bb2:
+  unreachable 
+} // end sil function '$s1M2g2ySaySiGSaySiycGF'
+
+// closure #1 in g2(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g2ySaySiGSaySiycGFS2iycXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <() -> Int, Never, Int> {
+bb0(%0 : $*Int, %1 : $*Never, %2 : $*@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>):
+  %3 = load_borrow %2 : $*@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %4 = copy_value %3 : $@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %5 = convert_function %4 : $@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int> to $@callee_guaranteed () -> @out Int
+  // function_ref thunk for @escaping @callee_guaranteed () -> (@out Int)
+  %6 = function_ref @$sSiIegr_SiIegd_TR : $@convention(thin) (@guaranteed @callee_guaranteed () -> @out Int) -> Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (@guaranteed @callee_guaranteed () -> @out Int) -> Int
+  debug_value %7 : $@callee_guaranteed () -> Int, let, name "$0", argno 1
+  %9 = begin_borrow %7 : $@callee_guaranteed () -> Int
+  %10 = copy_value %9 : $@callee_guaranteed () -> Int
+  %11 = begin_borrow %10 : $@callee_guaranteed () -> Int
+  %12 = apply %11() : $@callee_guaranteed () -> Int
+  end_borrow %11 : $@callee_guaranteed () -> Int
+  store %12 to [trivial] %0 : $*Int
+  destroy_value %10 : $@callee_guaranteed () -> Int
+  end_borrow %9 : $@callee_guaranteed () -> Int
+  destroy_value %7 : $@callee_guaranteed () -> Int
+  end_borrow %3 : $@callee_guaranteed @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %19 = tuple ()
+  return %19 : $()
+} // end sil function '$s1M2g2ySaySiGSaySiycGFS2iycXEfU_'
+
+// thunk for @escaping @callee_guaranteed () -> (@out Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sSiIegr_SiIegd_TR : $@convention(thin) (@guaranteed @callee_guaranteed () -> @out Int) -> Int {
+bb0(%0 : @guaranteed $@callee_guaranteed () -> @out Int):
+  %1 = alloc_stack $Int
+  %2 = apply %0(%1) : $@callee_guaranteed () -> @out Int
+  %3 = load [trivial] %1 : $*Int
+  dealloc_stack %1 : $*Int
+  return %3 : $Int
+} // end sil function '$sSiIegr_SiIegd_TR'
+
+// Collection.map<A, B>(_:)
+// Isolation: unspecified
+sil hidden_external [serialized] [export_implementation] @$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1)
+
+// g3(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2g3yS3iXEF : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Int) -> Int) -> Int {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed (Int) -> Int):
+  debug_value %0 : $@noescape @callee_guaranteed (Int) -> Int, let, name "x", argno 1
+  %2 = copy_value %0 : $@noescape @callee_guaranteed (Int) -> Int
+  %3 = copy_value %2 : $@noescape @callee_guaranteed (Int) -> Int
+  // function_ref thunk for @callee_guaranteed (@unowned Int) -> (@unowned Int)
+  %4 = function_ref @$sS2iIgyd_S2iIegyd_TR : $@convention(thin) (Int, @guaranteed @noescape @callee_guaranteed (Int) -> Int) -> Int
+  %5 = partial_apply [callee_guaranteed] %4(%3) : $@convention(thin) (Int, @guaranteed @noescape @callee_guaranteed (Int) -> Int) -> Int
+  %6 = mark_dependence %5 : $@callee_guaranteed (Int) -> Int on %2 : $@noescape @callee_guaranteed (Int) -> Int
+  %7 = begin_borrow %6 : $@callee_guaranteed (Int) -> Int
+  // function_ref closure #1 in g3(_:)
+  %8 = function_ref @$s1M2g3yS3iXEFS3icXEfU_ : $@convention(thin) (@guaranteed @callee_guaranteed (Int) -> Int) -> Int
+  %9 = apply %8(%7) : $@convention(thin) (@guaranteed @callee_guaranteed (Int) -> Int) -> Int
+  end_borrow %7 : $@callee_guaranteed (Int) -> Int
+  %11 = destroy_not_escaped_closure %6 : $@callee_guaranteed (Int) -> Int
+  cond_fail %11 : $Builtin.Int1, "non-escaping closure has escaped"
+  destroy_value %2 : $@noescape @callee_guaranteed (Int) -> Int
+  return %9 : $Int
+} // end sil function '$s1M2g3yS3iXEF'
+
+// thunk for @callee_guaranteed (@unowned Int) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [without_actually_escaping] [ossa] @$sS2iIgyd_S2iIegyd_TR : $@convention(thin) (Int, @guaranteed @noescape @callee_guaranteed (Int) -> Int) -> Int {
+bb0(%0 : $Int, %1 : @guaranteed $@noescape @callee_guaranteed (Int) -> Int):
+  %2 = apply %1(%0) : $@noescape @callee_guaranteed (Int) -> Int
+  return %2 : $Int
+} // end sil function '$sS2iIgyd_S2iIegyd_TR'
+
+// closure #1 in g3(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g3yS3iXEFS3icXEfU_ : $@convention(thin) (@guaranteed @callee_guaranteed (Int) -> Int) -> Int {
+bb0(%0 : @guaranteed $@callee_guaranteed (Int) -> Int):
+  debug_value %0 : $@callee_guaranteed (Int) -> Int, let, name "$0", argno 1
+  %2 = copy_value %0 : $@callee_guaranteed (Int) -> Int
+  %3 = integer_literal $Builtin.IntLiteral, 1
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = begin_borrow %2 : $@callee_guaranteed (Int) -> Int
+  %8 = apply %7(%6) : $@callee_guaranteed (Int) -> Int
+  end_borrow %7 : $@callee_guaranteed (Int) -> Int
+  destroy_value %2 : $@callee_guaranteed (Int) -> Int
+  return %8 : $Int
+} // end sil function '$s1M2g3yS3iXEFS3icXEfU_'
+
+// Int.init(_builtinIntegerLiteral:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+
+// g4(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2g4yS2iyXEF : $@convention(thin) (@guaranteed @noescape @callee_guaranteed () -> Int) -> Int {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed () -> Int):
+  debug_value %0 : $@noescape @callee_guaranteed () -> Int, let, name "x", argno 1
+  %2 = alloc_stack $Int
+  // function_ref closure #1 in g4(_:)
+  %3 = function_ref @$s1M2g4yS2iyXEFSiyXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@guaranteed @noescape @callee_guaranteed () -> Int) -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int>
+  %4 = copy_value %0 : $@noescape @callee_guaranteed () -> Int
+  %5 = partial_apply [callee_guaranteed] %3(%4) : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@guaranteed @noescape @callee_guaranteed () -> Int) -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int>
+  %6 = convert_escape_to_noescape [not_guaranteed] %5 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int>
+  // function_ref withE<A, B>(_:)
+  %7 = function_ref @$s1M5withEyxxyq_YKXEq_YKs5ErrorR_r0_lF : $@convention(thin) <τ_0_0, τ_0_1 where τ_0_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <τ_0_1, τ_0_0>) -> (@out τ_0_0, @error_indirect τ_0_1)
+  %8 = alloc_stack $Never
+  try_apply %7<Int, Never>(%2, %8, %6) : $@convention(thin) <τ_0_0, τ_0_1 where τ_0_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <τ_0_1, τ_0_0>) -> (@out τ_0_0, @error_indirect τ_0_1), normal bb1, error bb2
+
+bb1(%10 : $()):
+  dealloc_stack %8 : $*Never
+  destroy_value %6 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int>
+  destroy_value %5 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> () -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int>
+  %14 = load [trivial] %2 : $*Int
+  dealloc_stack %2 : $*Int
+  return %14 : $Int
+
+bb2:
+  unreachable 
+} // end sil function '$s1M2g4yS2iyXEF'
+
+// closure #1 in g4(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g4yS2iyXEFSiyXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@guaranteed @noescape @callee_guaranteed () -> Int) -> (@out τ_0_1, @error_indirect τ_0_0) for <Never, Int> {
+bb0(%0 : $*Int, %1 : $*Never, %2 : @closureCapture @guaranteed $@noescape @callee_guaranteed () -> Int):
+  debug_value %2 : $@noescape @callee_guaranteed () -> Int, let, name "x", argno 1
+  %4 = copy_value %2 : $@noescape @callee_guaranteed () -> Int
+  %5 = begin_borrow %4 : $@noescape @callee_guaranteed () -> Int
+  %6 = apply %5() : $@noescape @callee_guaranteed () -> Int
+  end_borrow %5 : $@noescape @callee_guaranteed () -> Int
+  store %6 to [trivial] %0 : $*Int
+  destroy_value %4 : $@noescape @callee_guaranteed () -> Int
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M2g4yS2iyXEFSiyXEfU_'
+
+// g5(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2g5ySays5Error_pXpGSaysAC_pGF : $@convention(thin) (@guaranteed Array<any Error>) -> @owned Array<any Error.Type> {
+bb0(%0 : @guaranteed $Array<any Error>):
+  debug_value %0 : $Array<any Error>, let, name "x", argno 1
+  %2 = alloc_stack $Array<any Error>
+  %3 = store_borrow %0 to %2 : $*Array<any Error>
+  // function_ref closure #1 in g5(_:)
+  %4 = function_ref @$s1M2g5ySays5Error_pXpGSaysAC_pGFsAC_pXpsAC_pXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <any Error, Never, any Error.Type>
+  %5 = thin_to_thick_function %4 : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <any Error, Never, any Error.Type> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <any Error, Never, any Error.Type> // ownership: none
+  // function_ref Collection.map<A, B>(_:)
+  %6 = function_ref @$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1)
+  %7 = alloc_stack $Never
+  try_apply %6<Array<any Error>, any Error.Type, Never>(%7, %5, %3) : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1), normal bb1, error bb2
+
+bb1(%9 : @owned $Array<any Error.Type>):
+  dealloc_stack %7 : $*Never
+  end_borrow %3 : $*Array<any Error>
+  dealloc_stack %2 : $*Array<any Error>
+  return %9 : $Array<any Error.Type>
+
+bb2:
+  unreachable 
+} // end sil function '$s1M2g5ySays5Error_pXpGSaysAC_pGF'
+
+// closure #1 in g5(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g5ySays5Error_pXpGSaysAC_pGFsAC_pXpsAC_pXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <any Error, Never, any Error.Type> {
+bb0(%0 : $*@thick any Error.Type, %1 : $*Never, %2 : $*any Error):
+  %3 = load_borrow %2 : $*any Error
+  debug_value %3 : $any Error, let, name "$0", argno 1
+  %5 = existential_metatype $@thick any Error.Type, %3 : $any Error
+  store %5 to [trivial] %0 : $*@thick any Error.Type
+  end_borrow %3 : $any Error
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M2g5ySays5Error_pXpGSaysAC_pGFsAC_pXpsAC_pXEfU_'
+
+// g6(_:)
+// Isolation: unspecified
+sil [ossa] @$s1M2g6ySayS2icSgGSayS2icGF : $@convention(thin) (@guaranteed Array<(Int) -> Int>) -> @owned Array<Optional<(Int) -> Int>> {
+bb0(%0 : @guaranteed $Array<(Int) -> Int>):
+  debug_value %0 : $Array<(Int) -> Int>, let, name "x", argno 1
+  %2 = alloc_stack $Array<(Int) -> Int>
+  %3 = store_borrow %0 to %2 : $*Array<(Int) -> Int>
+  // function_ref closure #1 in g6(_:)
+  %4 = function_ref @$s1M2g6ySayS2icSgGSayS2icGFACS2icXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <(Int) -> Int, Never, Optional<(Int) -> Int>>
+  %5 = thin_to_thick_function %4 : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <(Int) -> Int, Never, Optional<(Int) -> Int>> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <(Int) -> Int, Never, Optional<(Int) -> Int>> // ownership: none
+  // function_ref Collection.map<A, B>(_:)
+  %6 = function_ref @$sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1)
+  %7 = alloc_stack $Never
+  try_apply %6<Array<(Int) -> Int>, Optional<(Int) -> Int>, Never>(%7, %5, %3) : $@convention(method) <τ_0_0 where τ_0_0 : Collection><τ_1_0, τ_1_1 where τ_1_1 : Error> (@guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <τ_0_0.Element, τ_1_1, τ_1_0>, @in_guaranteed τ_0_0) -> (@owned Array<τ_1_0>, @error_indirect τ_1_1), normal bb1, error bb2
+
+bb1(%9 : @owned $Array<Optional<(Int) -> Int>>):
+  dealloc_stack %7 : $*Never
+  end_borrow %3 : $*Array<(Int) -> Int>
+  dealloc_stack %2 : $*Array<(Int) -> Int>
+  return %9 : $Array<Optional<(Int) -> Int>>
+
+bb2:
+  unreachable 
+} // end sil function '$s1M2g6ySayS2icSgGSayS2icGF'
+
+// closure #1 in g6(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M2g6ySayS2icSgGSayS2icGFACS2icXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1, τ_0_2> (@in_guaranteed τ_0_0) -> (@out τ_0_2, @error_indirect τ_0_1) for <(Int) -> Int, Never, Optional<(Int) -> Int>> {
+bb0(%0 : $*Optional<@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>>, %1 : $*Never, %2 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>):
+  %3 = load_borrow %2 : $*@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %4 = copy_value %3 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %5 = convert_function %4 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int> to $@callee_guaranteed (@in_guaranteed Int) -> @out Int
+  // function_ref thunk for @escaping @callee_guaranteed (@in_guaranteed Int) -> (@out Int)
+  %6 = function_ref @$sS2iIegnr_S2iIegyd_TR : $@convention(thin) (Int, @guaranteed @callee_guaranteed (@in_guaranteed Int) -> @out Int) -> Int
+  %7 = partial_apply [callee_guaranteed] %6(%5) : $@convention(thin) (Int, @guaranteed @callee_guaranteed (@in_guaranteed Int) -> @out Int) -> Int
+  debug_value %7 : $@callee_guaranteed (Int) -> Int, let, name "$0", argno 1
+  %9 = begin_borrow %7 : $@callee_guaranteed (Int) -> Int
+  %10 = copy_value %9 : $@callee_guaranteed (Int) -> Int
+  // function_ref thunk for @escaping @callee_guaranteed (@unowned Int) -> (@unowned Int)
+  %11 = function_ref @$sS2iIegyd_S2iIegnr_TR : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> Int) -> @out Int
+  %12 = partial_apply [callee_guaranteed] %11(%10) : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> Int) -> @out Int
+  %13 = convert_function %12 : $@callee_guaranteed (@in_guaranteed Int) -> @out Int to $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %14 = enum $Optional<@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>>, #Optional.some!enumelt, %13 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  store %14 to [init] %0 : $*Optional<@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>>
+  end_borrow %9 : $@callee_guaranteed (Int) -> Int
+  destroy_value %7 : $@callee_guaranteed (Int) -> Int
+  end_borrow %3 : $@callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Int, Int>
+  %19 = tuple ()
+  return %19 : $()
+} // end sil function '$s1M2g6ySayS2icSgGSayS2icGFACS2icXEfU_'
+
+// thunk for @escaping @callee_guaranteed (@unowned Int) -> (@unowned Int)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sS2iIegyd_S2iIegnr_TR : $@convention(thin) (@in_guaranteed Int, @guaranteed @callee_guaranteed (Int) -> Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Int, %2 : @guaranteed $@callee_guaranteed (Int) -> Int):
+  %3 = load [trivial] %1 : $*Int
+  %4 = apply %2(%3) : $@callee_guaranteed (Int) -> Int
+  store %4 to [trivial] %0 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+} // end sil function '$sS2iIegyd_S2iIegnr_TR'
+
+sil_vtable [serialized] C {
+  #C.init!allocator: (C.Type) -> () -> C : @$s1M1CCACycfC	// C.__allocating_init()
+  #C.deinit!deallocator: @$s1M1CCfD	// C.__deallocating_deinit
+}
+
+sil_witness_table [serialized] Bad: Error module M {
+  method #Error._domain!getter: <Self where Self : Error> (Self) -> () -> String : @$s1M3BadVs5ErrorAAsADP7_domainSSvgTW	// protocol witness for Error._domain.getter in conformance Bad
+  method #Error._code!getter: <Self where Self : Error> (Self) -> () -> Int : @$s1M3BadVs5ErrorAAsADP5_codeSivgTW	// protocol witness for Error._code.getter in conformance Bad
+  method #Error._userInfo!getter: <Self where Self : Error> (Self) -> () -> AnyObject? : @$s1M3BadVs5ErrorAAsADP9_userInfoyXlSgvgTW	// protocol witness for Error._userInfo.getter in conformance Bad
+  method #Error._getEmbeddedNSError: <Self where Self : Error> (Self) -> () -> AnyObject? : @$s1M3BadVs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW	// protocol witness for Error._getEmbeddedNSError() in conformance Bad
+}
+
+sil_property #Box.v<τ_0_0> ()
+
+
+// Mappings from '#fileID' to '#filePath':
+//   'M/stored_functions.swift' => 'tests/one/stock/ir/cases/stored_functions.swift'
+
+

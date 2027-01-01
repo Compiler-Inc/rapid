@@ -1,0 +1,47 @@
+//=== Main
+//--- a.swift
+enum Leaf { case i(Int), s(String) }
+enum Pack { case pair(Leaf, Leaf), triple((Leaf, Int), Leaf?), none }
+//--- b.swift
+func t(_ p: Pack) -> String {
+    switch p {
+    case .pair(.i(1), .i(let b)): return "one and \(b)"
+    case .pair(.i(let a), .i(let b)) where a > b: return "falling \(a - b)"
+    case .pair(.i(let a), .s(let b)), .pair(.s(let b), .i(let a)): return "\(b)=\(a)"
+    case .pair(.s("x"), .s(let b)): return "x then \(b)"
+    case .pair: return "pair"
+    case .triple((.i(let a), 0), nil): return "bare \(a)"
+    case .triple((let l, let n), .i(let k)?):
+        if case .s(let s) = l { return "\(s) \(n) \(k)" }
+        return "ints \(n + k)"
+    case .triple((_, let n), .s(let s)?): return "\(n) \(s)"
+    case .triple((.s, _), nil), .triple((.i, _), nil): return "no tail"
+    case .none: return "none"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let ps: [Pack] = [
+            .pair(.i(1), .i(5)), .pair(.i(9), .i(5)), .pair(.i(2), .i(5)), .pair(.i(3), .s("k")), .pair(.s("m"), .i(4)),
+            .pair(.s("x"), .s("y")), .pair(.s("y"), .s("x")), .triple((.i(8), 0), nil), .triple((.i(8), 1), nil),
+            .triple((.s("q"), 2), .i(3)), .triple((.i(0), 2), .i(3)), .triple((.i(0), 6), .s("t")), .none,
+        ]
+        for p in ps { print(t(p)) }
+    }
+}
+//=== expect
+one and 5
+falling 4
+pair
+k=3
+m=4
+x then y
+pair
+bare 8
+no tail
+q 2 3
+ints 5
+6 t
+none

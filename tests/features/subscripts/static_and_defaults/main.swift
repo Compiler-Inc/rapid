@@ -1,0 +1,5 @@
+let palette = Palette()
+print(read(palette, ["sky"]), palette.misses)
+store(palette)
+print(read(palette, ["sky", "sea", "a very dark shade of green"]), palette.misses)
+print(shadeValue("dark"), shadeValue("light"), shadeValue("dim"))

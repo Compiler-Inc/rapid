@@ -1,0 +1,231 @@
+sil hidden [decl=#"M.castRefP(_:)"] [ossa] @$s1M8castRefPyAA1CCAA1P_pF : $@convention(thin) (@guaranteed any M.P) -> @owned M.C {
+bb0(%0 : @guaranteed $any M.P):
+  %1 = alloc_stack $any M.P
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = alloc_stack $M.C
+  unconditional_checked_cast_addr any M.P in %1 to M.C in %3
+  %4 = load [take] %3
+  dealloc_stack %3
+  dealloc_stack %1
+  return %4
+}
+sil hidden [decl=#"M.castRefToP(_:)"] [ossa] @$s1M10castRefToPyAA1P_pAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned any M.P {
+bb0(%0 : @guaranteed $M.C):
+  %1 = alloc_stack $M.C
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = alloc_stack $any M.P
+  unconditional_checked_cast_addr M.C in %1 to any M.P in %3
+  %4 = load [take] %3
+  dealloc_stack %3
+  dealloc_stack %1
+  return %4
+}
+sil hidden [decl=#"M.castRefObj(_:)"] [ossa] @$s1M10castRefObjyAA1CCxRlzClF : $@convention(thin) <$0_0 where $0_0: AnyObject> (@guaranteed $0_0) -> @owned M.C {
+bb0(%0 : @guaranteed $$0_0):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $M.C
+  return %2
+}
+sil hidden [decl=#"M.castRefFromObj(_:)"] [ossa] @$s1M14castRefFromObjyxAA1CCRlzClF : $@convention(thin) <$0_0 where $0_0: AnyObject> (@guaranteed M.C) -> @owned $0_0 {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $$0_0
+  return %2
+}
+sil hidden [decl=#"M.castRefAnyC(_:)"] [ossa] @$s1M11castRefAnyCyAA1CCxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @owned M.C {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $$0_0
+  copy_addr %0 to [init] %1
+  %2 = alloc_stack $M.C
+  unconditional_checked_cast_addr $0_0 in %1 to M.C in %2
+  %3 = load [take] %2
+  dealloc_stack %2
+  dealloc_stack %1
+  return %3
+}
+sil hidden [decl=#"M.bridgeToC(_:)"] [ossa] @$s1M9bridgeToCyAA1CCBbF : $@convention(thin) (@guaranteed Builtin.BridgeObject) -> @owned M.C {
+bb0(%0 : @guaranteed $Builtin.BridgeObject):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $M.C
+  return %2
+}
+sil hidden [decl=#"M.cToBridge(_:)"] [ossa] @$s1M9cToBridgeyBbAA1CCF : $@convention(thin) (@guaranteed M.C) -> @owned Builtin.BridgeObject {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $Builtin.BridgeObject
+  return %2
+}
+sil hidden [decl=#"M.bridgeOpt(_:)"] [ossa] @$s1M9bridgeOptyAA1CCSgBbSgF : $@convention(thin) (@guaranteed Swift.Optional<Builtin.BridgeObject>) -> @owned Swift.Optional<M.C> {
+bb0(%0 : @guaranteed $Swift.Optional<Builtin.BridgeObject>):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $Swift.Optional<M.C>
+  return %2
+}
+sil hidden [decl=#"M.bridgeRaw(_:)"] [ossa] @$s1M9bridgeRawyBpBbF : $@convention(thin) (@guaranteed Builtin.BridgeObject) -> Builtin.RawPointer {
+bb0(%0 : @guaranteed $Builtin.BridgeObject):
+  %1 = ref_to_raw_pointer %0 to $Builtin.RawPointer
+  return %1
+}
+sil hidden [decl=#"M.rawBridge(_:)"] [ossa] @$s1M9rawBridgeyBbBpF : $@convention(thin) (Builtin.RawPointer) -> @owned Builtin.BridgeObject {
+bb0(%0 : $Builtin.RawPointer):
+  %1 = raw_pointer_to_ref %0 to $Builtin.BridgeObject
+  %2 = copy_value %1
+  return %2
+}
+sil hidden [decl=#"M.toRawOpt(_:)"] [ossa] @$s1M8toRawOptyBpAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> Builtin.RawPointer {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = ref_to_raw_pointer %0 to $Builtin.RawPointer
+  return %1
+}
+sil hidden [decl=#"M.fromRawOpt(_:)"] [ossa] @$s1M10fromRawOptyAA1CCSgBpF : $@convention(thin) (Builtin.RawPointer) -> @owned Swift.Optional<M.C> {
+bb0(%0 : $Builtin.RawPointer):
+  %1 = raw_pointer_to_ref %0 to $Swift.Optional<M.C>
+  %2 = copy_value %1
+  return %2
+}
+sil hidden [decl=#"M.uniqueP(_:)"] [ossa] @$s1M7uniquePyBi1_AA1P_pzF : $@convention(thin) (@inout any M.P) -> Builtin.Int1 {
+bb0(%0 : $*any M.P):
+  %1 = begin_access [modify] %0
+  %2 = is_unique %1
+  end_access %1
+  return %2
+}
+sil hidden [decl=#"M.uniqueT(_:)"] [ossa] @$s1M7uniqueTyBi1_xzlF : $@convention(thin) <$0_0> (@inout $0_0) -> Builtin.Int1 {
+bb0(%0 : $*$0_0):
+  %1 = begin_access [modify] %0
+  %2 = is_unique %1
+  end_access %1
+  return %2
+}
+sil hidden [decl=#"M.beginOpt(_:)"] [ossa] @$s1M8beginOptyBi1_AA1CCSgzF : $@convention(thin) (@inout Swift.Optional<M.C>) -> Builtin.Int1 {
+bb0(%0 : $*Swift.Optional<M.C>):
+  %1 = begin_access [modify] %0
+  %2 = is_unique %1
+  end_access %1
+  return %2
+}
+sil hidden [decl=#"M.reNative(_:)"] [ossa] @$s1M8reNativeyAA1CCBbF : $@convention(thin) (@guaranteed Builtin.BridgeObject) -> @owned M.C {
+bb0(%0 : @guaranteed $Builtin.BridgeObject):
+  %1 = copy_value %0
+  %2 = unchecked_ref_cast %1 to $M.C
+  return %2
+}
+sil hidden [decl=#"M.reP(_:)"] [ossa] @$s1M3rePyAA1CCAA1P_pF : $@convention(thin) (@guaranteed any M.P) -> @owned M.C {
+bb0(%0 : @guaranteed $any M.P):
+  %1 = alloc_stack $any M.P
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = unchecked_addr_cast %1 to $*M.C
+  %4 = load [copy] %3
+  destroy_addr %1
+  dealloc_stack %1
+  return %4
+}
+sil hidden [decl=#"M.retainWrap(_:)"] [ossa] @$s1M10retainWrapyyAA0B0VF : $@convention(thin) (@guaranteed M.Wrap) -> () {
+bb0(%0 : @guaranteed $M.Wrap):
+  retain_value %0
+  return
+}
+sil hidden [decl=#"M.releaseTemp()"] [ossa] @$s1M11releaseTempyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$s1M5makeCAA1CCyF : $@convention(thin) () -> @owned M.C
+  %1 = apply %0() : $@convention(thin) () -> @owned M.C
+  release_value %1
+  destroy_value %1
+  return
+}
+sil hidden [decl=#"M.fixTemp()"] [ossa] @$s1M7fixTempyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$s1M5makeCAA1CCyF : $@convention(thin) () -> @owned M.C
+  %1 = apply %0() : $@convention(thin) () -> @owned M.C
+  fix_lifetime %1
+  destroy_value %1
+  return
+}
+sil hidden [decl=#"M.storeOrder()"] [ossa] @$s1M10storeOrderyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$s1M5makeCAA1CCyF : $@convention(thin) () -> @owned M.C
+  %1 = apply %0() : $@convention(thin) () -> @owned M.C
+  %2 = function_ref @$s1M4sideBpyF : $@convention(thin) () -> Builtin.RawPointer
+  %3 = apply %2() : $@convention(thin) () -> Builtin.RawPointer
+  %4 = pointer_to_address %3 to $*M.C
+  store %1 to [assign] %4
+  return
+}
+sil hidden [decl=#"M.failText()"] [ossa] @$s1M8failTextyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$s1M4flagBi1_yF : $@convention(thin) () -> Builtin.Int1
+  %1 = apply %0() : $@convention(thin) () -> Builtin.Int1
+  cond_fail %1, "the message"
+  return
+}
+sil hidden [decl=#"M.failCall()"] [ossa] @$s1M8failCallyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = function_ref @$s1M4flagBi1_yF : $@convention(thin) () -> Builtin.Int1
+  %1 = apply %0() : $@convention(thin) () -> Builtin.Int1
+  %2 = string_literal utf8 "not the message"
+  %3 = function_ref @$s1M4textyBpBpF : $@convention(thin) (Builtin.RawPointer) -> Builtin.RawPointer
+  %4 = apply %3(%2) : $@convention(thin) (Builtin.RawPointer) -> Builtin.RawPointer
+  cond_fail %1, "unknown program error"
+  return
+}
+sil hidden [decl=#"M.failSide(_:)"] [ossa] @$s1M8failSideyyBi1_F : $@convention(thin) (Builtin.Int1) -> () {
+bb0(%0 : $Builtin.Int1):
+  %1 = function_ref @$s1M4sideBpyF : $@convention(thin) () -> Builtin.RawPointer
+  %2 = apply %1() : $@convention(thin) () -> Builtin.RawPointer
+  cond_fail %0, "unknown program error"
+  return
+}
+sil hidden [decl=#"M.nested(_:_:)"] [ossa] @$s1M6nestedyAA1CCBp_BwtF : $@convention(thin) (Builtin.RawPointer, Builtin.Word) -> @owned M.C {
+bb0(%0 : $Builtin.RawPointer, %1 : $Builtin.Word):
+  %2 = function_ref @$s1M5makeCAA1CCyF : $@convention(thin) () -> @owned M.C
+  %3 = apply %2() : $@convention(thin) () -> @owned M.C
+  %4 = ref_to_raw_pointer %3 to $Builtin.RawPointer
+  %5 = pointer_to_address %4 to $*M.C
+  %6 = index_addr %5, %1
+  %7 = address_to_pointer %6 to $Builtin.RawPointer
+  %8 = pointer_to_address %7 to $*M.C
+  %9 = load [take] %8
+  destroy_value %3
+  return %9
+}
+sil hidden [decl=#"M.deep(_:)"] [ossa] @$s1M4deepyAA3GenCyADyxSgGGBplF : $@convention(thin) <$0_0> (Builtin.RawPointer) -> @owned M.Gen<M.Gen<Swift.Optional<$0_0>>> {
+bb0(%0 : $Builtin.RawPointer):
+  %1 = pointer_to_address %0 to $*M.Gen<M.Gen<Swift.Optional<$0_0>>>
+  %2 = load [copy] %1
+  return %2
+}
+sil hidden [decl=#"M.pairs(_:)"] [ossa] @$s1M5pairsyx_AA1CC_ytttBplF : $@convention(thin) <$0_0> (Builtin.RawPointer) -> (@out $0_0, @owned M.C) {
+bb0(%0 : $*$0_0, %1 : $Builtin.RawPointer):
+  %2 = pointer_to_address %1 to $*($0_0, (M.C, ()))
+  %3 = alloc_stack $($0_0, (M.C, ()))
+  copy_addr [take] %2 to [init] %3
+  %4 = tuple_element_addr %3, 0
+  %5 = tuple_element_addr %3, 1
+  %6 = tuple_element_addr %5, 0
+  %7 = tuple_element_addr %5, 1
+  copy_addr [take] %4 to [init] %0
+  %8 = load [take] %6
+  dealloc_stack %3
+  return %8
+}
+sil hidden [decl=#"M.nothing(_:)"] [ossa] @$s1M7nothingyyBpF : $@convention(thin) (Builtin.RawPointer) -> () {
+bb0(%0 : $Builtin.RawPointer):
+  %1 = pointer_to_address %0 to $*()
+  %2 = load [trivial] %1
+  return
+}
+// refused: unknown, client-bodies: Builtin.unsafeCastToNativeObject: something that is not known to be one reference
+// refused: unknown, client-bodies: Builtin.bridgeToRawPointer: a reference of unknown type
+// refused: unknown, client-bodies: Builtin.bridgeToRawPointer: a reference of unknown type
+// refused: unknown, client-bodies: Builtin.bridgeFromRawPointer: a reference of unknown type
+// refused: unknown, client-bodies: Builtin.bridgeFromRawPointer: a reference of unknown type
+// refused: bug, client-bodies: Builtin.isUnique: an argument that has to be inout is not
+// refused: unknown, client-bodies: Builtin.retain: a count of something that lives in memory
+// refused: bug, client-bodies: Builtin.storeRaw: a call with other arguments than expected
+// refused: bug, client-bodies: Builtin.gep_Word: a call with other arguments than expected
+// refused: bug, client-bodies: Builtin.allocWithTailElems_1: the result is another class
+// refused: unknown, client-bodies: Builtin.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: no such row in builtins.def
+// refused: bug, client-bodies: Builtin.isUnique: an argument that has to be inout is not

@@ -1,0 +1,92 @@
+decls {
+struct Badge {
+    var number: Int8 = 17
+    @Counting @Clipped(limit: 6) var name: String = "untitled"
+    @Counting var points: Double = -0.5
+
+    init() { }
+
+    init(number: Int8, name: String) { }
+
+    var nameWrites: Int { get { } }
+    var pointWrites: Int { get { } }
+}
+
+func printed(_ badge: Badge) -> String { }
+}
+
+decls {
+@propertyWrapper
+struct Counting<Value> {
+    private(set) var writes: Swift.Int = 0
+    private var inner: Value
+
+    init(wrappedValue: Value) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+}
+
+@propertyWrapper
+struct Clipped {
+    private var text: String
+    private let limit: Int
+
+    init(wrappedValue: String, limit: Int) { }
+
+    var wrappedValue: String {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+var badge: M.Badge = Badge()
+}
+
+body @"M.Badge.name.get" {
+  (return (member ty="Swift.String" ref=@"M.Clipped.wrappedValue" base=(member ty="M.Clipped" ref=@"M.Counting.wrappedValue" subs="<M.Clipped>" base=(member ty="M.Counting<M.Clipped>" ref=@"M.Badge._name" direct base=(var ty="M.Badge" ref=@"self")))))
+}
+body @"M.Badge.name.set" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Clipped.wrappedValue" base=(member ty="M.Clipped" lvalue ref=@"M.Counting.wrappedValue" subs="<M.Clipped>" base=(member ty="M.Counting<M.Clipped>" lvalue ref=@"M.Badge._name" direct base=(var ty="M.Badge" lvalue ref=@"self")))) (var ty="Swift.String" ref=@"newValue")))
+}
+body @"M.Badge.points.get" {
+  (return (member ty="Swift.Double" ref=@"M.Counting.wrappedValue" subs="<Swift.Double>" base=(member ty="M.Counting<Swift.Double>" ref=@"M.Badge._points" direct base=(var ty="M.Badge" ref=@"self"))))
+}
+body @"M.Badge.points.set" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Counting.wrappedValue" subs="<Swift.Double>" base=(member ty="M.Counting<Swift.Double>" lvalue ref=@"M.Badge._points" direct base=(var ty="M.Badge" lvalue ref=@"self"))) (var ty="Swift.Double" ref=@"newValue")))
+}
+body @"M.Badge.init()"#"() -> M.Badge" {
+  (return)
+}
+body @"M.Badge.init(number:name:)"#"(Swift.Int8, Swift.String) -> M.Badge" {
+  (expr (assign ty="()" loc=9:21 (member ty="Swift.Int8" lvalue loc=9:14 ref=@"M.Badge.number" direct base=(var ty="M.Badge" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Int8" loc=9:23 ref=@"number")))
+  (expr (assign ty="()" loc=10:19 (member ty="Swift.String" lvalue loc=10:14 ref=@"M.Badge.name" base=(var ty="M.Badge" lvalue loc=10:9 ref=@"self")) (var ty="Swift.String" loc=10:21 ref=@"name")))
+  (return)
+}
+body @"M.Badge.nameWrites.get" {
+  (return (member ty="Swift.Int" loc=13:33 ref=@"M.Counting.writes" subs="<M.Clipped>" base=(member ty="M.Counting<M.Clipped>" loc=13:27 ref=@"M.Badge._name" base=(var ty="M.Badge" loc=13:27 ref=@"self"))))
+}
+body @"M.Badge.pointWrites.get" {
+  (return (member ty="Swift.Int" loc=14:36 ref=@"M.Counting.writes" subs="<Swift.Double>" base=(member ty="M.Counting<Swift.Double>" loc=14:28 ref=@"M.Badge._points" base=(var ty="M.Badge" loc=14:28 ref=@"self"))))
+}
+body @"M.printed(_:)"#"(M.Badge) -> Swift.String" {
+  (return loc=18:5 (call ty="Swift.String" loc=18:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=18:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:14 ref=@"$interpolation") func="(Swift.Int8) -> ()" (member ty="Swift.Int8" loc=18:21 ref=@"M.Badge.number" base=(var ty="M.Badge" loc=18:15 ref=@"badge"))))
+    (expr (call ty="()" loc=18:28 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:28 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:28 text=" '" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:31 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=18:38 ref=@"M.Badge.name" base=(var ty="M.Badge" loc=18:32 ref=@"badge"))))
+    (expr (call ty="()" loc=18:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:43 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:43 text="' " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:46 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:46 ref=@"$interpolation") func="(Swift.Double) -> ()" (member ty="Swift.Double" loc=18:53 ref=@"M.Badge.points" base=(var ty="M.Badge" loc=18:47 ref=@"badge"))))
+    (expr (call ty="()" loc=18:60 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:60 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:60 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:62 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:62 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=18:69 ref=@"M.Badge.nameWrites" base=(var ty="M.Badge" loc=18:63 ref=@"badge"))))
+    (expr (call ty="()" loc=18:80 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:80 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:80 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=18:82 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:82 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=18:89 ref=@"M.Badge.pointWrites" base=(var ty="M.Badge" loc=18:83 ref=@"badge"))))
+    (expr (call ty="()" loc=18:101 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:101 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:101 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

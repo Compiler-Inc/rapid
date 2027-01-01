@@ -1,0 +1,71 @@
+decls {
+struct Badge {
+    var number: Int8 = 17
+    @Counting @Clipped(limit: 6) var name: String = "untitled"
+    @Counting var points: Double = -0.5
+
+    init() { }
+
+    init(number: Int8, name: String) { }
+
+    var nameWrites: Int { get { } }
+    var pointWrites: Int { get { } }
+}
+
+func printed(_ badge: Badge) -> String { }
+}
+
+decls {
+@propertyWrapper
+struct Counting<Value> {
+    private(set) var writes: Swift.Int = 0
+    private var inner: Value
+
+    init(wrappedValue: Value) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+}
+
+@propertyWrapper
+struct Clipped {
+    private var text: String
+    private let limit: Int
+
+    init(wrappedValue: String, limit: Int) { }
+
+    var wrappedValue: String {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+var badge: M.Badge = Badge()
+}
+
+body @"M.Counting.init(wrappedValue:)"#"($0_0) -> M.Counting<$0_0>" {
+  (expr (assign ty="()" loc=7:15 (member ty="$0_0" lvalue loc=7:9 ref=@"M.Counting.inner" subs="<$0_0>" direct base=(var ty="M.Counting<$0_0>" lvalue loc=7:9 ref=@"self")) (var ty="$0_0" loc=7:17 ref=@"wrappedValue")))
+  (return)
+}
+body @"M.Counting.wrappedValue.get" {
+  (return (member ty="$0_0" loc=11:15 ref=@"M.Counting.inner" subs="<$0_0>" base=(var ty="M.Counting<$0_0>" loc=11:15 ref=@"self")))
+}
+body @"M.Counting.wrappedValue.set" {
+  (expr (call ty="()" loc=13:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=13:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=13:13 (member ty="Swift.Int" lvalue loc=13:13 ref=@"M.Counting.writes" subs="<$0_0>" base=(var ty="M.Counting<$0_0>" lvalue loc=13:13 ref=@"self"))) (int ty="Swift.Int" loc=13:23 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=14:19 (member ty="$0_0" lvalue loc=14:13 ref=@"M.Counting.inner" subs="<$0_0>" base=(var ty="M.Counting<$0_0>" lvalue loc=14:13 ref=@"self")) (var ty="$0_0" loc=14:21 ref=@"newValue")))
+}
+body @"M.Clipped.init(wrappedValue:limit:)"#"(Swift.String, Swift.Int) -> M.Clipped" {
+  (expr (assign ty="()" loc=25:20 (member ty="Swift.Int" lvalue loc=25:14 ref=@"M.Clipped.limit" direct base=(var ty="M.Clipped" lvalue loc=25:9 ref=@"self")) (var ty="Swift.Int" loc=25:22 ref=@"limit")))
+  (expr (assign ty="()" loc=26:19 (member ty="Swift.String" lvalue loc=26:14 ref=@"M.Clipped.text" direct base=(var ty="M.Clipped" lvalue loc=26:9 ref=@"self")) (call ty="Swift.String" loc=26:21 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=26:21) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=26:41 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=26:28 ref=@"wrappedValue") func="(Swift.Int) -> Swift.Substring" (var ty="Swift.Int" loc=26:48 ref=@"limit")))))
+  (return)
+}
+body @"M.Clipped.wrappedValue.get" {
+  (return (member ty="Swift.String" loc=30:15 ref=@"M.Clipped.text" base=(var ty="M.Clipped" loc=30:15 ref=@"self")))
+}
+body @"M.Clipped.wrappedValue.set" {
+  (expr (assign ty="()" loc=31:20 (member ty="Swift.String" lvalue loc=31:15 ref=@"M.Clipped.text" base=(var ty="M.Clipped" lvalue loc=31:15 ref=@"self")) (call ty="Swift.String" loc=31:22 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=31:22) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=31:38 ref=@"Swift.Collection.prefix(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String>" base=(var ty="Swift.String" loc=31:29 ref=@"newValue") func="(Swift.Int) -> Swift.Substring" (member ty="Swift.Int" loc=31:45 ref=@"M.Clipped.limit" base=(load ty="M.Clipped" loc=31:45 (var ty="M.Clipped" lvalue loc=31:45 ref=@"self")))))))
+}

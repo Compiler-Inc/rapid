@@ -1,0 +1,57 @@
+decls {
+func advance(_ walker: inout any Walker, steps: Int) { }
+
+func leap(_ walker: any Walker, by distance: Int) -> String { }
+}
+
+decls {
+protocol Walker {
+    var position: Int { get }
+    mutating func step()
+    mutating func jump(by distance: Int) -> Int
+}
+
+struct Rabbit: Walker {
+    var energy: Double = 3
+    var position: Swift.Int = 10
+    var trail: [Int] = []
+
+    mutating func step() { }
+
+    mutating func jump(by distance: Int) -> Int { }
+}
+
+final class Snail: Walker {
+    var position: Swift.Int = 100
+
+    func step() { }
+
+    func jump(by distance: Int) -> Int { }
+}
+}
+
+decls {
+var hopper: any Walker = Rabbit()
+let start: any M.Walker = hopper
+let shell: M.Snail = Snail()
+var crawler: any Walker = shell
+var rabbit: M.Rabbit = Rabbit(energy: 9.25)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="any M.Walker" var @"M.hopper") init=(convert ty="any M.Walker" loc=1:26 how=erase confs={ "M.Rabbit: M.Walker" } (call ty="M.Rabbit" loc=1:26 ref=@"M.Rabbit.init()"#"() -> M.Rabbit" allocating base=(type ty="M.Rabbit.Type" loc=1:26) func="() -> M.Rabbit")))
+  (let_var loc=2:1 pat=(var ty="any M.Walker" let @"M.start") init=(load ty="any M.Walker" loc=2:13 (var ty="any M.Walker" lvalue loc=2:13 ref=@"M.hopper")))
+  (expr (call ty="()" loc=3:1 ref=@"M.advance(_:steps:)"#"(inout any M.Walker, Swift.Int) -> ()" func="(inout any M.Walker, Swift.Int) -> ()" (inout ty="any M.Walker" loc=3:9 (var ty="any M.Walker" lvalue loc=3:10 ref=@"M.hopper")) (int ty="Swift.Int" loc=3:25 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:14 how=erase (open ty="Swift.Int" loc=4:14 hole=1 opened=1 value=(var ty="any M.Walker" lvalue loc=4:7 ref=@"M.hopper") body=(member ty="Swift.Int" loc=4:14 ref=@"M.Walker.position" subs="<@opened(1, any M.Walker)>" dispatch=witness conf="@opened(1, any M.Walker): M.Walker" base=(load ty="@opened(1, any M.Walker)" loc=4:7 (placeholder ty="@opened(1, any M.Walker)" lvalue loc=4:7 hole=1))))) (convert ty="Any" loc=4:30 how=erase (open ty="Swift.Int" loc=4:30 hole=2 opened=2 value=(var ty="any M.Walker" loc=4:24 ref=@"M.start") body=(member ty="Swift.Int" loc=4:30 ref=@"M.Walker.position" subs="<@opened(2, any M.Walker)>" dispatch=witness conf="@opened(2, any M.Walker): M.Walker" base=(placeholder ty="@opened(2, any M.Walker)" loc=4:24 hole=2))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.String" loc=5:7 ref=@"M.leap(_:by:)"#"(any M.Walker, Swift.Int) -> Swift.String" func="(any M.Walker, Swift.Int) -> Swift.String" (load ty="any M.Walker" loc=5:12 (var ty="any M.Walker" lvalue loc=5:12 ref=@"M.hopper")) (int ty="Swift.Int" loc=5:24 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:14 how=erase (open ty="Swift.Int" loc=6:14 hole=3 opened=3 value=(var ty="any M.Walker" lvalue loc=6:7 ref=@"M.hopper") body=(member ty="Swift.Int" loc=6:14 ref=@"M.Walker.position" subs="<@opened(3, any M.Walker)>" dispatch=witness conf="@opened(3, any M.Walker): M.Walker" base=(load ty="@opened(3, any M.Walker)" loc=6:7 (placeholder ty="@opened(3, any M.Walker)" lvalue loc=6:7 hole=3)))))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=8:1 pat=(var ty="M.Snail" let @"M.shell") init=(call ty="M.Snail" loc=8:13 ref=@"M.Snail.init()"#"() -> M.Snail" allocating base=(type ty="M.Snail.Type" loc=8:13) func="() -> M.Snail"))
+  (let_var loc=9:1 pat=(var ty="any M.Walker" var @"M.crawler") init=(convert ty="any M.Walker" loc=9:27 how=erase confs={ "M.Snail: M.Walker" } (var ty="M.Snail" loc=9:27 ref=@"M.shell")))
+  (expr (call ty="()" loc=10:1 ref=@"M.advance(_:steps:)"#"(inout any M.Walker, Swift.Int) -> ()" func="(inout any M.Walker, Swift.Int) -> ()" (inout ty="any M.Walker" loc=10:9 (var ty="any M.Walker" lvalue loc=10:10 ref=@"M.crawler")) (int ty="Swift.Int" loc=10:26 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=11:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=11:7 (convert ty="Any" loc=11:15 how=erase (open ty="Swift.Int" loc=11:15 hole=4 opened=4 value=(var ty="any M.Walker" lvalue loc=11:7 ref=@"M.crawler") body=(member ty="Swift.Int" loc=11:15 ref=@"M.Walker.position" subs="<@opened(4, any M.Walker)>" dispatch=witness conf="@opened(4, any M.Walker): M.Walker" base=(load ty="@opened(4, any M.Walker)" loc=11:7 (placeholder ty="@opened(4, any M.Walker)" lvalue loc=11:7 hole=4))))) (convert ty="Any" loc=11:31 how=erase (load ty="Swift.Int" loc=11:31 (member ty="Swift.Int" lvalue loc=11:31 ref=@"M.Snail.position" base=(var ty="M.Snail" loc=11:25 ref=@"M.shell"))))) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=11:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:7 how=erase (call ty="Swift.String" loc=12:7 ref=@"M.leap(_:by:)"#"(any M.Walker, Swift.Int) -> Swift.String" func="(any M.Walker, Swift.Int) -> Swift.String" (load ty="any M.Walker" loc=12:12 (var ty="any M.Walker" lvalue loc=12:12 ref=@"M.crawler")) (int ty="Swift.Int" loc=12:25 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=13:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=13:7 (convert ty="Any" loc=13:13 how=erase (load ty="Swift.Int" loc=13:13 (member ty="Swift.Int" lvalue loc=13:13 ref=@"M.Snail.position" base=(var ty="M.Snail" loc=13:7 ref=@"M.shell"))))) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=13:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=15:1 pat=(var ty="M.Rabbit" var @"M.rabbit") init=(call ty="M.Rabbit" loc=15:14 ref=@"M.Rabbit.init(energy:position:trail:)"#"(Swift.Double, Swift.Int, Swift.Array<Swift.Int>) -> M.Rabbit" allocating base=(type ty="M.Rabbit.Type" loc=15:14) func="(Swift.Double, Swift.Int, Swift.Array<Swift.Int>) -> M.Rabbit" (float ty="Swift.Double" loc=15:29 text="9.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (default_arg ty="Swift.Int" loc=15:20 func=@"M.Rabbit.init(energy:position:trail:)"#"(Swift.Double, Swift.Int, Swift.Array<Swift.Int>) -> M.Rabbit" param=1) (default_arg ty="Swift.Array<Swift.Int>" loc=15:20 func=@"M.Rabbit.init(energy:position:trail:)"#"(Swift.Double, Swift.Int, Swift.Array<Swift.Int>) -> M.Rabbit" param=2)))
+  (expr (call ty="()" loc=16:8 ref=@"M.Rabbit.step()"#"() -> ()" base=(var ty="M.Rabbit" lvalue loc=16:1 ref=@"M.rabbit") func="() -> ()"))
+  (expr (call ty="()" loc=17:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=17:7 (convert ty="Any" loc=17:14 how=erase (call ty="Swift.Int" loc=17:14 ref=@"M.Rabbit.jump(by:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.Rabbit" lvalue loc=17:7 ref=@"M.rabbit") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=17:23 text="6" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=17:35 how=erase (load ty="Swift.Int" loc=17:35 (member ty="Swift.Int" lvalue loc=17:35 ref=@"M.Rabbit.position" base=(var ty="M.Rabbit" lvalue loc=17:28 ref=@"M.rabbit")))) (convert ty="Any" loc=17:52 how=erase (load ty="Swift.Double" loc=17:52 (member ty="Swift.Double" lvalue loc=17:52 ref=@"M.Rabbit.energy" base=(var ty="M.Rabbit" lvalue loc=17:45 ref=@"M.rabbit")))) (convert ty="Any" loc=17:67 how=erase (load ty="Swift.Array<Swift.Int>" loc=17:67 (member ty="Swift.Array<Swift.Int>" lvalue loc=17:67 ref=@"M.Rabbit.trail" base=(var ty="M.Rabbit" lvalue loc=17:60 ref=@"M.rabbit"))))) (default_arg ty="Swift.String" loc=17:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=17:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

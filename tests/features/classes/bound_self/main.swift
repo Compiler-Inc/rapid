@@ -1,0 +1,5 @@
+let factory = Factory<Scaled>()
+let counter = factory.build(7)
+print(counter.doubled, step(counter).doubled)
+print(factory.maybe(9)?.doubled ?? 0, factory.maybe(0)?.doubled ?? 0)
+print(start(Scaled.self).doubled, Counter.withLevel(2).level)

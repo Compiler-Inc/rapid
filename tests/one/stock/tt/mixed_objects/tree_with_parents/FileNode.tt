@@ -1,0 +1,90 @@
+decls {
+final class FileNode: TreeNode {
+    let bytes: Int
+
+    init(_ name: String, bytes: Int) { }
+
+    override var size: Int { get { } }
+}
+
+func sampleTree() -> TreeNode { }
+
+func listing(_ root: TreeNode) -> [String] { }
+
+func find(_ name: String, in root: TreeNode) -> TreeNode? { }
+}
+
+decls {
+class TreeNode {
+    let name: String
+    private(set) weak var parent: TreeNode?
+    private(set) var children: [TreeNode] = []
+
+    init(_ name: String, children: [TreeNode] = []) { }
+
+    func add(_ child: TreeNode) { }
+
+    func remove(_ child: TreeNode) -> TreeNode? { }
+
+    var depth: Int { get { } }
+    var path: String { get { } }
+    var size: Int { get { } }
+
+    func visit(_ body: (TreeNode) -> Void) { }
+
+    deinit { }
+}
+}
+
+decls {
+var root: TreeNode? = sampleTree()
+var photos: TreeNode? = root.flatMap { find("photos", in: $0) }
+}
+
+body @"M.FileNode.init(_:bytes:)"#"(Swift.String, Swift.Int) -> M.FileNode" {
+  (expr (assign ty="()" loc=5:20 (member ty="Swift.Int" lvalue loc=5:14 ref=@"M.FileNode.bytes" direct base=(var ty="M.FileNode" loc=5:9 ref=@"self")) (var ty="Swift.Int" loc=5:22 ref=@"bytes")))
+  (expr (call ty="()" loc=6:15 ref=@"M.TreeNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" base=(convert ty="M.TreeNode" loc=6:9 how=upcast (var ty="M.FileNode" loc=6:9 ref=@"self")) func="(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" (var ty="Swift.String" loc=6:20 ref=@"name") (default_arg ty="Swift.Array<M.TreeNode>" loc=6:19 func=@"M.TreeNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" param=1)))
+  (return)
+}
+body @"M.FileNode.size.get" {
+  (return (member ty="Swift.Int" loc=9:30 ref=@"M.FileNode.bytes" base=(var ty="M.FileNode" loc=9:30 ref=@"self")))
+}
+body @"M.FileNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.FileNode" {
+  (expr (call ty="Swift.Never" loc=1:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=1:13 text="M.FileNode" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=1:13 text="init(_:children:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=1:13 text="M/FileNode.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=1:13 text="1" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=1:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.FileNode.deinit" { }
+body @"M.sampleTree()"#"() -> M.TreeNode" {
+  (return loc=13:5 (call ty="M.TreeNode" loc=13:12 ref=@"M.TreeNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" allocating base=(type ty="M.TreeNode.Type" loc=13:12) func="(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" (string ty="Swift.String" loc=13:21 text="root" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (array ty="Swift.Array<M.TreeNode>" loc=13:39 (call ty="M.TreeNode" loc=14:9 ref=@"M.TreeNode.init(_:children:)"#"(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" allocating base=(type ty="M.TreeNode.Type" loc=14:9) func="(Swift.String, Swift.Array<M.TreeNode>) -> M.TreeNode" (string ty="Swift.String" loc=14:18 text="photos" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (array ty="Swift.Array<M.TreeNode>" loc=14:38 (convert ty="M.TreeNode" loc=14:39 how=upcast (call ty="M.FileNode" loc=14:39 ref=@"M.FileNode.init(_:bytes:)"#"(Swift.String, Swift.Int) -> M.FileNode" allocating base=(type ty="M.FileNode.Type" loc=14:39) func="(Swift.String, Swift.Int) -> M.FileNode" (string ty="Swift.String" loc=14:48 text="cat" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=14:62 text="512" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="M.TreeNode" loc=14:68 how=upcast (call ty="M.FileNode" loc=14:68 ref=@"M.FileNode.init(_:bytes:)"#"(Swift.String, Swift.Int) -> M.FileNode" allocating base=(type ty="M.FileNode.Type" loc=14:68) func="(Swift.String, Swift.Int) -> M.FileNode" (string ty="Swift.String" loc=14:77 text="sea" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=14:91 text="77" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (convert ty="M.TreeNode" loc=15:9 how=upcast (call ty="M.FileNode" loc=15:9 ref=@"M.FileNode.init(_:bytes:)"#"(Swift.String, Swift.Int) -> M.FileNode" allocating base=(type ty="M.FileNode.Type" loc=15:9) func="(Swift.String, Swift.Int) -> M.FileNode" (string ty="Swift.String" loc=15:18 text="notes" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=15:34 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))))
+}
+body @"M.listing(_:)"#"(M.TreeNode) -> Swift.Array<Swift.String>" {
+  (let_var loc=20:5 pat=(var ty="Swift.Array<Swift.String>" var @"lines") init=(array ty="Swift.Array<Swift.String>" loc=20:27))
+  (expr (call ty="()" loc=21:10 ref=@"M.TreeNode.visit(_:)"#"(@noescape (M.TreeNode) -> ()) -> ()" dispatch=class base=(var ty="M.TreeNode" loc=21:5 ref=@"root") func="(@noescape (M.TreeNode) -> ()) -> ()" (closure ty="@noescape (M.TreeNode) -> ()" loc=21:16 number=0 iso=none params={ (param @"node" ty="M.TreeNode") } captures={ (address var=@"lines" ty="Swift.Array<Swift.String>") } {
+    (let_var loc=22:9 pat=(var ty="Swift.String" let @"kind") init=(ternary ty="Swift.String" loc=22:37 (is ty="Swift.Bool" loc=22:25 to="M.FileNode" (var ty="M.TreeNode" loc=22:20 ref=@"node")) (string ty="Swift.String" loc=22:39 text="file" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=22:48 text="folder" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=23:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" lvalue loc=23:9 ref=@"lines") func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=23:22 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=23:23 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:23 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:22 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=23:24 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:24 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=23:30 ref=@"M.TreeNode.depth" dispatch=class base=(var ty="M.TreeNode" loc=23:25 ref=@"node"))))
+      (expr (call ty="()" loc=23:36 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:36 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:36 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=23:38 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:38 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=23:44 ref=@"M.TreeNode.path" dispatch=class base=(var ty="M.TreeNode" loc=23:39 ref=@"node"))))
+      (expr (call ty="()" loc=23:49 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:49 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:49 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=23:51 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:51 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=23:57 ref=@"M.TreeNode.size" dispatch=class base=(var ty="M.TreeNode" loc=23:52 ref=@"node"))))
+      (expr (call ty="()" loc=23:62 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:62 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:62 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=23:64 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:64 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=23:65 ref=@"kind")))
+      (expr (call ty="()" loc=23:70 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=23:70 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=23:70 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })))
+  (return loc=25:5 (load ty="Swift.Array<Swift.String>" loc=25:12 (var ty="Swift.Array<Swift.String>" lvalue loc=25:12 ref=@"lines")))
+}
+body @"M.find(_:in:)"#"(Swift.String, M.TreeNode) -> Swift.Optional<M.TreeNode>" {
+  (if loc=29:5 cond=(call ty="Swift.Bool" loc=29:18 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=29:18) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (member ty="Swift.String" loc=29:13 ref=@"M.TreeNode.name" base=(var ty="M.TreeNode" loc=29:8 ref=@"root")) (var ty="Swift.String" loc=29:21 ref=@"name")) then= {
+    (return loc=29:28 (convert ty="Swift.Optional<M.TreeNode>" how=wrap (var ty="M.TreeNode" loc=29:35 ref=@"root")))
+  })
+  (for_in loc=30:5 pat=(var ty="M.TreeNode" let @"child") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" loc=30:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.TreeNode>>" base=(member ty="Swift.Array<M.TreeNode>" loc=30:23 ref=@"M.TreeNode.children" dispatch=class base=(var ty="M.TreeNode" loc=30:18 ref=@"root")) func="() -> Swift.IndexingIterator<Swift.Array<M.TreeNode>>") hole=1 next=(call ty="Swift.Optional<M.TreeNode>" loc=30:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.TreeNode>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.TreeNode>>" lvalue loc=30:5 hole=1) func="() -> Swift.Optional<M.TreeNode>") do= {
+    (if loc=31:9 cond=(match pat=(some ty="Swift.Optional<M.TreeNode>" (var ty="M.TreeNode" let @"match")) (call ty="Swift.Optional<M.TreeNode>" loc=31:24 ref=@"M.find(_:in:)"#"(Swift.String, M.TreeNode) -> Swift.Optional<M.TreeNode>" func="(Swift.String, M.TreeNode) -> Swift.Optional<M.TreeNode>" (var ty="Swift.String" loc=31:29 ref=@"name") (var ty="M.TreeNode" loc=31:39 ref=@"child"))) then= {
+      (return loc=31:48 (convert ty="Swift.Optional<M.TreeNode>" how=wrap (var ty="M.TreeNode" loc=31:55 ref=@"match")))
+    })
+  })
+  (return loc=33:5 (nil ty="Swift.Optional<M.TreeNode>" loc=33:12))
+}

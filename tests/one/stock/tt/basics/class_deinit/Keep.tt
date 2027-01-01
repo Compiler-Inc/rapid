@@ -1,0 +1,24 @@
+decls {
+func use(_ token: Token?) -> Int { }
+}
+
+decls {
+final class Token {
+    let id: Int
+
+    init(id: Int) { }
+
+    deinit { }
+}
+}
+
+decls {
+var token: Token? = Token(id: 51)
+}
+
+body @"M.use(_:)"#"(Swift.Optional<M.Token>) -> Swift.Int" {
+  (if loc=2:5 cond=(match pat=(some ty="Swift.Optional<M.Token>" (var ty="M.Token" let @"token~2")) (var ty="Swift.Optional<M.Token>" loc=2:12 ref=@"token")) then= {
+    (return loc=3:9 (member ty="Swift.Int" loc=3:22 ref=@"M.Token.id" base=(var ty="M.Token" loc=3:16 ref=@"token~2")))
+  })
+  (return loc=5:5 (int ty="Swift.Int" loc=5:12 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}

@@ -1,0 +1,65 @@
+decls {
+protocol Badged {
+    var badge: Int { get }
+}
+
+protocol Greeting {
+    func greet(_ other: String) -> String
+}
+
+struct Guide: Badged, Greeting {
+    let nickname: String
+    let badge: Int
+    let senior: Bool
+
+    func greet(_ other: String) -> String { }
+}
+
+final class Robot: Greeting, Badged {
+    var uses: Swift.Int = 0
+    let badge: Int
+
+    init(badge: Int) { }
+
+    func greet(_ other: String) -> String { }
+}
+}
+
+decls {
+typealias Host = Badged & Greeting
+
+func checkIn(_ visitor: String, with host: any Badged & Greeting) -> String { }
+
+func badgeOnly(_ person: any Badged) -> Int { }
+
+func lowest(_ hosts: [any Host]) -> (any Host)? { }
+}
+
+decls {
+let guide: M.Guide = Guide(nickname: "mo", badge: 41, senior: true)
+let trainee: M.Guide = Guide(nickname: "al", badge: 63, senior: false)
+let robot: M.Robot = Robot(badge: 17)
+}
+
+body @"M.checkIn(_:with:)"#"(Swift.String, any M.Badged & M.Greeting) -> Swift.String" {
+  (return loc=4:5 (call ty="Swift.String" loc=4:30 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=4:30) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=4:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=4:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:12 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=4:14 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:14 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=4:20 hole=1 opened=1 value=(var ty="any M.Badged & M.Greeting" loc=4:15 ref=@"host") body=(member ty="Swift.Int" loc=4:20 ref=@"M.Badged.badge" subs="<@opened(1, any M.Badged & M.Greeting)>" dispatch=witness conf="@opened(1, any M.Badged & M.Greeting): M.Badged" base=(placeholder ty="@opened(1, any M.Badged & M.Greeting)" loc=4:15 hole=1)))))
+    (expr (call ty="()" loc=4:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=4:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=4:26 text=": " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))) (open ty="Swift.String" loc=4:37 hole=2 opened=2 value=(var ty="any M.Badged & M.Greeting" loc=4:32 ref=@"host") body=(call ty="Swift.String" loc=4:37 ref=@"M.Greeting.greet(_:)"#"(Swift.String) -> Swift.String" subs="<@opened(2, any M.Badged & M.Greeting)>" dispatch=witness conf="@opened(2, any M.Badged & M.Greeting): M.Greeting" base=(placeholder ty="@opened(2, any M.Badged & M.Greeting)" loc=4:32 hole=2) func="(Swift.String) -> Swift.String" (var ty="Swift.String" loc=4:43 ref=@"visitor")))))
+}
+body @"M.badgeOnly(_:)"#"(any M.Badged) -> Swift.Int" {
+  (return loc=8:5 (call ty="Swift.Int" loc=8:25 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=8:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (open ty="Swift.Int" loc=8:19 hole=1 opened=1 value=(var ty="any M.Badged" loc=8:12 ref=@"person") body=(member ty="Swift.Int" loc=8:19 ref=@"M.Badged.badge" subs="<@opened(1, any M.Badged)>" dispatch=witness conf="@opened(1, any M.Badged): M.Badged" base=(placeholder ty="@opened(1, any M.Badged)" loc=8:12 hole=1))) (int ty="Swift.Int" loc=8:27 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.lowest(_:)"#"(Swift.Array<any M.Badged & M.Greeting>) -> Swift.Optional<any M.Badged & M.Greeting>" {
+  (let_var loc=12:5 pat=(var ty="Swift.Optional<any M.Badged & M.Greeting>" var @"best") init=(nil ty="Swift.Optional<any M.Badged & M.Greeting>"))
+  (for_in loc=13:5 id=1 pat=(var ty="any M.Badged & M.Greeting" let @"host") iterator=(call ty="Swift.IndexingIterator<Swift.Array<any M.Badged & M.Greeting>>" loc=13:17 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<any M.Badged & M.Greeting>>" base=(var ty="Swift.Array<any M.Badged & M.Greeting>" loc=13:17 ref=@"hosts") func="() -> Swift.IndexingIterator<Swift.Array<any M.Badged & M.Greeting>>") hole=1 next=(call ty="Swift.Optional<any M.Badged & M.Greeting>" loc=13:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<any M.Badged & M.Greeting>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<any M.Badged & M.Greeting>>" lvalue loc=13:5 hole=1) func="() -> Swift.Optional<any M.Badged & M.Greeting>") do= {
+    (if loc=14:9 cond=(match pat=(some ty="Swift.Optional<any M.Badged & M.Greeting>" (var ty="any M.Badged & M.Greeting" let @"current")) (load ty="Swift.Optional<any M.Badged & M.Greeting>" loc=14:26 (var ty="Swift.Optional<any M.Badged & M.Greeting>" lvalue loc=14:26 ref=@"best"))) cond=(call ty="Swift.Bool" loc=14:46 ref=@"Swift.Int.<=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:46) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (open ty="Swift.Int" loc=14:40 hole=2 opened=1 value=(var ty="any M.Badged & M.Greeting" loc=14:32 ref=@"current") body=(member ty="Swift.Int" loc=14:40 ref=@"M.Badged.badge" subs="<@opened(1, any M.Badged & M.Greeting)>" dispatch=witness conf="@opened(1, any M.Badged & M.Greeting): M.Badged" base=(placeholder ty="@opened(1, any M.Badged & M.Greeting)" loc=14:32 hole=2))) (open ty="Swift.Int" loc=14:54 hole=3 opened=2 value=(var ty="any M.Badged & M.Greeting" loc=14:49 ref=@"host") body=(member ty="Swift.Int" loc=14:54 ref=@"M.Badged.badge" subs="<@opened(2, any M.Badged & M.Greeting)>" dispatch=witness conf="@opened(2, any M.Badged & M.Greeting): M.Badged" base=(placeholder ty="@opened(2, any M.Badged & M.Greeting)" loc=14:49 hole=3)))) then= {
+      (continue loc=15:13 to=1)
+    })
+    (expr (assign ty="()" loc=17:14 (var ty="Swift.Optional<any M.Badged & M.Greeting>" lvalue loc=17:9 ref=@"best") (convert ty="Swift.Optional<any M.Badged & M.Greeting>" how=wrap (var ty="any M.Badged & M.Greeting" loc=17:16 ref=@"host"))))
+  })
+  (return loc=19:5 (load ty="Swift.Optional<any M.Badged & M.Greeting>" loc=19:12 (var ty="Swift.Optional<any M.Badged & M.Greeting>" lvalue loc=19:12 ref=@"best")))
+}

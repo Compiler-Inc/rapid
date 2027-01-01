@@ -1,0 +1,37 @@
+enum { MA = 1, MB = 0x80000000 };
+enum { MC = 1, MD = -1LL << 40 };
+enum : int { MF = 3 };
+enum : unsigned char { MG = 4 };
+enum { MH = 1, MI = 0xFFFFFFFFFFFFFFFF };
+enum { MJ = 1, MK = 0x100000000 };
+enum { ML = -1, MM = 0x80000000 };
+enum : long { MN = 4 }; enum : char { MO = 4 }; enum : long long { MP = 4 };
+struct __attribute__((packed)) protocol { int a; };
+enum associatedtype { AssocA, AssocB };
+typedef enum __attribute__((enum_extensibility(open))) operator : int { operatorOne = 1, operatorTwo = 1 } operator;
+typedef enum __attribute__((flag_enum, enum_extensibility(open))) inout : unsigned { inoutOne = 1 } inout;
+struct holder { enum { HA = 3, HB } kind; enum hk { HC } k2; };
+typedef enum { TA = 1 } T1; typedef T1 T2; void useT(T1 a, T2 b);
+extern int (*fp)(int); extern int arr[3]; extern const char *names[2]; extern const char title[];
+typedef int Vec[4]; void takesVec(Vec v); struct VecIn { Vec v; }; Vec *vecs(void);
+void array_of(int v[static 3]); void cstr(const char v[]); void fnarg(int f(int)); 
+_Bool flag(_Bool b); signed char sc(signed char c, unsigned char u, char ch); long double ld(long double x);
+static inline int inl(int a) { return a; } extern inline int ext(int a) { return a; }
+__attribute__((noreturn)) void dies(void); __attribute__((const)) int pure(int a);
+struct Fwd; struct Fwd *mk(void); typedef struct Fwd Fwd; Fwd *mk2(const Fwd *f); struct Fwd { struct Fwd *next; int v; };
+typedef struct Node Node; struct Node { Node *next; Node **all; const Node *c; void (*cb)(Node *, void *ctx); };
+typedef void (^Blk)(int a, Node *n); void useBlk(Blk b); void useBlk2(Blk _Nullable b, Blk _Nonnull c); 
+void restr(char *restrict a, const char *restrict b); volatile int vol; void volp(volatile int *p);
+typedef unsigned int uid32; typedef uid32 uid32b; uid32b f32(uid32 a); 
+extern enum { VA = 1 } var1;
+struct N1 { enum { VB = 1 }; int x; };
+struct N2 { enum { VC = -1 } a; };
+struct N3 { struct { enum { VD = 1 } a; } in; };
+struct N4 { enum { VE = 1 } *a; enum { VF = 1 } b[2]; };
+enum { VG = 1 } vfun(void);
+struct N5 { union { enum { VH = 1 }; int y; }; };
+struct N6 { enum : short { VI = 1 } a; enum Named { VJ = 2 } b; };
+typedef enum { VK = 1 } *PK;
+
+struct N7 { enum { VM = 0x80000000 } a; enum { VN = 0x100000000 } b; };
+void arr2(int a[_Nonnull], int b[_Nullable 2], const char c[const static 2], int d[static 2][3]);

@@ -1,0 +1,91 @@
+decls {
+enum Quality: UInt8 {
+    case poor = 10
+    case fair = 20
+    case good = 200
+}
+
+struct Sample {
+    var time: Int32
+    var value: Float
+    var quality: Quality?
+}
+
+enum Command {
+    case sample(Sample)
+    case scale(Float)
+    case skip
+}
+
+func decode(_ bytes: [UInt8]) -> [Command] { }
+
+extension Command {
+    init(word: UInt32) { }
+}
+}
+
+decls {
+struct SampleReport {
+    private(set) var samples: [Sample] = []
+    private(set) var skipped: Swift.Int = 0
+    private var factor: Float = 1
+
+    lazy var peak: Float = samples.map { $0.value }.max() ?? 0
+
+    init(_ commands: [Command]) { }
+
+    private mutating func apply(_ command: Command) { }
+
+    var range: (low: Float, high: Float)? { get { } }
+
+    func count(_ quality: Quality?) -> Int { }
+}
+
+func text(_ sample: Sample) -> String { }
+}
+
+decls {
+let bytes: [UInt8] = [
+    1, 5, 200, 10,
+    1, 250, 11, 246,
+    9, 9, 9, 9,
+    2, 0, 0, 253,
+    1, 7, 20, 128,
+    1, 8, 10, 100,
+    1, 2,
+]
+var report: M.SampleReport = SampleReport(decode(bytes))
+}
+
+body @"M.Quality.init(rawValue:)"#"(Swift.UInt8) -> Swift.Optional<M.Quality>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Quality.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.decode(_:)"#"(Swift.Array<Swift.UInt8>) -> Swift.Array<M.Command>" {
+  (let_var loc=20:5 pat=(var ty="Swift.Array<M.Command>" var @"commands") init=(array ty="Swift.Array<M.Command>" loc=20:31))
+  (let_var loc=21:5 pat=(var ty="Swift.Int" var @"index") init=(int ty="Swift.Int" loc=21:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (while loc=22:5 cond=(call ty="Swift.Bool" loc=22:21 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=22:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=22:17 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=22:17) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=22:11 (var ty="Swift.Int" lvalue loc=22:11 ref=@"index")) (int ty="Swift.Int" loc=22:19 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (member ty="Swift.Int" loc=22:29 ref=@"Swift.Array.count" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=22:23 ref=@"bytes"))) do= {
+    (let_var loc=23:9 pat=(var ty="Swift.UInt32" var @"word") init=(int ty="Swift.UInt32" loc=23:28 text="0" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral"))
+    (for_in loc=24:9 pat=(var ty="Swift.Int" let @"offset") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=24:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=24:24 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=24:24) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=24:23 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=24:27 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=24:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=24:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+      (expr (assign ty="()" loc=25:18 (var ty="Swift.UInt32" lvalue loc=25:13 ref=@"word") (call ty="Swift.UInt32" loc=25:25 ref=@"Swift.BinaryInteger.<<(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt32, Swift.Int>" dispatch=witness conf="Swift.UInt32: Swift.BinaryInteger" base=(type ty="Swift.UInt32.Type" loc=25:25) func="(Swift.UInt32, Swift.Int) -> Swift.UInt32" (load ty="Swift.UInt32" loc=25:20 (var ty="Swift.UInt32" lvalue loc=25:20 ref=@"word")) (int ty="Swift.Int" loc=25:28 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+      (expr (call ty="()" loc=26:18 ref=@"Swift.UInt32.|=(_:_:)"#"(inout Swift.UInt32, Swift.UInt32) -> ()" base=(type ty="Swift.UInt32.Type" loc=26:18) func="@Sendable (inout Swift.UInt32, Swift.UInt32) -> ()" (inout ty="Swift.UInt32" loc=26:13 (var ty="Swift.UInt32" lvalue loc=26:13 ref=@"word")) (call ty="Swift.UInt32" loc=26:21 ref=@"Swift.UnsignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.UInt32, Swift.UInt8>" allocating base=(type ty="Swift.UInt32.Type" loc=26:21) func="(Swift.UInt8) -> Swift.UInt32" (subscript ty="Swift.UInt8" loc=26:33 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.UInt8>" base=(var ty="Swift.Array<Swift.UInt8>" loc=26:28 ref=@"bytes") func="(Swift.Int) -> Swift.UInt8" (call ty="Swift.Int" loc=26:40 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=26:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=26:34 (var ty="Swift.Int" lvalue loc=26:34 ref=@"index")) (var ty="Swift.Int" loc=26:42 ref=@"offset"))))))
+    })
+    (expr (call ty="()" loc=28:18 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Command>" base=(var ty="Swift.Array<M.Command>" lvalue loc=28:9 ref=@"commands") func="(consuming M.Command) -> ()" (call ty="M.Command" loc=28:25 ref=@"M.Command.init(word:)"#"(Swift.UInt32) -> M.Command" allocating base=(type ty="M.Command.Type" loc=28:25) func="(Swift.UInt32) -> M.Command" (load ty="Swift.UInt32" loc=28:39 (var ty="Swift.UInt32" lvalue loc=28:39 ref=@"word")))))
+    (expr (call ty="()" loc=29:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=29:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=29:9 (var ty="Swift.Int" lvalue loc=29:9 ref=@"index")) (int ty="Swift.Int" loc=29:18 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=31:5 (load ty="Swift.Array<M.Command>" loc=31:12 (var ty="Swift.Array<M.Command>" lvalue loc=31:12 ref=@"commands")))
+}
+body @"M.Command.init(word:)"#"(Swift.UInt32) -> M.Command" {
+  (let_var loc=36:9 pat=(var ty="Swift.Int8" let @"low") init=(call ty="Swift.Int8" loc=36:19 ref=@"Swift.FixedWidthInteger.init(truncatingIfNeeded:)"#"($1_0) -> $0_0" subs="<Swift.Int8, Swift.UInt32>" allocating base=(type ty="Swift.Int8.Type" loc=36:19) func="(Swift.UInt32) -> Swift.Int8" (var ty="Swift.UInt32" loc=36:44 ref=@"word")))
+  (switch loc=37:9 subject=(call ty="Swift.UInt32" loc=37:21 ref=@"Swift.BinaryInteger.>>(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt32, Swift.Int>" dispatch=witness conf="Swift.UInt32: Swift.BinaryInteger" base=(type ty="Swift.UInt32.Type" loc=37:21) func="(Swift.UInt32, Swift.Int) -> Swift.UInt32" (var ty="Swift.UInt32" loc=37:16 ref=@"word") (int ty="Swift.Int" loc=37:24 text="24" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    (clause loc=38:9 pat=(expr ty="Swift.UInt32" hole=1 (call ty="Swift.Bool" loc=38:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.UInt32>" func="(Swift.UInt32, Swift.UInt32) -> Swift.Bool" (int ty="Swift.UInt32" loc=38:14 text="1" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral") (placeholder ty="Swift.UInt32" loc=38:14 hole=1))) do= {
+      (let_var loc=39:13 pat=(var ty="Swift.Optional<M.Quality>" let @"quality") init=(call ty="Swift.Optional<M.Quality>" loc=39:27 ref=@"M.Quality.init(rawValue:)"#"(Swift.UInt8) -> Swift.Optional<M.Quality>" allocating base=(type ty="M.Quality.Type" loc=39:27) func="(Swift.UInt8) -> Swift.Optional<M.Quality>" (call ty="Swift.UInt8" loc=39:45 ref=@"Swift.FixedWidthInteger.init(truncatingIfNeeded:)"#"($1_0) -> $0_0" subs="<Swift.UInt8, Swift.UInt32>" allocating base=(type ty="Swift.UInt8.Type" loc=39:45) func="(Swift.UInt32) -> Swift.UInt8" (call ty="Swift.UInt32" loc=39:76 ref=@"Swift.BinaryInteger.>>(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt32, Swift.Int>" dispatch=witness conf="Swift.UInt32: Swift.BinaryInteger" base=(type ty="Swift.UInt32.Type" loc=39:76) func="(Swift.UInt32, Swift.Int) -> Swift.UInt32" (var ty="Swift.UInt32" loc=39:71 ref=@"word") (int ty="Swift.Int" loc=39:79 text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+      (let_var loc=40:13 pat=(var ty="Swift.Int32" let @"time") init=(call ty="Swift.Int32" loc=40:51 ref=@"Swift.Int32.*(_:_:)"#"(Swift.Int32, Swift.Int32) -> Swift.Int32" base=(type ty="Swift.Int32.Type" loc=40:51) func="@Sendable (Swift.Int32, Swift.Int32) -> Swift.Int32" (call ty="Swift.Int32" loc=40:24 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int32, Swift.UInt32>" allocating base=(type ty="Swift.Int32.Type" loc=40:24) func="(Swift.UInt32) -> Swift.Int32" (call ty="Swift.UInt32" loc=40:43 ref=@"Swift.UInt32.&(_:_:)"#"(Swift.UInt32, Swift.UInt32) -> Swift.UInt32" base=(type ty="Swift.UInt32.Type" loc=40:43) func="@Sendable (Swift.UInt32, Swift.UInt32) -> Swift.UInt32" (call ty="Swift.UInt32" loc=40:36 ref=@"Swift.BinaryInteger.>>(_:_:)"#"($0_0, $1_0) -> $0_0" subs="<Swift.UInt32, Swift.Int>" dispatch=witness conf="Swift.UInt32: Swift.BinaryInteger" base=(type ty="Swift.UInt32.Type" loc=40:36) func="(Swift.UInt32, Swift.Int) -> Swift.UInt32" (var ty="Swift.UInt32" loc=40:31 ref=@"word") (int ty="Swift.Int" loc=40:39 text="16" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="Swift.UInt32" loc=40:45 text="0xFF" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral"))) (int ty="Swift.Int32" loc=40:53 text="1000" conf="Swift.Int32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int32" raw="Builtin.IntLiteral")))
+      (expr (assign ty="()" loc=41:18 (var ty="M.Command" lvalue loc=41:13 ref=@"self") (case ty="M.Command" loc=41:21 ref=@"M.Command.sample(_:)" func="(M.Sample) -> M.Command" (call ty="M.Sample" loc=41:28 ref=@"M.Sample.init(time:value:quality:)"#"(Swift.Int32, Swift.Float, Swift.Optional<M.Quality>) -> M.Sample" allocating base=(type ty="M.Sample.Type" loc=41:28) func="(Swift.Int32, Swift.Float, Swift.Optional<M.Quality>) -> M.Sample" (var ty="Swift.Int32" loc=41:41 ref=@"time") (call ty="Swift.Float" loc=41:65 ref=@"Swift.Float./(_:_:)"#"(Swift.Float, Swift.Float) -> Swift.Float" base=(type ty="Swift.Float.Type" loc=41:65) func="@Sendable (Swift.Float, Swift.Float) -> Swift.Float" (call ty="Swift.Float" loc=41:54 ref=@"Swift.Float.init(_:)"#"($0_0) -> Swift.Float" subs="<Swift.Int8>" allocating base=(type ty="Swift.Float.Type" loc=41:54) func="(Swift.Int8) -> Swift.Float" (var ty="Swift.Int8" loc=41:60 ref=@"low")) (int ty="Swift.Float" loc=41:67 text="4" conf="Swift.Float: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Float.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Float" raw="Builtin.IntLiteral")) (var ty="Swift.Optional<M.Quality>" loc=41:79 ref=@"quality")))))
+    })
+    (clause loc=42:9 pat=(expr ty="Swift.UInt32" hole=2 (call ty="Swift.Bool" loc=42:14 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.UInt32>" func="(Swift.UInt32, Swift.UInt32) -> Swift.Bool" (int ty="Swift.UInt32" loc=42:14 text="2" conf="Swift.UInt32: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt32.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt32" raw="Builtin.IntLiteral") (placeholder ty="Swift.UInt32" loc=42:14 hole=2))) do= {
+      (expr (assign ty="()" loc=43:18 (var ty="M.Command" lvalue loc=43:13 ref=@"self") (case ty="M.Command" loc=43:21 ref=@"M.Command.scale(_:)" func="(Swift.Float) -> M.Command" (call ty="Swift.Float" loc=43:27 ref=@"Swift.Float.init(_:)"#"($0_0) -> Swift.Float" subs="<Swift.Int8>" allocating base=(type ty="Swift.Float.Type" loc=43:27) func="(Swift.Int8) -> Swift.Float" (var ty="Swift.Int8" loc=43:33 ref=@"low")))))
+    })
+    (clause loc=44:9 default do= {
+      (expr (assign ty="()" loc=45:18 (var ty="M.Command" lvalue loc=45:13 ref=@"self") (case ty="M.Command" loc=45:21 ref=@"M.Command.skip" func="() -> M.Command")))
+    }))
+  (return)
+}

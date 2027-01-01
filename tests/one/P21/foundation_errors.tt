@@ -1,0 +1,39 @@
+// library: ../prelude.swift
+// Where Foundation is there, an NSError is an error without a box, and a generic error or existential is asked for one.
+decls {
+  import Foundation
+  struct Bad: Error { var code: Int }
+  class Odd: NSError {}
+  protocol Named: Error { var name: Int { get } }
+  func object(_ e: NSError) -> any Error
+  func subclass(_ e: Odd) -> any Error
+  func plain(_ b: Bad) -> any Error
+  func generic<T: Error>(_ t: T) -> any Error
+  func genericObject<T: NSError>(_ t: T) -> any Error
+  func genericClass<T: Error & AnyObject>(_ t: T) -> any Error
+  func existential(_ x: any Named) -> any Error
+  func make<T: Error>(_ t: T) throws -> T
+  func stop() -> Never
+  func neverGeneric<T: Error>(_ t: T) -> any Error
+  func neverObject() -> any Error
+  func throwing<T: Error>(_ t: T) throws -> any Error
+}
+body @"M.object(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"Foundation.NSError: Swift.Error"} (var ty="Foundation.NSError" ref=@"e"))) }
+body @"M.subclass(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"M.Odd: Swift.Error"} (var ty="M.Odd" ref=@"e"))) }
+body @"M.plain(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"M.Bad: Swift.Error"} (var ty="M.Bad" ref=@"b"))) }
+body @"M.generic(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"$0_0: Swift.Error"} (var ty="$0_0" ref=@"t"))) }
+body @"M.genericObject(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"$0_0: Swift.Error"} (var ty="$0_0" ref=@"t"))) }
+body @"M.genericClass(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"$0_0: Swift.Error"} (var ty="$0_0" ref=@"t"))) }
+body @"M.existential(_:)" { (return (convert ty="any Swift.Error" how=exist_to_exist (var ty="any M.Named" ref=@"x"))) }
+body @"M.throwing(_:)" {
+  (return (convert ty="any Swift.Error" how=erase confs={"$0_0: Swift.Error"}
+    (try ty="$0_0" (call ty="$0_0" ref=@"M.make(_:)" subs="<$0_0>" func="($0_0) throws -> $0_0" throws (var ty="$0_0" ref=@"t")))))
+}
+body @"M.neverGeneric(_:)" {
+  (return (convert ty="any Swift.Error" how=erase confs={"$0_0: Swift.Error"}
+    (never ty="$0_0" (call ty="Swift.Never" ref=@"M.stop()" func="() -> Swift.Never"))))
+}
+body @"M.neverObject()" {
+  (return (convert ty="any Swift.Error" how=erase confs={"M.Odd: Swift.Error"}
+    (never ty="M.Odd" (call ty="Swift.Never" ref=@"M.stop()" func="() -> Swift.Never"))))
+}

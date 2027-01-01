@@ -1,0 +1,95 @@
+sil hidden [decl=#"M.load(_:_:)"] [ossa] @$s1M4loady10Foundation4DataVSo4PObjC_SStKF : $@convention(thin) (@guaranteed Probe.PObj, @guaranteed Swift.String) -> (Foundation.Data, @error any Swift.Error) {
+bb0(%0 : @guaranteed $Probe.PObj, %1 : @guaranteed $Swift.String):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %3 = apply %2(%1) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %4 = alloc_stack $Swift.Optional<Foundation.NSError>
+  %5 = enum $Swift.Optional<Foundation.NSError>, #Swift.Optional.none!enumelt
+  store %5 to [init] %4
+  %6 = objc_method %0, #Probe.PObj.load!foreign : (Probe.PObj) -> (Swift.String) throws -> Foundation.Data, $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSData>, selector "loadFrom:error:"
+  %7 = alloc_stack $@sil_unmanaged Swift.Optional<Foundation.NSError>
+  %8 = load_borrow %4
+  %9 = ref_to_unmanaged %8 to $@sil_unmanaged Swift.Optional<Foundation.NSError>
+  store %9 to [trivial] %7
+  end_borrow %8
+  %10 = address_to_pointer %7 to $Builtin.RawPointer
+  %11 = struct $Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>> (%10)
+  %12 = enum $Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, #Swift.Optional.some!enumelt, %11
+  %13 = apply %6(%3, %12, %0) : $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> @autoreleased Swift.Optional<Probe.NSData>
+  %14 = load [trivial] %7
+  %15 = unmanaged_to_ref %14 to $Swift.Optional<Foundation.NSError>
+  %16 = copy_value %15
+  store %16 to [assign] %4
+  dealloc_stack %7
+  switch_enum %13, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2
+
+bb1(%17 : @owned $Probe.NSData):
+  %18 = enum $Swift.Optional<Probe.NSData>, #Swift.Optional.some!enumelt, %17
+  %19 = function_ref @$s10Foundation4DataV5ProbeE36_unconditionallyBridgeFromObjectiveCyACSo6NSDataCSgFZ : $@convention(method) (@guaranteed Swift.Optional<Probe.NSData>, @thin Foundation.Data.Type) -> Foundation.Data
+  %20 = metatype $@thin Foundation.Data.Type
+  %21 = apply %19(%18, %20) : $@convention(method) (@guaranteed Swift.Optional<Probe.NSData>, @thin Foundation.Data.Type) -> Foundation.Data
+  destroy_value %18
+  destroy_value %3
+  destroy_addr %4
+  dealloc_stack %4
+  return %21
+
+bb2:
+  %22 = load [copy] %4
+  %23 = function_ref @$s10Foundation22_convertNSErrorToErrorys0E0_pSo0C0CSgF : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error
+  %24 = apply %23(%22) : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error
+  builtin "willThrow"(%24) : $()
+  destroy_value %22
+  destroy_value %3
+  destroy_addr %4
+  dealloc_stack %4
+  br bb3(%24)
+
+bb3(%25 : @owned $any Swift.Error):
+  throw %25
+}
+sil hidden [decl=#"M.save(_:_:)"] [ossa] @$s1M4saveyySo4PObjC_SStKF : $@convention(thin) (@guaranteed Probe.PObj, @guaranteed Swift.String) -> @error any Swift.Error {
+bb0(%0 : @guaranteed $Probe.PObj, %1 : @guaranteed $Swift.String):
+  %2 = function_ref @$sSS5ProbeE19_bridgeToObjectiveCSo8NSStringCyF : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %3 = apply %2(%1) : $@convention(method) (@guaranteed Swift.String) -> @owned Probe.NSString
+  %4 = alloc_stack $Swift.Optional<Foundation.NSError>
+  %5 = enum $Swift.Optional<Foundation.NSError>, #Swift.Optional.none!enumelt
+  store %5 to [init] %4
+  %6 = objc_method %0, #Probe.PObj.save!foreign : (Probe.PObj) -> (Swift.String) throws -> (), $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> ObjectiveC.ObjCBool, selector "saveTo:error:"
+  %7 = alloc_stack $@sil_unmanaged Swift.Optional<Foundation.NSError>
+  %8 = load_borrow %4
+  %9 = ref_to_unmanaged %8 to $@sil_unmanaged Swift.Optional<Foundation.NSError>
+  store %9 to [trivial] %7
+  end_borrow %8
+  %10 = address_to_pointer %7 to $Builtin.RawPointer
+  %11 = struct $Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>> (%10)
+  %12 = enum $Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, #Swift.Optional.some!enumelt, %11
+  %13 = apply %6(%3, %12, %0) : $@convention(objc_method) (@guaranteed Probe.NSString, Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>, @guaranteed Probe.PObj) -> ObjectiveC.ObjCBool
+  %14 = load [trivial] %7
+  %15 = unmanaged_to_ref %14 to $Swift.Optional<Foundation.NSError>
+  %16 = copy_value %15
+  store %16 to [assign] %4
+  dealloc_stack %7
+  %17 = struct_extract %13, #ObjectiveC.ObjCBool._value
+  %18 = struct_extract %17, #Swift.Bool._value
+  cond_br %18, bb1, bb2
+
+bb1:
+  destroy_value %3
+  destroy_addr %4
+  dealloc_stack %4
+  return
+
+bb2:
+  %19 = load [copy] %4
+  %20 = function_ref @$s10Foundation22_convertNSErrorToErrorys0E0_pSo0C0CSgF : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error
+  %21 = apply %20(%19) : $@convention(thin) (@guaranteed Swift.Optional<Foundation.NSError>) -> @owned any Swift.Error
+  builtin "willThrow"(%21) : $()
+  destroy_value %19
+  destroy_value %3
+  destroy_addr %4
+  dealloc_stack %4
+  br bb3(%21)
+
+bb3(%22 : @owned $any Swift.Error):
+  throw %22
+}

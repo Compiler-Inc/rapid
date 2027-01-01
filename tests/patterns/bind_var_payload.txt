@@ -1,0 +1,35 @@
+//=== Main
+//--- a.swift
+enum Vec { case two(Int, Int), three(Int, Int, Int) }
+//--- b.swift
+func norm(_ v: Vec) -> Vec {
+    switch v {
+    case .two(var x, var y):
+        if x > y { swap(&x, &y) }
+        return .two(x, y)
+    case .three(var x, let y, var z):
+        x += y
+        z -= y
+        return .three(x, y, z)
+    }
+}
+func show(_ v: Vec) {
+    switch v {
+    case let .two(x, y): print(x, y)
+    case let .three(x, y, z): print(x, y, z)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let v = Vec.two(9, 2)
+        show(norm(v))
+        show(v)
+        show(norm(.three(1, 10, 100)))
+    }
+}
+//=== expect
+2 9
+9 2
+11 10 90

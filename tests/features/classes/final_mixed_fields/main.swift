@@ -1,0 +1,15 @@
+let sensor = Sensor(code: 101, name: "roof", channel: 77)
+print(line(for: sensor))
+sensor.record(20.25)
+print(line(for: sensor))
+calibrate(sensor, offset: -0.75)
+print(line(for: sensor))
+sensor.fail("the cable between the roof and the cellar is broken")
+print(line(for: sensor))
+let other = makeSensor(named: "")
+print(line(for: other))
+other.lastError = "short"
+other.record(8)
+print(other.code, other.reading, other.retries, other.channel, other.lastError ?? "none")
+other.lastError = nil
+print(line(for: other))

@@ -1,0 +1,69 @@
+decls {
+protocol Codec {
+    associatedtype Value
+    associatedtype Packed = [Int]
+    static var label: String { get }
+    func pack(_ value: Value) -> Packed
+    func unpack(_ packed: Packed) -> Value
+}
+
+struct Point {
+    var x: Int
+    var y: Int
+    var visible: Bool
+}
+
+struct PointCodec: Codec {
+    typealias Value = Point
+    static let label: Swift.String = "point"
+
+    func pack(_ value: Point) -> [Int] { }
+
+    func unpack(_ packed: [Int]) -> Point { }
+}
+
+struct FlagCodec: Codec {
+    typealias Value = Bool
+    typealias Packed = String
+    static let label: Swift.String = "flag"
+
+    func pack(_ value: Value) -> Packed { }
+
+    func unpack(_ packed: Packed) -> Value { }
+}
+}
+
+decls {
+func roundTrip<C: Codec>(_ value: C.Value, with codec: C) -> C.Value { }
+
+func packedText<C: Codec>(_ values: [C.Value], with codec: C) -> String { }
+
+func mirrored(_ point: Point) -> PointCodec.Value { }
+}
+
+decls {
+let point: M.Point = Point(x: -14, y: 233, visible: true)
+let back: M.Point = roundTrip(point, with: PointCodec())
+let turned: M.Point = mirrored(point)
+}
+
+body @"M.roundTrip(_:with:)"#"($0_0.[M.Codec]Value, $0_0) -> $0_0.[M.Codec]Value" {
+  (return loc=2:5 (call ty="$0_0.[M.Codec]Value" loc=2:18 ref=@"M.Codec.unpack(_:)"#"($0_0.[M.Codec]Packed) -> $0_0.[M.Codec]Value" subs="<$0_0>" dispatch=witness conf="$0_0: M.Codec" base=(var ty="$0_0" loc=2:12 ref=@"codec") func="($0_0.[M.Codec]Packed) -> $0_0.[M.Codec]Value" (call ty="$0_0.[M.Codec]Packed" loc=2:31 ref=@"M.Codec.pack(_:)"#"($0_0.[M.Codec]Value) -> $0_0.[M.Codec]Packed" subs="<$0_0>" dispatch=witness conf="$0_0: M.Codec" base=(var ty="$0_0" loc=2:25 ref=@"codec") func="($0_0.[M.Codec]Value) -> $0_0.[M.Codec]Packed" (var ty="$0_0.[M.Codec]Value" loc=2:36 ref=@"value"))))
+}
+body @"M.packedText(_:with:)"#"(Swift.Array<$0_0.[M.Codec]Value>, $0_0) -> Swift.String" {
+  (let_var loc=6:5 pat=(var ty="Swift.String" var @"text") init=(var ty="Swift.String" loc=6:18 ref=@"M.Codec.label" subs="<$0_0>" dispatch=witness conf="$0_0: M.Codec" base=(type ty="$0_0.Type" loc=6:16)))
+  (for_in loc=7:5 pat=(var ty="$0_0.[M.Codec]Value" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Codec]Value>>" loc=7:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0.[M.Codec]Value>>" base=(var ty="Swift.Array<$0_0.[M.Codec]Value>" loc=7:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<$0_0.[M.Codec]Value>>") hole=1 next=(call ty="Swift.Optional<$0_0.[M.Codec]Value>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0.[M.Codec]Value>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Codec]Value>>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<$0_0.[M.Codec]Value>") do= {
+    (expr (call ty="()" loc=8:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=8:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=8:9 (var ty="Swift.String" lvalue loc=8:9 ref=@"text")) (call ty="Swift.String" loc=8:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=8:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:18 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:17 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=8:20 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<$0_0.[M.Codec]Packed>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:20 ref=@"$interpolation") func="($0_0.[M.Codec]Packed) -> ()" (call ty="$0_0.[M.Codec]Packed" loc=8:27 ref=@"M.Codec.pack(_:)"#"($0_0.[M.Codec]Value) -> $0_0.[M.Codec]Packed" subs="<$0_0>" dispatch=witness conf="$0_0: M.Codec" base=(var ty="$0_0" loc=8:21 ref=@"codec") func="($0_0.[M.Codec]Value) -> $0_0.[M.Codec]Packed" (var ty="$0_0.[M.Codec]Value" loc=8:32 ref=@"value"))))
+      (expr (call ty="()" loc=8:39 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=8:39 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=8:39 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })
+  (return loc=10:5 (load ty="Swift.String" loc=10:12 (var ty="Swift.String" lvalue loc=10:12 ref=@"text")))
+}
+body @"M.mirrored(_:)"#"(M.Point) -> M.Point" {
+  (let_var loc=14:5 pat=(var ty="Swift.Array<Swift.Int>" let @"packed") init=(call ty="Swift.Array<Swift.Int>" loc=14:50 ref=@"M.PointCodec.pack(_:)"#"(M.Point) -> Swift.Array<Swift.Int>" base=(call ty="M.PointCodec" loc=14:37 ref=@"M.PointCodec.init()"#"() -> M.PointCodec" allocating base=(type ty="M.PointCodec.Type" loc=14:37) func="() -> M.PointCodec") func="(M.Point) -> Swift.Array<Swift.Int>" (var ty="M.Point" loc=14:55 ref=@"point")))
+  (return loc=15:5 (call ty="M.Point" loc=15:25 ref=@"M.PointCodec.unpack(_:)"#"(Swift.Array<Swift.Int>) -> M.Point" base=(call ty="M.PointCodec" loc=15:12 ref=@"M.PointCodec.init()"#"() -> M.PointCodec" allocating base=(type ty="M.PointCodec.Type" loc=15:12) func="() -> M.PointCodec") func="(Swift.Array<Swift.Int>) -> M.Point" (array ty="Swift.Array<Swift.Int>" loc=15:32 (subscript ty="Swift.Int" loc=15:39 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=15:33 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=15:40 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (subscript ty="Swift.Int" loc=15:50 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=15:44 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=15:51 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (subscript ty="Swift.Int" loc=15:61 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=15:55 ref=@"packed") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=15:62 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}

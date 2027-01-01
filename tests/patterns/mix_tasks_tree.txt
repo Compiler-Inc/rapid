@@ -1,0 +1,44 @@
+//=== Main
+//--- a.swift
+indirect enum Plan { case step(String, cost: Int), seq([Plan]), choice(Plan, Plan), loop(Int, Plan) }
+//--- b.swift
+func cost(_ p: Plan) -> Int {
+    switch p {
+    case .step(_, let c): c
+    case .seq(let ps): ps.reduce(0) { $0 + cost($1) }
+    case .choice(let a, let b): min(cost(a), cost(b))
+    case .loop(let n, let p): n * cost(p)
+    }
+}
+func flat(_ p: Plan) -> [String] {
+    switch p {
+    case .step(let s, cost: 0): return ["(" + s + ")"]
+    case .step(let s, _): return [s]
+    case .seq(let ps): return ps.flatMap(flat)
+    case .choice(let a, let b) where cost(a) <= cost(b): return flat(a)
+    case .choice(_, let b): return flat(b)
+    case .loop(...0, _): return []
+    case .loop(let n, let body):
+        var out: [String] = []
+        for _ in 0..<n { out += flat(body) }
+        return out
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let p = Plan.seq([
+            .step("wake", cost: 0),
+            .choice(.loop(3, .step("walk", cost: 2)), .step("bus", cost: 5)),
+            .choice(.step("tea", cost: 1), .step("coffee", cost: 1)),
+            .loop(2, .seq([.step("work", cost: 4), .step("rest", cost: 1)])),
+            .loop(0, .step("never", cost: 9)),
+        ])
+        print(cost(p))
+        print(flat(p).joined(separator: ", "))
+    }
+}
+//=== expect
+16
+(wake), bus, tea, work, rest, work, rest

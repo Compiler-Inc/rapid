@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+func ~= (f: (Int) -> Bool, v: Int) -> Bool { f(v) }
+func even(_ n: Int) -> Bool { n % 2 == 0 }
+func above(_ k: Int) -> (Int) -> Bool { { $0 > k } }
+//--- b.swift
+func kind(_ n: Int) -> String {
+    switch n {
+    case above(100): return "huge"
+    case even: return "even"
+    case above(10): return "big odd"
+    default: return "odd"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [3, 4, 13, 14, 101] { print(n, kind(n)) }
+    }
+}
+//=== expect
+3 odd
+4 even
+13 big odd
+14 even
+101 huge

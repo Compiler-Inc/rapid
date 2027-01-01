@@ -1,0 +1,58 @@
+// Array, dictionary and set literals, literals of own types, and collections of other elements.
+decls {
+  class C {}
+  class D: C {}
+  func make() throws -> C
+  struct Bag: ExpressibleByArrayLiteral { init(arrayLiteral elements: Int...) }
+  struct Table: ExpressibleByDictionaryLiteral { init(dictionaryLiteral elements: (String, Int)...) }
+  func none() -> Array<C>
+  func two(_ a: C, _ b: C) -> Array<C>
+  func throwing(_ a: C) throws -> Array<C>
+  func generic<T>(_ t: T) -> Array<T>
+  func any(_ a: C) -> Array<Any>
+  func set(_ a: String) -> Set<String>
+  func dict(_ a: String, _ n: Int) -> Dictionary<String, Int>
+  func dictTwo(_ a: String, _ c: C) -> Dictionary<String, C>
+  func bag(_ n: Int) -> Bag
+  func table(_ a: String, _ n: Int) -> Table
+  func upArray(_ a: Array<D>) -> Array<C>
+  func upDict(_ a: Dictionary<String, D>) -> Dictionary<String, C>
+}
+body @"M.none()" { (return (array ty="Swift.Array<M.C>")) }
+body @"M.two(_:_:)" { (return (array ty="Swift.Array<M.C>" (var ty="M.C" ref=@"a") (var ty="M.C" ref=@"b"))) }
+body @"M.throwing(_:)" {
+  (return (array ty="Swift.Array<M.C>" (var ty="M.C" ref=@"a")
+                 (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws))))
+}
+body @"M.generic(_:)" { (return (array ty="Swift.Array<$0_0>" (var ty="$0_0" ref=@"t") (var ty="$0_0" ref=@"t"))) }
+body @"M.any(_:)" {
+  (return (array ty="Swift.Array<Any>" (convert ty="Any" how=erase (var ty="M.C" ref=@"a"))))
+}
+body @"M.set(_:)" {
+  (return (array ty="Swift.Set<Swift.String>" conf="Swift.Set<Swift.String>: Swift.ExpressibleByArrayLiteral"
+                 init=@"Swift.Set.init(arrayLiteral:)" subs="<Swift.String>" (var ty="Swift.String" ref=@"a")))
+}
+body @"M.dict(_:_:)" {
+  (return (dict ty="Swift.Dictionary<Swift.String, Swift.Int>" (var ty="Swift.String" ref=@"a") (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.dictTwo(_:_:)" {
+  (return (dict ty="Swift.Dictionary<Swift.String, M.C>" (var ty="Swift.String" ref=@"a") (var ty="M.C" ref=@"c")
+                (var ty="Swift.String" ref=@"a") (var ty="M.C" ref=@"c")))
+}
+body @"M.bag(_:)" {
+  (return (array ty="M.Bag" conf="M.Bag: Swift.ExpressibleByArrayLiteral" init=@"M.Bag.init(arrayLiteral:)"
+                 (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.table(_:_:)" {
+  (return (dict ty="M.Table" conf="M.Table: Swift.ExpressibleByDictionaryLiteral" init=@"M.Table.init(dictionaryLiteral:)"
+                (var ty="Swift.String" ref=@"a") (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.upArray(_:)" {
+  (return (convert ty="Swift.Array<M.C>" how=collection hole=1
+                   inner=(convert ty="M.C" how=upcast (placeholder ty="M.D" hole=1)) (var ty="Swift.Array<M.D>" ref=@"a")))
+}
+body @"M.upDict(_:)" {
+  (return (convert ty="Swift.Dictionary<Swift.String, M.C>" how=collection hole=1 inner=(placeholder ty="Swift.String" hole=1)
+                   hole2=2 inner2=(convert ty="M.C" how=upcast (placeholder ty="M.D" hole=2))
+                   (var ty="Swift.Dictionary<Swift.String, M.D>" ref=@"a")))
+}

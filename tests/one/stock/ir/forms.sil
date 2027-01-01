@@ -1,0 +1,2067 @@
+sil_stage raw
+
+import Builtin
+import Swift
+import SwiftShims
+
+import Foundation
+
+protocol Holder {
+  associatedtype Item
+  var item: Self.Item { get }
+}
+
+protocol NamedHolder : Holder where Self.Item : Comparable {
+  func rank(_ other: Self.Item) -> Bool
+}
+
+struct Crate<T> : NamedHolder where T : Comparable {
+  @_hasStorage var item: T { get set }
+  func rank(_ other: T) -> Bool
+  typealias Item = T
+  init(item: T)
+}
+
+func ranks<H>(_ h: H, _ x: H.Item) -> Bool where H : NamedHolder
+
+func open(_ h: any NamedHolder) -> Bool
+
+func ranks2(_ h: some NamedHolder) -> Bool
+
+enum Load {
+  case empty, one(Int), two(Int, AnyObject)
+}
+
+enum Failure : Error {
+  case bad
+  @_semantics("derived_enum_equals") @_implements(Equatable, ==(_:_:)) static func __derived_enum_equals(_ a: Failure, _ b: Failure) -> Bool
+  func hash(into hasher: inout Hasher)
+  var hashValue: Int { get }
+}
+
+func weight(_ l: Load) -> Int
+
+func pair(_ n: Int, _ o: AnyObject) throws -> (Int, AnyObject)
+
+func usePair(_ o: AnyObject) throws -> AnyObject
+
+func wholePair(_ o: AnyObject) throws -> (Int, AnyObject)
+
+func nothing() throws
+
+func useNothing()
+
+func counter() -> () -> Int
+
+func runs(_ body: (Int) -> Int, _ kept: @escaping (Int) -> Int) -> Int
+
+func runsIt(_ k: Int) -> Int
+
+func mapped<A, B>(_ a: A, _ f: (A) -> B) -> B
+
+func mapsIt() -> Int
+
+class Base {
+  @_hasStorage @_hasInitialValue var count: Int { get set }
+  @_hasStorage @_hasInitialValue weak var friend: @sil_weak Base? { get set }
+  @_hasStorage unowned(unsafe) var parent: @sil_unmanaged Base { get set }
+  init(_ p: Base)
+  func size() -> Int
+  @objc deinit
+}
+
+@_inheritsConvenienceInitializers final class Derived : Base {
+  override final func size() -> Int
+  override init(_ p: Base)
+  @objc deinit
+}
+
+func casts(_ x: Any, _ b: Base) -> Int
+
+@objc protocol Bell {
+  @objc func ring() -> Int
+  @objc func hang(_ then: () -> ())
+  @objc optional func loud() -> Bool
+}
+
+func rings(_ b: any Bell) -> Int
+
+struct Cage {
+  @_hasStorage var cells: [Int] { get set }
+  var corner: Int { _read _modify }
+  subscript(i: Int) -> Int { get }
+  init(cells: [Int])
+}
+
+func bump(_ g: inout Cage)
+
+func path(_ i: Int) -> KeyPath<Cage, Int>
+
+@MainActor @_hasStorage @_hasInitialValue let limit: Int { get }
+
+@_hasStorage @_hasInitialValue nonisolated(unsafe) var level: Int { get set }
+
+func raise() -> Int
+
+func each<each T>(_ x: repeat each T, by f: (Any) -> ())
+
+func tuple<each T>(_ x: repeat each T) -> (repeat each T)
+
+func shape() -> some Comparable
+
+
+struct Shaped {
+  var body: some Comparable { get }
+  init()
+}
+
+func compares() -> Bool
+
+struct Token : ~Copyable {
+  @_hasStorage let id: Int { get }
+  init(id: Int)
+}
+
+func kept<T>(_ x: borrowing T) where T : ~Copyable
+
+actor Till {
+  @_hasStorage @_hasInitialValue var sum: Int { get set }
+  func add(_ n: Int) -> Int
+  @objc deinit
+  init()
+  @_semantics("defaultActor") nonisolated final var unownedExecutor: UnownedSerialExecutor {
+    get
+  }
+}
+
+func pays(_ t: Till) async -> Int
+
+nonisolated(nonsending) func stays() async
+
+func kind(_ x: Any) -> any Any.Type
+
+func sign(_ n: Int8) -> Bool?
+
+func eachOf()
+
+func eachOfTwo<A, B>(_ a: A, _ b: B) -> (A, B)
+
+// limit
+sil_global hidden [let] @$s1M5limitSivp : $Int
+
+// level
+sil_global hidden @$s1M5levelSivp : $Int
+
+// main
+// Isolation: unspecified
+sil [ossa] @main : $@convention(c) (Int32, UnsafeMutablePointer<Optional<UnsafeMutablePointer<Int8>>>) -> Int32 {
+bb0(%0 : $Int32, %1 : $UnsafeMutablePointer<Optional<UnsafeMutablePointer<Int8>>>):
+  alloc_global @$s1M5limitSivp
+  %3 = global_addr @$s1M5limitSivp : $*Int
+  %4 = integer_literal $Builtin.IntLiteral, 7
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %7 to [trivial] %3 : $*Int
+  alloc_global @$s1M5levelSivp
+  %10 = global_addr @$s1M5levelSivp : $*Int
+  %11 = load [trivial] %3 : $*Int
+  store %11 to [trivial] %10 : $*Int
+  mark_function_escape %10 : $*Int, %3 : $*Int
+  %14 = integer_literal $Builtin.Int32, 0
+  %15 = struct $Int32 (%14 : $Builtin.Int32)
+  return %15 : $Int32
+} // end sil function 'main'
+
+// Int.init(_builtinIntegerLiteral:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+
+// Crate.item.getter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M5CrateV4itemxvg : $@convention(method) <T where T : Comparable> (@in_guaranteed Crate<T>) -> @out T {
+bb0(%0 : $*T, %1 : $*Crate<T>):
+  debug_value %1 : $*Crate<T>, let, name "self", argno 1, expr op_deref
+  %3 = struct_element_addr %1 : $*Crate<T>, #Crate.item
+  copy_addr %3 to [init] %0 : $*T
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M5CrateV4itemxvg'
+
+// Crate.item.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M5CrateV4itemxvs : $@convention(method) <T where T : Comparable> (@in T, @inout Crate<T>) -> () {
+bb0(%0 : $*T, %1 : $*Crate<T>):
+  debug_value %0 : $*T, let, name "value", argno 1, expr op_deref
+  debug_value %1 : $*Crate<T>, var, name "self", argno 2, expr op_deref
+  %4 = alloc_stack $T
+  copy_addr %0 to [init] %4 : $*T
+  %6 = begin_access [modify] [unknown] %1 : $*Crate<T>
+  %7 = struct_element_addr %6 : $*Crate<T>, #Crate.item
+  copy_addr [take] %4 to %7 : $*T
+  end_access %6 : $*Crate<T>
+  dealloc_stack %4 : $*T
+  destroy_addr %0 : $*T
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M5CrateV4itemxvs'
+
+// Crate.rank(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5CrateV4rankySbxF : $@convention(method) <T where T : Comparable> (@in_guaranteed T, @in_guaranteed Crate<T>) -> Bool {
+bb0(%0 : $*T, %1 : $*Crate<T>):
+  debug_value %0 : $*T, let, name "other", argno 1, expr op_deref
+  debug_value %1 : $*Crate<T>, let, name "self", argno 2, expr op_deref
+  %4 = metatype $@thick T.Type
+  %5 = struct_element_addr %1 : $*Crate<T>, #Crate.item
+  %6 = alloc_stack $T
+  copy_addr %5 to [init] %6 : $*T
+  %8 = witness_method $T, #Comparable."<" : <Self where Self : Comparable, Self : ~Copyable, Self : ~Escapable> (Self.Type) -> (borrowing Self, borrowing Self) -> Bool : $@convention(witness_method: Comparable) <τ_0_0 where τ_0_0 : Comparable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  %9 = apply %8<T>(%6, %0, %4) : $@convention(witness_method: Comparable) <τ_0_0 where τ_0_0 : Comparable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  destroy_addr %6 : $*T
+  dealloc_stack %6 : $*T
+  return %9 : $Bool
+} // end sil function '$s1M5CrateV4rankySbxF'
+
+// protocol witness for NamedHolder.rank(_:) in conformance Crate<A>
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M5CrateVyxGAA11NamedHolderA2aEP4rankySb4ItemQzFTW : $@convention(witness_method: NamedHolder) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed τ_0_0, @in_guaranteed Crate<τ_0_0>) -> Bool {
+bb0(%0 : $*τ_0_0, %1 : $*Crate<τ_0_0>):
+  // function_ref Crate.rank(_:)
+  %2 = function_ref @$s1M5CrateV4rankySbxF : $@convention(method) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed τ_0_0, @in_guaranteed Crate<τ_0_0>) -> Bool
+  %3 = apply %2<τ_0_0>(%0, %1) : $@convention(method) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed τ_0_0, @in_guaranteed Crate<τ_0_0>) -> Bool
+  return %3 : $Bool
+} // end sil function '$s1M5CrateVyxGAA11NamedHolderA2aEP4rankySb4ItemQzFTW'
+
+// protocol witness for Holder.item.getter in conformance Crate<A>
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M5CrateVyxGAA6HolderA2aEP4item4ItemQzvgTW : $@convention(witness_method: Holder) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed Crate<τ_0_0>) -> @out τ_0_0 {
+bb0(%0 : $*τ_0_0, %1 : $*Crate<τ_0_0>):
+  // function_ref Crate.item.getter
+  %2 = function_ref @$s1M5CrateV4itemxvg : $@convention(method) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed Crate<τ_0_0>) -> @out τ_0_0
+  %3 = apply %2<τ_0_0>(%0, %1) : $@convention(method) <τ_0_0 where τ_0_0 : Comparable> (@in_guaranteed Crate<τ_0_0>) -> @out τ_0_0
+  %4 = tuple ()
+  return %4 : $()
+} // end sil function '$s1M5CrateVyxGAA6HolderA2aEP4item4ItemQzvgTW'
+
+// ranks<A>(_:_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5ranksySbx_4ItemQztAA11NamedHolderRzlF : $@convention(thin) <H where H : NamedHolder> (@in_guaranteed H, @in_guaranteed H.Item) -> Bool {
+bb0(%0 : $*H, %1 : $*H.Item):
+  debug_value %0 : $*H, let, name "h", argno 1, expr op_deref
+  debug_value %1 : $*H.Item, let, name "x", argno 2, expr op_deref
+  %4 = metatype $@thin Bool.Type
+  %5 = witness_method $H, #NamedHolder.rank : <Self where Self : NamedHolder> (Self) -> (Self.Item) -> Bool : $@convention(witness_method: NamedHolder) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0.Item, @in_guaranteed τ_0_0) -> Bool
+  %6 = apply %5<H>(%1, %0) : $@convention(witness_method: NamedHolder) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0.Item, @in_guaranteed τ_0_0) -> Bool
+  // function_ref implicit closure #1 in ranks<A>(_:_:)
+  %7 = function_ref @$s1M5ranksySbx_4ItemQztAA11NamedHolderRzlFSbyKXEfu_ : $@convention(thin) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0.Item) -> (Bool, @error any Error)
+  %8 = alloc_stack $H
+  copy_addr %0 to [init] %8 : $*H
+  %10 = alloc_stack $H.Item
+  copy_addr %1 to [init] %10 : $*H.Item
+  %12 = partial_apply [callee_guaranteed] %7<H>(%8, %10) : $@convention(thin) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0.Item) -> (Bool, @error any Error)
+  %13 = convert_escape_to_noescape [not_guaranteed] %12 : $@callee_guaranteed () -> (Bool, @error any Error) to $@noescape @callee_guaranteed () -> (Bool, @error any Error)
+  // function_ref static Bool.&& infix(_:_:)
+  %14 = function_ref @$sSb2aaoiyS2b_SbyKXKtKFZ : $@convention(method) (Bool, @guaranteed @noescape @callee_guaranteed () -> (Bool, @error any Error), @thin Bool.Type) -> (Bool, @error any Error)
+  try_apply %14(%6, %13, %4) : $@convention(method) (Bool, @guaranteed @noescape @callee_guaranteed () -> (Bool, @error any Error), @thin Bool.Type) -> (Bool, @error any Error), normal bb1, error bb2
+
+bb1(%16 : $Bool):
+  destroy_value %13 : $@noescape @callee_guaranteed () -> (Bool, @error any Error)
+  destroy_value %12 : $@callee_guaranteed () -> (Bool, @error any Error)
+  dealloc_stack %10 : $*H.Item
+  dealloc_stack %8 : $*H
+  return %16 : $Bool
+
+bb2(%22 : @owned $any Error):
+  unreachable 
+} // end sil function '$s1M5ranksySbx_4ItemQztAA11NamedHolderRzlF'
+
+// implicit closure #1 in ranks<A>(_:_:)
+// Isolation: nonisolated
+sil private [transparent] [ossa] @$s1M5ranksySbx_4ItemQztAA11NamedHolderRzlFSbyKXEfu_ : $@convention(thin) <H where H : NamedHolder> (@in_guaranteed H, @in_guaranteed H.Item) -> (Bool, @error any Error) {
+bb0(%0 : @closureCapture $*H, %1 : @closureCapture $*H.Item):
+  debug_value undef : $any Error, var, name "$error", argno 1
+  debug_value %0 : $*H, let, name "h", argno 2, expr op_deref
+  debug_value %1 : $*H.Item, let, name "x", argno 3, expr op_deref
+  %5 = metatype $@thick H.Item.Type
+  %6 = alloc_stack $H.Item
+  %7 = witness_method $H, #Holder.item!getter : <Self where Self : Holder> (Self) -> () -> Self.Item : $@convention(witness_method: Holder) <τ_0_0 where τ_0_0 : Holder> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %8 = apply %7<H>(%6, %0) : $@convention(witness_method: Holder) <τ_0_0 where τ_0_0 : Holder> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %9 = witness_method $H.Item, #Comparable."<" : <Self where Self : Comparable, Self : ~Copyable, Self : ~Escapable> (Self.Type) -> (borrowing Self, borrowing Self) -> Bool : $@convention(witness_method: Comparable) <τ_0_0 where τ_0_0 : Comparable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  %10 = apply %9<H.Item>(%6, %1, %5) : $@convention(witness_method: Comparable) <τ_0_0 where τ_0_0 : Comparable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  destroy_addr %6 : $*H.Item
+  dealloc_stack %6 : $*H.Item
+  return %10 : $Bool
+} // end sil function '$s1M5ranksySbx_4ItemQztAA11NamedHolderRzlFSbyKXEfu_'
+
+// static Bool.&& infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] [heuristic_always_inline] @$sSb2aaoiyS2b_SbyKXKtKFZ : $@convention(method) (Bool, @guaranteed @noescape @callee_guaranteed () -> (Bool, @error any Error), @thin Bool.Type) -> (Bool, @error any Error)
+
+// open(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4openySbAA11NamedHolder_pF : $@convention(thin) (@in_guaranteed any NamedHolder) -> Bool {
+bb0(%0 : $*any NamedHolder):
+  debug_value %0 : $*any NamedHolder, let, name "h", argno 1, expr op_deref
+  %2 = open_existential_addr immutable_access %0 : $*any NamedHolder to $*@opened("470D8958-0265-11F2-BF7A-AE5322308446", any NamedHolder) Self
+  // function_ref ranks2<A>(_:)
+  %3 = function_ref @$s1M6ranks2ySbxAA11NamedHolderRzlF : $@convention(thin) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0) -> Bool
+  %4 = apply %3<@opened("470D8958-0265-11F2-BF7A-AE5322308446", any NamedHolder) Self>(%2) : $@convention(thin) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0) -> Bool // type-defs: %2
+  return %4 : $Bool
+} // end sil function '$s1M4openySbAA11NamedHolder_pF'
+
+// ranks2<A>(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6ranks2ySbxAA11NamedHolderRzlF : $@convention(thin) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0) -> Bool {
+bb0(%0 : $*τ_0_0):
+  debug_value %0 : $*τ_0_0, let, name "h", argno 1, expr op_deref
+  %2 = alloc_stack $(τ_0_0).Item
+  %3 = witness_method $τ_0_0, #Holder.item!getter : <Self where Self : Holder> (Self) -> () -> Self.Item : $@convention(witness_method: Holder) <τ_0_0 where τ_0_0 : Holder> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %4 = apply %3<τ_0_0>(%2, %0) : $@convention(witness_method: Holder) <τ_0_0 where τ_0_0 : Holder> (@in_guaranteed τ_0_0) -> @out τ_0_0.Item
+  %5 = witness_method $τ_0_0, #NamedHolder.rank : <Self where Self : NamedHolder> (Self) -> (Self.Item) -> Bool : $@convention(witness_method: NamedHolder) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0.Item, @in_guaranteed τ_0_0) -> Bool
+  %6 = apply %5<τ_0_0>(%2, %0) : $@convention(witness_method: NamedHolder) <τ_0_0 where τ_0_0 : NamedHolder> (@in_guaranteed τ_0_0.Item, @in_guaranteed τ_0_0) -> Bool
+  destroy_addr %2 : $*(τ_0_0).Item
+  dealloc_stack %2 : $*(τ_0_0).Item
+  return %6 : $Bool
+} // end sil function '$s1M6ranks2ySbxAA11NamedHolderRzlF'
+
+// static Failure.__derived_enum_equals(_:_:)
+// Isolation: unspecified
+sil hidden [_semantics "derived_enum_equals"] [ossa] @$s1M7FailureO21__derived_enum_equalsySbAC_ACtFZ : $@convention(method) (Failure, Failure, @thin Failure.Type) -> Bool {
+bb0(%0 : $Failure, %1 : $Failure, %2 : $@thin Failure.Type):
+  debug_value %0 : $Failure, let, name "a", argno 1
+  debug_value %1 : $Failure, let, name "b", argno 2
+  debug_value %2 : $@thin Failure.Type, let, name "self", argno 3
+  %6 = alloc_box ${ var Int }
+  %7 = mark_uninitialized [var] %6 : ${ var Int }
+  %8 = begin_borrow [var_decl] %7 : ${ var Int }
+  %9 = project_box %8 : ${ var Int }, 0
+  switch_enum %0 : $Failure, case #Failure.bad!enumelt: bb1
+
+bb1:
+  %11 = integer_literal $Builtin.IntLiteral, 0
+  %12 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %13 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %14 = apply %13(%11, %12) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %15 = begin_access [modify] [unknown] %9 : $*Int
+  assign %14 to %15 : $*Int
+  end_access %15 : $*Int
+  %18 = alloc_box ${ var Int }
+  %19 = mark_uninitialized [var] %18 : ${ var Int }
+  %20 = begin_borrow [var_decl] %19 : ${ var Int }
+  %21 = project_box %20 : ${ var Int }, 0
+  switch_enum %1 : $Failure, case #Failure.bad!enumelt: bb2
+
+bb2:
+  %23 = integer_literal $Builtin.IntLiteral, 0
+  %24 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %25 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %26 = apply %25(%23, %24) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %27 = begin_access [modify] [unknown] %21 : $*Int
+  assign %26 to %27 : $*Int
+  end_access %27 : $*Int
+  %30 = metatype $@thin Int.Type
+  %31 = load [trivial] %9 : $*Int
+  %32 = load [trivial] %21 : $*Int
+  // function_ref static Int.== infix(_:_:)
+  %33 = function_ref @$sSi2eeoiySbSi_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Bool
+  %34 = apply %33(%31, %32, %30) : $@convention(method) (Int, Int, @thin Int.Type) -> Bool
+  end_borrow %20 : ${ var Int }
+  destroy_value %19 : ${ var Int }
+  end_borrow %8 : ${ var Int }
+  destroy_value %7 : ${ var Int }
+  return %34 : $Bool
+} // end sil function '$s1M7FailureO21__derived_enum_equalsySbAC_ACtFZ'
+
+// Failure.hash(into:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7FailureO4hash4intoys6HasherVz_tF : $@convention(method) (@inout Hasher, Failure) -> () {
+bb0(%0 : $*Hasher, %1 : $Failure):
+  debug_value %0 : $*Hasher, var, name "hasher", argno 1, expr op_deref
+  debug_value %1 : $Failure, let, name "self", argno 2
+  %4 = alloc_box ${ var Int }
+  %5 = mark_uninitialized [var] %4 : ${ var Int }
+  %6 = begin_borrow [var_decl] %5 : ${ var Int }
+  %7 = project_box %6 : ${ var Int }, 0
+  switch_enum %1 : $Failure, case #Failure.bad!enumelt: bb1
+
+bb1:
+  %9 = integer_literal $Builtin.IntLiteral, 0
+  %10 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %11 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %12 = apply %11(%9, %10) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %13 = begin_access [modify] [unknown] %7 : $*Int
+  assign %12 to %13 : $*Int
+  end_access %13 : $*Int
+  %16 = begin_access [read] [unknown] %7 : $*Int
+  %17 = load [trivial] %16 : $*Int
+  end_access %16 : $*Int
+  %19 = alloc_stack $Int
+  store %17 to [trivial] %19 : $*Int
+  %21 = begin_access [modify] [unknown] %0 : $*Hasher
+  // function_ref Hasher.combine<A>(_:)
+  %22 = function_ref @$ss6HasherV7combineyyxSHRzlF : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @inout Hasher) -> ()
+  %23 = apply %22<Int>(%19, %21) : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @inout Hasher) -> ()
+  end_access %21 : $*Hasher
+  dealloc_stack %19 : $*Int
+  end_borrow %6 : ${ var Int }
+  destroy_value %5 : ${ var Int }
+  %28 = tuple ()
+  return %28 : $()
+} // end sil function '$s1M7FailureO4hash4intoys6HasherVz_tF'
+
+// Failure.hashValue.getter
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7FailureO9hashValueSivg : $@convention(method) (Failure) -> Int {
+bb0(%0 : $Failure):
+  debug_value %0 : $Failure, let, name "self", argno 1
+  %2 = alloc_stack $Failure
+  store %0 to [trivial] %2 : $*Failure
+  // function_ref _hashValue<A>(for:)
+  %4 = function_ref @$ss10_hashValue3forSix_tSHRzlF : $@convention(thin) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0) -> Int
+  %5 = apply %4<Failure>(%2) : $@convention(thin) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0) -> Int
+  dealloc_stack %2 : $*Failure
+  return %5 : $Int
+} // end sil function '$s1M7FailureO9hashValueSivg'
+
+// _hashValue<A>(for:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] @$ss10_hashValue3forSix_tSHRzlF : $@convention(thin) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0) -> Int
+
+// protocol witness for static Equatable.== infix(_:_:) in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOSQAASQ2eeoiySbx_xtFZTW : $@convention(witness_method: Equatable) (@in_guaranteed Failure, @in_guaranteed Failure, @thick Failure.Type) -> Bool {
+bb0(%0 : $*Failure, %1 : $*Failure, %2 : $@thick Failure.Type):
+  %3 = load [trivial] %0 : $*Failure
+  %4 = load [trivial] %1 : $*Failure
+  %5 = metatype $@thin Failure.Type
+  // function_ref static Failure.__derived_enum_equals(_:_:)
+  %6 = function_ref @$s1M7FailureO21__derived_enum_equalsySbAC_ACtFZ : $@convention(method) (Failure, Failure, @thin Failure.Type) -> Bool
+  %7 = apply %6(%3, %4, %5) : $@convention(method) (Failure, Failure, @thin Failure.Type) -> Bool
+  return %7 : $Bool
+} // end sil function '$s1M7FailureOSQAASQ2eeoiySbx_xtFZTW'
+
+// protocol witness for Hashable.hashValue.getter in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOSHAASH9hashValueSivgTW : $@convention(witness_method: Hashable) (@in_guaranteed Failure) -> Int {
+bb0(%0 : $*Failure):
+  %1 = load [trivial] %0 : $*Failure
+  // function_ref Failure.hashValue.getter
+  %2 = function_ref @$s1M7FailureO9hashValueSivg : $@convention(method) (Failure) -> Int
+  %3 = apply %2(%1) : $@convention(method) (Failure) -> Int
+  return %3 : $Int
+} // end sil function '$s1M7FailureOSHAASH9hashValueSivgTW'
+
+// protocol witness for Hashable.hash(into:) in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOSHAASH4hash4intoys6HasherVz_tFTW : $@convention(witness_method: Hashable) (@inout Hasher, @in_guaranteed Failure) -> () {
+bb0(%0 : $*Hasher, %1 : $*Failure):
+  %2 = load [trivial] %1 : $*Failure
+  // function_ref Failure.hash(into:)
+  %3 = function_ref @$s1M7FailureO4hash4intoys6HasherVz_tF : $@convention(method) (@inout Hasher, Failure) -> ()
+  %4 = apply %3(%0, %2) : $@convention(method) (@inout Hasher, Failure) -> ()
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M7FailureOSHAASH4hash4intoys6HasherVz_tFTW'
+
+// protocol witness for Hashable._rawHashValue(seed:) in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [heuristic_always_inline] [ossa] @$s1M7FailureOSHAASH13_rawHashValue4seedS2i_tFTW : $@convention(witness_method: Hashable) (Int, @in_guaranteed Failure) -> Int {
+bb0(%0 : $Int, %1 : $*Failure):
+  // function_ref Hashable._rawHashValue(seed:)
+  %2 = function_ref @$sSHsE13_rawHashValue4seedS2i_tF : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (Int, @in_guaranteed τ_0_0) -> Int
+  %3 = apply %2<Failure>(%0, %1) : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (Int, @in_guaranteed τ_0_0) -> Int
+  return %3 : $Int
+} // end sil function '$s1M7FailureOSHAASH13_rawHashValue4seedS2i_tFTW'
+
+// Hashable._rawHashValue(seed:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] @$sSHsE13_rawHashValue4seedS2i_tF : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (Int, @in_guaranteed τ_0_0) -> Int
+
+// protocol witness for Error._domain.getter in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOs5ErrorAAsADP7_domainSSvgTW : $@convention(witness_method: Error) (@in_guaranteed Failure) -> @owned String {
+bb0(%0 : $*Failure):
+  // function_ref Error._domain.getter
+  %1 = function_ref @$ss5ErrorPsE7_domainSSvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+  %2 = apply %1<Failure>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+  return %2 : $String
+} // end sil function '$s1M7FailureOs5ErrorAAsADP7_domainSSvgTW'
+
+// Error._domain.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE7_domainSSvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned String
+
+// protocol witness for Error._code.getter in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOs5ErrorAAsADP5_codeSivgTW : $@convention(witness_method: Error) (@in_guaranteed Failure) -> Int {
+bb0(%0 : $*Failure):
+  // function_ref Error._code.getter
+  %1 = function_ref @$ss5ErrorPsE5_codeSivg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+  %2 = apply %1<Failure>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+  return %2 : $Int
+} // end sil function '$s1M7FailureOs5ErrorAAsADP5_codeSivgTW'
+
+// Error._code.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE5_codeSivg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> Int
+
+// protocol witness for Error._userInfo.getter in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOs5ErrorAAsADP9_userInfoyXlSgvgTW : $@convention(witness_method: Error) (@in_guaranteed Failure) -> @owned Optional<AnyObject> {
+bb0(%0 : $*Failure):
+  // function_ref Error._userInfo.getter
+  %1 = function_ref @$ss5ErrorPsE9_userInfoyXlSgvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  %2 = apply %1<Failure>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  return %2 : $Optional<AnyObject>
+} // end sil function '$s1M7FailureOs5ErrorAAsADP9_userInfoyXlSgvgTW'
+
+// Error._userInfo.getter
+// Isolation: unspecified
+sil @$ss5ErrorPsE9_userInfoyXlSgvg : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+
+// protocol witness for Error._getEmbeddedNSError() in conformance Failure
+// Isolation: unspecified
+sil private [transparent] [thunk] [ossa] @$s1M7FailureOs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW : $@convention(witness_method: Error) (@in_guaranteed Failure) -> @owned Optional<AnyObject> {
+bb0(%0 : $*Failure):
+  // function_ref Error._getEmbeddedNSError()
+  %1 = function_ref @$ss5ErrorPsE19_getEmbeddedNSErroryXlSgyF : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  %2 = apply %1<Failure>(%0) : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+  return %2 : $Optional<AnyObject>
+} // end sil function '$s1M7FailureOs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW'
+
+// Error._getEmbeddedNSError()
+// Isolation: unspecified
+sil @$ss5ErrorPsE19_getEmbeddedNSErroryXlSgyF : $@convention(method) <τ_0_0 where τ_0_0 : Error> (@in_guaranteed τ_0_0) -> @owned Optional<AnyObject>
+
+// weight(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6weightySiAA4LoadOF : $@convention(thin) (@guaranteed Load) -> Int {
+bb0(%0 : @guaranteed $Load):
+  debug_value %0 : $Load, let, name "l", argno 1
+  switch_enum %0 : $Load, case #Load.empty!enumelt: bb1, case #Load.one!enumelt: bb2, case #Load.two!enumelt: bb3
+
+bb1:
+  %3 = integer_literal $Builtin.IntLiteral, 0
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  br bb4(%6 : $Int)
+
+bb2(%8 : $Int):
+  %9 = move_value [var_decl] %8 : $Int
+  debug_value %9 : $Int, let, name "n"
+  extend_lifetime %9 : $Int
+  br bb4(%9 : $Int)
+
+bb3(%13 : @guaranteed $(Int, AnyObject)):
+  (%14, %15) = destructure_tuple %13 : $(Int, AnyObject)
+  %16 = move_value [var_decl] %14 : $Int
+  debug_value %16 : $Int, let, name "n"
+  extend_lifetime %16 : $Int
+  br bb4(%16 : $Int)
+
+bb4(%20 : $Int):
+  return %20 : $Int
+} // end sil function '$s1M6weightySiAA4LoadOF'
+
+// pair(_:_:)
+// Isolation: unspecified
+
+// static Int.== infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi2eeoiySbSi_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Bool
+
+// usePair(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7usePairyyXlyXlKF : $@convention(thin) (@guaranteed AnyObject) -> (@owned AnyObject, @error any Error) {
+bb0(%0 : @guaranteed $AnyObject):
+  debug_value %0 : $AnyObject, let, name "o", argno 1
+  debug_value undef : $any Error, var, name "$error", argno 2
+  %3 = integer_literal $Builtin.IntLiteral, 1
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref pair(_:_:)
+  %7 = function_ref @$s1M4pairySi_yXltSi_yXltKF : $@convention(thin) (Int, @guaranteed AnyObject) -> (Int, @owned AnyObject, @error any Error)
+  try_apply %7(%6, %0) : $@convention(thin) (Int, @guaranteed AnyObject) -> (Int, @owned AnyObject, @error any Error), normal bb1, error bb2
+
+bb1(%9 : @owned $(Int, AnyObject)):
+  (%10, %11) = destructure_tuple %9 : $(Int, AnyObject)
+  ignored_use %10 : $Int
+  %13 = move_value [lexical] [var_decl] %11 : $AnyObject
+  debug_value %13 : $AnyObject, let, name "second"
+  %15 = begin_borrow %13 : $AnyObject
+  %16 = copy_value %15 : $AnyObject
+  end_borrow %15 : $AnyObject
+  destroy_value %13 : $AnyObject
+  return %16 : $AnyObject
+
+bb2(%20 : @owned $any Error):
+  throw %20 : $any Error
+} // end sil function '$s1M7usePairyyXlyXlKF'
+
+// wholePair(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M9wholePairySi_yXltyXlKF : $@convention(thin) (@guaranteed AnyObject) -> (Int, @owned AnyObject, @error any Error) {
+bb0(%0 : @guaranteed $AnyObject):
+  debug_value %0 : $AnyObject, let, name "o", argno 1
+  debug_value undef : $any Error, var, name "$error", argno 2
+  %3 = integer_literal $Builtin.IntLiteral, 2
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref pair(_:_:)
+  %7 = function_ref @$s1M4pairySi_yXltSi_yXltKF : $@convention(thin) (Int, @guaranteed AnyObject) -> (Int, @owned AnyObject, @error any Error)
+  try_apply %7(%6, %0) : $@convention(thin) (Int, @guaranteed AnyObject) -> (Int, @owned AnyObject, @error any Error), normal bb1, error bb2
+
+bb1(%9 : @owned $(Int, AnyObject)):
+  (%10, %11) = destructure_tuple %9 : $(Int, AnyObject)
+  %12 = tuple (%10 : $Int, %11 : $AnyObject)
+  return %12 : $(Int, AnyObject)
+
+bb2(%14 : @owned $any Error):
+  throw %14 : $any Error
+} // end sil function '$s1M9wholePairySi_yXltyXlKF'
+
+// nothing()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7nothingyyKF : $@convention(thin) () -> @error any Error {
+bb0:
+  debug_value undef : $any Error, var, name "$error", argno 1
+  %1 = tuple ()
+  return %1 : $()
+} // end sil function '$s1M7nothingyyKF'
+
+// useNothing()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M10useNothingyyF : $@convention(thin) () -> () {
+bb0:
+  // function_ref nothing()
+  %0 = function_ref @$s1M7nothingyyKF : $@convention(thin) () -> @error any Error
+  try_apply %0() : $@convention(thin) () -> @error any Error, normal bb1, error bb3
+
+bb1(%2 : $()):
+  %3 = tuple ()
+  %4 = enum $Optional<()>, #Optional.some!enumelt, %3 : $()
+  br bb2(%4 : $Optional<()>)
+
+bb2(%6 : $Optional<()>):
+  ignored_use %6 : $Optional<()>
+  %8 = tuple ()
+  return %8 : $()
+
+bb3(%10 : @owned $any Error):
+  destroy_value %10 : $any Error
+  %12 = enum $Optional<()>, #Optional.none!enumelt
+  br bb2(%12 : $Optional<()>)
+} // end sil function '$s1M10useNothingyyF'
+
+// counter()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7counterSiycyF : $@convention(thin) () -> @owned @callee_guaranteed () -> Int {
+bb0:
+  %0 = alloc_box ${ var Int }, var, name "n"
+  %1 = begin_borrow [var_decl] %0 : ${ var Int }
+  %2 = project_box %1 : ${ var Int }, 0
+  %3 = integer_literal $Builtin.IntLiteral, 0
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %6 to [trivial] %2 : $*Int
+  // function_ref closure #1 in counter()
+  %8 = function_ref @$s1M7counterSiycyFSiycfU_ : $@convention(thin) (@guaranteed { var Int }) -> Int
+  %9 = copy_value %1 : ${ var Int }
+  mark_function_escape %2 : $*Int
+  %11 = partial_apply [callee_guaranteed] %8(%9) : $@convention(thin) (@guaranteed { var Int }) -> Int
+  end_borrow %1 : ${ var Int }
+  destroy_value %0 : ${ var Int }
+  return %11 : $@callee_guaranteed () -> Int
+} // end sil function '$s1M7counterSiycyF'
+
+// closure #1 in counter()
+// Isolation: nonisolated
+sil private [ossa] @$s1M7counterSiycyFSiycfU_ : $@convention(thin) (@guaranteed { var Int }) -> Int {
+bb0(%0 : @closureCapture @guaranteed ${ var Int }):
+  %1 = project_box %0 : ${ var Int }, 0
+  debug_value %1 : $*Int, var, name "n", argno 1, expr op_deref
+  %3 = metatype $@thin Int.Type
+  %4 = integer_literal $Builtin.IntLiteral, 1
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = begin_access [modify] [unknown] %1 : $*Int
+  // function_ref static Int.+= infix(_:_:)
+  %9 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %10 = apply %9(%8, %7, %3) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  end_access %8 : $*Int
+  %12 = begin_access [read] [unknown] %1 : $*Int
+  %13 = load [trivial] %12 : $*Int
+  end_access %12 : $*Int
+  return %13 : $Int
+} // end sil function '$s1M7counterSiycyFSiycfU_'
+
+// static Int.+= infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+
+// runs(_:_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4runsyS3iXE_S2ictF : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Int) -> Int, @guaranteed @callee_guaranteed (Int) -> Int) -> Int {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed (Int) -> Int, %1 : @guaranteed $@callee_guaranteed (Int) -> Int):
+  debug_value %0 : $@noescape @callee_guaranteed (Int) -> Int, let, name "body", argno 1
+  debug_value %1 : $@callee_guaranteed (Int) -> Int, let, name "kept", argno 2
+  %4 = copy_value %0 : $@noescape @callee_guaranteed (Int) -> Int
+  %5 = copy_value %1 : $@callee_guaranteed (Int) -> Int
+  %6 = integer_literal $Builtin.IntLiteral, 1
+  %7 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %8 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %9 = apply %8(%6, %7) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %10 = begin_borrow %5 : $@callee_guaranteed (Int) -> Int
+  %11 = apply %10(%9) : $@callee_guaranteed (Int) -> Int
+  end_borrow %10 : $@callee_guaranteed (Int) -> Int
+  %13 = begin_borrow %4 : $@noescape @callee_guaranteed (Int) -> Int
+  %14 = apply %13(%11) : $@noescape @callee_guaranteed (Int) -> Int
+  end_borrow %13 : $@noescape @callee_guaranteed (Int) -> Int
+  destroy_value %5 : $@callee_guaranteed (Int) -> Int
+  destroy_value %4 : $@noescape @callee_guaranteed (Int) -> Int
+  return %14 : $Int
+} // end sil function '$s1M4runsyS3iXE_S2ictF'
+
+// runsIt(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6runsItyS2iF : $@convention(thin) (Int) -> Int {
+bb0(%0 : $Int):
+  debug_value %0 : $Int, let, name "k", argno 1
+  // function_ref closure #1 in runsIt(_:)
+  %2 = function_ref @$s1M6runsItyS2iFS2iXEfU_ : $@convention(thin) (Int, Int) -> Int
+  %3 = partial_apply [callee_guaranteed] %2(%0) : $@convention(thin) (Int, Int) -> Int
+  %4 = convert_escape_to_noescape [not_guaranteed] %3 : $@callee_guaranteed (Int) -> Int to $@noescape @callee_guaranteed (Int) -> Int
+  // function_ref closure #2 in runsIt(_:)
+  %5 = function_ref @$s1M6runsItyS2iFS2icfU0_ : $@convention(thin) (Int) -> Int
+  %6 = thin_to_thick_function %5 : $@convention(thin) (Int) -> Int to $@callee_guaranteed (Int) -> Int // ownership: none
+  // function_ref runs(_:_:)
+  %7 = function_ref @$s1M4runsyS3iXE_S2ictF : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Int) -> Int, @guaranteed @callee_guaranteed (Int) -> Int) -> Int
+  %8 = apply %7(%4, %6) : $@convention(thin) (@guaranteed @noescape @callee_guaranteed (Int) -> Int, @guaranteed @callee_guaranteed (Int) -> Int) -> Int
+  destroy_value %4 : $@noescape @callee_guaranteed (Int) -> Int
+  destroy_value %3 : $@callee_guaranteed (Int) -> Int
+  return %8 : $Int
+} // end sil function '$s1M6runsItyS2iF'
+
+// closure #1 in runsIt(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M6runsItyS2iFS2iXEfU_ : $@convention(thin) (Int, Int) -> Int {
+bb0(%0 : $Int, %1 : @closureCapture $Int):
+  debug_value %0 : $Int, let, name "$0", argno 1
+  debug_value %1 : $Int, let, name "k", argno 2
+  %4 = metatype $@thin Int.Type
+  // function_ref static Int.+ infix(_:_:)
+  %5 = function_ref @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  %6 = apply %5(%0, %1, %4) : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  return %6 : $Int
+} // end sil function '$s1M6runsItyS2iFS2iXEfU_'
+
+// static Int.+ infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+
+// closure #2 in runsIt(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M6runsItyS2iFS2icfU0_ : $@convention(thin) (Int) -> Int {
+bb0(%0 : $Int):
+  debug_value %0 : $Int, let, name "$0", argno 1
+  return %0 : $Int
+} // end sil function '$s1M6runsItyS2iFS2icfU0_'
+
+// mapped<A, B>(_:_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6mappedyq_x_q_xXEtr0_lF : $@convention(thin) <A, B> (@in_guaranteed A, @guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>) -> @out B {
+bb0(%0 : $*B, %1 : $*A, %2 : @guaranteed $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>):
+  debug_value %1 : $*A, let, name "a", argno 1, expr op_deref
+  debug_value %2 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>, let, name "f", argno 2
+  %5 = copy_value %2 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>
+  %6 = begin_borrow %5 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>
+  %7 = apply %6(%0, %1) : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>
+  end_borrow %6 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>
+  destroy_value %5 : $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <A, B>
+  %10 = tuple ()
+  return %10 : $()
+} // end sil function '$s1M6mappedyq_x_q_xXEtr0_lF'
+
+// mapsIt()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6mapsItSiyF : $@convention(thin) () -> Int {
+bb0:
+  %0 = alloc_stack $Int
+  %1 = integer_literal $Builtin.Int1, -1
+  %2 = metatype $@thin Bool.Type
+  // function_ref Bool.init(_builtinBooleanLiteral:)
+  %3 = function_ref @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Bool.Type) -> Bool
+  %4 = apply %3(%1, %2) : $@convention(method) (Builtin.Int1, @thin Bool.Type) -> Bool
+  %5 = alloc_stack $Bool
+  store %4 to [trivial] %5 : $*Bool
+  // function_ref closure #1 in mapsIt()
+  %7 = function_ref @$s1M6mapsItSiyFSiSbXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Bool, Int>
+  %8 = thin_to_thick_function %7 : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Bool, Int> to $@noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Bool, Int> // ownership: none
+  // function_ref mapped<A, B>(_:_:)
+  %9 = function_ref @$s1M6mappedyq_x_q_xXEtr0_lF : $@convention(thin) <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0, @guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <τ_0_0, τ_0_1>) -> @out τ_0_1
+  %10 = apply %9<Bool, Int>(%0, %5, %8) : $@convention(thin) <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0, @guaranteed @noescape @callee_guaranteed @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <τ_0_0, τ_0_1>) -> @out τ_0_1
+  dealloc_stack %5 : $*Bool
+  %12 = load [trivial] %0 : $*Int
+  dealloc_stack %0 : $*Int
+  return %12 : $Int
+} // end sil function '$s1M6mapsItSiyF'
+
+// Bool.init(_builtinBooleanLiteral:)
+// Isolation: unspecified
+sil [transparent] [serialized] [_semantics "bool.literal_init"] @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Bool.Type) -> Bool
+
+// closure #1 in mapsIt()
+// Isolation: nonisolated
+sil private [ossa] @$s1M6mapsItSiyFSiSbXEfU_ : $@convention(thin) @substituted <τ_0_0, τ_0_1> (@in_guaranteed τ_0_0) -> @out τ_0_1 for <Bool, Int> {
+bb0(%0 : $*Int, %1 : $*Bool):
+  %2 = load [trivial] %1 : $*Bool
+  debug_value %2 : $Bool, let, name "$0", argno 1
+  %4 = struct_extract %2 : $Bool, #Bool._value
+  cond_br %4, bb1, bb2
+
+bb1:
+  %6 = integer_literal $Builtin.IntLiteral, 1
+  %7 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %8 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %9 = apply %8(%6, %7) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  br bb3(%9 : $Int)
+
+bb2:
+  %11 = integer_literal $Builtin.IntLiteral, 2
+  %12 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %13 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %14 = apply %13(%11, %12) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  br bb3(%14 : $Int)
+
+bb3(%16 : $Int):
+  store %16 to [trivial] %0 : $*Int
+  %18 = tuple ()
+  return %18 : $()
+} // end sil function '$s1M6mapsItSiyFSiSbXEfU_'
+
+// variable initialization expression of Base.count
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC5countSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 0
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M4BaseC5countSivpfi'
+
+// Base.count.getter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC5countSivg : $@convention(method) (@guaranteed Base) -> Int {
+bb0(%0 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Base, #Base.count
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M4BaseC5countSivg'
+
+// Base.count.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC5countSivs : $@convention(method) (Int, @guaranteed Base) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Base):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Base, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Base, #Base.count
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M4BaseC5countSivs'
+
+// Base.count.modify
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC5countSivM : $@yield_once @convention(method) (@guaranteed Base) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Base, #Base.count
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M4BaseC5countSivM'
+
+// variable initialization expression of Base.friend
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC6friendACSgvpfi : $@convention(thin) () -> @owned Optional<Base> {
+bb0:
+  %0 = enum $Optional<Base>, #Optional.none!enumelt // ownership: none
+  return %0 : $Optional<Base>
+} // end sil function '$s1M4BaseC6friendACSgvpfi'
+
+// Base.friend.getter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC6friendACSgvg : $@convention(method) (@guaranteed Base) -> @owned Optional<Base> {
+bb0(%0 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Base, #Base.friend
+  %3 = begin_access [read] [dynamic] %2 : $*@sil_weak Optional<Base>
+  %4 = load_weak %3 : $*@sil_weak Optional<Base>
+  end_access %3 : $*@sil_weak Optional<Base>
+  return %4 : $Optional<Base>
+} // end sil function '$s1M4BaseC6friendACSgvg'
+
+// Base.friend.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC6friendACSgvs : $@convention(method) (@owned Optional<Base>, @guaranteed Base) -> () {
+bb0(%0 : @owned $Optional<Base>, %1 : @guaranteed $Base):
+  debug_value %0 : $Optional<Base>, let, name "value", argno 1
+  debug_value %1 : $Base, let, name "self", argno 2
+  %4 = begin_borrow %0 : $Optional<Base>
+  %5 = copy_value %4 : $Optional<Base>
+  %6 = ref_element_addr %1 : $Base, #Base.friend
+  %7 = begin_access [modify] [dynamic] %6 : $*@sil_weak Optional<Base>
+  store_weak %5 to %7 : $*@sil_weak Optional<Base>
+  destroy_value %5 : $Optional<Base>
+  end_access %7 : $*@sil_weak Optional<Base>
+  end_borrow %4 : $Optional<Base>
+  destroy_value %0 : $Optional<Base>
+  %13 = tuple ()
+  return %13 : $()
+} // end sil function '$s1M4BaseC6friendACSgvs'
+
+// Base.friend.modify
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC6friendACSgvM : $@yield_once @convention(method) (@guaranteed Base) -> @yields @inout Optional<Base> {
+bb0(%0 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Base, #Base.friend
+  %3 = begin_access [modify] [dynamic] %2 : $*@sil_weak Optional<Base>
+  %4 = alloc_stack $Optional<Base>
+  %5 = load_weak %3 : $*@sil_weak Optional<Base>
+  store %5 to [init] %4 : $*Optional<Base>
+  yield %4 : $*Optional<Base>, resume bb1, unwind bb2
+
+bb1:
+  %8 = load [take] %4 : $*Optional<Base>
+  store_weak %8 to %3 : $*@sil_weak Optional<Base>
+  destroy_value %8 : $Optional<Base>
+  end_access %3 : $*@sil_weak Optional<Base>
+  dealloc_stack %4 : $*Optional<Base>
+  %13 = tuple ()
+  return %13 : $()
+
+bb2:
+  %15 = load [copy] %4 : $*Optional<Base>
+  store_weak %15 to %3 : $*@sil_weak Optional<Base>
+  destroy_value %15 : $Optional<Base>
+  destroy_addr %4 : $*Optional<Base>
+  dealloc_stack %4 : $*Optional<Base>
+  end_access %3 : $*@sil_weak Optional<Base>
+  unwind 
+} // end sil function '$s1M4BaseC6friendACSgvM'
+
+// Base.parent.getter
+// Isolation: unspecified
+
+// Base.parent.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4BaseC6parentACvs : $@convention(method) (@owned Base, @guaranteed Base) -> () {
+bb0(%0 : @owned $Base, %1 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "value", argno 1
+  debug_value %1 : $Base, let, name "self", argno 2
+  %4 = begin_borrow %0 : $Base
+  %5 = copy_value %4 : $Base
+  %6 = ref_element_addr %1 : $Base, #Base.parent
+  %7 = begin_access [modify] [dynamic] %6 : $*@sil_unmanaged Base
+  %8 = ref_to_unmanaged %5 : $Base to $@sil_unmanaged Base
+  assign %8 to %7 : $*@sil_unmanaged Base
+  destroy_value %5 : $Base
+  end_access %7 : $*@sil_unmanaged Base
+  end_borrow %4 : $Base
+  destroy_value %0 : $Base
+  %14 = tuple ()
+  return %14 : $()
+} // end sil function '$s1M4BaseC6parentACvs'
+
+// Base.parent.modify
+// Isolation: unspecified
+
+// Base.__allocating_init(_:)
+// Isolation: unspecified
+sil hidden [exact_self_class] [ossa] @$s1M4BaseCyA2CcfC : $@convention(method) (@owned Base, @thick Base.Type) -> @owned Base {
+bb0(%0 : @owned $Base, %1 : $@thick Base.Type):
+  %2 = alloc_ref $Base
+  // function_ref Base.init(_:)
+  %3 = function_ref @$s1M4BaseCyA2Ccfc : $@convention(method) (@owned Base, @owned Base) -> @owned Base
+  %4 = apply %3(%0, %2) : $@convention(method) (@owned Base, @owned Base) -> @owned Base
+  return %4 : $Base
+} // end sil function '$s1M4BaseCyA2CcfC'
+
+// Base.init(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4BaseCyA2Ccfc : $@convention(method) (@owned Base, @owned Base) -> @owned Base {
+bb0(%0 : @owned $Base, %1 : @owned $Base):
+  debug_value %0 : $Base, let, name "p", argno 1
+  debug_value %1 : $Base, let, name "self", argno 2
+  %4 = mark_uninitialized [rootself] %1 : $Base
+  %5 = begin_borrow %4 : $Base
+  %6 = ref_element_addr %5 : $Base, #Base.count
+  // function_ref variable initialization expression of Base.count
+  %7 = function_ref @$s1M4BaseC5countSivpfi : $@convention(thin) () -> Int
+  %8 = apply %7() : $@convention(thin) () -> Int
+  store %8 to [trivial] %6 : $*Int
+  end_borrow %5 : $Base
+  %11 = begin_borrow %4 : $Base
+  %12 = ref_element_addr %11 : $Base, #Base.friend
+  // function_ref variable initialization expression of Base.friend
+  %13 = function_ref @$s1M4BaseC6friendACSgvpfi : $@convention(thin) () -> @owned Optional<Base>
+  %14 = apply %13() : $@convention(thin) () -> @owned Optional<Base>
+  store_weak %14 to [init] %12 : $*@sil_weak Optional<Base>
+  destroy_value %14 : $Optional<Base>
+  end_borrow %11 : $Base
+  %18 = begin_borrow %4 : $Base
+  %19 = begin_borrow %0 : $Base
+  %20 = copy_value %19 : $Base
+  %21 = ref_element_addr %18 : $Base, #Base.parent
+  %22 = begin_access [modify] [dynamic] %21 : $*@sil_unmanaged Base
+  %23 = ref_to_unmanaged %20 : $Base to $@sil_unmanaged Base
+  assign %23 to %22 : $*@sil_unmanaged Base
+  destroy_value %20 : $Base
+  end_access %22 : $*@sil_unmanaged Base
+  end_borrow %19 : $Base
+  end_borrow %18 : $Base
+  %29 = copy_value %4 : $Base
+  destroy_value %4 : $Base
+  destroy_value %0 : $Base
+  return %29 : $Base
+} // end sil function '$s1M4BaseCyA2Ccfc'
+
+// Base.size()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4BaseC4sizeSiyF : $@convention(method) (@guaranteed Base) -> Int {
+bb0(%0 : @guaranteed $Base):
+  debug_value %0 : $Base, let, name "self", argno 1
+  %2 = class_method %0 : $Base, #Base.count!getter : (Base) -> () -> Int, $@convention(method) (@guaranteed Base) -> Int
+  %3 = apply %2(%0) : $@convention(method) (@guaranteed Base) -> Int
+  return %3 : $Int
+} // end sil function '$s1M4BaseC4sizeSiyF'
+
+// Base.deinit
+// Isolation: unspecified
+
+// Base.__deallocating_deinit
+// Isolation: nonisolated
+
+// Derived.size()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7DerivedC4sizeSiyF : $@convention(method) (@guaranteed Derived) -> Int {
+bb0(%0 : @guaranteed $Derived):
+  debug_value %0 : $Derived, let, name "self", argno 1
+  %2 = metatype $@thin Int.Type
+  %3 = copy_value %0 : $Derived
+  %4 = upcast %3 : $Derived to $Base
+  // function_ref Base.size()
+  %5 = function_ref @$s1M4BaseC4sizeSiyF : $@convention(method) (@guaranteed Base) -> Int
+  %6 = apply %5(%4) : $@convention(method) (@guaranteed Base) -> Int
+  %7 = integer_literal $Builtin.IntLiteral, 1
+  %8 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %9 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %10 = apply %9(%7, %8) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  // function_ref static Int.+ infix(_:_:)
+  %11 = function_ref @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  %12 = apply %11(%6, %10, %2) : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  destroy_value %4 : $Base
+  return %12 : $Int
+} // end sil function '$s1M7DerivedC4sizeSiyF'
+
+// Derived.__allocating_init(_:)
+// Isolation: unspecified
+sil hidden [exact_self_class] [ossa] @$s1M7DerivedCyAcA4BaseCcfC : $@convention(method) (@owned Base, @thick Derived.Type) -> @owned Derived {
+bb0(%0 : @owned $Base, %1 : $@thick Derived.Type):
+  %2 = alloc_ref $Derived
+  // function_ref Derived.init(_:)
+  %3 = function_ref @$s1M7DerivedCyAcA4BaseCcfc : $@convention(method) (@owned Base, @owned Derived) -> @owned Derived
+  %4 = apply %3(%0, %2) : $@convention(method) (@owned Base, @owned Derived) -> @owned Derived
+  return %4 : $Derived
+} // end sil function '$s1M7DerivedCyAcA4BaseCcfC'
+
+// Derived.init(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7DerivedCyAcA4BaseCcfc : $@convention(method) (@owned Base, @owned Derived) -> @owned Derived {
+bb0(%0 : @owned $Base, %1 : @owned $Derived):
+  %2 = alloc_box ${ var Derived }, let, name "self"
+  %3 = mark_uninitialized [derivedself] %2 : ${ var Derived }
+  %4 = begin_borrow [lexical] [var_decl] %3 : ${ var Derived }
+  %5 = project_box %4 : ${ var Derived }, 0
+  debug_value %0 : $Base, let, name "p", argno 1
+  store %1 to [init] %5 : $*Derived
+  %8 = load [take] %5 : $*Derived
+  %9 = upcast %8 : $Derived to $Base
+  %10 = begin_borrow %0 : $Base
+  %11 = copy_value %10 : $Base
+  // function_ref Base.init(_:)
+  %12 = function_ref @$s1M4BaseCyA2Ccfc : $@convention(method) (@owned Base, @owned Base) -> @owned Base
+  %13 = apply %12(%11, %9) : $@convention(method) (@owned Base, @owned Base) -> @owned Base
+  end_borrow %10 : $Base
+  %15 = unchecked_ref_cast %13 : $Base to $Derived
+  store %15 to [init] %5 : $*Derived
+  %17 = load [copy] %5 : $*Derived
+  destroy_value %0 : $Base
+  end_borrow %4 : ${ var Derived }
+  destroy_value %3 : ${ var Derived }
+  return %17 : $Derived
+} // end sil function '$s1M7DerivedCyAcA4BaseCcfc'
+
+// Derived.deinit
+// Isolation: unspecified
+sil hidden [ossa] @$s1M7DerivedCfd : $@convention(method) (@guaranteed Derived) -> @owned Builtin.NativeObject {
+bb0(%0 : @guaranteed $Derived):
+  debug_value %0 : $Derived, let, name "self", argno 1
+  %2 = upcast %0 : $Derived to $Base
+  // function_ref Base.deinit
+  %3 = function_ref @$s1M4BaseCfd : $@convention(method) (@guaranteed Base) -> @owned Builtin.NativeObject
+  %4 = apply %3(%2) : $@convention(method) (@guaranteed Base) -> @owned Builtin.NativeObject
+  %5 = begin_borrow %4 : $Builtin.NativeObject
+  %6 = unchecked_ref_cast %5 : $Builtin.NativeObject to $Derived
+  end_borrow %5 : $Builtin.NativeObject
+  return %4 : $Builtin.NativeObject
+} // end sil function '$s1M7DerivedCfd'
+
+// Derived.__deallocating_deinit
+// Isolation: nonisolated
+
+// casts(_:_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5castsySiyp_AA4BaseCtF : $@convention(thin) (@in_guaranteed Any, @guaranteed Base) -> Int {
+bb0(%0 : $*Any, %1 : @guaranteed $Base):
+  debug_value %0 : $*Any, let, name "x", argno 1, expr op_deref
+  debug_value %1 : $Base, let, name "b", argno 2
+  %4 = alloc_stack $Any
+  copy_addr %0 to [init] %4 : $*Any
+  %6 = alloc_stack $Int
+  checked_cast_addr_br take_always Any in %4 : $*Any to Int in %6 : $*Int, bb1, bb2
+
+bb1:
+  %8 = load [trivial] %6 : $*Int
+  %9 = enum $Optional<Int>, #Optional.some!enumelt, %8 : $Int
+  dealloc_stack %6 : $*Int
+  br bb3(%9 : $Optional<Int>)
+
+bb2:
+  %12 = enum $Optional<Int>, #Optional.none!enumelt
+  dealloc_stack %6 : $*Int
+  br bb3(%12 : $Optional<Int>)
+
+bb3(%15 : $Optional<Int>):
+  switch_enum %15 : $Optional<Int>, case #Optional.some!enumelt: bb4, case #Optional.none!enumelt: bb5
+
+bb4(%17 : $Int):
+  %18 = move_value [var_decl] %17 : $Int
+  debug_value %18 : $Int, let, name "n"
+  dealloc_stack %4 : $*Any
+  extend_lifetime %18 : $Int
+  br bb11(%18 : $Int)
+
+bb5:
+  dealloc_stack %4 : $*Any
+  %24 = copy_value %1 : $Base
+  checked_cast_br Base in %24 : $Base to Derived, bb6, bb7
+
+bb6(%26 : @owned $Derived):
+  %27 = enum $Optional<Derived>, #Optional.some!enumelt, %26 : $Derived
+  br bb8(%27 : $Optional<Derived>)
+
+bb7(%29 : @owned $Base):
+  destroy_value %29 : $Base
+  %31 = enum $Optional<Derived>, #Optional.none!enumelt // ownership: none
+  br bb8(%31 : $Optional<Derived>)
+
+bb8(%33 : @owned $Optional<Derived>):
+  switch_enum %33 : $Optional<Derived>, case #Optional.some!enumelt: bb9, case #Optional.none!enumelt: bb10
+
+bb9(%35 : @owned $Derived):
+  %36 = move_value [lexical] [var_decl] %35 : $Derived
+  debug_value %36 : $Derived, let, name "d"
+  %38 = begin_borrow %36 : $Derived
+  // function_ref Derived.size()
+  %39 = function_ref @$s1M7DerivedC4sizeSiyF : $@convention(method) (@guaranteed Derived) -> Int
+  %40 = apply %39(%38) : $@convention(method) (@guaranteed Derived) -> Int
+  end_borrow %38 : $Derived
+  destroy_value %36 : $Derived
+  br bb11(%40 : $Int)
+
+bb10:
+  %44 = metatype $@thin Int.Type
+  %45 = copy_value %1 : $Base
+  %46 = unconditional_checked_cast %45 : $Base to Derived
+  %47 = upcast %46 : $Derived to $Base
+  %48 = begin_borrow %47 : $Base
+  %49 = class_method %48 : $Base, #Base.count!getter : (Base) -> () -> Int, $@convention(method) (@guaranteed Base) -> Int
+  %50 = apply %49(%48) : $@convention(method) (@guaranteed Base) -> Int
+  end_borrow %48 : $Base
+  destroy_value %47 : $Base
+  %53 = alloc_stack $Any
+  copy_addr %0 to [init] %53 : $*Any
+  %55 = alloc_stack $Int
+  unconditional_checked_cast_addr Any in %53 : $*Any to Int in %55 : $*Int
+  %57 = load [trivial] %55 : $*Int
+  // function_ref static Int.+ infix(_:_:)
+  %58 = function_ref @$sSi1poiyS2i_SitFZ : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  %59 = apply %58(%50, %57, %44) : $@convention(method) (Int, Int, @thin Int.Type) -> Int
+  dealloc_stack %55 : $*Int
+  dealloc_stack %53 : $*Any
+  br bb11(%59 : $Int)
+
+bb11(%63 : $Int):
+  return %63 : $Int
+} // end sil function '$s1M5castsySiyp_AA4BaseCtF'
+
+// rings(_:)
+// Isolation: unspecified
+
+// closure #1 in rings(_:)
+// Isolation: nonisolated
+sil private [ossa] @$s1M5ringsySiAA4Bell_pFyyXEfU_ : $@convention(thin) () -> () {
+bb0:
+  %0 = tuple ()
+  return %0 : $()
+} // end sil function '$s1M5ringsySiAA4Bell_pFyyXEfU_'
+
+// thunk for @callee_guaranteed () -> ()
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [without_actually_escaping] [ossa] @$sIg_Ieg_TR : $@convention(thin) (@guaranteed @noescape @callee_guaranteed () -> ()) -> () {
+bb0(%0 : @guaranteed $@noescape @callee_guaranteed () -> ()):
+  %1 = apply %0() : $@noescape @callee_guaranteed () -> ()
+  return %1 : $()
+} // end sil function '$sIg_Ieg_TR'
+
+// thunk for @escaping @callee_guaranteed () -> ()
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$sIeg_IyB_TR : $@convention(c) (@inout_aliasable @block_storage @callee_guaranteed () -> ()) -> () {
+bb0(%0 : $*@block_storage @callee_guaranteed () -> ()):
+  %1 = project_block_storage %0 : $*@block_storage @callee_guaranteed () -> ()
+  %2 = load_borrow %1 : $*@callee_guaranteed () -> ()
+  %3 = apply %2() : $@callee_guaranteed () -> ()
+  %4 = tuple ()
+  end_borrow %2 : $@callee_guaranteed () -> ()
+  return %4 : $()
+} // end sil function '$sIeg_IyB_TR'
+
+// thunk for @escaping @callee_guaranteed () -> (@unowned ObjCBool)
+// Isolation: unspecified
+sil shared [transparent] [serialized] [reabstraction_thunk] [ossa] @$s10ObjectiveC8ObjCBoolVIegd_SbIegd_TR : $@convention(thin) (@guaranteed @callee_guaranteed () -> ObjCBool) -> Bool {
+bb0(%0 : @guaranteed $@callee_guaranteed () -> ObjCBool):
+  %1 = apply %0() : $@callee_guaranteed () -> ObjCBool
+  // function_ref _convertObjCBoolToBool(_:)
+  %2 = function_ref @$s10ObjectiveC22_convertObjCBoolToBoolySbAA0cD0VF : $@convention(thin) (ObjCBool) -> Bool
+  %3 = apply %2(%1) : $@convention(thin) (ObjCBool) -> Bool
+  return %3 : $Bool
+} // end sil function '$s10ObjectiveC8ObjCBoolVIegd_SbIegd_TR'
+
+// _convertObjCBoolToBool(_:)
+// Isolation: unspecified
+sil [transparent] [serialized] [available 1.0] @$s10ObjectiveC22_convertObjCBoolToBoolySbAA0cD0VF : $@convention(thin) (ObjCBool) -> Bool
+
+// Cage.cells.getter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4CageV5cellsSaySiGvg : $@convention(method) (@guaranteed Cage) -> @owned Array<Int> {
+bb0(%0 : @guaranteed $Cage):
+  debug_value %0 : $Cage, let, name "self", argno 1
+  %2 = struct_extract %0 : $Cage, #Cage.cells
+  %3 = copy_value %2 : $Array<Int>
+  return %3 : $Array<Int>
+} // end sil function '$s1M4CageV5cellsSaySiGvg'
+
+// Cage.cells.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4CageV5cellsSaySiGvs : $@convention(method) (@owned Array<Int>, @inout Cage) -> () {
+bb0(%0 : @owned $Array<Int>, %1 : $*Cage):
+  debug_value %0 : $Array<Int>, let, name "value", argno 1
+  debug_value %1 : $*Cage, var, name "self", argno 2, expr op_deref
+  %4 = begin_borrow %0 : $Array<Int>
+  %5 = copy_value %4 : $Array<Int>
+  %6 = begin_access [modify] [unknown] %1 : $*Cage
+  %7 = struct_element_addr %6 : $*Cage, #Cage.cells
+  assign %5 to %7 : $*Array<Int>
+  end_access %6 : $*Cage
+  end_borrow %4 : $Array<Int>
+  destroy_value %0 : $Array<Int>
+  %12 = tuple ()
+  return %12 : $()
+} // end sil function '$s1M4CageV5cellsSaySiGvs'
+
+// Cage.corner.read
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4CageV6cornerSivr : $@yield_once @convention(method) (@guaranteed Cage) -> @yields Int {
+bb0(%0 : @guaranteed $Cage):
+  debug_value %0 : $Cage, let, name "self", argno 1
+  %2 = struct_extract %0 : $Cage, #Cage.cells
+  %3 = copy_value %2 : $Array<Int>
+  %4 = integer_literal $Builtin.IntLiteral, 0
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = begin_borrow %3 : $Array<Int>
+  %9 = alloc_stack $Int
+  // function_ref Array.subscript.getter
+  %10 = function_ref @$sSayxSicig : $@convention(method) <τ_0_0> (Int, @guaranteed Array<τ_0_0>) -> @out τ_0_0
+  %11 = apply %10<Int>(%9, %7, %8) : $@convention(method) <τ_0_0> (Int, @guaranteed Array<τ_0_0>) -> @out τ_0_0
+  %12 = load [trivial] %9 : $*Int
+  end_borrow %8 : $Array<Int>
+  destroy_value %3 : $Array<Int>
+  yield %12 : $Int, resume bb1, unwind bb2
+
+bb1:
+  dealloc_stack %9 : $*Int
+  %17 = tuple ()
+  return %17 : $()
+
+bb2:
+  dealloc_stack %9 : $*Int
+  unwind 
+} // end sil function '$s1M4CageV6cornerSivr'
+
+// Array.subscript.getter
+// Isolation: unspecified
+sil [serialized] @$sSayxSicig : $@convention(method) <τ_0_0> (Int, @guaranteed Array<τ_0_0>) -> @out τ_0_0
+
+// Cage.corner.modify
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4CageV6cornerSivM : $@yield_once @convention(method) (@inout Cage) -> @yields @inout Int {
+bb0(%0 : $*Cage):
+  debug_value %0 : $*Cage, var, name "self", argno 1, expr op_deref
+  %2 = integer_literal $Builtin.IntLiteral, 0
+  %3 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %4 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %5 = apply %4(%2, %3) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = begin_access [modify] [unknown] %0 : $*Cage
+  %7 = struct_element_addr %6 : $*Cage, #Cage.cells
+  // function_ref Array.subscript.modify
+  %8 = function_ref @$sSayxSiciM : $@yield_once @convention(method) <τ_0_0> (Int, @inout Array<τ_0_0>) -> @yields @inout τ_0_0
+  (%9, %10) = begin_apply %8<Int>(%5, %7) : $@yield_once @convention(method) <τ_0_0> (Int, @inout Array<τ_0_0>) -> @yields @inout τ_0_0
+  yield %9 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  %12 = end_apply %10 as $()
+  end_access %6 : $*Cage
+  %14 = tuple ()
+  return %14 : $()
+
+bb2:
+  %16 = end_apply %10 as $()
+  end_access %6 : $*Cage
+  unwind 
+} // end sil function '$s1M4CageV6cornerSivM'
+
+// Array.subscript.modify
+// Isolation: unspecified
+sil [serialized] @$sSayxSiciM : $@yield_once @convention(method) <τ_0_0> (Int, @inout Array<τ_0_0>) -> @yields @inout τ_0_0
+
+// Cage.corner.getter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4CageV6cornerSivg : $@convention(method) (@guaranteed Cage) -> Int {
+bb0(%0 : @guaranteed $Cage):
+  debug_value %0 : $Cage, let, name "self", argno 1
+  // function_ref Cage.corner.read
+  %2 = function_ref @$s1M4CageV6cornerSivr : $@yield_once @convention(method) (@guaranteed Cage) -> @yields Int
+  (%3, %4) = begin_apply %2(%0) : $@yield_once @convention(method) (@guaranteed Cage) -> @yields Int
+  %5 = end_apply %4 as $()
+  return %3 : $Int
+} // end sil function '$s1M4CageV6cornerSivg'
+
+// Cage.corner.setter
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4CageV6cornerSivs : $@convention(method) (Int, @inout Cage) -> () {
+bb0(%0 : $Int, %1 : $*Cage):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $*Cage, var, name "self", argno 2, expr op_deref
+  %4 = begin_access [modify] [unknown] %1 : $*Cage
+  // function_ref Cage.corner.modify
+  %5 = function_ref @$s1M4CageV6cornerSivM : $@yield_once @convention(method) (@inout Cage) -> @yields @inout Int
+  (%6, %7) = begin_apply %5(%4) : $@yield_once @convention(method) (@inout Cage) -> @yields @inout Int
+  assign %0 to %6 : $*Int
+  %9 = end_apply %7 as $()
+  end_access %4 : $*Cage
+  %11 = tuple ()
+  return %11 : $()
+} // end sil function '$s1M4CageV6cornerSivs'
+
+// Cage.subscript.getter
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4CageVyS2icig : $@convention(method) (Int, @guaranteed Cage) -> Int {
+bb0(%0 : $Int, %1 : @guaranteed $Cage):
+  debug_value %0 : $Int, let, name "i", argno 1
+  debug_value %1 : $Cage, let, name "self", argno 2
+  %4 = struct_extract %1 : $Cage, #Cage.cells
+  %5 = copy_value %4 : $Array<Int>
+  %6 = begin_borrow %5 : $Array<Int>
+  %7 = alloc_stack $Int
+  // function_ref Array.subscript.getter
+  %8 = function_ref @$sSayxSicig : $@convention(method) <τ_0_0> (Int, @guaranteed Array<τ_0_0>) -> @out τ_0_0
+  %9 = apply %8<Int>(%7, %0, %6) : $@convention(method) <τ_0_0> (Int, @guaranteed Array<τ_0_0>) -> @out τ_0_0
+  %10 = load [trivial] %7 : $*Int
+  end_borrow %6 : $Array<Int>
+  destroy_value %5 : $Array<Int>
+  dealloc_stack %7 : $*Int
+  return %10 : $Int
+} // end sil function '$s1M4CageVyS2icig'
+
+// bump(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4bumpyyAA4CageVzF : $@convention(thin) (@inout Cage) -> () {
+bb0(%0 : $*Cage):
+  debug_value %0 : $*Cage, var, name "g", argno 1, expr op_deref
+  %2 = metatype $@thin Int.Type
+  %3 = integer_literal $Builtin.IntLiteral, 1
+  %4 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = begin_access [modify] [unknown] %0 : $*Cage
+  // function_ref Cage.corner.modify
+  %8 = function_ref @$s1M4CageV6cornerSivM : $@yield_once @convention(method) (@inout Cage) -> @yields @inout Int
+  (%9, %10) = begin_apply %8(%7) : $@yield_once @convention(method) (@inout Cage) -> @yields @inout Int
+  // function_ref static Int.+= infix(_:_:)
+  %11 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %12 = apply %11(%9, %6, %2) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %13 = end_apply %10 as $()
+  end_access %7 : $*Cage
+  %15 = tuple ()
+  return %15 : $()
+} // end sil function '$s1M4bumpyyAA4CageVzF'
+
+// path(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4pathys7KeyPathCyAA4CageVSiGSiF : $@convention(thin) (Int) -> @owned KeyPath<Cage, Int> {
+bb0(%0 : $Int):
+  debug_value %0 : $Int, let, name "i", argno 1
+  %2 = keypath $any KeyPath<Cage, Int> & Sendable, (root $Cage; gettable_property $Int,  id @$s1M4CageVyS2icig : $@convention(method) (Int, @guaranteed Cage) -> Int, getter @$s1M4CageVyS2icipACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Cage, @in_guaranteed Int) -> @out Int, indices [%$0 : $Int : $Int], indices_equals @$sSiTH : $@convention(keypath_accessor_equals) (@in_guaranteed Int, @in_guaranteed Int) -> Bool, indices_hash @$sSiTh : $@convention(keypath_accessor_hash) (@in_guaranteed Int) -> Int) (%0)
+  %3 = open_existential_ref %2 : $any KeyPath<Cage, Int> & Sendable to $@opened("470F5562-0265-11F2-BF7A-AE5322308446", any KeyPath<Cage, Int> & Sendable) Self
+  %4 = upcast %3 : $@opened("470F5562-0265-11F2-BF7A-AE5322308446", any KeyPath<Cage, Int> & Sendable) Self to $KeyPath<Cage, Int>
+  return %4 : $KeyPath<Cage, Int>
+} // end sil function '$s1M4pathys7KeyPathCyAA4CageVSiGSiF'
+
+// key path index equality operator for (Int)
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$sSiTH : $@convention(keypath_accessor_equals) (@in_guaranteed Int, @in_guaranteed Int) -> Bool {
+bb0(%0 : $*Int, %1 : $*Int):
+  %2 = witness_method $Int, #Equatable."==" : <Self where Self : Equatable, Self : ~Copyable, Self : ~Escapable> (Self.Type) -> (borrowing Self, borrowing Self) -> Bool : $@convention(witness_method: Equatable) <τ_0_0 where τ_0_0 : Equatable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  %3 = load [trivial] %0 : $*Int
+  %4 = load [trivial] %1 : $*Int
+  %5 = alloc_stack $Int
+  store %3 to [trivial] %5 : $*Int
+  %7 = alloc_stack $Int
+  store %4 to [trivial] %7 : $*Int
+  %9 = metatype $@thick Int.Type
+  %10 = apply %2<Int>(%5, %7, %9) : $@convention(witness_method: Equatable) <τ_0_0 where τ_0_0 : Equatable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  dealloc_stack %7 : $*Int
+  dealloc_stack %5 : $*Int
+  %13 = struct_extract %10 : $Bool, #Bool._value
+  cond_br %13, bb2, bb1
+
+bb1:
+  br bb3
+
+bb2:
+  %16 = integer_literal $Builtin.Int1, -1
+  br bb4(%16 : $Builtin.Int1)
+
+bb3:
+  %18 = integer_literal $Builtin.Int1, 0
+  br bb4(%18 : $Builtin.Int1)
+
+bb4(%20 : $Builtin.Int1):
+  %21 = struct $Bool (%20 : $Builtin.Int1)
+  return %21 : $Bool
+} // end sil function '$sSiTH'
+
+// key path index hash operator for (Int)
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$sSiTh : $@convention(keypath_accessor_hash) (@in_guaranteed Int) -> Int {
+bb0(%0 : $*Int):
+  %1 = load [trivial] %0 : $*Int
+  %2 = alloc_stack $Int
+  store %1 to [trivial] %2 : $*Int
+  %4 = witness_method $Int, #Hashable.hashValue!getter : <Self where Self : Hashable, Self : ~Copyable, Self : ~Escapable> (Self) -> () -> Int : $@convention(witness_method: Hashable) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0) -> Int
+  %5 = apply %4<Int>(%2) : $@convention(witness_method: Hashable) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0) -> Int
+  dealloc_stack %2 : $*Int
+  return %5 : $Int
+} // end sil function '$sSiTh'
+
+// key path getter for Cage.subscript(_:) : Cage
+// Isolation: unspecified
+sil shared [thunk] [ossa] @$s1M4CageVyS2icipACTK : $@convention(keypath_accessor_getter) (@in_guaranteed Cage, @in_guaranteed Int) -> @out Int {
+bb0(%0 : $*Int, %1 : $*Cage, %2 : $*Int):
+  %3 = alloc_stack $Cage
+  copy_addr %1 to [init] %3 : $*Cage
+  %5 = load [take] %3 : $*Cage
+  %6 = load [trivial] %2 : $*Int
+  %7 = begin_borrow %5 : $Cage
+  // function_ref Cage.subscript.getter
+  %8 = function_ref @$s1M4CageVyS2icig : $@convention(method) (Int, @guaranteed Cage) -> Int
+  %9 = apply %8(%6, %7) : $@convention(method) (Int, @guaranteed Cage) -> Int
+  end_borrow %7 : $Cage
+  store %9 to [trivial] %0 : $*Int
+  destroy_value %5 : $Cage
+  dealloc_stack %3 : $*Cage
+  %14 = tuple ()
+  return %14 : $()
+} // end sil function '$s1M4CageVyS2icipACTK'
+
+// raise()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5raiseSiyF : $@convention(thin) () -> Int {
+bb0:
+  %0 = global_addr @$s1M5limitSivp : $*Int
+  %1 = global_addr @$s1M5levelSivp : $*Int
+  %2 = metatype $@thin Int.Type
+  %3 = load [trivial] %0 : $*Int
+  %4 = begin_access [modify] [dynamic] %1 : $*Int
+  // function_ref static Int.+= infix(_:_:)
+  %5 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %6 = apply %5(%4, %3, %2) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  end_access %4 : $*Int
+  %8 = begin_access [read] [dynamic] %1 : $*Int
+  %9 = load [trivial] %8 : $*Int
+  end_access %8 : $*Int
+  return %9 : $Int
+} // end sil function '$s1M5raiseSiyF'
+
+// each<each A>(_:by:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4each_2byyxxQp_yypXEtRvzlF : $@convention(thin) <each T> (@pack_guaranteed Pack{repeat each T}, @guaranteed @noescape @callee_guaranteed (@in_guaranteed Any) -> ()) -> () {
+bb0(%0 : $*Pack{repeat each T}, %1 : @guaranteed $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()):
+  debug_value %0 : $*Pack{repeat each T}, let, name "x", argno 1, expr op_deref
+  debug_value %1 : $@noescape @callee_guaranteed (@in_guaranteed Any) -> (), let, name "f", argno 2
+  %4 = integer_literal $Builtin.Word, 0
+  %5 = integer_literal $Builtin.Word, 1
+  %6 = pack_length $Pack{repeat each T}
+  br bb1(%4 : $Builtin.Word)
+
+// Loop header
+bb1(%8 : $Builtin.Word):
+  %9 = builtin "cmp_eq_Word"(%8 : $Builtin.Word, %6 : $Builtin.Word) : $Builtin.Int1
+  cond_br %9, bb3, bb2
+
+bb2:
+  %11 = dynamic_pack_index %8 of $Pack{/* shape: each T */ repeat ()}
+  %12 = open_pack_element %11 of <each T> at <Pack{repeat each T}>, shape $each T, uuid "470F5F58-0265-11F2-BF7A-AE5322308446"
+  %13 = copy_value %1 : $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()
+  %14 = alloc_stack $Any
+  %15 = pack_element_get %11 of %0 : $*Pack{repeat each T} as $*@pack_element("470F5F58-0265-11F2-BF7A-AE5322308446") each T
+  %16 = init_existential_addr %14 : $*Any, $@pack_element("470F5F58-0265-11F2-BF7A-AE5322308446") each T // type-defs: %12
+  copy_addr %15 to [init] %16 : $*@pack_element("470F5F58-0265-11F2-BF7A-AE5322308446") each T
+  %18 = begin_borrow %13 : $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()
+  %19 = apply %18(%14) : $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()
+  end_borrow %18 : $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()
+  destroy_addr %14 : $*Any
+  dealloc_stack %14 : $*Any
+  destroy_value %13 : $@noescape @callee_guaranteed (@in_guaranteed Any) -> ()
+  %24 = builtin "add_Word"(%8 : $Builtin.Word, %5 : $Builtin.Word) : $Builtin.Word
+  br bb1(%24 : $Builtin.Word)
+
+bb3:
+  %26 = tuple ()
+  return %26 : $()
+} // end sil function '$s1M4each_2byyxxQp_yypXEtRvzlF'
+
+// tuple<each A>(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5tupleyxxQp_txxQpRvzlF : $@convention(thin) <each T> (@pack_guaranteed Pack{repeat each T}) -> @pack_out Pack{repeat each T} {
+bb0(%0 : $*Pack{repeat each T}, %1 : $*Pack{repeat each T}):
+  debug_value %1 : $*Pack{repeat each T}, let, name "x", argno 1, expr op_deref
+  %3 = integer_literal $Builtin.Word, 0
+  %4 = integer_literal $Builtin.Word, 1
+  %5 = pack_length $Pack{repeat each T}
+  br bb1(%3 : $Builtin.Word)
+
+// Loop header
+bb1(%7 : $Builtin.Word):
+  %8 = builtin "cmp_eq_Word"(%7 : $Builtin.Word, %5 : $Builtin.Word) : $Builtin.Int1
+  cond_br %8, bb3, bb2
+
+bb2:
+  %10 = dynamic_pack_index %7 of $Pack{repeat each T}
+  %11 = open_pack_element %10 of <each T> at <Pack{repeat each T}>, shape $each T, uuid "470F612E-0265-11F2-BF7A-AE5322308446"
+  %12 = pack_element_get %10 of %0 : $*Pack{repeat each T} as $*@pack_element("470F612E-0265-11F2-BF7A-AE5322308446") each T
+  %13 = pack_element_get %10 of %1 : $*Pack{repeat each T} as $*@pack_element("470F612E-0265-11F2-BF7A-AE5322308446") each T
+  copy_addr %13 to [init] %12 : $*@pack_element("470F612E-0265-11F2-BF7A-AE5322308446") each T
+  %15 = builtin "add_Word"(%7 : $Builtin.Word, %4 : $Builtin.Word) : $Builtin.Word
+  br bb1(%15 : $Builtin.Word)
+
+bb3:
+  %17 = tuple ()
+  return %17 : $()
+} // end sil function '$s1M5tupleyxxQp_txxQpRvzlF'
+
+// shape()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M5shapeQryF : $@convention(thin) @substituted <τ_0_0> () -> @out τ_0_0 for <@_opaqueReturnTypeOf("$s1M5shapeQryF", 0) __> {
+bb0(%0 : $*Int):
+  %1 = integer_literal $Builtin.IntLiteral, 3
+  %2 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %3 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %4 = apply %3(%1, %2) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %4 to [trivial] %0 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+} // end sil function '$s1M5shapeQryF'
+
+// Shaped.body.getter
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6ShapedV4bodyQrvg : $@convention(method) (Shaped) -> @out @_opaqueReturnTypeOf("$s1M6ShapedV4bodyQrvp", 0) __ {
+bb0(%0 : $*Int, %1 : $Shaped):
+  debug_value %1 : $Shaped, let, name "self", argno 1
+  // function_ref shape()
+  %3 = function_ref @$s1M5shapeQryF : $@convention(thin) @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %4 = apply %3(%0) : $@convention(thin) @substituted <τ_0_0> () -> @out τ_0_0 for <Int>
+  %5 = tuple ()
+  return %5 : $()
+} // end sil function '$s1M6ShapedV4bodyQrvg'
+
+// Shaped.init()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6ShapedVACycfC : $@convention(method) (@thin Shaped.Type) -> Shaped {
+bb0(%0 : $@thin Shaped.Type):
+  %1 = alloc_box ${ var Shaped }, var, name "self"
+  %2 = mark_uninitialized [rootself] %1 : ${ var Shaped }
+  %3 = begin_borrow [var_decl] %2 : ${ var Shaped }
+  %4 = project_box %3 : ${ var Shaped }, 0
+  %5 = load [trivial] %4 : $*Shaped
+  end_borrow %3 : ${ var Shaped }
+  destroy_value %2 : ${ var Shaped }
+  return %5 : $Shaped
+} // end sil function '$s1M6ShapedVACycfC'
+
+// compares()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M8comparesSbyF : $@convention(thin) () -> Bool {
+bb0:
+  %0 = metatype $@thin Shaped.Type
+  // function_ref Shaped.init()
+  %1 = function_ref @$s1M6ShapedVACycfC : $@convention(method) (@thin Shaped.Type) -> Shaped
+  %2 = apply %1(%0) : $@convention(method) (@thin Shaped.Type) -> Shaped
+  %3 = alloc_stack $Int
+  // function_ref Shaped.body.getter
+  %4 = function_ref @$s1M6ShapedV4bodyQrvg : $@convention(method) (Shaped) -> @out Int
+  %5 = apply %4(%3, %2) : $@convention(method) (Shaped) -> @out Int
+  %6 = load [trivial] %3 : $*Int
+  %7 = move_value [var_decl] %6 : $Int
+  debug_value %7 : $Int, let, name "s"
+  dealloc_stack %3 : $*Int
+  %10 = metatype $@thick Int.Type
+  %11 = alloc_stack $Int
+  store %7 to [trivial] %11 : $*Int
+  %13 = alloc_stack $Int
+  store %7 to [trivial] %13 : $*Int
+  %15 = witness_method $Int, #Equatable."==" : <Self where Self : Equatable, Self : ~Copyable, Self : ~Escapable> (Self.Type) -> (borrowing Self, borrowing Self) -> Bool : $@convention(witness_method: Equatable) <τ_0_0 where τ_0_0 : Equatable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  %16 = apply %15<Int>(%11, %13, %10) : $@convention(witness_method: Equatable) <τ_0_0 where τ_0_0 : Equatable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @in_guaranteed τ_0_0, @thick τ_0_0.Type) -> Bool
+  dealloc_stack %13 : $*Int
+  dealloc_stack %11 : $*Int
+  extend_lifetime %7 : $Int
+  return %16 : $Bool
+} // end sil function '$s1M8comparesSbyF'
+
+// Token.id.getter
+// Isolation: unspecified
+
+// kept<A>(_:)
+// Isolation: unspecified
+
+// variable initialization expression of Till.sum
+// Isolation: unspecified
+sil hidden [transparent] [ossa] @$s1M4TillC3sumSivpfi : $@convention(thin) () -> Int {
+bb0:
+  %0 = integer_literal $Builtin.IntLiteral, 0
+  %1 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %2 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %3 = apply %2(%0, %1) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  return %3 : $Int
+} // end sil function '$s1M4TillC3sumSivpfi'
+
+// Till.sum.getter
+// Isolation: actor_instance. name: 'self'
+sil hidden [transparent] [ossa] @$s1M4TillC3sumSivg : $@convention(method) (@sil_isolated @guaranteed Till) -> Int {
+bb0(%0 : @guaranteed $Till):
+  debug_value %0 : $Till, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Till, #Till.sum
+  %3 = begin_access [read] [dynamic] %2 : $*Int
+  %4 = load [trivial] %3 : $*Int
+  end_access %3 : $*Int
+  return %4 : $Int
+} // end sil function '$s1M4TillC3sumSivg'
+
+// Till.sum.setter
+// Isolation: actor_instance. name: 'self'
+sil hidden [transparent] [ossa] @$s1M4TillC3sumSivs : $@convention(method) (Int, @sil_isolated @guaranteed Till) -> () {
+bb0(%0 : $Int, %1 : @guaranteed $Till):
+  debug_value %0 : $Int, let, name "value", argno 1
+  debug_value %1 : $Till, let, name "self", argno 2
+  %4 = ref_element_addr %1 : $Till, #Till.sum
+  %5 = begin_access [modify] [dynamic] %4 : $*Int
+  assign %0 to %5 : $*Int
+  end_access %5 : $*Int
+  %8 = tuple ()
+  return %8 : $()
+} // end sil function '$s1M4TillC3sumSivs'
+
+// Till.sum.modify
+// Isolation: actor_instance. name: 'self'
+sil hidden [transparent] [ossa] @$s1M4TillC3sumSivM : $@yield_once @convention(method) (@sil_isolated @guaranteed Till) -> @yields @inout Int {
+bb0(%0 : @guaranteed $Till):
+  debug_value %0 : $Till, let, name "self", argno 1
+  %2 = ref_element_addr %0 : $Till, #Till.sum
+  %3 = begin_access [modify] [dynamic] %2 : $*Int
+  yield %3 : $*Int, resume bb1, unwind bb2
+
+bb1:
+  end_access %3 : $*Int
+  %6 = tuple ()
+  return %6 : $()
+
+bb2:
+  end_access %3 : $*Int
+  unwind 
+} // end sil function '$s1M4TillC3sumSivM'
+
+// Till.add(_:)
+// Isolation: actor_instance. name: 'self'
+sil hidden [ossa] @$s1M4TillC3addyS2iF : $@convention(method) (Int, @sil_isolated @guaranteed Till) -> Int {
+bb0(%0 : $Int, %1 : @guaranteed $Till):
+  debug_value %0 : $Int, let, name "n", argno 1
+  debug_value %1 : $Till, let, name "self", argno 2
+  %4 = metatype $@thin Int.Type
+  %5 = class_method %1 : $Till, #Till.sum!modify : (isolated Till) -> () -> (), $@yield_once @convention(method) (@sil_isolated @guaranteed Till) -> @yields @inout Int
+  (%6, %7) = begin_apply %5(%1) : $@yield_once @convention(method) (@sil_isolated @guaranteed Till) -> @yields @inout Int
+  // function_ref static Int.+= infix(_:_:)
+  %8 = function_ref @$sSi2peoiyySiz_SitFZ : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %9 = apply %8(%6, %0, %4) : $@convention(method) (@inout Int, Int, @thin Int.Type) -> ()
+  %10 = end_apply %7 as $()
+  %11 = class_method %1 : $Till, #Till.sum!getter : (isolated Till) -> () -> Int, $@convention(method) (@sil_isolated @guaranteed Till) -> Int
+  %12 = apply %11(%1) : $@convention(method) (@sil_isolated @guaranteed Till) -> Int
+  return %12 : $Int
+} // end sil function '$s1M4TillC3addyS2iF'
+
+// Till.deinit
+// Isolation: unspecified
+
+// Till.__deallocating_deinit
+// Isolation: nonisolated
+
+// Till.__allocating_init()
+// Isolation: nonisolated
+sil hidden [exact_self_class] [ossa] @$s1M4TillCACycfC : $@convention(method) (@thick Till.Type) -> @owned Till {
+bb0(%0 : $@thick Till.Type):
+  %1 = alloc_ref $Till
+  // function_ref Till.init()
+  %2 = function_ref @$s1M4TillCACycfc : $@convention(method) (@owned Till) -> @owned Till
+  %3 = apply %2(%1) : $@convention(method) (@owned Till) -> @owned Till
+  return %3 : $Till
+} // end sil function '$s1M4TillCACycfC'
+
+// Till.init()
+// Isolation: nonisolated
+
+// Till.unownedExecutor.getter
+// Isolation: nonisolated
+sil hidden [_semantics "defaultActor"] [ossa] @$s1M4TillC15unownedExecutorScevg : $@convention(method) (@guaranteed Till) -> UnownedSerialExecutor {
+bb0(%0 : @guaranteed $Till):
+  debug_value %0 : $Till, let, name "self", argno 1
+  %2 = metatype $@thin UnownedSerialExecutor.Type
+  %3 = builtin "buildDefaultActorExecutorRef"<Till>(%0 : $Till) : $Builtin.Executor
+  // function_ref UnownedSerialExecutor.init(_:)
+  %4 = function_ref @$sSceySceBecfC : $@convention(method) (Builtin.Executor, @thin UnownedSerialExecutor.Type) -> UnownedSerialExecutor
+  %5 = apply %4(%3, %2) : $@convention(method) (Builtin.Executor, @thin UnownedSerialExecutor.Type) -> UnownedSerialExecutor
+  return %5 : $UnownedSerialExecutor
+} // end sil function '$s1M4TillC15unownedExecutorScevg'
+
+// protocol witness for Actor.unownedExecutor.getter in conformance Till
+// Isolation: nonisolated
+sil private [transparent] [thunk] [ossa] @$s1M4TillCScAAAScA15unownedExecutorScevgTW : $@convention(witness_method: Actor) (@guaranteed Till) -> UnownedSerialExecutor {
+bb0(%0 : @guaranteed $Till):
+  // function_ref Till.unownedExecutor.getter
+  %1 = function_ref @$s1M4TillC15unownedExecutorScevg : $@convention(method) (@guaranteed Till) -> UnownedSerialExecutor
+  %2 = apply %1(%0) : $@convention(method) (@guaranteed Till) -> UnownedSerialExecutor
+  return %2 : $UnownedSerialExecutor
+} // end sil function '$s1M4TillCScAAAScA15unownedExecutorScevgTW'
+
+// pays(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4paysySiAA4TillCYaF : $@convention(thin) @async (@guaranteed Till) -> Int {
+bb0(%0 : @guaranteed $Till):
+  debug_value %0 : $Till, let, name "t", argno 1
+  %2 = enum $Optional<any Actor>, #Optional.none!enumelt // ownership: none
+  hop_to_executor %2 : $Optional<any Actor>
+  %4 = integer_literal $Builtin.IntLiteral, 2
+  %5 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %6 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %7 = apply %6(%4, %5) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %8 = class_method %0 : $Till, #Till.add : (isolated Till) -> (Int) -> Int, $@convention(method) (Int, @sil_isolated @guaranteed Till) -> Int
+  hop_to_executor %0 : $Till
+  %10 = apply %8(%7, %0) : $@convention(method) (Int, @sil_isolated @guaranteed Till) -> Int
+  hop_to_executor %2 : $Optional<any Actor>
+  return %10 : $Int
+} // end sil function '$s1M4paysySiAA4TillCYaF'
+
+// stays()
+// Isolation: nonisolated(nonsending)
+sil hidden [ossa] @$s1M5staysyyYaF : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Builtin.ImplicitActor) -> () {
+bb0(%0 : @guaranteed $Builtin.ImplicitActor):
+  hop_to_executor %0 : $Builtin.ImplicitActor
+  %2 = tuple ()
+  return %2 : $()
+} // end sil function '$s1M5staysyyYaF'
+
+// kind(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4kindyypXpypF : $@convention(thin) (@in_guaranteed Any) -> @thick any Any.Type {
+bb0(%0 : $*Any):
+  debug_value %0 : $*Any, let, name "x", argno 1, expr op_deref
+  %2 = existential_metatype $@thick any Any.Type, %0 : $*Any
+  return %2 : $@thick any Any.Type
+} // end sil function '$s1M4kindyypXpypF'
+
+// sign(_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M4signySbSgs4Int8VF : $@convention(thin) (Int8) -> Optional<Bool> {
+bb0(%0 : $Int8):
+  debug_value %0 : $Int8, let, name "n", argno 1
+  %2 = metatype $@thin Int8.Type
+  %3 = integer_literal $Builtin.IntLiteral, 0
+  %4 = metatype $@thin Int8.Type
+  // function_ref Int8.init(_builtinIntegerLiteral:)
+  %5 = function_ref @$ss4Int8V22_builtinIntegerLiteralABBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int8.Type) -> Int8
+  %6 = apply %5(%3, %4) : $@convention(method) (Builtin.IntLiteral, @thin Int8.Type) -> Int8
+  // function_ref static Int8.== infix(_:_:)
+  %7 = function_ref @$ss4Int8V2eeoiySbAB_ABtFZ : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+  %8 = apply %7(%0, %6, %2) : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+  %9 = struct_extract %8 : $Bool, #Bool._value
+  cond_br %9, bb1, bb2
+
+bb1:
+  %11 = enum $Optional<Bool>, #Optional.none!enumelt
+  br bb3(%11 : $Optional<Bool>)
+
+bb2:
+  %13 = metatype $@thin Int8.Type
+  %14 = integer_literal $Builtin.IntLiteral, 0
+  %15 = metatype $@thin Int8.Type
+  // function_ref Int8.init(_builtinIntegerLiteral:)
+  %16 = function_ref @$ss4Int8V22_builtinIntegerLiteralABBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int8.Type) -> Int8
+  %17 = apply %16(%14, %15) : $@convention(method) (Builtin.IntLiteral, @thin Int8.Type) -> Int8
+  // function_ref static Int8.> infix(_:_:)
+  %18 = function_ref @$ss4Int8V1goiySbAB_ABtFZ : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+  %19 = apply %18(%0, %17, %13) : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+  %20 = enum $Optional<Bool>, #Optional.some!enumelt, %19 : $Bool
+  br bb3(%20 : $Optional<Bool>)
+
+bb3(%22 : $Optional<Bool>):
+  return %22 : $Optional<Bool>
+} // end sil function '$s1M4signySbSgs4Int8VF'
+
+// Int8.init(_builtinIntegerLiteral:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$ss4Int8V22_builtinIntegerLiteralABBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int8.Type) -> Int8
+
+// static Int8.== infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$ss4Int8V2eeoiySbAB_ABtFZ : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+
+// static Int8.> infix(_:_:)
+// Isolation: unspecified
+sil [transparent] [serialized] @$ss4Int8V1goiySbAB_ABtFZ : $@convention(method) (Int8, Int8, @thin Int8.Type) -> Bool
+
+// eachOf()
+// Isolation: unspecified
+sil hidden [ossa] @$s1M6eachOfyyF : $@convention(thin) () -> () {
+bb0:
+  %0 = alloc_pack $Pack{Int, Bool}
+  %1 = alloc_stack $Int
+  %2 = integer_literal $Builtin.IntLiteral, 1
+  %3 = metatype $@thin Int.Type
+  // function_ref Int.init(_builtinIntegerLiteral:)
+  %4 = function_ref @$sSi22_builtinIntegerLiteralSiBI_tcfC : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  %5 = apply %4(%2, %3) : $@convention(method) (Builtin.IntLiteral, @thin Int.Type) -> Int
+  store %5 to [trivial] %1 : $*Int
+  %7 = scalar_pack_index 0 of $Pack{Int, Bool}
+  pack_element_set %1 : $*Int into %7 of %0 : $*Pack{Int, Bool}
+  %9 = alloc_stack $Bool
+  %10 = integer_literal $Builtin.Int1, -1
+  %11 = metatype $@thin Bool.Type
+  // function_ref Bool.init(_builtinBooleanLiteral:)
+  %12 = function_ref @$sSb22_builtinBooleanLiteralSbBi1__tcfC : $@convention(method) (Builtin.Int1, @thin Bool.Type) -> Bool
+  %13 = apply %12(%10, %11) : $@convention(method) (Builtin.Int1, @thin Bool.Type) -> Bool
+  store %13 to [trivial] %9 : $*Bool
+  %15 = scalar_pack_index 1 of $Pack{Int, Bool}
+  pack_element_set %9 : $*Bool into %15 of %0 : $*Pack{Int, Bool}
+  // function_ref closure #1 in eachOf()
+  %17 = function_ref @$s1M6eachOfyyFyypXEfU_ : $@convention(thin) (@in_guaranteed Any) -> ()
+  %18 = thin_to_thick_function %17 : $@convention(thin) (@in_guaranteed Any) -> () to $@noescape @callee_guaranteed (@in_guaranteed Any) -> () // ownership: none
+  // function_ref each<each A>(_:by:)
+  %19 = function_ref @$s1M4each_2byyxxQp_yypXEtRvzlF : $@convention(thin) <each τ_0_0> (@pack_guaranteed Pack{repeat each τ_0_0}, @guaranteed @noescape @callee_guaranteed (@in_guaranteed Any) -> ()) -> ()
+  %20 = apply %19<Pack{Int, Bool}>(%0, %18) : $@convention(thin) <each τ_0_0> (@pack_guaranteed Pack{repeat each τ_0_0}, @guaranteed @noescape @callee_guaranteed (@in_guaranteed Any) -> ()) -> ()
+  dealloc_stack %9 : $*Bool
+  dealloc_stack %1 : $*Int
+  dealloc_pack %0 : $*Pack{Int, Bool}
+  %24 = tuple ()
+  return %24 : $()
+} // end sil function '$s1M6eachOfyyF'
+
+// closure #1 in eachOf()
+// Isolation: nonisolated
+sil private [ossa] @$s1M6eachOfyyFyypXEfU_ : $@convention(thin) (@in_guaranteed Any) -> () {
+bb0(%0 : $*Any):
+  debug_value %0 : $*Any, let, name "_0", argno 1, expr op_deref
+  %2 = tuple ()
+  return %2 : $()
+} // end sil function '$s1M6eachOfyyFyypXEfU_'
+
+// eachOfTwo<A, B>(_:_:)
+// Isolation: unspecified
+sil hidden [ossa] @$s1M9eachOfTwoyx_q_tx_q_tr0_lF : $@convention(thin) <A, B> (@in_guaranteed A, @in_guaranteed B) -> (@out A, @out B) {
+bb0(%0 : $*A, %1 : $*B, %2 : $*A, %3 : $*B):
+  debug_value %2 : $*A, let, name "a", argno 1, expr op_deref
+  debug_value %3 : $*B, let, name "b", argno 2, expr op_deref
+  %6 = alloc_pack $Pack{A, B}
+  %7 = scalar_pack_index 0 of $Pack{A, B}
+  pack_element_set %0 : $*A into %7 of %6 : $*Pack{A, B}
+  %9 = scalar_pack_index 1 of $Pack{A, B}
+  pack_element_set %1 : $*B into %9 of %6 : $*Pack{A, B}
+  %11 = alloc_pack $Pack{A, B}
+  %12 = alloc_stack $A
+  copy_addr %2 to [init] %12 : $*A
+  %14 = scalar_pack_index 0 of $Pack{A, B}
+  pack_element_set %12 : $*A into %14 of %11 : $*Pack{A, B}
+  %16 = alloc_stack $B
+  copy_addr %3 to [init] %16 : $*B
+  %18 = scalar_pack_index 1 of $Pack{A, B}
+  pack_element_set %16 : $*B into %18 of %11 : $*Pack{A, B}
+  // function_ref tuple<each A>(_:)
+  %20 = function_ref @$s1M5tupleyxxQp_txxQpRvzlF : $@convention(thin) <each τ_0_0> (@pack_guaranteed Pack{repeat each τ_0_0}) -> @pack_out Pack{repeat each τ_0_0}
+  %21 = apply %20<Pack{A, B}>(%6, %11) : $@convention(thin) <each τ_0_0> (@pack_guaranteed Pack{repeat each τ_0_0}) -> @pack_out Pack{repeat each τ_0_0}
+  destroy_addr %16 : $*B
+  dealloc_stack %16 : $*B
+  destroy_addr %12 : $*A
+  dealloc_stack %12 : $*A
+  dealloc_pack %11 : $*Pack{A, B}
+  dealloc_pack %6 : $*Pack{A, B}
+  %28 = tuple ()
+  return %28 : $()
+} // end sil function '$s1M9eachOfTwoyx_q_tx_q_tr0_lF'
+
+// Hasher.combine<A>(_:)
+// Isolation: unspecified
+sil [serialized] [heuristic_always_inline] @$ss6HasherV7combineyyxSHRzlF : $@convention(method) <τ_0_0 where τ_0_0 : Hashable, τ_0_0 : ~Copyable, τ_0_0 : ~Escapable> (@in_guaranteed τ_0_0, @inout Hasher) -> ()
+
+// UnownedSerialExecutor.init(_:)
+// Isolation: unspecified
+sil [serialized] [available 15.0.0] @$sSceySceBecfC : $@convention(method) (Builtin.Executor, @thin UnownedSerialExecutor.Type) -> UnownedSerialExecutor
+
+sil_vtable Base {
+  #Base.count!getter: (Base) -> () -> Int : @$s1M4BaseC5countSivg	// Base.count.getter
+  #Base.count!setter: (Base) -> (Int) -> () : @$s1M4BaseC5countSivs	// Base.count.setter
+  #Base.count!modify: (Base) -> () -> () : @$s1M4BaseC5countSivM	// Base.count.modify
+  #Base.friend!getter: (Base) -> () -> Base? : @$s1M4BaseC6friendACSgvg	// Base.friend.getter
+  #Base.friend!setter: (Base) -> (Base?) -> () : @$s1M4BaseC6friendACSgvs	// Base.friend.setter
+  #Base.friend!modify: (Base) -> () -> () : @$s1M4BaseC6friendACSgvM	// Base.friend.modify
+  #Base.parent!getter: (Base) -> () -> Base : @$s1M4BaseC6parentACvg	// Base.parent.getter
+  #Base.parent!setter: (Base) -> (Base) -> () : @$s1M4BaseC6parentACvs	// Base.parent.setter
+  #Base.parent!modify: (Base) -> () -> () : @$s1M4BaseC6parentACvM	// Base.parent.modify
+  #Base.init!allocator: (Base.Type) -> (Base) -> Base : @$s1M4BaseCyA2CcfC	// Base.__allocating_init(_:)
+  #Base.size: (Base) -> () -> Int : @$s1M4BaseC4sizeSiyF	// Base.size()
+  #Base.deinit!deallocator: @$s1M4BaseCfD	// Base.__deallocating_deinit
+}
+
+sil_vtable Derived {
+  #Base.count!getter: (Base) -> () -> Int : @$s1M4BaseC5countSivg [inherited]	// Base.count.getter
+  #Base.count!setter: (Base) -> (Int) -> () : @$s1M4BaseC5countSivs [inherited]	// Base.count.setter
+  #Base.count!modify: (Base) -> () -> () : @$s1M4BaseC5countSivM [inherited]	// Base.count.modify
+  #Base.friend!getter: (Base) -> () -> Base? : @$s1M4BaseC6friendACSgvg [inherited]	// Base.friend.getter
+  #Base.friend!setter: (Base) -> (Base?) -> () : @$s1M4BaseC6friendACSgvs [inherited]	// Base.friend.setter
+  #Base.friend!modify: (Base) -> () -> () : @$s1M4BaseC6friendACSgvM [inherited]	// Base.friend.modify
+  #Base.parent!getter: (Base) -> () -> Base : @$s1M4BaseC6parentACvg [inherited]	// Base.parent.getter
+  #Base.parent!setter: (Base) -> (Base) -> () : @$s1M4BaseC6parentACvs [inherited]	// Base.parent.setter
+  #Base.parent!modify: (Base) -> () -> () : @$s1M4BaseC6parentACvM [inherited]	// Base.parent.modify
+  #Base.init!allocator: (Base.Type) -> (Base) -> Base : @$s1M7DerivedCyAcA4BaseCcfC [override]	// Derived.__allocating_init(_:)
+  #Base.size: (Base) -> () -> Int : @$s1M7DerivedC4sizeSiyF [override]	// Derived.size()
+  #Derived.deinit!deallocator: @$s1M7DerivedCfD	// Derived.__deallocating_deinit
+}
+
+sil_vtable Till {
+  #Till.sum!getter: (isolated Till) -> () -> Int : @$s1M4TillC3sumSivg	// Till.sum.getter
+  #Till.sum!setter: (isolated Till) -> (Int) -> () : @$s1M4TillC3sumSivs	// Till.sum.setter
+  #Till.sum!modify: (isolated Till) -> () -> () : @$s1M4TillC3sumSivM	// Till.sum.modify
+  #Till.add: (isolated Till) -> (Int) -> Int : @$s1M4TillC3addyS2iF	// Till.add(_:)
+  #Till.init!allocator: (Till.Type) -> () -> Till : @$s1M4TillCACycfC	// Till.__allocating_init()
+  #Till.deinit!deallocator: @$s1M4TillCfD	// Till.__deallocating_deinit
+}
+
+sil_witness_table hidden <T where T : Comparable> Crate<T>: NamedHolder module M {
+  base_protocol Holder: <T where T : Comparable> Crate<T>: Holder module M
+  associated_conformance (Item: Comparable): dependent T
+  method #NamedHolder.rank: <Self where Self : NamedHolder> (Self) -> (Self.Item) -> Bool : @$s1M5CrateVyxGAA11NamedHolderA2aEP4rankySb4ItemQzFTW	// protocol witness for NamedHolder.rank(_:) in conformance Crate<A>
+}
+
+sil_witness_table hidden <T where T : Comparable> Crate<T>: Holder module M {
+  associated_type Item: T
+  method #Holder.item!getter: <Self where Self : Holder> (Self) -> () -> Self.Item : @$s1M5CrateVyxGAA6HolderA2aEP4item4ItemQzvgTW	// protocol witness for Holder.item.getter in conformance Crate<A>
+}
+
+sil_witness_table hidden Failure: Equatable module M {
+  method #Equatable."==": <Self where Self : Equatable, Self : ~Copyable, Self : ~Escapable> (Self.Type) -> (borrowing Self, borrowing Self) -> Bool : @$s1M7FailureOSQAASQ2eeoiySbx_xtFZTW	// protocol witness for static Equatable.== infix(_:_:) in conformance Failure
+}
+
+sil_witness_table hidden Failure: Hashable module M {
+  base_protocol Equatable: Failure: Equatable module M
+  method #Hashable.hashValue!getter: <Self where Self : Hashable, Self : ~Copyable, Self : ~Escapable> (Self) -> () -> Int : @$s1M7FailureOSHAASH9hashValueSivgTW	// protocol witness for Hashable.hashValue.getter in conformance Failure
+  method #Hashable.hash: <Self where Self : Hashable, Self : ~Copyable, Self : ~Escapable> (Self) -> (inout Hasher) -> () : @$s1M7FailureOSHAASH4hash4intoys6HasherVz_tFTW	// protocol witness for Hashable.hash(into:) in conformance Failure
+  method #Hashable._rawHashValue: <Self where Self : Hashable, Self : ~Copyable, Self : ~Escapable> (Self) -> (Int) -> Int : @$s1M7FailureOSHAASH13_rawHashValue4seedS2i_tFTW	// protocol witness for Hashable._rawHashValue(seed:) in conformance Failure
+}
+
+sil_witness_table hidden Failure: Error module M {
+  method #Error._domain!getter: <Self where Self : Error> (Self) -> () -> String : @$s1M7FailureOs5ErrorAAsADP7_domainSSvgTW	// protocol witness for Error._domain.getter in conformance Failure
+  method #Error._code!getter: <Self where Self : Error> (Self) -> () -> Int : @$s1M7FailureOs5ErrorAAsADP5_codeSivgTW	// protocol witness for Error._code.getter in conformance Failure
+  method #Error._userInfo!getter: <Self where Self : Error> (Self) -> () -> AnyObject? : @$s1M7FailureOs5ErrorAAsADP9_userInfoyXlSgvgTW	// protocol witness for Error._userInfo.getter in conformance Failure
+  method #Error._getEmbeddedNSError: <Self where Self : Error> (Self) -> () -> AnyObject? : @$s1M7FailureOs5ErrorAAsADP19_getEmbeddedNSErroryXlSgyFTW	// protocol witness for Error._getEmbeddedNSError() in conformance Failure
+}
+
+sil_witness_table hidden Till: Actor module M {
+  method #Actor.unownedExecutor!getter: <Self where Self : Actor> (Self) -> () -> UnownedSerialExecutor : @$s1M4TillCScAAAScA15unownedExecutorScevgTW	// protocol witness for Actor.unownedExecutor.getter in conformance Till
+}
+
+
+
+// Mappings from '#fileID' to '#filePath':
+//   'M/forms.swift' => 'forms.swift'
+
+

@@ -1,0 +1,53 @@
+decls {
+import Observation
+
+func observed(_ label: String, _ read: () -> String) -> String { }
+
+func watch(_ room: Room) { }
+}
+
+decls {
+import Observation
+
+@Observable
+final class Lamp {
+    var level: Int
+
+    init(level: Int) { }
+}
+
+@Observable
+final class Room {
+    var width: Swift.Double = 4.5
+    var depth: Swift.Double = 2.0
+    var lamp: Lamp?
+    @ObservationIgnored var visits: Int8 = -3
+    private(set) var log: [String] = []
+
+    var area: Double { get { } }
+
+    var brightness: Int { get { } }
+
+    func note(_ text: String) { }
+}
+}
+
+decls {
+let room: M.Room = Room()
+let lamp: M.Lamp = Lamp(level: 6)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Room" let @"M.room") init=(call ty="M.Room" loc=1:12 ref=@"M.Room.init()"#"() -> M.Room" allocating base=(type ty="M.Room.Type" loc=1:12) func="() -> M.Room"))
+  (expr (call ty="()" loc=2:1 ref=@"M.watch(_:)"#"(M.Room) -> ()" func="(M.Room) -> ()" (var ty="M.Room" loc=2:7 ref=@"M.room")))
+  (expr (assign ty="()" loc=3:12 (member ty="Swift.Double" lvalue loc=3:6 ref=@"M.Room.depth" base=(var ty="M.Room" loc=3:1 ref=@"M.room")) (int ty="Swift.Double" loc=3:14 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=4:13 (member ty="Swift.Int8" lvalue loc=4:6 ref=@"M.Room.visits" base=(var ty="M.Room" loc=4:1 ref=@"M.room")) (int ty="Swift.Int8" loc=4:15 text="20" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=5:6 ref=@"M.Room.note(_:)"#"(Swift.String) -> ()" base=(var ty="M.Room" loc=5:1 ref=@"M.room") func="(Swift.String) -> ()" (string ty="Swift.String" loc=5:11 text="painted" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (let_var loc=6:1 pat=(var ty="M.Lamp" let @"M.lamp") init=(call ty="M.Lamp" loc=6:12 ref=@"M.Lamp.init(level:)"#"(Swift.Int) -> M.Lamp" allocating base=(type ty="M.Lamp.Type" loc=6:12) func="(Swift.Int) -> M.Lamp" (int ty="Swift.Int" loc=6:24 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=7:11 (member ty="Swift.Optional<M.Lamp>" lvalue loc=7:6 ref=@"M.Room.lamp" base=(var ty="M.Room" loc=7:1 ref=@"M.room")) (convert ty="Swift.Optional<M.Lamp>" how=wrap (var ty="M.Lamp" loc=7:13 ref=@"M.lamp"))))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (string ty="Swift.String" loc=8:7 text="again" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=9:1 ref=@"M.watch(_:)"#"(M.Room) -> ()" func="(M.Room) -> ()" (var ty="M.Room" loc=9:7 ref=@"M.room")))
+  (expr (assign ty="()" loc=10:12 (member ty="Swift.Int" lvalue loc=10:6 ref=@"M.Lamp.level" base=(var ty="M.Lamp" loc=10:1 ref=@"M.lamp")) (int ty="Swift.Int" loc=10:14 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=11:13 (member ty="Swift.Int8" lvalue loc=11:6 ref=@"M.Room.visits" base=(var ty="M.Room" loc=11:1 ref=@"M.room")) (int ty="Swift.Int8" loc=11:15 text="50" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=12:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=12:7 (convert ty="Any" loc=12:12 how=erase (member ty="Swift.Int" loc=12:12 ref=@"M.Room.brightness" base=(var ty="M.Room" loc=12:7 ref=@"M.room"))) (convert ty="Any" loc=12:29 how=erase (load ty="Swift.Int8" loc=12:29 (member ty="Swift.Int8" lvalue loc=12:29 ref=@"M.Room.visits" base=(var ty="M.Room" loc=12:24 ref=@"M.room")))) (convert ty="Any" loc=12:42 how=erase (member ty="Swift.Array<Swift.String>" loc=12:42 ref=@"M.Room.log" base=(var ty="M.Room" loc=12:37 ref=@"M.room")))) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=12:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

@@ -1,0 +1,21 @@
+//=== Main
+//--- a.swift
+struct Outer { var n: Int }
+extension Outer {
+    private func h() -> Int { return n + 1 }
+    private var v: Int { return n + 2 }
+    private static func s() -> Int { return 3 }
+    func one() -> Int { return h() * 100 + v * 10 + Outer.s() }
+}
+//--- b.swift
+extension Outer {
+    private func h() -> Int { return n + 4 }
+    private var v: Int { return n + 5 }
+    private static func s() -> Int { return 6 }
+    func two() -> Int { return h() * 100 + v * 10 + Outer.s() }
+}
+//--- main.swift
+let o = Outer(n: 1)
+print(o.one(), o.two())
+//=== expect
+233 566

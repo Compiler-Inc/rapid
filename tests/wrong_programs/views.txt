@@ -1,0 +1,47 @@
+=== swiftui_member
+import SwiftUI
+struct V: View { var body: some View { Text("a").fontt(.title) } }
+--- a.swift:2 could_not_find_value_member
+=== swiftui_arg
+import SwiftUI
+struct V: View { var body: some View { Text("a").padding("x") } }
+--- a.swift:2 no_overloads_match_exactly_in_call
+=== swiftui_body_type
+import SwiftUI
+struct V: View { var body: some View { 5 } }
+--- a.swift:2 type_does_not_conform_in_opaque_return
+=== swiftui_nobody
+import SwiftUI
+struct V: View {}
+--- a.swift:2 type_does_not_conform
+=== swiftui_state_type
+import SwiftUI
+struct V: View { @State var a: Int = "x"; var body: some View { Text("a") } }
+--- a.swift:2 external_macro_not_found
+=== swiftui_binding
+import SwiftUI
+struct V: View { @State var a = 1; var body: some View { TextField("a", text: $a) } }
+--- a.swift:2 external_macro_not_found
+=== swiftui_foreach
+import SwiftUI
+struct N {}
+struct V: View { var a: [N]; var body: some View { ForEach(a) { _ in Text("a") } } }
+--- a.swift:3 type_does_not_conform_in_decl_ref
+=== swiftui_name_in_builder
+import SwiftUI
+struct V: View { var body: some View { VStack { Text(titel) } } }
+--- a.swift:2 cannot_find_in_scope
+=== swiftui_later_line
+import SwiftUI
+struct V: View {
+  @State var on = false
+  var body: some View {
+    VStack {
+      Text("a")
+      Toggle("b", isOn: on)
+      Text("c")
+    }
+  }
+}
+--- a.swift:3 external_macro_not_found
+--- a.swift:7 cannot_convert_argument_value

@@ -1,0 +1,41 @@
+decls {
+protocol Instrument {
+    associatedtype Note
+    var notes: [Note] { get }
+    func pitch(of note: Note) -> Int
+}
+
+struct Drum: Instrument {
+    let notes: [Bool]
+
+    func pitch(of note: Bool) -> Int { }
+}
+
+struct Flute: Instrument {
+    let breath: Double
+    let notes: [String]
+
+    func pitch(of note: String) -> Int { }
+}
+}
+
+decls {
+func melody<I: Instrument>(of instrument: I) -> [Int] { }
+
+func slots<I: Instrument>(_ instrument: I, doubled: Bool) -> Int { }
+
+func perform(_ band: [any Instrument]) -> [String] { }
+}
+
+decls {
+let drum: M.Drum = Drum(notes: [true, false, true])
+let flute: M.Flute = Flute(breath: 7.9, notes: ["a", "sharp", ""])
+let solo: any Instrument = flute
+}
+
+body @"M.Drum.pitch(of:)"#"(Swift.Bool) -> Swift.Int" {
+  (return loc=11:9 (ternary ty="Swift.Int" loc=11:21 (var ty="Swift.Bool" loc=11:16 ref=@"note") (int ty="Swift.Int" loc=11:23 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=11:28 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Flute.pitch(of:)"#"(Swift.String) -> Swift.Int" {
+  (return loc=20:9 (call ty="Swift.Int" loc=20:33 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=20:33) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=20:27 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=20:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=20:21 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=20:16 ref=@"note")) (int ty="Swift.Int" loc=20:29 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (call ty="Swift.Int" loc=20:35 ref=@"Swift.Int.init(_:)"#"(Swift.Double) -> Swift.Int" allocating base=(type ty="Swift.Int.Type" loc=20:35) func="(Swift.Double) -> Swift.Int" (member ty="Swift.Double" loc=20:39 ref=@"M.Flute.breath" base=(var ty="M.Flute" loc=20:39 ref=@"self")))))
+}

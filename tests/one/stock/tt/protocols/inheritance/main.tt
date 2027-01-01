@@ -1,0 +1,61 @@
+decls {
+func heading(_ item: any Titled) -> String { }
+
+func line(_ item: any Priced, count: Int) -> String { }
+
+func taxedLine(_ item: any Taxed, count: Int) -> String { }
+}
+
+decls {
+protocol Titled {
+    var title: String { get }
+}
+
+protocol Priced: Titled {
+    var price: Double { get }
+    func total(for count: Int) -> Double
+}
+
+protocol Taxed: Priced {
+    var taxPercent: Int { get }
+}
+
+struct Pencil: Taxed {
+    let hardness: Int8
+    let title: String
+    let price: Double
+    let taxPercent: Int
+
+    func total(for count: Int) -> Double { }
+}
+
+struct Ticket: Priced {
+    let title: String
+    let seat: Int?
+    var price: Double { get { } }
+
+    func total(for count: Int) -> Double { }
+}
+}
+
+decls {
+let pencil: M.Pencil = Pencil(hardness: -2, title: "pencil", price: 1.5, taxPercent: 25)
+let standing: M.Ticket = Ticket(title: "standing", seat: nil)
+let seated: M.Ticket = Ticket(title: "row nine", seat: 9)
+let titled: [any Titled] = [pencil, standing, seated]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Pencil" let @"M.pencil") init=(call ty="M.Pencil" loc=1:14 ref=@"M.Pencil.init(hardness:title:price:taxPercent:)"#"(Swift.Int8, Swift.String, Swift.Double, Swift.Int) -> M.Pencil" allocating base=(type ty="M.Pencil.Type" loc=1:14) func="(Swift.Int8, Swift.String, Swift.Double, Swift.Int) -> M.Pencil" (int ty="Swift.Int8" loc=1:31 text="2" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=1:42 text="pencil" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="Swift.Double" loc=1:59 text="1.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Int" loc=1:76 text="25" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Ticket" let @"M.standing") init=(call ty="M.Ticket" loc=2:16 ref=@"M.Ticket.init(title:seat:)"#"(Swift.String, Swift.Optional<Swift.Int>) -> M.Ticket" allocating base=(type ty="M.Ticket.Type" loc=2:16) func="(Swift.String, Swift.Optional<Swift.Int>) -> M.Ticket" (string ty="Swift.String" loc=2:30 text="standing" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (nil ty="Swift.Optional<Swift.Int>" loc=2:48)))
+  (let_var loc=3:1 pat=(var ty="M.Ticket" let @"M.seated") init=(call ty="M.Ticket" loc=3:14 ref=@"M.Ticket.init(title:seat:)"#"(Swift.String, Swift.Optional<Swift.Int>) -> M.Ticket" allocating base=(type ty="M.Ticket.Type" loc=3:14) func="(Swift.String, Swift.Optional<Swift.Int>) -> M.Ticket" (string ty="Swift.String" loc=3:28 text="row nine" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=3:46 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.heading(_:)"#"(any M.Titled) -> Swift.String" func="(any M.Titled) -> Swift.String" (convert ty="any M.Titled" loc=4:15 how=erase confs={ "M.Pencil: M.Titled" } (var ty="M.Pencil" loc=4:15 ref=@"M.pencil")))) (convert ty="Any" loc=4:24 how=erase (call ty="Swift.String" loc=4:24 ref=@"M.heading(_:)"#"(any M.Titled) -> Swift.String" func="(any M.Titled) -> Swift.String" (convert ty="any M.Titled" loc=4:32 how=erase confs={ "M.Ticket: M.Titled" } (var ty="M.Ticket" loc=4:32 ref=@"M.seated"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.String" loc=5:7 ref=@"M.line(_:count:)"#"(any M.Priced, Swift.Int) -> Swift.String" func="(any M.Priced, Swift.Int) -> Swift.String" (convert ty="any M.Priced" loc=5:12 how=erase confs={ "M.Pencil: M.Priced" } (var ty="M.Pencil" loc=5:12 ref=@"M.pencil")) (int ty="Swift.Int" loc=5:27 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.String" loc=6:7 ref=@"M.line(_:count:)"#"(any M.Priced, Swift.Int) -> Swift.String" func="(any M.Priced, Swift.Int) -> Swift.String" (convert ty="any M.Priced" loc=6:12 how=erase confs={ "M.Ticket: M.Priced" } (var ty="M.Ticket" loc=6:12 ref=@"M.standing")) (int ty="Swift.Int" loc=6:29 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:7 how=erase (call ty="Swift.String" loc=7:7 ref=@"M.line(_:count:)"#"(any M.Priced, Swift.Int) -> Swift.String" func="(any M.Priced, Swift.Int) -> Swift.String" (convert ty="any M.Priced" loc=7:12 how=erase confs={ "M.Ticket: M.Priced" } (var ty="M.Ticket" loc=7:12 ref=@"M.seated")) (int ty="Swift.Int" loc=7:27 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:7 how=erase (call ty="Swift.String" loc=8:7 ref=@"M.taxedLine(_:count:)"#"(any M.Taxed, Swift.Int) -> Swift.String" func="(any M.Taxed, Swift.Int) -> Swift.String" (convert ty="any M.Taxed" loc=8:17 how=erase confs={ "M.Pencil: M.Taxed" } (var ty="M.Pencil" loc=8:17 ref=@"M.pencil")) (int ty="Swift.Int" loc=8:32 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=9:1 pat=(var ty="Swift.Array<any M.Titled>" let @"M.titled") init=(array ty="Swift.Array<any M.Titled>" loc=9:28 (convert ty="any M.Titled" loc=9:29 how=erase confs={ "M.Pencil: M.Titled" } (var ty="M.Pencil" loc=9:29 ref=@"M.pencil")) (convert ty="any M.Titled" loc=9:37 how=erase confs={ "M.Ticket: M.Titled" } (var ty="M.Ticket" loc=9:37 ref=@"M.standing")) (convert ty="any M.Titled" loc=9:47 how=erase confs={ "M.Ticket: M.Titled" } (var ty="M.Ticket" loc=9:47 ref=@"M.seated"))))
+  (expr (call ty="()" loc=10:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=10:7 (convert ty="Any" loc=10:14 how=erase (call ty="Swift.Array<Swift.String>" loc=10:14 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<any M.Titled>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<any M.Titled>" loc=10:7 ref=@"M.titled") func="(@noescape (any M.Titled) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (any M.Titled) -> Swift.String" loc=10:18 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="any M.Titled") } {
+    (return (open ty="Swift.String" loc=10:23 hole=1 opened=1 value=(var ty="any M.Titled" loc=10:20 ref=@"$0") body=(member ty="Swift.String" loc=10:23 ref=@"M.Titled.title" subs="<@opened(1, any M.Titled)>" dispatch=witness conf="@opened(1, any M.Titled): M.Titled" base=(placeholder ty="@opened(1, any M.Titled)" loc=10:20 hole=1))))
+  })))) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=10:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

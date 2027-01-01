@@ -1,0 +1,44 @@
+types { @"M.Counter" @"M.Holder" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.Counter.init(_:)"#"(Swift.Int) -> M.Counter" loc=3:5 end=3:37 {
+  (expr loc=3:22 (assign ty="()" loc=3:33 (member ty="Swift.Int" lvalue loc=3:27 ref=@"M.Counter.value" direct base=(var ty="M.Counter" loc=3:22 ref=@"self")) (var ty="Swift.Int" loc=3:33 ref=@"x")))
+}
+body @"M.Counter.up(_:)"#"(Swift.Int) -> Swift.Int" loc=4:10 end=4:41 {
+  (return loc=4:32 (var ty="Swift.Int" loc=4:39 ref=@"x"))
+}
+body @"M.Counter.own()"#"() -> Swift.Int" loc=5:10 end=5:52 {
+  (return loc=5:25 (call ty="Swift.Int" loc=5:37 ref=@"M.Counter.up(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=5:32 ref=@"self") func="(Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=5:45 (member ty="Swift.Int" lvalue loc=5:45 ref=@"M.Counter.value" dispatch=class base=(var ty="M.Counter" loc=5:40 ref=@"self")))))
+}
+body @"M.onMain(_:)"#"(Swift.Int) -> Swift.Int" loc=8:17 end=8:52 {
+  (return loc=8:43 (var ty="Swift.Int" loc=8:50 ref=@"x"))
+}
+body @"M.calls(_:_:)"#"(M.Counter, Swift.Int) async -> Swift.Int" loc=9:6 end=9:72 {
+  (return loc=9:51 (await ty="Swift.Int" loc=9:58 (call ty="Swift.Int" loc=9:66 ref=@"M.Counter.up(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.Counter" loc=9:64 ref=@"c") func="(Swift.Int) -> Swift.Int" hop=self actor=(var ty="M.Counter" loc=9:64 ref=@"c") (var ty="Swift.Int" loc=9:69 ref=@"x"))))
+}
+body @"M.reads(_:)"#"(M.Counter) async -> Swift.Int" loc=10:6 end=10:62 {
+  (return loc=10:41 (await ty="Swift.Int" loc=10:48 (load ty="Swift.Int" loc=10:56 hop=self actor=(var ty="M.Counter" loc=10:54 ref=@"c") (member ty="Swift.Int" lvalue loc=10:56 ref=@"M.Counter.value" dispatch=class base=(var ty="M.Counter" loc=10:54 ref=@"c")))))
+}
+body @"M.deep(_:)"#"(M.Holder) async -> Swift.Int" loc=11:6 end=11:68 {
+  (return loc=11:39 (await ty="Swift.Int" loc=11:46 (let ty="Swift.Int" loc=11:54 hole=1 value=(member ty="M.Counter" loc=11:54 ref=@"M.Holder.counter" direct base=(var ty="M.Holder" loc=11:52 ref=@"h")) body=(load ty="Swift.Int" loc=11:62 hop=self actor=(placeholder ty="M.Counter" loc=11:54 hole=1) (member ty="Swift.Int" lvalue loc=11:62 ref=@"M.Counter.value" dispatch=class base=(placeholder ty="M.Counter" loc=11:54 hole=1))))))
+}
+body @"M.toMain(_:)"#"(Swift.Int) async -> Swift.Int" loc=12:6 end=12:61 {
+  (return loc=12:38 (await ty="Swift.Int" loc=12:45 (call ty="Swift.Int" loc=12:51 ref=@"M.onMain(_:)"#"(Swift.Int) -> Swift.Int" func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int" hop="_Concurrency.MainActor" (var ty="Swift.Int" loc=12:58 ref=@"x"))))
+}
+body @"M.home(_:)"#"(Swift.Int) -> Swift.Int" loc=13:17 end=13:58 {
+  (return loc=13:41 (call ty="Swift.Int" loc=13:48 ref=@"M.onMain(_:)"#"(Swift.Int) -> Swift.Int" func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=13:55 ref=@"x")))
+}
+body @"M.waits(_:)"#"(M.Counter) async -> Swift.Int" loc=14:6 end=17:1 {
+  (async_let loc=15:15 pat=(var ty="Swift.Int" loc=15:15 let @"a") init=(closure ty="@Sendable () async -> Swift.Int" loc=15:19 number=0 auto from=15:20 end=15:20 captures={ (value var=@"c" ty="M.Counter") } {
+    (return loc=15:20 (load ty="Swift.Int" loc=15:21 hop=self actor=(var ty="M.Counter" loc=15:19 ref=@"c") (member ty="Swift.Int" lvalue loc=15:21 ref=@"M.Counter.value" dispatch=class base=(var ty="M.Counter" loc=15:19 ref=@"c"))))
+  }))
+  (return loc=16:5 (await ty="Swift.Int" loc=16:12 (load ty="Swift.Int" loc=16:18 async (var ty="Swift.Int" loc=16:18 ref=@"a"))))
+}
+body @"M.ticks(_:)"#"(_Concurrency.Ticks) async -> ()" loc=18:17 end=20:1 {
+  (for_in loc=19:5 async pat=(var ty="Swift.Int" loc=19:15 let @"n") iterator=(call ty="_Concurrency.TickIterator" loc=19:20 ref=@"_Concurrency.Ticks.makeAsyncIterator()"#"() -> _Concurrency.TickIterator" base=(var ty="_Concurrency.Ticks" loc=19:20 ref=@"t") func="() -> _Concurrency.TickIterator") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=19:20 ref=@"_Concurrency.TickIterator.next(isolation:)"#"(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<Swift.Int>" base=(placeholder ty="_Concurrency.TickIterator" lvalue loc=19:20 hole=1) func="(isolated Swift.Optional<any _Concurrency.Actor>) async -> Swift.Optional<Swift.Int>" async (current_iso ty="Swift.Optional<any _Concurrency.Actor>" loc=19:20)) do={
+    (expr loc=19:24 (call ty="Swift.Int" loc=19:24 ref=@"M.onMain(_:)"#"(Swift.Int) -> Swift.Int" func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=19:31 ref=@"n")))
+  })
+}
+body @"M.untold(_:)"#"(Swift.Int) async -> Swift.Int" refused="" loc=21:6 end=21:61 {
+  (return loc=21:38 (await ty="Swift.Int" loc=21:45 (call ty="Swift.Int" loc=21:51 ref=@"M.onMain(_:)"#"(Swift.Int) -> Swift.Int" func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=21:58 ref=@"x"))))
+}
+refused 21:51 base: call: a callee of another actor is called without a hop

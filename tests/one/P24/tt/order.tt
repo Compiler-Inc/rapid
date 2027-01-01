@@ -1,0 +1,55 @@
+// What an argument was when it was evaluated, although a later one changes the variable; places that are opened last.
+decls {
+  import Probe
+  import Foundation
+  func change(_ s: inout String?) -> String?
+  func bump(_ n: inout Int) -> Int
+  func changedLater(_ o: PObj, _ s: inout String?) -> Int
+  func backwards(_ o: PObj, _ s: inout String?) -> Int
+  func pointers(_ a: inout Int, _ b: inout Int) -> Int
+  func error(_ e: inout NSError?)
+  func stop() -> Int
+  func afterStop(_ o: PObj) -> String
+}
+body @"M.changedLater(_:_:)"#"(Probe.PObj, inout Swift.Optional<Swift.String>) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PObj.pair(_:_:)"#"(Swift.Optional<Swift.String>, Swift.Optional<Swift.String>) -> Swift.Int" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<Swift.String>, Swift.Optional<Swift.String>) -> Swift.Int"
+                (load ty="Swift.Optional<Swift.String>" (var ty="Swift.Optional<Swift.String>" lvalue ref=@"s"))
+                (call ty="Swift.Optional<Swift.String>" ref=@"M.change(_:)"#"(inout Swift.Optional<Swift.String>) -> Swift.Optional<Swift.String>"
+                      func="(inout Swift.Optional<Swift.String>) -> Swift.Optional<Swift.String>"
+                      (inout ty="Swift.Optional<Swift.String>" (var ty="Swift.Optional<Swift.String>" lvalue ref=@"s")))))
+}
+body @"M.backwards(_:_:)"#"(Probe.PObj, inout Swift.Optional<Swift.String>) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PObj.pair(_:_:)"#"(Swift.Optional<Swift.String>, Swift.Optional<Swift.String>) -> Swift.Int" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Optional<Swift.String>, Swift.Optional<Swift.String>) -> Swift.Int" order="1 0"
+                (load ty="Swift.Optional<Swift.String>" (var ty="Swift.Optional<Swift.String>" lvalue ref=@"s"))
+                (call ty="Swift.Optional<Swift.String>" ref=@"M.change(_:)"#"(inout Swift.Optional<Swift.String>) -> Swift.Optional<Swift.String>"
+                      func="(inout Swift.Optional<Swift.String>) -> Swift.Optional<Swift.String>"
+                      (inout ty="Swift.Optional<Swift.String>" (var ty="Swift.Optional<Swift.String>" lvalue ref=@"s")))))
+}
+body @"M.pointers(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Probe.PTwo(_:_:_:)"#"(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int>>, Swift.Int) -> Swift.Int"
+                func="(Swift.UnsafeMutablePointer<Swift.Int>, Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int>>, Swift.Int) -> Swift.Int"
+                (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" how=inout_to_ptr
+                         (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a")))
+                (convert ty="Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int>>" how=wrap
+                         (convert ty="Swift.UnsafeMutablePointer<Swift.Int>" how=inout_to_ptr
+                                  (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"b"))))
+                (call ty="Swift.Int" ref=@"M.bump(_:)"#"(inout Swift.Int) -> Swift.Int" func="(inout Swift.Int) -> Swift.Int"
+                      (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a")))))
+}
+body @"M.error(_:)"#"(inout Swift.Optional<Foundation.NSError>) -> ()" {
+  (expr (call ty="()" ref=@"Probe.PError(_:)"#"(Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>) -> ()"
+              func="(Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>) -> ()"
+              (convert ty="Swift.Optional<Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>>" how=wrap
+                (convert ty="Swift.AutoreleasingUnsafeMutablePointer<Swift.Optional<Foundation.NSError>>" how=inout_to_ptr
+                         (inout ty="Swift.Optional<Foundation.NSError>" (var ty="Swift.Optional<Foundation.NSError>" lvalue ref=@"e"))))))
+}
+body @"M.stop()"#"() -> Swift.Int" {
+  (expr (call ty="Swift.Never" ref=@"Probe.PStop()"#"() -> Swift.Never" func="() -> Swift.Never"))
+}
+body @"M.afterStop(_:)"#"(Probe.PObj) -> Swift.String" {
+  (expr (call ty="Swift.Never" ref=@"Probe.PStop()"#"() -> Swift.Never" func="() -> Swift.Never"))
+  (return (call ty="Swift.String" ref=@"Probe.PObj.title()"#"() -> Swift.String" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.String"))
+}

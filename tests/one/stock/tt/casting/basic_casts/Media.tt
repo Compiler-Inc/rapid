@@ -1,0 +1,63 @@
+decls {
+class Media {
+    let title: String
+
+    init(title: String) { }
+}
+
+final class Song: Media {
+    let seconds: Int
+    let artist: String
+
+    init(title: String, artist: String, seconds: Int) { }
+}
+
+final class Movie: Media {
+    let rating: Double
+
+    init(title: String, rating: Double) { }
+}
+}
+
+decls {
+func detail(_ media: Media) -> String { }
+
+func countSongs(_ list: [Media]) -> Int { }
+
+func forcedLength(_ media: Media) -> Int { }
+
+func asMedia(_ song: Song) -> Media { }
+}
+
+decls {
+let tune: M.Song = Song(title: "tide", artist: "mona", seconds: 215)
+let film: M.Movie = Movie(title: "dunes", rating: 7.25)
+let list: [Media] = [tune, film, Media(title: "blank"), asMedia(tune)]
+}
+
+body @"M.Media.init(title:)"#"(Swift.String) -> M.Media" {
+  (expr (assign ty="()" loc=5:20 (member ty="Swift.String" lvalue loc=5:14 ref=@"M.Media.title" direct base=(var ty="M.Media" loc=5:9 ref=@"self")) (var ty="Swift.String" loc=5:22 ref=@"title")))
+  (return)
+}
+body @"M.Media.deinit" { }
+body @"M.Song.init(title:artist:seconds:)"#"(Swift.String, Swift.String, Swift.Int) -> M.Song" {
+  (expr (assign ty="()" loc=14:21 (member ty="Swift.String" lvalue loc=14:14 ref=@"M.Song.artist" direct base=(var ty="M.Song" loc=14:9 ref=@"self")) (var ty="Swift.String" loc=14:23 ref=@"artist")))
+  (expr (assign ty="()" loc=15:22 (member ty="Swift.Int" lvalue loc=15:14 ref=@"M.Song.seconds" direct base=(var ty="M.Song" loc=15:9 ref=@"self")) (var ty="Swift.Int" loc=15:24 ref=@"seconds")))
+  (expr (call ty="()" loc=16:15 ref=@"M.Media.init(title:)"#"(Swift.String) -> M.Media" base=(convert ty="M.Media" loc=16:9 how=upcast (var ty="M.Song" loc=16:9 ref=@"self")) func="(Swift.String) -> M.Media" (var ty="Swift.String" loc=16:27 ref=@"title")))
+  (return)
+}
+body @"M.Song.init(title:)"#"(Swift.String) -> M.Song" {
+  (expr (call ty="Swift.Never" loc=9:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=9:13 text="M.Song" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=9:13 text="init(title:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=9:13 text="M/Media.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=9:13 text="9" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=9:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Song.deinit" { }
+body @"M.Movie.init(title:rating:)"#"(Swift.String, Swift.Double) -> M.Movie" {
+  (expr (assign ty="()" loc=24:21 (member ty="Swift.Double" lvalue loc=24:14 ref=@"M.Movie.rating" direct base=(var ty="M.Movie" loc=24:9 ref=@"self")) (var ty="Swift.Double" loc=24:23 ref=@"rating")))
+  (expr (call ty="()" loc=25:15 ref=@"M.Media.init(title:)"#"(Swift.String) -> M.Media" base=(convert ty="M.Media" loc=25:9 how=upcast (var ty="M.Movie" loc=25:9 ref=@"self")) func="(Swift.String) -> M.Media" (var ty="Swift.String" loc=25:27 ref=@"title")))
+  (return)
+}
+body @"M.Movie.init(title:)"#"(Swift.String) -> M.Movie" {
+  (expr (call ty="Swift.Never" loc=20:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=20:13 text="M.Movie" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=20:13 text="init(title:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=20:13 text="M/Media.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=20:13 text="20" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=20:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Movie.deinit" { }

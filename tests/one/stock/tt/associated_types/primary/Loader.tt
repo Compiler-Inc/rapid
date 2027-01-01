@@ -1,0 +1,71 @@
+decls {
+func emptied(_ queue: some Queue<Int>) -> [Int] { }
+
+func fill(_ queue: inout any Queue<Int>, with values: [Int]) { }
+
+func makeQueue(stacked: Bool) -> any Queue<Int> { }
+
+func firstWord(_ queue: any Queue<String>) -> String { }
+}
+
+decls {
+protocol Queue<Element> {
+    associatedtype Element
+    var count: Int { get }
+    mutating func push(_ element: Element)
+    mutating func pop() -> Element?
+}
+
+struct Fifo<Element>: Queue {
+    private var storage: [Element] = []
+    var count: Int { get { } }
+
+    init() { }
+
+    mutating func push(_ element: Element) { }
+
+    mutating func pop() -> Element? { }
+}
+
+struct TallStack: Queue {
+    var tallest: Swift.Int = -1
+    private var storage: [Int] = []
+    var count: Int { get { } }
+
+    init() { }
+
+    mutating func push(_ element: Int) { }
+
+    mutating func pop() -> Int? { }
+}
+}
+
+decls {
+var line = makeQueue(stacked: false)
+var pile = makeQueue(stacked: true)
+var words: M.Fifo<Swift.String> = Fifo<String>()
+}
+
+body @"M.emptied(_:)"#"($0_0) -> Swift.Array<Swift.Int>" {
+  (let_var loc=2:5 pat=(var ty="$0_0" var @"local") init=(var ty="$0_0" loc=2:17 ref=@"queue"))
+  (let_var loc=3:5 pat=(var ty="Swift.Array<Swift.Int>" var @"result") init=(array ty="Swift.Array<Swift.Int>" loc=3:25))
+  (while loc=4:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"value")) (call ty="Swift.Optional<Swift.Int>" loc=4:29 ref=@"M.Queue.pop()"#"() -> Swift.Optional<$0_0.[M.Queue]Element>" subs="<$0_0>" dispatch=witness conf="$0_0: M.Queue" base=(var ty="$0_0" lvalue loc=4:23 ref=@"local") func="() -> Swift.Optional<Swift.Int>")) do= {
+    (expr (call ty="()" loc=5:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" lvalue loc=5:9 ref=@"result") func="(consuming Swift.Int) -> ()" (var ty="Swift.Int" loc=5:23 ref=@"value")))
+  })
+  (return loc=7:5 (load ty="Swift.Array<Swift.Int>" loc=7:12 (var ty="Swift.Array<Swift.Int>" lvalue loc=7:12 ref=@"result")))
+}
+body @"M.fill(_:with:)"#"(inout any M.Queue<Swift.Int>, Swift.Array<Swift.Int>) -> ()" {
+  (for_in loc=11:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=11:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=11:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=11:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=11:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (open ty="()" loc=12:15 hole=2 opened=1 value=(var ty="any M.Queue<Swift.Int>" lvalue loc=12:9 ref=@"queue") body=(call ty="()" loc=12:15 ref=@"M.Queue.push(_:)"#"($0_0.[M.Queue]Element) -> ()" subs="<@opened(1, any M.Queue<Swift.Int>)>" dispatch=witness conf="@opened(1, any M.Queue<Swift.Int>): M.Queue" base=(placeholder ty="@opened(1, any M.Queue<Swift.Int>)" lvalue loc=12:9 hole=2) func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=12:20 ref=@"value"))))
+  })
+}
+body @"M.makeQueue(stacked:)"#"(Swift.Bool) -> any M.Queue<Swift.Int>" {
+  (if loc=17:5 cond=(var ty="Swift.Bool" loc=17:8 ref=@"stacked") then= {
+    (return loc=18:9 (convert ty="any M.Queue<Swift.Int>" loc=18:16 how=erase confs={ "M.TallStack: M.Queue" } (call ty="M.TallStack" loc=18:16 ref=@"M.TallStack.init()"#"() -> M.TallStack" allocating base=(type ty="M.TallStack.Type" loc=18:16) func="() -> M.TallStack")))
+  })
+  (return loc=20:5 (convert ty="any M.Queue<Swift.Int>" loc=20:20 how=erase confs={ "M.Fifo<Swift.Int>: M.Queue" } (call ty="M.Fifo<Swift.Int>" loc=20:20 ref=@"M.Fifo.init()"#"() -> M.Fifo<$0_0>" subs="<Swift.Int>" allocating base=(type ty="M.Fifo<Swift.Int>.Type" loc=20:12) func="() -> M.Fifo<Swift.Int>")))
+}
+body @"M.firstWord(_:)"#"(any M.Queue<Swift.String>) -> Swift.String" {
+  (let_var loc=24:5 pat=(var ty="any M.Queue<Swift.String>" var @"local") init=(var ty="any M.Queue<Swift.String>" loc=24:17 ref=@"queue"))
+  (return loc=25:5 (call ty="Swift.String" loc=25:24 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.String) throws -> Swift.String" (open ty="Swift.Optional<Swift.String>" loc=25:18 hole=1 opened=1 value=(var ty="any M.Queue<Swift.String>" lvalue loc=25:12 ref=@"local") body=(call ty="Swift.Optional<Swift.String>" loc=25:18 ref=@"M.Queue.pop()"#"() -> Swift.Optional<$0_0.[M.Queue]Element>" subs="<@opened(1, any M.Queue<Swift.String>)>" dispatch=witness conf="@opened(1, any M.Queue<Swift.String>): M.Queue" base=(placeholder ty="@opened(1, any M.Queue<Swift.String>)" lvalue loc=25:12 hole=1) func="() -> Swift.Optional<Swift.String>")) (closure ty="@noescape () throws -> Swift.String" loc=25:27 number=0 auto iso=none params={ } { (return (string ty="Swift.String" loc=25:27 text="silence" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) })))
+}

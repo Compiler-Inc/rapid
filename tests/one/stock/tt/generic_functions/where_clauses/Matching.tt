@@ -1,0 +1,56 @@
+decls {
+func countMatches<A, B>(_ left: A, _ right: B) -> Int
+where A: Sequence, B: Sequence, A.Element == B.Element, A.Element: Equatable { }
+
+func sum<C>(_ values: C) -> Int where C: Collection, C.Element == Int { }
+
+func spread<C: Collection>(_ values: C) -> (low: C.Element, high: C.Element)? where C.Element: Comparable { }
+}
+
+decls {
+struct Reading: Equatable {
+    var station: String
+    var degrees: Int
+}
+
+func sharedReadings(_ a: [Reading], _ b: [Reading]) -> Int { }
+
+func rangeText(_ readings: [Reading]) -> String { }
+}
+
+decls {
+let monday: Swift.Array<M.Reading> = [Reading(station: "hill", degrees: -4), Reading(station: "port", degrees: 11), Reading(station: "dam", degrees: 6)]
+let tuesday: Swift.Array<M.Reading> = [Reading(station: "port", degrees: 11), Reading(station: "hill", degrees: 4), Reading(station: "dam", degrees: 6)]
+}
+
+body @"M.countMatches(_:_:)"#"($0_0, $0_1) -> Swift.Int" {
+  (let_var loc=3:5 pat=(var ty="Swift.Int" var @"matches") init=(int ty="Swift.Int" loc=3:19 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=4:5 pat=(var ty="$0_0.[Swift.Sequence]Element" let @"value") iterator=(call ty="$0_0.[Swift.Sequence]Iterator" loc=4:18 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Sequence" base=(var ty="$0_0" loc=4:18 ref=@"left") func="() -> $0_0.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" loc=4:5 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[Swift.Sequence]Iterator" lvalue loc=4:5 hole=1) func="() -> Swift.Optional<$0_0.[Swift.Sequence]Element>") do= {
+    (for_in loc=5:9 pat=(var ty="$0_0.[Swift.Sequence]Element" let @"other") iterator=(call ty="$0_1.[Swift.Sequence]Iterator" loc=5:22 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_1>" dispatch=witness conf="$0_1: Swift.Sequence" base=(var ty="$0_1" loc=5:22 ref=@"right") func="() -> $0_1.[Swift.Sequence]Iterator") hole=2 next=(call ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" loc=5:9 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_1.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_1.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_1.[Swift.Sequence]Iterator" lvalue loc=5:9 hole=2) func="() -> Swift.Optional<$0_0.[Swift.Sequence]Element>") where=(call ty="Swift.Bool" loc=5:40 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[Swift.Sequence]Element>" dispatch=witness conf="$0_0.[Swift.Sequence]Element: Swift.Equatable" base=(type ty="$0_0.[Swift.Sequence]Element.Type" loc=5:40) func="(borrowing $0_0.[Swift.Sequence]Element, borrowing $0_0.[Swift.Sequence]Element) -> Swift.Bool" (var ty="$0_0.[Swift.Sequence]Element" loc=5:34 ref=@"other") (var ty="$0_0.[Swift.Sequence]Element" loc=5:43 ref=@"value")) do= {
+      (expr (call ty="()" loc=6:21 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=6:21) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=6:13 (var ty="Swift.Int" lvalue loc=6:13 ref=@"matches")) (int ty="Swift.Int" loc=6:24 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+  })
+  (return loc=9:5 (load ty="Swift.Int" loc=9:12 (var ty="Swift.Int" lvalue loc=9:12 ref=@"matches")))
+}
+body @"M.sum(_:)"#"($0_0) -> Swift.Int" {
+  (let_var loc=13:5 pat=(var ty="Swift.Int" var @"total") init=(int ty="Swift.Int" loc=13:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=14:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="$0_0.[Swift.Sequence]Iterator" loc=14:18 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Sequence" base=(var ty="$0_0" loc=14:18 ref=@"values") func="() -> $0_0.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=14:5 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[Swift.Sequence]Iterator" lvalue loc=14:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=15:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:9 (var ty="Swift.Int" lvalue loc=15:9 ref=@"total")) (var ty="Swift.Int" loc=15:18 ref=@"value")))
+  })
+  (return loc=17:5 (load ty="Swift.Int" loc=17:12 (var ty="Swift.Int" lvalue loc=17:12 ref=@"total")))
+}
+body @"M.spread(_:)"#"($0_0) -> Swift.Optional<(low: $0_0.[Swift.Sequence]Element, high: $0_0.[Swift.Sequence]Element)>" {
+  (guard loc=21:5 cond=(match pat=(some ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" (var ty="$0_0.[Swift.Sequence]Element" var @"low")) (member ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" loc=21:28 ref=@"Swift.Collection.first" subs="<$0_0>" base=(var ty="$0_0" loc=21:21 ref=@"values"))) else= {
+    (return loc=22:9 (nil ty="Swift.Optional<(low: $0_0.[Swift.Sequence]Element, high: $0_0.[Swift.Sequence]Element)>" loc=22:16))
+  })
+  (let_var loc=24:5 pat=(var ty="$0_0.[Swift.Sequence]Element" var @"high") init=(load ty="$0_0.[Swift.Sequence]Element" loc=24:16 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=24:16 ref=@"low")))
+  (for_in loc=25:5 pat=(var ty="$0_0.[Swift.Sequence]Element" let @"value") iterator=(call ty="$0_0.[Swift.Sequence]Iterator" loc=25:18 ref=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Sequence" base=(var ty="$0_0" loc=25:18 ref=@"values") func="() -> $0_0.[Swift.Sequence]Iterator") hole=1 next=(call ty="Swift.Optional<$0_0.[Swift.Sequence]Element>" loc=25:5 ref=@"Swift.IteratorProtocol.next()"#"() -> Swift.Optional<$0_0.[Swift.IteratorProtocol]Element>" subs="<$0_0.[Swift.Sequence]Iterator>" dispatch=witness conf="$0_0.[Swift.Sequence]Iterator: Swift.IteratorProtocol" base=(placeholder ty="$0_0.[Swift.Sequence]Iterator" lvalue loc=25:5 hole=1) func="() -> Swift.Optional<$0_0.[Swift.Sequence]Element>") do= {
+    (if loc=26:9 cond=(call ty="Swift.Bool" loc=26:18 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[Swift.Sequence]Element>" dispatch=witness conf="$0_0.[Swift.Sequence]Element: Swift.Comparable" base=(type ty="$0_0.[Swift.Sequence]Element.Type" loc=26:18) func="(borrowing $0_0.[Swift.Sequence]Element, borrowing $0_0.[Swift.Sequence]Element) -> Swift.Bool" (var ty="$0_0.[Swift.Sequence]Element" loc=26:12 ref=@"value") (load ty="$0_0.[Swift.Sequence]Element" loc=26:20 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=26:20 ref=@"low"))) then= {
+      (expr (assign ty="()" loc=26:30 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=26:26 ref=@"low") (var ty="$0_0.[Swift.Sequence]Element" loc=26:32 ref=@"value")))
+    })
+    (if loc=27:9 cond=(call ty="Swift.Bool" loc=27:18 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[Swift.Sequence]Element>" dispatch=witness conf="$0_0.[Swift.Sequence]Element: Swift.Comparable" base=(type ty="$0_0.[Swift.Sequence]Element.Type" loc=27:18) func="(borrowing $0_0.[Swift.Sequence]Element, borrowing $0_0.[Swift.Sequence]Element) -> Swift.Bool" (var ty="$0_0.[Swift.Sequence]Element" loc=27:12 ref=@"value") (load ty="$0_0.[Swift.Sequence]Element" loc=27:20 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=27:20 ref=@"high"))) then= {
+      (expr (assign ty="()" loc=27:32 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=27:27 ref=@"high") (var ty="$0_0.[Swift.Sequence]Element" loc=27:34 ref=@"value")))
+    })
+  })
+  (return loc=29:5 (convert ty="Swift.Optional<(low: $0_0.[Swift.Sequence]Element, high: $0_0.[Swift.Sequence]Element)>" how=wrap (tuple ty="(low: $0_0.[Swift.Sequence]Element, high: $0_0.[Swift.Sequence]Element)" loc=29:12 (load ty="$0_0.[Swift.Sequence]Element" loc=29:13 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=29:13 ref=@"low")) (load ty="$0_0.[Swift.Sequence]Element" loc=29:18 (var ty="$0_0.[Swift.Sequence]Element" lvalue loc=29:18 ref=@"high")))))
+}

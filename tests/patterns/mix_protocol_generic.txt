@@ -1,0 +1,51 @@
+//=== Main
+//--- a.swift
+protocol Reducer { associatedtype Action; mutating func reduce(_ a: Action) -> Effect<Action> }
+enum Effect<A> { case none, send(A), batch([Effect<A>]) }
+//--- b.swift
+struct Counter: Reducer {
+    enum Action { case inc, dec, set(Int), burst(Int) }
+    var n = 0
+    mutating func reduce(_ a: Action) -> Effect<Action> {
+        switch a {
+        case .inc: n += 1; return .none
+        case .dec where n == 0: return .send(.set(100))
+        case .dec: n -= 1; return .none
+        case .set(let v): n = v; return v > 50 ? .send(.dec) : .none
+        case .burst(let k): return .batch((0..<k).map { .send($0 % 2 == 0 ? .inc : .set($0 * 10)) })
+        }
+    }
+}
+func drive<R: Reducer>(_ r: inout R, _ a: R.Action) -> Int {
+    var queue: [Effect<R.Action>] = [.send(a)]
+    var count = 0
+    while let e = queue.first {
+        queue.removeFirst()
+        switch e {
+        case .none: continue
+        case .send(let x):
+            count += 1
+            queue.append(r.reduce(x))
+        case .batch(let es): queue.insert(contentsOf: es, at: 0)
+        }
+    }
+    return count
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var c = Counter()
+        for a in [Counter.Action.inc, .dec, .dec, .set(5), .burst(4), .burst(0)] {
+            let k = drive(&c, a)
+            print(c.n, k)
+        }
+    }
+}
+//=== expect
+1 1
+0 1
+99 3
+5 1
+30 5
+30 1

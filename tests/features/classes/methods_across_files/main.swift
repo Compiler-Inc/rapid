@@ -1,0 +1,8 @@
+let lena = Wallet(holder: "lena", cents: 700)
+let omar = Wallet(holder: "omar", cents: 33)
+print(goShopping(lena), lena.summary())
+print(goShopping(omar), omar.summary())
+print(omar.share(with: lena, percent: 25), lena.summary(), omar.summary())
+print(lena.canSpend(0), lena.canSpend(1), omar.canSpend(100))
+print(lena.mix(a: -9, b: 0.125, c: "x", d: true, e: 1_000_000_007, f: -6.5, g: nil))
+print(omar.mix(a: 127, b: 3, c: "", d: false, e: -1, f: 1e3, g: "last"))

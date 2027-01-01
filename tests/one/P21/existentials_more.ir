@@ -1,0 +1,95 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.anyMeta()"] [ossa] @$s1M7anyMetaypyF : $@convention(thin) () -> @out Any {
+bb0(%0 : $*Any):
+  %1 = init_existential_addr %0, $M.S.Type
+  %2 = metatype $@thick M.S.Type
+  store %2 to [trivial] %1
+  return
+}
+
+sil hidden [decl=#"M.anyTuple(_:)"] [ossa] @$s1M8anyTupleyypSi_AA1CCt_tF : $@convention(thin) (Swift.Int, @guaranteed M.C) -> @out Any {
+bb0(%0 : $*Any, %1 : $Swift.Int, %2 : @guaranteed $M.C):
+  %3 = copy_value %2
+  %4 = tuple (%1, %3)
+  %5 = init_existential_addr %0, $(Swift.Int, M.C)
+  %6 = copy_value %4
+  store %6 to [init] %5
+  destroy_value %4
+  return
+}
+
+sil hidden [decl=#"M.anyOptional(_:)"] [ossa] @$s1M11anyOptionalyypAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> @out Any {
+bb0(%0 : $*Any, %1 : @guaranteed $Swift.Optional<M.C>):
+  %2 = init_existential_addr %0, $Swift.Optional<M.C>
+  %3 = copy_value %1
+  store %3 to [init] %2
+  return
+}
+
+sil hidden [decl=#"M.anyAny(_:)"] [ossa] @$s1M6anyAnyyypAA1P_pF : $@convention(thin) (@in_guaranteed any M.P) -> @out Any {
+bb0(%0 : $*Any, %1 : $*any M.P):
+  %2 = open_existential_addr immutable_access %1 to $*@opened(0, any M.P)
+  %3 = init_existential_addr %0, $@opened(0, any M.P)
+  copy_addr %2 to [init] %3
+  return
+}
+
+sil hidden [decl=#"M.anyInt(_:)"] [ossa] @$s1M6anyIntyypSiF : $@convention(thin) (Swift.Int) -> @out Any {
+bb0(%0 : $*Any, %1 : $Swift.Int):
+  %2 = init_existential_addr %0, $Swift.Int
+  store %1 to [trivial] %2
+  return
+}
+
+sil hidden [decl=#"M.ignored(_:)"] [ossa] @$s1M7ignoredyyAA1SVF : $@convention(thin) (@guaranteed M.S) -> () {
+bb0(%0 : @guaranteed $M.S):
+  return
+}
+
+sil hidden [decl=#"M.meta(_:)"] [ossa] @$s1M4metayAA1P_pXpxmAaCRzlF : $@convention(thin) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @thick any M.P.Type {
+bb0(%0 : $@thick $0_0.Type):
+  %1 = init_existential_metatype %0, $any M.P.Type
+  return %1
+}
+
+sil hidden [decl=#"M.make(_:)"] [ossa] @$s1M4makeyAA1P_pAaC_pXpF : $@convention(thin) (@thick any M.P.Type) -> @out any M.P {
+bb0(%0 : $*any M.P, %1 : $@thick any M.P.Type):
+  %2 = open_existential_metatype %1 to $@opened(1, any M.P).Type
+  %3 = init_existential_addr %0, $@opened(1, any M.P)
+  %4 = witness_method $@opened(1, any M.P), #M.P.make : ($0_0.Type) -> () -> $0_0 : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0
+  apply %4<@opened(1, any M.P)>(%3, %2) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0
+  return
+}
+
+sil hidden [decl=#"M.typeOfK(_:)"] [ossa] @$s1M7typeOfKyAA1K_pXpAaC_pF : $@convention(thin) (@guaranteed any M.K) -> @thick any M.K.Type {
+bb0(%0 : @guaranteed $any M.K):
+  %1 = existential_metatype $any M.K.Type, %0
+  return %1
+}
+
+sil hidden [decl=#"M.typeOfError(_:)"] [ossa] @$s1M11typeOfErrorys0C0_pXpsAC_pF : $@convention(thin) (@guaranteed any Swift.Error) -> @thick any Swift.Error.Type {
+bb0(%0 : @guaranteed $any Swift.Error):
+  %1 = existential_metatype $any Swift.Error.Type, %0
+  return %1
+}
+
+sil hidden [decl=#"M.openError(_:)"] [ossa] @$s1M9openErroryys0B0_pF : $@convention(thin) (@guaranteed any Swift.Error) -> () {
+bb0(%0 : @guaranteed $any Swift.Error):
+  %1 = open_existential_box %0 to $*@opened(1, any Swift.Error)
+  %2 = function_ref @$s1M9takeErroryyxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> ()
+  apply %2<@opened(1, any Swift.Error)>(%1) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> ()
+  return
+}
+
+sil hidden [raw] [decl=#"M.takeError(_:)"] @$s1M9takeErroryyxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> ()
+
+sil hidden [decl=#"M.mutate(_:)"] [ossa] @$s1M6mutateyyAA1P_pzF : $@convention(thin) (@inout any M.P) -> () {
+bb0(%0 : $*any M.P):
+  %1 = begin_access [modify] %0
+  %2 = open_existential_addr mutable_access %1 to $*@opened(1, any M.P)
+  %3 = witness_method $@opened(1, any M.P), #M.P.m : (inout $0_0) -> () -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@inout $0_0) -> ()
+  apply %3<@opened(1, any M.P)>(%2) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@inout $0_0) -> ()
+  end_access %1
+  return
+}

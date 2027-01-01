@@ -1,0 +1,5 @@
+let h = ScopeHolder(n: 2)
+print(h.memberVsLater(), h.mutableLater(), h.nestedInnerWins())
+print(h.guardNotVisible(8), h.closureIgnoresLater(), h.closureInsideLocalFunc())
+print(h.explicitAndShadowSelf(), h.tupleAndDeferredInit(), h.deferAndRecursion(), h.unusedForward())
+print(fileVsLater(), priorAndOuterWin(2), plainForward())

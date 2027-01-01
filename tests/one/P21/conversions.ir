@@ -1,0 +1,104 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.up(_:)"] [ossa] @$s1M2upyAA1CCAA1DCF : $@convention(thin) (@guaranteed M.D) -> @owned M.C {
+bb0(%0 : @guaranteed $M.D):
+  %1 = upcast %0 to $M.C
+  %2 = copy_value %1
+  return %2
+}
+
+sil hidden [decl=#"M.upMeta(_:)"] [ossa] @$s1M6upMetayAA1CCmAA1DCmF : $@convention(thin) (@thick M.D.Type) -> @thick M.C.Type {
+bb0(%0 : $@thick M.D.Type):
+  %1 = upcast %0 to $@thick M.C.Type
+  return %1
+}
+
+sil hidden [decl=#"M.upMetaStatic()"] [ossa] @$s1M12upMetaStaticAA1CCmyF : $@convention(thin) () -> @thick M.C.Type {
+bb0:
+  %0 = metatype $@thick M.D.Type
+  %1 = upcast %0 to $@thick M.C.Type
+  return %1
+}
+
+sil hidden [decl=#"M.object(_:)"] [ossa] @$s1M6objectyyXlAA1CCmF : $@convention(thin) (@thick M.C.Type) -> @owned AnyObject {
+bb0(%0 : $@thick M.C.Type):
+  %1 = thick_to_objc_metatype %0 to $M.C.Type
+  %2 = objc_metatype_to_object %1 to $AnyObject
+  return %2
+}
+
+sil hidden [decl=#"M.hash(_:)"] [ossa] @$s1M4hashys11AnyHashableVSiF : $@convention(thin) (Swift.Int) -> @out Swift.AnyHashable {
+bb0(%0 : $*Swift.AnyHashable, %1 : $Swift.Int):
+  %2 = function_ref @$ss21_convertToAnyHashableys0cD0VxSHRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable
+  %3 = alloc_stack $Swift.Int
+  store %1 to [trivial] %3
+  apply %2<Swift.Int>(%0, %3) : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable
+  dealloc_stack %3
+  return
+}
+
+sil [raw] [decl=#"Swift._convertToAnyHashable(_:)"] @$ss21_convertToAnyHashableys0cD0VxSHRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable
+
+sil hidden [decl=#"M.hashGeneric(_:)"] [ossa] @$s1M11hashGenericys11AnyHashableVxSHRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable {
+bb0(%0 : $*Swift.AnyHashable, %1 : $*$0_0):
+  %2 = function_ref @$ss21_convertToAnyHashableys0cD0VxSHRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable
+  apply %2<$0_0>(%0, %1) : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> @out Swift.AnyHashable
+  return
+}
+
+sil hidden [decl=#"M.toCG(_:)"] [ossa] @$s1M4toCGy12CoreGraphics7CGFloatVSdF : $@convention(thin) (Swift.Double) -> CoreFoundation.CGFloat {
+bb0(%0 : $Swift.Double):
+  %1 = function_ref @$s12CoreGraphics7CGFloatVyACSdcfC : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+  %2 = metatype $@thin CoreFoundation.CGFloat.Type
+  %3 = apply %1(%0, %2) : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+  return %3
+}
+
+sil [raw] [decl=#"CoreFoundation.CGFloat.init(_:)"] @$s12CoreGraphics7CGFloatVyACSdcfC : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+
+sil hidden [decl=#"M.fromCG(_:)"] [ossa] @$s1M6fromCGySd12CoreGraphics7CGFloatVF : $@convention(thin) (CoreFoundation.CGFloat) -> Swift.Double {
+bb0(%0 : $CoreFoundation.CGFloat):
+  %1 = function_ref @$sSd14CoreFoundationEySd0A8Graphics7CGFloatVcfC : $@convention(method) (CoreFoundation.CGFloat, @thin Swift.Double.Type) -> Swift.Double
+  %2 = metatype $@thin Swift.Double.Type
+  %3 = apply %1(%0, %2) : $@convention(method) (CoreFoundation.CGFloat, @thin Swift.Double.Type) -> Swift.Double
+  return %3
+}
+
+sil [raw] [decl=#"CoreFoundation.(Swift.Double).init(_:)"] @$sSd14CoreFoundationEySd0A8Graphics7CGFloatVcfC : $@convention(method) (CoreFoundation.CGFloat, @thin Swift.Double.Type) -> Swift.Double
+
+sil hidden [decl=#"M.literalCG()"] [ossa] @$s1M9literalCG12CoreGraphics7CGFloatVyF : $@convention(thin) () -> CoreFoundation.CGFloat {
+bb0:
+  %0 = float_literal $Builtin.FPIEEE64, 0x3FF8000000000000
+  %1 = function_ref @$sSd20_builtinFloatLiteralSdBf64__tcfC : $@convention(method) (Builtin.FPIEEE64, @thin Swift.Double.Type) -> Swift.Double
+  %2 = metatype $@thin Swift.Double.Type
+  %3 = apply %1(%0, %2) : $@convention(method) (Builtin.FPIEEE64, @thin Swift.Double.Type) -> Swift.Double
+  %4 = function_ref @$s12CoreGraphics7CGFloatV12floatLiteralACSd_tcfC : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+  %5 = metatype $@thin CoreFoundation.CGFloat.Type
+  %6 = apply %4(%3, %5) : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+  return %6
+}
+
+sil [raw] [decl=#"Swift.Double.init(_builtinFloatLiteral:)"] @$sSd20_builtinFloatLiteralSdBf64__tcfC : $@convention(method) (Builtin.FPIEEE64, @thin Swift.Double.Type) -> Swift.Double
+
+sil [raw] [decl=#"CoreFoundation.CGFloat.init(floatLiteral:)"] @$s12CoreGraphics7CGFloatV12floatLiteralACSd_tcfC : $@convention(method) (Swift.Double, @thin CoreFoundation.CGFloat.Type) -> CoreFoundation.CGFloat
+
+sil hidden [decl=#"M.error(_:)"] [ossa] @$s1M5errorys5Error_pAA3BadOF : $@convention(thin) (M.Bad) -> @owned any Swift.Error {
+bb0(%0 : $M.Bad):
+  %1 = alloc_existential_box $any Swift.Error, $M.Bad
+  %2 = project_existential_box $M.Bad in %1
+  store %0 to [trivial] %2
+  return %1
+}
+
+sil hidden [decl=#"M.errorBack(_:)"] [ossa] @$s1M9errorBackyAA3BadOs5Error_pF : $@convention(thin) (@guaranteed any Swift.Error) -> M.Bad {
+bb0(%0 : @guaranteed $any Swift.Error):
+  %1 = copy_value %0
+  %2 = alloc_stack $any Swift.Error
+  store %1 to [init] %2
+  %3 = alloc_stack $M.Bad
+  unconditional_checked_cast_addr any Swift.Error in %2 to M.Bad in %3
+  %4 = load [trivial] %3
+  dealloc_stack %3
+  dealloc_stack %2
+  return %4
+}

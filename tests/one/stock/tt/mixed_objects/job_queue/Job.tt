@@ -1,0 +1,99 @@
+decls {
+enum JobError: Error {
+    case refused(String, code: Int)
+}
+
+class Job {
+    static let maximumPriority: Swift.Int = 9
+    let name: String
+    let priority: Int
+    var completion: ((Job, Bool) -> Void)?
+
+    init?(name: String, priority: Int = 5) { }
+
+    func run() throws -> Double { }
+}
+
+final class CopyJob: Job {
+    var files: [String]
+
+    init?(files: String..., priority: Int) { }
+
+    override func run() throws -> Double { }
+}
+
+final class RetryJob: Job {
+    private var failuresLeft: Int8 = 2
+
+    override func run() throws -> Double { }
+}
+}
+
+decls {
+final class JobQueue {
+    private var waiting: [Job] = []
+    private(set) var cost: Swift.Double = 0.0
+    private(set) var log: [String] = []
+
+    func add(_ job: Job?) { }
+
+    func drain(retries: Int) -> (done: Int, failed: Int) { }
+
+    private func attempt(_ job: Job, retries: Int) -> Bool { }
+}
+}
+
+decls {
+func runQueue() { }
+
+}
+
+global pat=(var ty="Swift.Int" let @"M.Job.maximumPriority") {
+  (return (int ty="Swift.Int" loc=6:34 text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Job.init(name:priority:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.Job>" {
+  (guard loc=12:9 cond=(call ty="Swift.Bool" loc=12:15 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=12:15) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=12:21 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=12:16 ref=@"name"))) cond=(call ty="Swift.Bool" loc=12:39 ref=@"Swift.Int.<=(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=12:39) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=12:30 ref=@"priority") (var ty="Swift.Int" loc=12:46 ref=@"M.Job.maximumPriority" base=(type ty="M.Job.Type" loc=12:42))) else= {
+    (return loc=12:69 (nil ty="Swift.Optional<M.Job>"))
+  })
+  (expr (assign ty="()" loc=13:19 (member ty="Swift.String" lvalue loc=13:14 ref=@"M.Job.name" direct base=(var ty="M.Job" loc=13:9 ref=@"self")) (var ty="Swift.String" loc=13:21 ref=@"name")))
+  (expr (assign ty="()" loc=14:23 (member ty="Swift.Int" lvalue loc=14:14 ref=@"M.Job.priority" direct base=(var ty="M.Job" loc=14:9 ref=@"self")) (var ty="Swift.Int" loc=14:25 ref=@"priority")))
+  (return)
+}
+body @"M.Job.run()"#"() throws -> Swift.Double" {
+  (return (float ty="Swift.Double" loc=17:35 text="0.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+}
+body @"M.Job.deinit" { }
+body @"M.CopyJob.init(files:priority:)"#"(Swift.String..., Swift.Int) -> Swift.Optional<M.CopyJob>" {
+  (expr (assign ty="()" loc=24:20 (member ty="Swift.Array<Swift.String>" lvalue loc=24:14 ref=@"M.CopyJob.files" direct base=(var ty="M.CopyJob" loc=24:9 ref=@"self")) (var ty="Swift.Array<Swift.String>" loc=24:22 ref=@"files")))
+  (expr (call ty="Swift.Optional<()>" loc=25:15 ref=@"M.Job.init(name:priority:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.Job>" base=(convert ty="M.Job" loc=25:9 how=upcast (var ty="M.CopyJob" loc=25:9 ref=@"self")) func="(Swift.String, Swift.Int) -> Swift.Optional<M.Job>" (call ty="Swift.String" loc=25:26 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=25:27 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:27 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:26 text="copy " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=25:33 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:33 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=25:40 ref=@"Swift.Array.count" subs="<Swift.String>" base=(var ty="Swift.Array<Swift.String>" loc=25:34 ref=@"files"))))
+    (expr (call ty="()" loc=25:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=25:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=25:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))) (var ty="Swift.Int" loc=25:59 ref=@"priority")))
+  (return)
+}
+body @"M.CopyJob.run()"#"() throws -> Swift.Double" {
+  (if loc=29:9 cond=(member ty="Swift.Bool" loc=29:18 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.String>>" base=(load ty="Swift.Array<Swift.String>" loc=29:12 (member ty="Swift.Array<Swift.String>" lvalue loc=29:12 ref=@"M.CopyJob.files" base=(var ty="M.CopyJob" loc=29:12 ref=@"self")))) then= {
+    (throw loc=29:28 (convert ty="any Swift.Error" loc=29:43 how=erase confs={ "M.JobError: Swift.Error" } (case ty="M.JobError" loc=29:43 ref=@"M.JobError.refused(_:code:)" func="(Swift.String, Swift.Int) -> M.JobError" (member ty="Swift.String" loc=29:51 ref=@"M.Job.name" base=(convert ty="M.Job" loc=29:51 how=upcast (var ty="M.CopyJob" loc=29:51 ref=@"self"))) (int ty="Swift.Int" loc=29:63 text="44" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  })
+  (return loc=30:9 (call ty="Swift.Double" loc=30:36 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=30:36) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=30:16 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=30:16) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=30:29 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=30:23 (member ty="Swift.Array<Swift.String>" lvalue loc=30:23 ref=@"M.CopyJob.files" base=(var ty="M.CopyJob" loc=30:23 ref=@"self"))))) (float ty="Swift.Double" loc=30:38 text="2.25" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+}
+body @"M.CopyJob.init(name:priority:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.CopyJob>" {
+  (expr (call ty="Swift.Never" loc=20:13 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=20:13 text="M.CopyJob" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=20:13 text="init(name:priority:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=20:13 text="M/Job.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=20:13 text="20" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=20:13 text="13" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.CopyJob.deinit" { }
+body @"M.RetryJob.run()"#"() throws -> Swift.Double" {
+  (if loc=38:9 cond=(call ty="Swift.Bool" loc=38:25 ref=@"Swift.Int8.>(_:_:)"#"(Swift.Int8, Swift.Int8) -> Swift.Bool" base=(type ty="Swift.Int8.Type" loc=38:25) func="@Sendable (Swift.Int8, Swift.Int8) -> Swift.Bool" (load ty="Swift.Int8" loc=38:12 (member ty="Swift.Int8" lvalue loc=38:12 ref=@"M.RetryJob.failuresLeft" base=(var ty="M.RetryJob" loc=38:12 ref=@"self"))) (int ty="Swift.Int8" loc=38:27 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")) then= {
+    (expr (call ty="()" loc=39:26 ref=@"Swift.Int8.-=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=39:26) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=39:13 (member ty="Swift.Int8" lvalue loc=39:13 ref=@"M.RetryJob.failuresLeft" base=(var ty="M.RetryJob" loc=39:13 ref=@"self"))) (int ty="Swift.Int8" loc=39:29 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral")))
+    (throw loc=40:13 (convert ty="any Swift.Error" loc=40:28 how=erase confs={ "M.JobError: Swift.Error" } (case ty="M.JobError" loc=40:28 ref=@"M.JobError.refused(_:code:)" func="(Swift.String, Swift.Int) -> M.JobError" (member ty="Swift.String" loc=40:36 ref=@"M.Job.name" base=(convert ty="M.Job" loc=40:36 how=upcast (var ty="M.RetryJob" loc=40:36 ref=@"self"))) (call ty="Swift.Int" loc=40:48 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int8>" allocating base=(type ty="Swift.Int.Type" loc=40:48) func="(Swift.Int8) -> Swift.Int" (load ty="Swift.Int8" loc=40:52 (member ty="Swift.Int8" lvalue loc=40:52 ref=@"M.RetryJob.failuresLeft" base=(var ty="M.RetryJob" loc=40:52 ref=@"self")))))))
+  })
+  (return loc=42:9 (try ty="Swift.Double" loc=42:32 (call ty="Swift.Double" loc=42:32 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=42:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=42:26 ref=@"M.Job.run()"#"() throws -> Swift.Double" dispatch=super base=(convert ty="M.Job" loc=42:20 how=upcast (var ty="M.RetryJob" loc=42:20 ref=@"self")) func="() throws -> Swift.Double" throws) (int ty="Swift.Double" loc=42:34 text="10" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.RetryJob.init(name:priority:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.RetryJob>" {
+  (expr (call ty="Swift.Optional<()>" ref=@"M.Job.init(name:priority:)"#"(Swift.String, Swift.Int) -> Swift.Optional<M.Job>" base=(convert ty="M.Job" how=upcast (var ty="M.RetryJob" ref=@"self")) func="(Swift.String, Swift.Int) -> Swift.Optional<M.Job>" (var ty="Swift.String" ref=@"name") (var ty="Swift.Int" ref=@"priority")))
+  (return)
+}
+body @"M.RetryJob.deinit" { }

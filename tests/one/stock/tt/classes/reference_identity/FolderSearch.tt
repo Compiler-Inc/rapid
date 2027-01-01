@@ -1,0 +1,53 @@
+decls {
+final class Folder {
+    var title: String
+    var size: Int
+
+    init(title: String, size: Int) { }
+
+    func isSame(as other: Folder) -> Bool { }
+}
+
+func duplicate(_ folder: Folder) -> Folder { }
+}
+
+decls {
+func position(of folder: Folder, in list: [Folder]) -> Int { }
+
+func compare(_ left: Folder?, _ right: Folder?) -> String { }
+
+func rename(_ folder: Folder, to title: String) -> Folder { }
+}
+
+decls {
+let docs: M.Folder = Folder(title: "docs", size: 12)
+let alias: M.Folder = docs
+let twin: M.Folder = duplicate(docs)
+let renamed: M.Folder = rename(alias, to: "papers")
+let shelf: Swift.Array<M.Folder> = [twin, Folder(title: "misc", size: 4), docs]
+}
+
+body @"M.position(of:in:)"#"(M.Folder, Swift.Array<M.Folder>) -> Swift.Int" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"index") init=(int ty="Swift.Int" loc=2:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=3:5 pat=(var ty="M.Folder" let @"candidate") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Folder>>" loc=3:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Folder>>" base=(var ty="Swift.Array<M.Folder>" loc=3:22 ref=@"list") func="() -> Swift.IndexingIterator<Swift.Array<M.Folder>>") hole=1 next=(call ty="Swift.Optional<M.Folder>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Folder>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Folder>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Folder>") do= {
+    (if loc=4:9 cond=(call ty="Swift.Bool" loc=4:22 ref=@"Swift.===(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=4:12 how=erase (var ty="M.Folder" loc=4:12 ref=@"candidate"))) (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=4:26 how=erase (var ty="M.Folder" loc=4:26 ref=@"folder")))) then= {
+      (return loc=5:13 (load ty="Swift.Int" loc=5:20 (var ty="Swift.Int" lvalue loc=5:20 ref=@"index")))
+    })
+    (expr (call ty="()" loc=7:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:9 (var ty="Swift.Int" lvalue loc=7:9 ref=@"index")) (int ty="Swift.Int" loc=7:18 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=9:5 (int ty="Swift.Int" loc=9:12 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.compare(_:_:)"#"(Swift.Optional<M.Folder>, Swift.Optional<M.Folder>) -> Swift.String" {
+  (if loc=13:5 cond=(call ty="Swift.Bool" loc=13:13 ref=@"Swift.===(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (opt_scope ty="Swift.Optional<AnyObject>" loc=13:8 (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=13:8 how=erase (opt_bind ty="M.Folder" loc=13:8 (var ty="Swift.Optional<M.Folder>" loc=13:8 ref=@"left"))))) (opt_scope ty="Swift.Optional<AnyObject>" loc=13:17 (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=13:17 how=erase (opt_bind ty="M.Folder" loc=13:17 (var ty="Swift.Optional<M.Folder>" loc=13:17 ref=@"right")))))) then= {
+    (return loc=14:9 (string ty="Swift.String" loc=14:16 text="same" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (if loc=16:5 cond=(call ty="Swift.Bool" loc=16:21 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=16:21) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=16:13 ref=@"Swift.!==(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (opt_scope ty="Swift.Optional<AnyObject>" loc=16:8 (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=16:8 how=erase (opt_bind ty="M.Folder" loc=16:8 (var ty="Swift.Optional<M.Folder>" loc=16:8 ref=@"left"))))) (nil ty="Swift.Optional<AnyObject>" loc=16:17)) (closure ty="@noescape () throws -> Swift.Bool" loc=16:24 number=0 auto iso=none params={ } captures={ (value var=@"right" ty="Swift.Optional<M.Folder>") } { (return (call ty="Swift.Bool" loc=16:30 ref=@"Swift.!==(_:_:)"#"(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" func="(Swift.Optional<AnyObject>, Swift.Optional<AnyObject>) -> Swift.Bool" (opt_scope ty="Swift.Optional<AnyObject>" loc=16:24 (convert ty="Swift.Optional<AnyObject>" how=wrap (convert ty="AnyObject" loc=16:24 how=erase (opt_bind ty="M.Folder" loc=16:24 (var ty="Swift.Optional<M.Folder>" loc=16:24 ref=@"right"))))) (nil ty="Swift.Optional<AnyObject>" loc=16:34))) })) then= {
+    (return loc=17:9 (string ty="Swift.String" loc=17:16 text="different" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (return loc=19:5 (string ty="Swift.String" loc=19:12 text="one missing" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.rename(_:to:)"#"(M.Folder, Swift.String) -> M.Folder" {
+  (expr (assign ty="()" loc=23:18 (member ty="Swift.String" lvalue loc=23:12 ref=@"M.Folder.title" base=(var ty="M.Folder" loc=23:5 ref=@"folder")) (var ty="Swift.String" loc=23:20 ref=@"title")))
+  (expr (call ty="()" loc=24:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=24:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=24:5 (member ty="Swift.Int" lvalue loc=24:12 ref=@"M.Folder.size" base=(var ty="M.Folder" loc=24:5 ref=@"folder"))) (int ty="Swift.Int" loc=24:20 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=25:5 (var ty="M.Folder" loc=25:12 ref=@"folder"))
+}

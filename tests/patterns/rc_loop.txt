@@ -1,0 +1,46 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+enum Item { case obj(Obj), num(Int) }
+func make(_ i: Int) -> Item { i % 2 == 0 ? .obj(Obj(i)) : .num(i) }
+//--- b.swift
+func step(_ i: Int) -> Bool {
+    switch make(i) {
+    case .obj(let o) where o.id == 4:
+        return false
+    case .obj(let o):
+        print("obj", o.id)
+    case .num(let n):
+        print("num", n)
+    }
+    return true
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var i = 0
+        while step(i) {
+            print("next")
+            i += 1
+        }
+        print("stopped", i)
+    }
+}
+//=== expect
+obj 0
+deinit 0
+next
+num 1
+next
+obj 2
+deinit 2
+next
+num 3
+next
+deinit 4
+stopped 4

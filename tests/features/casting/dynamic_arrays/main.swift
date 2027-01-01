@@ -1,0 +1,1 @@
+print(a([D(), D()])?.count as Any, a([C()]) == nil, b([1, 2]) as Any, b([1, "a"]) as Any, c([1]), d(["a": 1]) as Any, d(["a": "b"]) as Any, e([1, 2]), f([1]) as Any, f(["a"]) as Any, g(["k": 1]), h([5]), i(nil) as Any, i([1]) as Any, j([[1], [2]]) as Any)

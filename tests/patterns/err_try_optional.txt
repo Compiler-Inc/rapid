@@ -1,0 +1,23 @@
+//=== Main
+//--- a.swift
+enum Bad: Error { case no }
+func get(_ n: Int) throws -> Int { if n < 0 { throw Bad.no }; return n }
+//--- b.swift
+func run(_ n: Int) -> String {
+    switch try? get(n) {
+    case 0?: return "zero"
+    case let v?: return "v \(v)"
+    case nil: return "failed"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in -1...1 { print(run(n)) }
+    }
+}
+//=== expect
+failed
+zero
+v 1

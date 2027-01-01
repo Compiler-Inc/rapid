@@ -1,0 +1,61 @@
+//=== Main
+//--- a.swift
+final class Job {
+    let name: String
+    var left: Int
+    init(_ name: String, _ left: Int) { self.name = name; self.left = left }
+    deinit { print("free", name) }
+}
+enum Slot { case running(Job), waiting(Job, until: Int), free }
+//--- b.swift
+struct Board {
+    var slots: [Slot]
+    var time = 0
+    mutating func tick() -> Bool {
+        time += 1
+        var busy = false
+        for i in slots.indices {
+            switch slots[i] {
+            case .free: continue
+            case .waiting(let j, until: let t) where t <= time:
+                print(time, "wake", j.name)
+                slots[i] = .running(j)
+            case .waiting: break
+            case .running(let j):
+                j.left -= 1
+                print(time, "run", j.name, j.left)
+                switch j.left {
+                case ...0: slots[i] = .free
+                case 2: slots[i] = .waiting(j, until: time + 2)
+                default: break
+                }
+            }
+            if case .free = slots[i] { continue }
+            busy = true
+        }
+        return busy
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var b = Board(slots: [.running(Job("a", 3)), .free, .waiting(Job("b", 1), until: 2)])
+        while b.tick() { print("tick", b.time) }
+        print("done", b.time)
+    }
+}
+//=== expect
+1 run a 2
+tick 1
+2 wake b
+tick 2
+3 wake a
+3 run b 0
+free b
+tick 3
+4 run a 1
+tick 4
+5 run a 0
+free a
+done 5

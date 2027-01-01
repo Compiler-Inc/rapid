@@ -1,0 +1,12 @@
+//=== Main
+//--- a.swift
+private enum E { case a(String); case b(Int) }
+func one(_ s: String) -> String { let e = E.a(s); let k = e; switch k { case .a(let t): return t; case .b: return "b" } }
+//--- b.swift
+private enum E { case a(Int); case b(String) }
+func two(_ s: String) -> String { let e = E.b(s); let k = e; switch k { case .b(let t): return t; case .a: return "a" } }
+//--- main.swift
+for i in 0..<2 { print(one("a long text that does not fit inline " + String(i)), two("another long text that does not fit " + String(i))) }
+//=== expect
+a long text that does not fit inline 0 another long text that does not fit 0
+a long text that does not fit inline 1 another long text that does not fit 1

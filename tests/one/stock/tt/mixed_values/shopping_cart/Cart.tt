@@ -1,0 +1,86 @@
+decls {
+struct Price {
+    var cents: Int
+
+    static let zero: M.Price = Price(cents: 0)
+
+    static func + (left: Price, right: Price) -> Price { }
+
+    static func * (left: Price, count: Int) -> Price { }
+
+    static func += (left: inout Price, right: Price) { }
+}
+
+enum Discount {
+    case none
+    case percent(Int)
+    case fixed(Price, minimum: Price)
+}
+
+struct Item {
+    var name: String
+    var price: Price
+    var count: Int16
+    var note: String?
+
+    var total: Price { get { } }
+}
+
+struct Cart {
+    private(set) var items: [Item] = []
+    var discount: M.Discount = Discount.none
+
+    mutating func add(_ name: String, cents: Int, count: Int16 = 1, note: String? = nil) { }
+
+    func position(of name: String) -> Int? { }
+}
+}
+
+decls {
+extension Cart {
+    var subtotal: Price { get { } }
+
+    var total: Price { get { } }
+}
+
+func lines(_ cart: Cart) -> [String] { }
+}
+
+decls {
+var cart: M.Cart = Cart()
+let early: M.Cart = cart
+var other: M.Cart = early
+}
+
+global pat=(var ty="M.Price" let @"M.Price.zero") {
+  (return (call ty="M.Price" loc=4:23 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=4:23) func="(Swift.Int) -> M.Price" (int ty="Swift.Int" loc=4:36 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Price.+(_:_:)"#"(M.Price, M.Price) -> M.Price" {
+  (return loc=7:9 (call ty="M.Price" loc=7:16 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=7:16) func="(Swift.Int) -> M.Price" (call ty="Swift.Int" loc=7:40 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=7:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=7:34 ref=@"M.Price.cents" base=(var ty="M.Price" loc=7:29 ref=@"left")) (member ty="Swift.Int" loc=7:48 ref=@"M.Price.cents" base=(var ty="M.Price" loc=7:42 ref=@"right")))))
+}
+body @"M.Price.*(_:_:)"#"(M.Price, Swift.Int) -> M.Price" {
+  (return loc=11:9 (call ty="M.Price" loc=11:16 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=11:16) func="(Swift.Int) -> M.Price" (call ty="Swift.Int" loc=11:40 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:40) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=11:34 ref=@"M.Price.cents" base=(var ty="M.Price" loc=11:29 ref=@"left")) (var ty="Swift.Int" loc=11:42 ref=@"count"))))
+}
+body @"M.Price.+=(_:_:)"#"(inout M.Price, M.Price) -> ()" {
+  (expr (assign ty="()" loc=15:14 (var ty="M.Price" lvalue loc=15:9 ref=@"left") (call ty="M.Price" loc=15:21 ref=@"M.Price.+(_:_:)"#"(M.Price, M.Price) -> M.Price" base=(type ty="M.Price.Type" loc=15:21) func="@Sendable (M.Price, M.Price) -> M.Price" (load ty="M.Price" loc=15:16 (var ty="M.Price" lvalue loc=15:16 ref=@"left")) (var ty="M.Price" loc=15:23 ref=@"right"))))
+}
+body @"M.Item.total.get" {
+  (return (call ty="M.Price" loc=31:30 ref=@"M.Price.*(_:_:)"#"(M.Price, Swift.Int) -> M.Price" base=(type ty="M.Price.Type" loc=31:30) func="@Sendable (M.Price, Swift.Int) -> M.Price" (member ty="M.Price" loc=31:24 ref=@"M.Item.price" base=(var ty="M.Item" loc=31:24 ref=@"self")) (call ty="Swift.Int" loc=31:32 ref=@"Swift.SignedInteger.init(_:)"#"($1_0) -> $0_0" subs="<Swift.Int, Swift.Int16>" allocating base=(type ty="Swift.Int.Type" loc=31:32) func="(Swift.Int16) -> Swift.Int" (member ty="Swift.Int16" loc=31:36 ref=@"M.Item.count" base=(var ty="M.Item" loc=31:36 ref=@"self")))))
+}
+body @"M.Cart.add(_:cents:count:note:)"#"(Swift.String, Swift.Int, Swift.Int16, Swift.Optional<Swift.String>) -> ()" {
+  (if loc=39:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"index")) (call ty="Swift.Optional<Swift.Int>" loc=39:24 ref=@"M.Cart.position(of:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" base=(load ty="M.Cart" loc=39:24 (var ty="M.Cart" lvalue loc=39:24 ref=@"self")) func="(Swift.String) -> Swift.Optional<Swift.Int>" (var ty="Swift.String" loc=39:37 ref=@"name"))) then= {
+    (expr (call ty="()" loc=40:32 ref=@"Swift.Int16.+=(_:_:)"#"(inout Swift.Int16, Swift.Int16) -> ()" base=(type ty="Swift.Int16.Type" loc=40:32) func="@Sendable (inout Swift.Int16, Swift.Int16) -> ()" (inout ty="Swift.Int16" loc=40:13 (member ty="Swift.Int16" lvalue loc=40:26 ref=@"M.Item.count" base=(subscript ty="M.Item" lvalue loc=40:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Item>" base=(member ty="Swift.Array<M.Item>" lvalue loc=40:13 ref=@"M.Cart.items" base=(var ty="M.Cart" lvalue loc=40:13 ref=@"self")) func="(Swift.Int) -> M.Item" (var ty="Swift.Int" loc=40:19 ref=@"index")))) (var ty="Swift.Int16" loc=40:35 ref=@"count")))
+    (expr (assign ty="()" loc=41:31 (member ty="Swift.Optional<Swift.String>" lvalue loc=41:26 ref=@"M.Item.note" base=(subscript ty="M.Item" lvalue loc=41:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Item>" base=(member ty="Swift.Array<M.Item>" lvalue loc=41:13 ref=@"M.Cart.items" base=(var ty="M.Cart" lvalue loc=41:13 ref=@"self")) func="(Swift.Int) -> M.Item" (var ty="Swift.Int" loc=41:19 ref=@"index"))) (call ty="Swift.Optional<Swift.String>" loc=41:38 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> Swift.Optional<$0_0>) throws -> Swift.Optional<$0_0>" subs="<Swift.String>" func="(consuming Swift.Optional<Swift.String>, @autoclosure @noescape () throws -> Swift.Optional<Swift.String>) throws -> Swift.Optional<Swift.String>" (var ty="Swift.Optional<Swift.String>" loc=41:33 ref=@"note") (closure ty="@noescape () throws -> Swift.Optional<Swift.String>" loc=41:41 number=0 auto iso=none params={ } captures={ (address var=@"self" ty="M.Cart") (value var=@"index" ty="Swift.Int") } { (return (load ty="Swift.Optional<Swift.String>" loc=41:54 (member ty="Swift.Optional<Swift.String>" lvalue loc=41:54 ref=@"M.Item.note" base=(subscript ty="M.Item" lvalue loc=41:46 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Item>" base=(member ty="Swift.Array<M.Item>" lvalue loc=41:41 ref=@"M.Cart.items" base=(var ty="M.Cart" lvalue loc=41:41 ref=@"self")) func="(Swift.Int) -> M.Item" (var ty="Swift.Int" loc=41:47 ref=@"index"))))) }))))
+  } else= {
+    (expr (call ty="()" loc=43:19 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Item>" base=(member ty="Swift.Array<M.Item>" lvalue loc=43:13 ref=@"M.Cart.items" base=(var ty="M.Cart" lvalue loc=43:13 ref=@"self")) func="(consuming M.Item) -> ()" (call ty="M.Item" loc=43:26 ref=@"M.Item.init(name:price:count:note:)"#"(Swift.String, M.Price, Swift.Int16, Swift.Optional<Swift.String>) -> M.Item" allocating base=(type ty="M.Item.Type" loc=43:26) func="(Swift.String, M.Price, Swift.Int16, Swift.Optional<Swift.String>) -> M.Item" (var ty="Swift.String" loc=43:37 ref=@"name") (call ty="M.Price" loc=43:50 ref=@"M.Price.init(cents:)"#"(Swift.Int) -> M.Price" allocating base=(type ty="M.Price.Type" loc=43:50) func="(Swift.Int) -> M.Price" (var ty="Swift.Int" loc=43:63 ref=@"cents")) (var ty="Swift.Int16" loc=43:78 ref=@"count") (var ty="Swift.Optional<Swift.String>" loc=43:91 ref=@"note"))))
+  })
+}
+body @"M.Cart.position(of:)"#"(Swift.String) -> Swift.Optional<Swift.Int>" {
+  (for_in loc=48:9 pat=(tuple ty="(offset: Swift.Int, element: M.Item)" (var ty="Swift.Int" let @"index") (var ty="M.Item" let @"item")) iterator=(call ty="Swift.EnumeratedSequence.Iterator<Swift.Array<M.Item>>" loc=48:30 ref=@"Swift.EnumeratedSequence.makeIterator()"#"() -> Swift.EnumeratedSequence.Iterator<$0_0>" subs="<Swift.Array<M.Item>>" base=(call ty="Swift.EnumeratedSequence<Swift.Array<M.Item>>" loc=48:36 ref=@"Swift.Sequence.enumerated()"#"() -> Swift.EnumeratedSequence<$0_0>" subs="<Swift.Array<M.Item>>" base=(member ty="Swift.Array<M.Item>" loc=48:30 ref=@"M.Cart.items" base=(var ty="M.Cart" loc=48:30 ref=@"self")) func="() -> Swift.EnumeratedSequence<Swift.Array<M.Item>>") func="() -> Swift.EnumeratedSequence.Iterator<Swift.Array<M.Item>>") hole=1 next=(call ty="Swift.Optional<(offset: Swift.Int, element: M.Item)>" loc=48:9 ref=@"Swift.EnumeratedSequence.Iterator.next()"#"() -> Swift.Optional<(offset: Swift.Int, element: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<M.Item>>" base=(placeholder ty="Swift.EnumeratedSequence.Iterator<Swift.Array<M.Item>>" lvalue loc=48:9 hole=1) func="() -> Swift.Optional<(offset: Swift.Int, element: M.Item)>") where=(call ty="Swift.Bool" loc=48:65 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=48:65) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (member ty="Swift.String" loc=48:60 ref=@"M.Item.name" base=(var ty="M.Item" loc=48:55 ref=@"item")) (var ty="Swift.String" loc=48:68 ref=@"name")) do= {
+    (return loc=49:13 (convert ty="Swift.Optional<Swift.Int>" how=wrap (var ty="Swift.Int" loc=49:20 ref=@"index")))
+  })
+  (return loc=51:9 (nil ty="Swift.Optional<Swift.Int>" loc=51:16))
+}
+body @"M.Cart.init()"#"() -> M.Cart" {
+  (return)
+}

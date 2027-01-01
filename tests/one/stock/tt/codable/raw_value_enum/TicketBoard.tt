@@ -1,0 +1,55 @@
+decls {
+enum Status: String, Codable {
+    case open
+    case inProgress = "in_progress"
+    case closed = "done"
+}
+
+enum Priority: Int, Codable {
+    case low = 10
+    case normal = 20
+    case high = -5
+}
+
+struct Ticket: Codable {
+    let number: Int
+    var status: Status
+    var priority: Priority
+    var previous: Status?
+}
+}
+
+decls {
+import Foundation
+
+func ticketText(_ ticket: Ticket) throws -> String { }
+
+func ticket(from text: String) -> Ticket? { }
+
+func advanced(_ ticket: Ticket) -> Ticket { }
+}
+
+decls {
+var item: M.Ticket = Ticket(number: 55, status: .open, priority: .normal, previous: nil)
+}
+
+body @"M.ticketText(_:)"#"(M.Ticket) throws -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.ticket(from:)"#"(Swift.String) -> Swift.Optional<M.Ticket>" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.advanced(_:)"#"(M.Ticket) -> M.Ticket" {
+  (let_var loc=14:5 pat=(var ty="M.Ticket" var @"next") init=(var ty="M.Ticket" loc=14:16 ref=@"ticket"))
+  (expr (assign ty="()" loc=15:19 (member ty="Swift.Optional<M.Status>" lvalue loc=15:10 ref=@"M.Ticket.previous" base=(var ty="M.Ticket" lvalue loc=15:5 ref=@"next")) (convert ty="Swift.Optional<M.Status>" how=wrap (member ty="M.Status" loc=15:28 ref=@"M.Ticket.status" base=(var ty="M.Ticket" loc=15:21 ref=@"ticket")))))
+  (switch loc=16:5 subject=(member ty="M.Status" loc=16:19 ref=@"M.Ticket.status" base=(var ty="M.Ticket" loc=16:12 ref=@"ticket"))
+    (clause loc=17:5 pat=(case ty="M.Status" ref=@"M.Status.open") do= {
+      (expr (assign ty="()" loc=18:21 (member ty="M.Status" lvalue loc=18:14 ref=@"M.Ticket.status" base=(var ty="M.Ticket" lvalue loc=18:9 ref=@"next")) (case ty="M.Status" loc=18:24 ref=@"M.Status.inProgress" func="() -> M.Status")))
+      (expr (assign ty="()" loc=19:23 (member ty="M.Priority" lvalue loc=19:14 ref=@"M.Ticket.priority" base=(var ty="M.Ticket" lvalue loc=19:9 ref=@"next")) (case ty="M.Priority" loc=19:26 ref=@"M.Priority.high" func="() -> M.Priority")))
+    })
+    (clause loc=20:5 pat=(case ty="M.Status" ref=@"M.Status.inProgress") do= {
+      (expr (assign ty="()" loc=21:21 (member ty="M.Status" lvalue loc=21:14 ref=@"M.Ticket.status" base=(var ty="M.Ticket" lvalue loc=21:9 ref=@"next")) (case ty="M.Status" loc=21:24 ref=@"M.Status.closed" func="() -> M.Status")))
+      (expr (assign ty="()" loc=22:23 (member ty="M.Priority" lvalue loc=22:14 ref=@"M.Ticket.priority" base=(var ty="M.Ticket" lvalue loc=22:9 ref=@"next")) (case ty="M.Priority" loc=22:26 ref=@"M.Priority.low" func="() -> M.Priority")))
+    })
+    (clause loc=23:5 pat=(case ty="M.Status" ref=@"M.Status.closed") do= {
+      (expr (assign ty="()" loc=24:21 (member ty="M.Status" lvalue loc=24:14 ref=@"M.Ticket.status" base=(var ty="M.Ticket" lvalue loc=24:9 ref=@"next")) (case ty="M.Status" loc=24:24 ref=@"M.Status.open" func="() -> M.Status")))
+      (expr (assign ty="()" loc=25:23 (member ty="M.Priority" lvalue loc=25:14 ref=@"M.Ticket.priority" base=(var ty="M.Ticket" lvalue loc=25:9 ref=@"next")) (case ty="M.Priority" loc=25:26 ref=@"M.Priority.normal" func="() -> M.Priority")))
+    }))
+  (return loc=27:5 (load ty="M.Ticket" loc=27:12 (var ty="M.Ticket" lvalue loc=27:12 ref=@"next")))
+}

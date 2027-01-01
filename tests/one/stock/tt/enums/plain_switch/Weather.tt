@@ -1,0 +1,45 @@
+decls {
+enum Season {
+    case spring
+    case summer
+    case autumn, winter
+}
+
+func months(in season: Season) -> String { }
+
+func next(after season: Season) -> Season { }
+}
+
+decls {
+func temperature(_ season: Season) -> Int { }
+
+func isCold(_ season: Season) -> Bool { }
+
+func season(warmerThan limit: Int) -> Season { }
+}
+
+decls {
+let all: [Season] = [.spring, .summer, .autumn, .winter]
+}
+
+body @"M.temperature(_:)"#"(M.Season) -> Swift.Int" {
+  (switch loc=2:5 subject=(var ty="M.Season" loc=2:12 ref=@"season")
+    (clause loc=3:5 pat=(case ty="M.Season" ref=@"M.Season.winter") do= {
+      (return loc=4:9 (int ty="Swift.Int" loc=4:16 text="12" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=5:5 pat=(case ty="M.Season" ref=@"M.Season.spring") pat=(case ty="M.Season" ref=@"M.Season.autumn") do= {
+      (return loc=6:9 (int ty="Swift.Int" loc=6:16 text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=7:5 default do= {
+      (return loc=8:9 (int ty="Swift.Int" loc=8:16 text="29" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    }))
+}
+body @"M.isCold(_:)"#"(M.Season) -> Swift.Bool" {
+  (return loc=13:5 (call ty="Swift.Bool" loc=13:19 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Season>" dispatch=witness conf="M.Season: Swift.Equatable" base=(type ty="M.Season.Type" loc=13:19) func="(borrowing M.Season, borrowing M.Season) -> Swift.Bool" (var ty="M.Season" loc=13:12 ref=@"season") (case ty="M.Season" loc=13:23 ref=@"M.Season.winter" func="() -> M.Season")))
+}
+body @"M.season(warmerThan:)"#"(Swift.Int) -> M.Season" {
+  (if loc=17:5 cond=(call ty="Swift.Bool" loc=17:29 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:29) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=17:8 ref=@"M.temperature(_:)"#"(M.Season) -> Swift.Int" func="(M.Season) -> Swift.Int" (case ty="M.Season" loc=17:21 ref=@"M.Season.spring" func="() -> M.Season")) (var ty="Swift.Int" loc=17:31 ref=@"limit")) then= {
+    (return loc=18:9 (case ty="M.Season" loc=18:17 ref=@"M.Season.spring" func="() -> M.Season"))
+  })
+  (return loc=20:5 (ternary ty="M.Season" loc=20:41 (call ty="Swift.Bool" loc=20:33 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=20:33) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (call ty="Swift.Int" loc=20:12 ref=@"M.temperature(_:)"#"(M.Season) -> Swift.Int" func="(M.Season) -> Swift.Int" (case ty="M.Season" loc=20:25 ref=@"M.Season.summer" func="() -> M.Season")) (var ty="Swift.Int" loc=20:35 ref=@"limit")) (case ty="M.Season" loc=20:44 ref=@"M.Season.summer" func="() -> M.Season") (case ty="M.Season" loc=20:54 ref=@"M.Season.winter" func="() -> M.Season")))
+}

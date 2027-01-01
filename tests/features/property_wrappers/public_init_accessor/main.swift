@@ -1,0 +1,7 @@
+let a = PublicInit(x: 1)
+let b = PublicAccesses(b: 10, x: 2)
+let c = PublicPrivateBacking(x: 3)
+let d = UsableFromInlineInit(x: 4)
+let e = InlinableInit(x: 5)
+let w = WrappedOwner()
+print("\(a.x) \(b.x) \(c.x) \(d.x) \(e.x) \(w.value)")

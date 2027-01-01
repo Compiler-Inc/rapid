@@ -1,0 +1,6 @@
+print(once { 3 } as Any, once(nil) as Any)
+print(twice { nil } as Any, twice { 4 } as Any, twice(nil) as Any)
+print(tell({ print("got", $0) }, "text"), tell(nil, "text"))
+print(held { Token("first") }, held(nil))
+let next = counted(from: 5)
+print(once(next) as Any, once(next) as Any, once(counted(from: -1)) as Any)

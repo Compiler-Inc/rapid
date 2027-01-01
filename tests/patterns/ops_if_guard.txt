@@ -1,0 +1,38 @@
+//=== Main
+//--- a.swift
+struct Div { var by: Int }
+func ~= (p: Div, v: Int) -> Bool { print("div", p.by); return v % p.by == 0 }
+//--- b.swift
+func check(_ n: Int) -> String {
+    guard case Div(by: 2) = n else { return "odd" }
+    if case Div(by: 3) = n, case Div(by: 5) = n { return "thirty" }
+    var m = n
+    while case Div(by: 2) = m { m /= 2 }
+    return "odd part \(m)"
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for n in [7, 12, 60, 14] { print(check(n)) }
+    }
+}
+//=== expect
+div 2
+odd
+div 2
+div 3
+div 5
+div 2
+div 2
+div 2
+odd part 3
+div 2
+div 3
+div 5
+thirty
+div 2
+div 3
+div 2
+div 2
+odd part 7

@@ -1,0 +1,55 @@
+types { @"M.S" @"M.S2" @"M.C" @"M.D" }
+body @"M.S.c.get" loc=2:35 end=2:46 {
+  (return loc=2:37 (member ty="Swift.Int" loc=2:44 ref=@"M.S.a" direct base=(var ty="M.S" loc=2:44 ref=@"self")))
+}
+body @"M.S.subscript(_:).get"#"(Swift.Int) -> Swift.Int" loc=2:88 end=2:103 {
+  (return loc=2:94 (var ty="Swift.Int" loc=2:101 ref=@"i"))
+}
+body @"M.C.init(_:)"#"(Swift.Int) -> M.C" loc=4:41 end=4:71 {
+  (expr loc=4:58 (assign ty="()" loc=4:60 (member ty="Swift.Int" lvalue loc=4:58 ref=@"M.C.v" direct base=(var ty="M.C" loc=4:58 ref=@"self")) (var ty="Swift.Int" loc=4:60 ref=@"x")))
+  (expr loc=4:65 (assign ty="()" loc=4:67 (member ty="Swift.Int" lvalue loc=4:65 ref=@"M.C.w" direct base=(var ty="M.C" loc=4:65 ref=@"self")) (var ty="Swift.Int" loc=4:67 ref=@"x")))
+}
+body @"M.one()"#"() -> Swift.WritableKeyPath<M.S, Swift.Int>" loc=5:6 end=5:53 {
+  (return loc=5:41 (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=5:48 root="M.S" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.S.a" direct)))
+}
+body @"M.two()"#"() -> Swift.KeyPath<M.S, Swift.Int>" loc=6:6 end=6:45 {
+  (return loc=6:33 (keypath ty="Swift.KeyPath<M.S, Swift.Int>" loc=6:40 root="M.S" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.S.c")))
+}
+body @"M.three()"#"() -> Swift.KeyPath<M.S, Swift.Optional<Swift.Int>>" loc=7:6 end=7:51 {
+  (return loc=7:36 (keypath ty="Swift.KeyPath<M.S, Swift.Optional<Swift.Int>>" loc=7:43 root="M.S" value="Swift.Optional<Swift.Int>" (stored ty="Swift.Optional<M.S2>" ref=@"M.S.o" direct) (chain ty="M.S2") (stored ty="Swift.Int" ref=@"M.S2.b" direct) (wrap ty="Swift.Optional<Swift.Int>")))
+}
+body @"M.four()"#"() -> Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" loc=8:6 end=8:63 {
+  (return loc=8:51 (keypath ty="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" loc=8:58 root="M.C" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.C.v" dispatch=class)))
+}
+body @"M.five()"#"() -> Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" loc=9:6 end=9:63 {
+  (return loc=9:51 (keypath ty="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" loc=9:58 root="M.C" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.C.w" direct)))
+}
+body @"M.six(_:)"#"(Swift.Int) -> Swift.KeyPath<M.S, Swift.Int>" loc=10:6 end=10:55 {
+  (return loc=10:41 (keypath ty="Swift.KeyPath<M.S, Swift.Int>" loc=10:48 root="M.S" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.S.subscript(_:)"#"(Swift.Int) -> Swift.Int" args={ (var ty="Swift.Int" loc=10:52 ref=@"i") } equatable={ "Swift.Int: Swift.Equatable" } hashable={ "Swift.Int: Swift.Hashable" })))
+}
+body @"M.seven()"#"() -> (M.S) -> Swift.Int" loc=11:6 end=11:42 {
+  (return loc=11:30 (closure ty="(M.S) -> Swift.Int" loc=11:37 number=0 auto from=11:37 end=11:37 params={ (param @"$0" ty="M.S" let) } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.S, Swift.Int>" init=(keypath ty="Swift.KeyPath<M.S, Swift.Int>" loc=11:37 root="M.S" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.S.a" direct))) } {
+    (return loc=11:37 (apply_keypath ty="Swift.Int" loc=11:37 (var ty="M.S" loc=11:37 ref=@"$0") (var ty="Swift.KeyPath<M.S, Swift.Int>" loc=11:37 ref=@"$kp$")))
+  }))
+}
+body @"M.get(_:_:)"#"(M.S, Swift.KeyPath<M.S, Swift.Int>) -> Swift.Int" loc=12:6 end=12:70 {
+  (return loc=12:49 (apply_keypath ty="Swift.Int" loc=12:57 (var ty="M.S" loc=12:56 ref=@"s") (var ty="Swift.KeyPath<M.S, Swift.Int>" loc=12:67 ref=@"k")))
+}
+body @"M.put(_:_:_:)"#"(inout M.S, Swift.WritableKeyPath<M.S, Swift.Int>, Swift.Int) -> ()" loc=13:6 end=13:84 {
+  (expr loc=13:66 (assign ty="()" loc=13:80 (apply_keypath ty="Swift.Int" lvalue loc=13:67 (var ty="M.S" lvalue loc=13:66 ref=@"s") (var ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=13:77 ref=@"k")) (var ty="Swift.Int" loc=13:80 ref=@"v")))
+}
+body @"M.ref(_:_:_:)"#"(M.C, Swift.ReferenceWritableKeyPath<M.C, Swift.Int>, Swift.Int) -> ()" loc=14:6 end=14:87 {
+  (expr loc=14:69 (assign ty="()" loc=14:83 (apply_keypath ty="Swift.Int" lvalue loc=14:70 (var ty="M.C" loc=14:69 ref=@"c") (var ty="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" loc=14:80 ref=@"k")) (var ty="Swift.Int" loc=14:83 ref=@"v")))
+}
+body @"M.D.subscript(dynamicMember:).get"#"(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" loc=17:64 end=17:91 {
+  (return loc=17:70 (apply_keypath ty="Swift.Int" loc=17:78 (member ty="M.S" loc=17:77 ref=@"M.D.s" direct base=(var ty="M.D" loc=17:77 ref=@"self")) (var ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=17:88 ref=@"k")))
+}
+body @"M.D.subscript(dynamicMember:).set"#"(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" loc=17:93 end=17:124 {
+  (expr loc=17:99 (assign ty="()" loc=17:113 (apply_keypath ty="Swift.Int" lvalue loc=17:100 (member ty="M.S" lvalue loc=17:99 ref=@"M.D.s" direct base=(var ty="M.D" lvalue loc=17:99 ref=@"self")) (var ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=17:110 ref=@"k")) (var ty="Swift.Int" loc=17:113 ref=@"newValue")))
+}
+body @"M.dyn(_:)"#"(M.D) -> Swift.Int" loc=19:6 end=19:38 {
+  (return loc=19:27 (subscript ty="Swift.Int" loc=19:36 ref=@"M.D.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" base=(var ty="M.D" loc=19:34 ref=@"d") func="(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=19:18 root="M.S" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.S.a" direct))))
+}
+body @"M.dynSet(_:_:)"#"(inout M.D, Swift.Int) -> ()" loc=20:6 end=20:47 {
+  (expr loc=20:39 (assign ty="()" loc=20:43 (subscript ty="Swift.Int" lvalue loc=20:41 ref=@"M.D.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" base=(var ty="M.D" lvalue loc=20:39 ref=@"d") func="(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int" (keypath ty="Swift.WritableKeyPath<M.S, Swift.Int>" loc=20:18 root="M.S" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.S.a" direct))) (var ty="Swift.Int" loc=20:43 ref=@"v")))
+}

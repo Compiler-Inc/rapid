@@ -1,0 +1,54 @@
+decls {
+struct Distance {
+    var meters: Double
+
+    static let zero: M.Distance = Distance(meters: 0)
+    static let lap: M.Distance = Distance(meters: 400)
+    static let names: Swift.Array<Swift.String> = ["short", "middle", "long"]
+    static let limit: Int16 = -300
+
+    static var marathon: Distance { get { } }
+
+    static func laps(_ count: Int) -> Distance { }
+
+    static func longest(_ first: Distance, _ second: Distance) -> Distance { }
+}
+}
+
+decls {
+struct Race {
+    var length: Distance
+    var runners: Int
+
+    static let standard: M.Race = Race(length: .laps(25), runners: 12)
+
+    var category: String { get { } }
+}
+
+func category(of distance: Distance) -> String { }
+}
+
+decls {
+}
+
+global pat=(var ty="M.Distance" let @"M.Distance.zero") {
+  (return (call ty="M.Distance" loc=4:23 ref=@"M.Distance.init(meters:)"#"(Swift.Double) -> M.Distance" allocating base=(type ty="M.Distance.Type" loc=4:23) func="(Swift.Double) -> M.Distance" (int ty="Swift.Double" loc=4:40 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="M.Distance" let @"M.Distance.lap") {
+  (return (call ty="M.Distance" loc=5:22 ref=@"M.Distance.init(meters:)"#"(Swift.Double) -> M.Distance" allocating base=(type ty="M.Distance.Type" loc=5:22) func="(Swift.Double) -> M.Distance" (int ty="Swift.Double" loc=5:39 text="400" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Array<Swift.String>" let @"M.Distance.names") {
+  (return (array ty="Swift.Array<Swift.String>" loc=6:24 (string ty="Swift.String" loc=6:25 text="short" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=6:34 text="middle" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=6:44 text="long" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+global pat=(var ty="Swift.Int16" let @"M.Distance.limit") {
+  (return (int ty="Swift.Int16" loc=7:31 text="300" negative conf="Swift.Int16: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int16.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int16" raw="Builtin.IntLiteral"))
+}
+body @"M.Distance.marathon.get" {
+  (return loc=10:9 (call ty="M.Distance" loc=10:16 ref=@"M.Distance.init(meters:)"#"(Swift.Double) -> M.Distance" allocating base=(type ty="M.Distance.Type" loc=10:16) func="(Swift.Double) -> M.Distance" (int ty="Swift.Double" loc=10:33 text="42195" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Distance.laps(_:)"#"(Swift.Int) -> M.Distance" {
+  (return loc=14:9 (call ty="M.Distance" loc=14:16 ref=@"M.Distance.init(meters:)"#"(Swift.Double) -> M.Distance" allocating base=(type ty="M.Distance.Type" loc=14:16) func="(Swift.Double) -> M.Distance" (call ty="Swift.Double" loc=14:44 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:44) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=14:37 ref=@"M.Distance.meters" base=(var ty="M.Distance" loc=14:33 ref=@"M.Distance.lap" base=(var ty="M.Distance.Type" loc=14:33 ref=@"self"))) (call ty="Swift.Double" loc=14:46 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=14:46) func="(Swift.Int) -> Swift.Double" (var ty="Swift.Int" loc=14:53 ref=@"count")))))
+}
+body @"M.Distance.longest(_:_:)"#"(M.Distance, M.Distance) -> M.Distance" {
+  (return loc=18:9 (ternary ty="M.Distance" loc=18:45 (call ty="Swift.Bool" loc=18:29 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=18:29) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=18:22 ref=@"M.Distance.meters" base=(var ty="M.Distance" loc=18:16 ref=@"first")) (member ty="Swift.Double" loc=18:38 ref=@"M.Distance.meters" base=(var ty="M.Distance" loc=18:31 ref=@"second"))) (var ty="M.Distance" loc=18:47 ref=@"first") (var ty="M.Distance" loc=18:55 ref=@"second")))
+}

@@ -1,0 +1,11 @@
+import Foundation
+let q = class_getProperty(NSObject.self, "link")
+let r = property_getAttributes(q!)
+let a = String(cString: r!)
+let b = String(cString: property_getAttributes(q!)!)
+let c = String(cString: property_getAttributes(class_getProperty(NSObject.self, "link")!)!)
+let d = String(cString: sel_getName(#selector(NSObject.copy)))
+let f = String(cString: getenv("A"))
+let g = strlen("a")
+let h = String(cString: strdup("a"))
+let i = strlen(strdup("a"))

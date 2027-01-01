@@ -1,0 +1,43 @@
+//=== Main
+//--- a.swift
+indirect enum Expr {
+    case num(Int)
+    case add(Expr, Expr)
+    case mul(Expr, Expr)
+    case neg(Expr)
+}
+//--- b.swift
+func simplify(_ e: Expr) -> Expr {
+    switch e {
+    case .add(.num(0), let x), .add(let x, .num(0)): return simplify(x)
+    case .mul(.num(1), let x), .mul(let x, .num(1)): return simplify(x)
+    case .mul(.num(0), _), .mul(_, .num(0)): return .num(0)
+    case .neg(.neg(let x)): return simplify(x)
+    case .add(let a, let b): return .add(simplify(a), simplify(b))
+    case .mul(let a, let b): return .mul(simplify(a), simplify(b))
+    case .neg(let x): return .neg(simplify(x))
+    case .num: return e
+    }
+}
+func text(_ e: Expr) -> String {
+    switch e {
+    case .num(let n): return String(n)
+    case .add(let a, let b): return "(\(text(a)) + \(text(b)))"
+    case .mul(let a, let b): return "\(text(a)) * \(text(b))"
+    case .neg(let x): return "-" + text(x)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let e = Expr.add(.mul(.num(1), .num(7)), .neg(.neg(.add(.num(0), .num(3)))))
+        print(text(e))
+        print(text(simplify(e)))
+        print(text(simplify(.mul(.add(.num(1), .num(2)), .num(0)))))
+    }
+}
+//=== expect
+(1 * 7 + --(0 + 3))
+(7 + 3)
+0

@@ -1,0 +1,1 @@
+@usableFromInline private func f() {}

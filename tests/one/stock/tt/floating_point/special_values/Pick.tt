@@ -1,0 +1,38 @@
+decls {
+func largest(_ values: [Double]) -> Double { }
+
+func kinds(_ values: [Double]) -> [String] { }
+
+func bits(_ value: Float) -> UInt32 { }
+}
+
+decls {
+func quotient(_ a: Double, _ b: Double) -> Double { }
+
+func kind(_ value: Double) -> String { }
+
+func comparisons(_ a: Double, _ b: Double) -> [Bool] { }
+}
+
+decls {
+let nan: Swift.Double = quotient(0, 0)
+let values: Swift.Array<Swift.Double> = [quotient(1, 0), quotient(-1, 0), nan, quotient(0, -5), quotient(0, 5), 6, quotient(1e-300, 1e10)]
+}
+
+body @"M.largest(_:)"#"(Swift.Array<Swift.Double>) -> Swift.Double" {
+  (let_var loc=2:5 pat=(var ty="Swift.Double" var @"best") init=(call ty="Swift.Double" loc=2:16 ref=@"Swift.Double.-(_:)"#"(Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=2:16) func="@Sendable (Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=2:24 ref=@"Swift.Double.infinity" base=(type ty="Swift.Double.Type" loc=2:17))))
+  (for_in loc=3:5 pat=(var ty="Swift.Double" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=3:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.Double>") where=(call ty="Swift.Bool" loc=3:31 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=3:31) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=3:38 ref=@"Swift.Double.isNaN" base=(var ty="Swift.Double" loc=3:32 ref=@"value"))) do= {
+    (if loc=4:9 cond=(call ty="Swift.Bool" loc=4:18 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=4:18) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=4:12 ref=@"value") (load ty="Swift.Double" loc=4:20 (var ty="Swift.Double" lvalue loc=4:20 ref=@"best"))) then= {
+      (expr (assign ty="()" loc=5:18 (var ty="Swift.Double" lvalue loc=5:13 ref=@"best") (var ty="Swift.Double" loc=5:20 ref=@"value")))
+    })
+  })
+  (return loc=8:5 (load ty="Swift.Double" loc=8:12 (var ty="Swift.Double" lvalue loc=8:12 ref=@"best")))
+}
+body @"M.kinds(_:)"#"(Swift.Array<Swift.Double>) -> Swift.Array<Swift.String>" {
+  (return loc=12:5 (call ty="Swift.Array<Swift.String>" loc=12:19 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<Swift.Double>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<Swift.Double>" loc=12:12 ref=@"values") func="(@noescape (Swift.Double) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (Swift.Double) -> Swift.String" loc=12:23 number=0 iso=none params={ (param @"$0" ty="Swift.Double") } {
+    (return (call ty="Swift.String" loc=12:25 ref=@"M.kind(_:)"#"(Swift.Double) -> Swift.String" func="(Swift.Double) -> Swift.String" (var ty="Swift.Double" loc=12:30 ref=@"$0")))
+  })))
+}
+body @"M.bits(_:)"#"(Swift.Float) -> Swift.UInt32" {
+  (return loc=16:5 (member ty="Swift.UInt32" loc=16:18 ref=@"Swift.Float.bitPattern" base=(var ty="Swift.Float" loc=16:12 ref=@"value")))
+}

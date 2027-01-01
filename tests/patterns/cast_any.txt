@@ -1,0 +1,43 @@
+//=== Main
+//--- a.swift
+struct Pt { var x: Int; var y: Int }
+enum E { case a, b(Int) }
+//--- b.swift
+func text(_ v: Any) -> String {
+    switch v {
+    case 0 as Int: return "int zero"
+    case let n as Int: return "int \(n)"
+    case let d as Double where d > 1: return "big double \(d)"
+    case is Double: return "double"
+    case let s as String: return "string \(s)"
+    case let p as Pt: return "pt \(p.x) \(p.y)"
+    case let (a, b) as (Int, String): return "tuple \(a) \(b)"
+    case let e as E:
+        switch e {
+        case .a: return "E a"
+        case .b(let n): return "E b \(n)"
+        }
+    case let xs as [Int]: return "ints \(xs.count)"
+    default: return "something"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let vs: [Any] = [0, 5, 2.5, 0.5, "hi", Pt(x: 1, y: 2), (3, "t"), E.a, E.b(4), [1, 2, 3], true]
+        for v in vs { print(text(v)) }
+    }
+}
+//=== expect
+int zero
+int 5
+big double 2.5
+double
+string hi
+pt 1 2
+tuple 3 t
+E a
+E b 4
+ints 3
+something

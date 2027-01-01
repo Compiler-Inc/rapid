@@ -1,0 +1,247 @@
+=== call_missing_arg
+func g(_ a: Int, _ b: Int) {}
+func f() { g(1) }
+--- a.swift:2 missing_argument_positional
+=== call_missing_labeled
+func g(a: Int, b: Int) {}
+func f() { g(a: 1) }
+--- a.swift:2 missing_argument_named
+=== call_extra_arg
+func g(_ a: Int) {}
+func f() { g(1, 2) }
+--- a.swift:2 extra_argument_positional
+=== call_extra_none
+func g() {}
+func f() { g(2) }
+--- a.swift:2 extra_argument_to_nullary_call
+=== call_wrong_label
+func g(a: Int) {}
+func f() { g(b: 1) }
+--- a.swift:2 wrong_argument_labels
+=== call_missing_label
+func g(a: Int) {}
+func f() { g(1) }
+--- a.swift:2 missing_argument_labels
+=== call_extraneous_label
+func g(_ a: Int) {}
+func f() { g(a: 1) }
+--- a.swift:2 extra_argument_labels
+=== call_order
+func g(a: Int, b: Int) {}
+func f() { g(b: 1, a: 2) }
+--- a.swift:2 argument_out_of_order_named_named
+=== call_type
+func g(_ a: Int) {}
+func f() { g("x") }
+--- a.swift:2 cannot_convert_argument_value
+=== call_nonfunction
+func f() { let a = 1; a() }
+--- a.swift:1 cannot_call_non_function_value
+=== call_overload_none
+func g(_ a: Int) {}
+func g(_ a: String) {}
+func f() { g(1.5) }
+--- a.swift:3 no_overloads_match_exactly_in_call
+=== call_overload_ambiguous
+func g(_ a: Int8) {}
+func g(_ a: Int16) {}
+func f() { g(1) }
+--- a.swift:3 ambiguous_decl_ref
+=== call_ambiguous_return
+func g() -> Int { 1 }
+func g() -> String { "" }
+func f() { let a = g(); _ = a }
+--- a.swift:3 ambiguous_decl_ref
+=== call_init_missing
+struct S { var a: Int }
+func f() { _ = S() }
+--- a.swift:2 missing_argument_named
+=== call_init_label
+struct S { var a: Int }
+func f() { _ = S(b: 1) }
+--- a.swift:2 wrong_argument_labels
+=== call_init_type
+struct S { var a: Int }
+func f() { _ = S(a: "x") }
+--- a.swift:2 cannot_convert_argument_value
+=== call_init_private_member/a.swift
+struct S { private var a: Int }
+=== call_init_private_member/b.swift
+func f() { _ = S(a: 1) }
+--- b.swift:1 init_candidate_inaccessible
+=== call_init_class
+class C { init(x: Int) {} }
+func f() { _ = C() }
+--- a.swift:2 missing_argument_named
+=== call_init_inherited
+class C { init(x: Int) {} }
+class D: C { init(y: String) { super.init(x: 1) } }
+func f() { _ = D(x: 1) }
+--- a.swift:3 wrong_argument_labels
+=== call_init_protocol
+protocol P { init() }
+func f() { _ = P() }
+--- a.swift:2 construct_protocol_by_name
+=== call_init_enum
+enum E { case a }
+func f() { _ = E() }
+--- a.swift:2 no_accessible_initializers
+=== call_closure_args
+func g(_ c: (Int) -> Void) {}
+func f() { g { a, b in } }
+--- a.swift:2 closure_argument_list_tuple
+=== call_closure_noargs
+func g(_ c: (Int) -> Void) {}
+func f() { g { print("x") } }
+--- a.swift:2 closure_argument_list_missing
+=== call_closure_return
+func g(_ c: () -> Int) {}
+func f() { g { "x" } }
+--- a.swift:2 cannot_convert_closure_result
+=== call_closure_param_type
+func g(_ c: (Int) -> Void) {}
+func f() { g { (a: String) in } }
+--- a.swift:2 cannot_convert_argument_value
+=== call_closure_body
+func g(_ c: (Int) -> Int) {}
+func f() { g { $0 + "x" } }
+--- a.swift:2 cannot_convert_argument_value
+=== call_closure_body_member
+func f(_ a: [String]) -> [Int] { a.map { $0.size } }
+--- a.swift:1 could_not_find_value_member
+=== call_closure_multi
+func f(_ a: [String]) -> [Int] { a.map { let b = $0; return b } }
+--- a.swift:1 cannot_convert_closure_result
+=== call_closure_dollar
+func g(_ c: () -> Int) {}
+func f() { g { $0 } }
+--- a.swift:2 closure_argument_list_tuple
+=== call_trailing_none
+func g(_ a: Int) {}
+func f() { g(1) { } }
+--- a.swift:2 extra_trailing_closure_in_call
+=== call_mutating_static
+struct S { mutating func m() {}; static func s() {} }
+func f() { S.m() }
+--- a.swift:2 instance_member_use_on_type
+=== call_static_method_on_value
+struct S { static func s() {} }
+func f(_ s: S) { s.s() }
+--- a.swift:2 could_not_use_type_member_on_instance
+=== call_unused_label_method
+struct S { func m(at i: Int) {} }
+func f(_ s: S) { s.m(1) }
+--- a.swift:2 missing_argument_labels
+=== call_library_type
+func f(_ a: [Int]) -> Bool { a.contains("x") }
+--- a.swift:1 types_not_equal_decl
+=== call_library_label
+func f(_ a: [Int]) { _ = a.index(1, by: 2) }
+--- a.swift:1 no_overloads_match_exactly_in_call
+=== call_library_member
+func f(_ a: [Int]) -> Int { a.length }
+--- a.swift:1 could_not_find_value_member
+=== call_library_generic
+struct S {}
+func f(_ a: [S]) -> [S] { a.sorted() }
+--- a.swift:2 type_does_not_conform_in_decl_ref
+=== call_library_contains
+struct S {}
+func f(_ a: [S], _ s: S) -> Bool { a.contains(s) }
+--- a.swift:2 missing_argument_labels
+=== call_library_reduce
+func f(_ a: [Int]) -> String { a.reduce(0) { $0 + $1 } }
+--- a.swift:1 cannot_convert_to_return_type
+=== call_print_label
+func f() { print("a", seperator: "b") }
+--- a.swift:1 wrong_argument_labels
+=== call_int_init
+struct S {}
+func f(_ s: S) -> Int { Int(s) }
+--- a.swift:2 no_overloads_match_exactly_in_call
+=== call_int_string_optional
+func f() -> Int { Int("4") }
+--- a.swift:1 optional_not_unwrapped
+=== call_string_joined
+func f(_ a: [Int]) -> String { a.joined() }
+--- a.swift:1 no_overloads_match_exactly_in_call
+=== call_dictionary_nonopt
+func f(_ a: [String: Int]) -> Int { a["x"] }
+--- a.swift:1 optional_not_unwrapped
+=== call_min_mixed
+func f(_ a: Int, _ b: Double) { _ = min(a, b) }
+--- a.swift:1 conflicting_arguments_for_generic_parameter
+=== call_result_void_used
+func g() {}
+func f() -> Int { g() }
+--- a.swift:2 cannot_convert_to_return_type
+=== call_super_nosuper
+class C { func f() { super.f() } }
+--- a.swift:1 super_no_superclass
+=== call_super_missing_member
+class B {}
+class C: B { func f() { super.g() } }
+--- a.swift:2 could_not_find_value_member
+=== call_optional_function
+func f(_ g: (() -> Void)?) { g() }
+--- a.swift:1 optional_not_unwrapped
+=== call_variadic
+func g(_ a: Int...) {}
+func f() { g(1, "x") }
+--- a.swift:2 cannot_convert_argument_value
+=== call_autoclosure
+func g(_ a: @autoclosure () -> Int) {}
+func f() { g("x") }
+--- a.swift:2 cannot_convert_argument_value
+=== call_escaping
+func g(_ a: @escaping () -> Void) {}
+func f(_ c: () -> Void) { g(c) }
+--- a.swift:2 passing_noattrfunc_to_attrfunc
+=== call_escaping_store
+var h: () -> Void = {}
+func f(_ c: () -> Void) { h = c }
+---6 a.swift:1 shared_mutable_state_decl
+--- a.swift:2 assigning_noattrfunc_to_attrfunc
+=== call_binary_operator_missing
+struct S {}
+func f(_ s: S) { _ = s + s }
+--- a.swift:2 cannot_apply_binop_to_same_args
+=== call_unary
+struct S {}
+func f(_ s: S) { _ = -s }
+--- a.swift:2 cannot_apply_unop_to_arg
+=== call_not_int
+func f(_ s: Int) -> Bool { !s }
+--- a.swift:1 integer_used_as_boolean
+=== call_and_int
+func f(_ s: Int) -> Bool { s && true }
+--- a.swift:1 integer_used_as_boolean
+=== call_nil_coalesce
+func f(_ s: Int?) -> Int { s ?? "x" }
+--- a.swift:1 cannot_convert_argument_value
+=== call_nonassoc
+func f(_ a: Int, _ b: Int, _ c: Int) -> Bool { a == b == c }
+--- a.swift:1 non_associative_adjacent_operators
+=== call_range_mixed
+func f(_ a: Int) { _ = 0..<"x" }
+--- a.swift:1 conflicting_arguments_for_generic_parameter
+=== call_foundation
+import Foundation
+func f() -> Date { Date(timeInterval: 1) }
+--- a.swift:2 missing_argument_named
+=== call_foundation_type
+import Foundation
+func f() -> URL { URL(string: "x") }
+--- a.swift:2 optional_not_unwrapped
+=== call_objc_arg
+import Foundation
+func f(_ n: NSNumber) { n.compare("x") }
+--- a.swift:2 cannot_convert_argument_value
+=== sub_wrong_label
+struct S { subscript(at i: Int) -> Int { i } }
+func f(_ s: S) -> Int { s[1] }
+--- a.swift:2 missing_argument_labels
+=== sub_getonly
+struct S { subscript(i: Int) -> Int { i } }
+func f() { var s = S(); s[1] = 2 }
+--- a.swift:2 assignment_subscript_has_immutable_base

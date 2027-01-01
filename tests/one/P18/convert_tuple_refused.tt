@@ -1,0 +1,27 @@
+decls {
+func two(_ f: @escaping (Any, Any) -> Int) -> ((Int, Int), ()) -> Int { }
+func results(_ f: @escaping () -> ((Int, Int), ())) -> () -> (Any, Any) { }
+func nested(_ f: @escaping () -> ((Int, Int), Int)) -> () -> Any { }
+func labels(_ f: @escaping () -> (a: Int, b: Int)) -> () -> Any { }
+func nestedParam(_ f: @escaping (Any) -> Int) -> (((Int, Int), Int)) -> Int { }
+func deep(_ f: @escaping (() -> Any) -> Int) -> (() -> (a: Int, b: Int)) -> Int { }
+}
+
+body @"M.two(_:)"#"((Any, Any) -> Swift.Int) -> ((Swift.Int, Swift.Int), ()) -> Swift.Int" {
+  (return (convert ty="((Swift.Int, Swift.Int), ()) -> Swift.Int" how=func (var ty="(Any, Any) -> Swift.Int" ref=@"f")))
+}
+body @"M.results(_:)"#"(() -> ((Swift.Int, Swift.Int), ())) -> () -> (Any, Any)" {
+  (return (convert ty="() -> (Any, Any)" how=func (var ty="() -> ((Swift.Int, Swift.Int), ())" ref=@"f")))
+}
+body @"M.nested(_:)"#"(() -> ((Swift.Int, Swift.Int), Swift.Int)) -> () -> Any" {
+  (return (convert ty="() -> Any" how=func (var ty="() -> ((Swift.Int, Swift.Int), Swift.Int)" ref=@"f")))
+}
+body @"M.labels(_:)"#"(() -> (a: Swift.Int, b: Swift.Int)) -> () -> Any" {
+  (return (convert ty="() -> Any" how=func (var ty="() -> (a: Swift.Int, b: Swift.Int)" ref=@"f")))
+}
+body @"M.nestedParam(_:)"#"((Any) -> Swift.Int) -> (((Swift.Int, Swift.Int), Swift.Int)) -> Swift.Int" {
+  (return (convert ty="(((Swift.Int, Swift.Int), Swift.Int)) -> Swift.Int" how=func (var ty="(Any) -> Swift.Int" ref=@"f")))
+}
+body @"M.deep(_:)"#"((@noescape () -> Any) -> Swift.Int) -> (@noescape () -> (a: Swift.Int, b: Swift.Int)) -> Swift.Int" {
+  (return (convert ty="(@noescape () -> (a: Swift.Int, b: Swift.Int)) -> Swift.Int" how=func (var ty="(@noescape () -> Any) -> Swift.Int" ref=@"f")))
+}

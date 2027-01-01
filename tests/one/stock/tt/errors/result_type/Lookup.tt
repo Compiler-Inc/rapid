@@ -1,0 +1,38 @@
+decls {
+func show(_ result: Result<Int, LookupError>) -> String { }
+
+func area(_ a: String, _ b: String) throws -> Int { }
+
+func half(_ key: String) -> Result<Double, LookupError> { }
+
+func captured(_ a: String, _ b: String) -> Result<Int, any Error> { }
+}
+
+decls {
+enum LookupError: Error, Equatable {
+    case missing(key: String)
+    case tooShort(Int)
+}
+
+func lookup(_ key: String) -> Result<Int, LookupError> { }
+}
+
+decls {
+}
+
+body @"M.LookupError.__derived_enum_equals(_:_:)"#"(M.LookupError, M.LookupError) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.lookup(_:)"#"(Swift.String) -> Swift.Result<Swift.Int, M.LookupError>" {
+  (guard loc=7:5 cond=(call ty="Swift.Bool" loc=7:21 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=7:15 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=7:11 ref=@"key")) (int ty="Swift.Int" loc=7:23 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) else= {
+    (return loc=8:9 (case ty="Swift.Result<Swift.Int, M.LookupError>" loc=8:17 ref=@"Swift.Result.failure(_:)" subs="<Swift.Int, M.LookupError>" func="(M.LookupError) -> Swift.Result<Swift.Int, M.LookupError>" (case ty="M.LookupError" loc=8:26 ref=@"M.LookupError.tooShort(_:)" func="(Swift.Int) -> M.LookupError" (member ty="Swift.Int" loc=8:39 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=8:35 ref=@"key")))))
+  })
+  (switch loc=10:5 subject=(var ty="Swift.String" loc=10:12 ref=@"key")
+    (clause loc=11:5 pat=(expr ty="Swift.String" hole=1 (call ty="Swift.Bool" loc=11:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=11:10 text="width" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=11:10 hole=1))) do= {
+      (return loc=11:19 (case ty="Swift.Result<Swift.Int, M.LookupError>" loc=11:27 ref=@"Swift.Result.success(_:)" subs="<Swift.Int, M.LookupError>" func="(Swift.Int) -> Swift.Result<Swift.Int, M.LookupError>" (int ty="Swift.Int" loc=11:35 text="640" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause loc=12:5 pat=(expr ty="Swift.String" hole=2 (call ty="Swift.Bool" loc=12:10 ref=@"Swift.~=(_:_:)"#"($0_0, $0_0) -> Swift.Bool" subs="<Swift.String>" func="(Swift.String, Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=12:10 text="height" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (placeholder ty="Swift.String" loc=12:10 hole=2))) do= {
+      (return loc=12:20 (case ty="Swift.Result<Swift.Int, M.LookupError>" loc=12:28 ref=@"Swift.Result.success(_:)" subs="<Swift.Int, M.LookupError>" func="(Swift.Int) -> Swift.Result<Swift.Int, M.LookupError>" (int ty="Swift.Int" loc=12:36 text="48" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (clause loc=13:5 default do= {
+      (return loc=13:14 (case ty="Swift.Result<Swift.Int, M.LookupError>" loc=13:22 ref=@"Swift.Result.failure(_:)" subs="<Swift.Int, M.LookupError>" func="(M.LookupError) -> Swift.Result<Swift.Int, M.LookupError>" (case ty="M.LookupError" loc=13:31 ref=@"M.LookupError.missing(key:)" func="(Swift.String) -> M.LookupError" (var ty="Swift.String" loc=13:44 ref=@"key"))))
+    }))
+}

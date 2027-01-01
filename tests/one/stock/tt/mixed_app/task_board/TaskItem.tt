@@ -1,0 +1,124 @@
+decls {
+import SwiftUI
+
+struct TaskRow: View {
+    let task: TaskItem
+    let onToggle: (Int) -> Void
+
+    var body: some View { get { } }
+}
+
+struct BoardView: View {
+    @ObservedObject var store: TaskStore
+
+    var header: String { get { } }
+
+    var rows: [TaskRow] { get { } }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import Foundation
+
+enum Effort: String, Codable, CaseIterable {
+    case small
+    case medium
+    case large = "very_large"
+
+    var points: Int { get { } }
+}
+
+struct TaskItem: Codable, Identifiable, Equatable {
+    let id: Int
+    var title: String
+    var effort: Effort
+    var due: Date?
+    var isDone: Swift.Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case effort
+        case due = "due_at"
+        case isDone = "done"
+    }
+}
+}
+
+decls {
+import Combine
+import Foundation
+
+@MainActor
+final class TaskStore: ObservableObject {
+    @Published private(set) var tasks: [TaskItem] = []
+    @Published var showsDone: Swift.Bool = true
+
+    var visible: [TaskItem] { get { } }
+
+    var remainingPoints: Int { get { } }
+
+    func load(_ text: String) throws { }
+
+    func save() throws -> String { }
+
+    func toggle(_ id: TaskItem.ID) { }
+
+    func add(_ title: String, effort: Effort, due: Date? = nil) { }
+}
+}
+
+decls {
+import Combine
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let store: M.TaskStore = TaskStore()
+var changes: Swift.Int = 0
+let subscription: Combine.AnyCancellable = store.objectWillChange.sink { changes += 1 }
+let board: M.BoardView = BoardView(store: store)
+}
+
+opaque @"M.TaskRow.body" { "@opaque(SwiftUI.View.onTapGesture(count:perform:), 0, <SwiftUICore.HStack<SwiftUI.TupleView<(Swift.Optional<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)>, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>)" }
+opaque @"M.BoardView.body" { "SwiftUICore.VStack<SwiftUI.ForEach<Swift.Array<M.TaskItem>, Swift.Int, M.TaskRow>>" }
+body @"M.Effort.points.get" {
+  (switch loc=9:9 subject=(var ty="M.Effort" loc=9:16 ref=@"self")
+    (clause loc=10:9 pat=(case ty="M.Effort" ref=@"M.Effort.small") do= {
+      (return loc=10:22 (int ty="Swift.Int" loc=10:29 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=11:9 pat=(case ty="M.Effort" ref=@"M.Effort.medium") do= {
+      (return loc=11:23 (int ty="Swift.Int" loc=11:30 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    })
+    (clause loc=12:9 pat=(case ty="M.Effort" ref=@"M.Effort.large") do= {
+      (return loc=12:22 (int ty="Swift.Int" loc=12:29 text="13" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+    }))
+}
+body @"M.Effort.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.Effort>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Effort.allCases.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Effort.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.init(rawValue:)"#"(Swift.String) -> Swift.Optional<M.TaskItem.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.init(stringValue:)"#"(Swift.String) -> Swift.Optional<M.TaskItem.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.init(intValue:)"#"(Swift.Int) -> Swift.Optional<M.TaskItem.CodingKeys>" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.intValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.rawValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.CodingKeys.stringValue.get" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.__derived_struct_equals(_:_:)"#"(M.TaskItem, M.TaskItem) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.encode(to:)"#"(any Swift.Encoder) throws -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.TaskItem.init(from:)"#"(any Swift.Decoder) throws -> M.TaskItem" {
+  (let_var pat=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" let @"container") init=(try ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" (open ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" hole=1 opened=1 value=(var ty="any Swift.Decoder" ref=@"decoder") body=(call ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"Swift.Decoder.container(keyedBy:)"#"($1_0.Type) throws -> Swift.KeyedDecodingContainer<$1_0>" subs="<@opened(1, any Swift.Decoder), M.TaskItem.CodingKeys>" dispatch=witness conf="@opened(1, any Swift.Decoder): Swift.Decoder" base=(placeholder ty="@opened(1, any Swift.Decoder)" hole=1) func="(M.TaskItem.CodingKeys.Type) throws -> Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" throws (type ty="M.TaskItem.CodingKeys.Type")))))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.TaskItem.id" direct base=(var ty="M.TaskItem" lvalue ref=@"self")) (try ty="Swift.Int" (call ty="Swift.Int" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Int.Type, $0_0) throws -> Swift.Int" subs="<M.TaskItem.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"container") func="(Swift.Int.Type, M.TaskItem.CodingKeys) throws -> Swift.Int" throws (type ty="Swift.Int.Type") (case ty="M.TaskItem.CodingKeys" ref=@"M.TaskItem.CodingKeys.id" func="() -> M.TaskItem.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.TaskItem.title" direct base=(var ty="M.TaskItem" lvalue ref=@"self")) (try ty="Swift.String" (call ty="Swift.String" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.String.Type, $0_0) throws -> Swift.String" subs="<M.TaskItem.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"container") func="(Swift.String.Type, M.TaskItem.CodingKeys) throws -> Swift.String" throws (type ty="Swift.String.Type") (case ty="M.TaskItem.CodingKeys" ref=@"M.TaskItem.CodingKeys.title" func="() -> M.TaskItem.CodingKeys")))))
+  (expr (assign ty="()" (member ty="M.Effort" lvalue ref=@"M.TaskItem.effort" direct base=(var ty="M.TaskItem" lvalue ref=@"self")) (try ty="M.Effort" (call ty="M.Effort" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"($1_0.Type, $0_0) throws -> $1_0" subs="<M.TaskItem.CodingKeys, M.Effort>" base=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"container") func="(M.Effort.Type, M.TaskItem.CodingKeys) throws -> M.Effort" throws (type ty="M.Effort.Type") (case ty="M.TaskItem.CodingKeys" ref=@"M.TaskItem.CodingKeys.effort" func="() -> M.TaskItem.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Optional<Foundation.Date>" lvalue ref=@"M.TaskItem.due" direct base=(var ty="M.TaskItem" lvalue ref=@"self")) (try ty="Swift.Optional<Foundation.Date>" (call ty="Swift.Optional<Foundation.Date>" ref=@"Swift.KeyedDecodingContainer.decodeIfPresent(_:forKey:)"#"($1_0.Type, $0_0) throws -> Swift.Optional<$1_0>" subs="<M.TaskItem.CodingKeys, Foundation.Date>" base=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"container") func="(Foundation.Date.Type, M.TaskItem.CodingKeys) throws -> Swift.Optional<Foundation.Date>" throws (type ty="Foundation.Date.Type") (case ty="M.TaskItem.CodingKeys" ref=@"M.TaskItem.CodingKeys.due" func="() -> M.TaskItem.CodingKeys")))))
+  (expr (assign ty="()" (member ty="Swift.Bool" lvalue ref=@"M.TaskItem.isDone" direct base=(var ty="M.TaskItem" lvalue ref=@"self")) (try ty="Swift.Bool" (call ty="Swift.Bool" ref=@"Swift.KeyedDecodingContainer.decode(_:forKey:)"#"(Swift.Bool.Type, $0_0) throws -> Swift.Bool" subs="<M.TaskItem.CodingKeys>" base=(var ty="Swift.KeyedDecodingContainer<M.TaskItem.CodingKeys>" ref=@"container") func="(Swift.Bool.Type, M.TaskItem.CodingKeys) throws -> Swift.Bool" throws (type ty="Swift.Bool.Type") (case ty="M.TaskItem.CodingKeys" ref=@"M.TaskItem.CodingKeys.isDone" func="() -> M.TaskItem.CodingKeys")))))
+  (return)
+}

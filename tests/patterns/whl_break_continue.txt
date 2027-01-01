@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Tick { case at(Int), stop }
+final class Clock {
+    var n = 0
+    func tick() -> Tick { n += 1; return n > 8 ? .stop : .at(n) }
+}
+//--- b.swift
+func run(_ c: Clock, limit: Int) {
+    while case .at(let t) = c.tick() {
+        if t % 2 == 0 { continue }
+        if t > limit { print("limit"); break }
+        print("tick", t)
+    }
+    print("after", c.n)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        run(Clock(), limit: 100)
+        run(Clock(), limit: 4)
+    }
+}
+//=== expect
+tick 1
+tick 3
+tick 5
+tick 7
+after 9
+tick 1
+tick 3
+limit
+after 5

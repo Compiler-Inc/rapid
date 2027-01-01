@@ -1,0 +1,104 @@
+in @"M.S.c.get"
+body @"M.S.c.get"
+expr 2 "a" type="Swift.Int" keeps (ref @"M.S.a" self of="M.S" self=@"self")
+in @"M.S.subscript(_:).get"
+body @"M.S.subscript(_:).get"
+expr 2 "i" type="Swift.Int" keeps (ref @"i")
+in @"M.C.init(_:)"
+body @"M.C.init(_:)"
+expr 4 "v = x" type="()" keeps
+expr 4 "v" type="Swift.Int" lvalue keeps (ref @"M.C.v" self of="M.C" self=@"self")
+expr 4 "x" type="Swift.Int" keeps (ref @"x")
+expr 4 "w = x" type="()" keeps
+expr 4 "w" type="Swift.Int" lvalue keeps (ref @"M.C.w" self of="M.C" self=@"self")
+expr 4 "x" nth=2 type="Swift.Int" keeps (ref @"x")
+in @"M.one()"
+body @"M.one()"
+expr 5 "\\S.a" type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps
+  (key_path ty="Swift.WritableKeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+            (member (ref @"M.S.a" expr of="M.S") ty="Swift.Int"))
+in @"M.two()"
+body @"M.two()"
+expr 6 "\\S.c" type="Swift.KeyPath<M.S, Swift.Int>" keeps
+  (key_path ty="Swift.KeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+            (member (ref @"M.S.c" expr of="M.S") ty="Swift.Int"))
+in @"M.three()"
+body @"M.three()"
+expr 7 "\\S.o?.b" type="Swift.KeyPath<M.S, Swift.Optional<Swift.Int>>" keeps
+  (key_path ty="Swift.KeyPath<M.S, Swift.Optional<Swift.Int>>" root="M.S" value="Swift.Optional<Swift.Int>"
+            (member (ref @"M.S.o" expr of="M.S") ty="Swift.Optional<M.S2>") (chain ty="M.S2")
+            (member (ref @"M.S2.b" expr of="M.S2") ty="Swift.Int") (wrap ty="Swift.Optional<Swift.Int>"))
+in @"M.four()"
+body @"M.four()"
+expr 8 "\\C.v" type="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" keeps
+  (key_path ty="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" root="M.C" value="Swift.Int"
+            (member (ref @"M.C.v" expr of="M.C") ty="Swift.Int"))
+in @"M.five()"
+body @"M.five()"
+expr 9 "\\C.w" type="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" keeps
+  (key_path ty="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" root="M.C" value="Swift.Int"
+            (member (ref @"M.C.w" expr of="M.C") ty="Swift.Int"))
+in @"M.six(_:)"
+body @"M.six(_:)"
+expr 10 "\\S.[i]" type="Swift.KeyPath<M.S, Swift.Int>" keeps
+  (key_path ty="Swift.KeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+            (subscript (ref @"M.S.subscript(_:)" expr of="M.S") hashable={"Swift.Int: Swift.Hashable"} ty="Swift.Int"))
+expr 10 "i" type="Swift.Int" keeps (ref @"i")
+in @"M.seven()"
+body @"M.seven()"
+expr 11 "\\S.a" type="(M.S) -> Swift.Int" keeps
+  (key_path ty="Swift.KeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int" function
+            (member (ref @"M.S.a" expr of="M.S") ty="Swift.Int"))
+in @"M.get(_:_:)"
+body @"M.get(_:_:)"
+expr 12 "s[keyPath: k]" type="Swift.Int" keeps
+expr 12 "s" type="M.S" keeps (ref @"s")
+expr 12 "k" type="Swift.KeyPath<M.S, Swift.Int>" keeps (ref @"k")
+in @"M.put(_:_:_:)"
+body @"M.put(_:_:_:)"
+expr 13 "s[keyPath: k] = v" type="()" keeps
+expr 13 "s[keyPath: k]" type="Swift.Int" lvalue keeps
+expr 13 "s" type="M.S" lvalue keeps (ref @"s")
+expr 13 "k" type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps (ref @"k")
+expr 13 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.ref(_:_:_:)"
+body @"M.ref(_:_:_:)"
+expr 14 "c[keyPath: k] = v" type="()" keeps
+expr 14 "c[keyPath: k]" type="Swift.Int" lvalue keeps
+expr 14 "c" type="M.C" keeps (ref @"c")
+expr 14 "k" type="Swift.ReferenceWritableKeyPath<M.C, Swift.Int>" keeps (ref @"k")
+expr 14 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.D.subscript(dynamicMember:).get"
+body @"M.D.subscript(dynamicMember:).get"
+expr 17 "s[keyPath: k]" type="Swift.Int" keeps
+expr 17 "s" type="M.S" keeps (ref @"M.D.s" self of="M.D" self=@"self")
+expr 17 "k" type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps (ref @"k")
+in @"M.D.subscript(dynamicMember:).set"
+body @"M.D.subscript(dynamicMember:).set"
+expr 17 "s[keyPath: k] = newValue" type="()" keeps
+expr 17 "s[keyPath: k]" nth=2 type="Swift.Int" lvalue keeps
+expr 17 "s" nth=2 type="M.S" lvalue keeps (ref @"M.D.s" self of="M.D" self=@"self")
+expr 17 "k" nth=2 type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps (ref @"k")
+expr 17 "newValue" type="Swift.Int" keeps (ref @"newValue")
+in @"M.dyn(_:)"
+body @"M.dyn(_:)"
+expr 19 "d.a" type="Swift.Int" keeps
+  (ref @"M.D.subscript(dynamicMember:)" expr of="M.D" dynamic="d[dynamicMember: \\.a]")
+expr 19 "d[dynamicMember: \\.a]" type="Swift.Int" keeps
+  (call (ref @"M.D.subscript(dynamicMember:)" expr of="M.D") func="(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int")
+expr 19 "\\.a" type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps
+  (key_path ty="Swift.WritableKeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+            (member (ref @"M.S.a" expr of="M.S") ty="Swift.Int"))
+expr 19 "d" type="M.D" keeps (ref @"d")
+in @"M.dynSet(_:_:)"
+body @"M.dynSet(_:_:)"
+expr 20 "d.a = v" type="()" keeps
+expr 20 "d.a" type="Swift.Int" lvalue keeps
+  (ref @"M.D.subscript(dynamicMember:)" expr of="M.D" dynamic="d[dynamicMember: \\.a]")
+expr 20 "d[dynamicMember: \\.a]" type="Swift.Int" lvalue keeps
+  (call (ref @"M.D.subscript(dynamicMember:)" expr of="M.D") func="(Swift.WritableKeyPath<M.S, Swift.Int>) -> Swift.Int")
+expr 20 "\\.a" type="Swift.WritableKeyPath<M.S, Swift.Int>" keeps
+  (key_path ty="Swift.WritableKeyPath<M.S, Swift.Int>" root="M.S" value="Swift.Int"
+            (member (ref @"M.S.a" expr of="M.S") ty="Swift.Int"))
+expr 20 "d" type="M.D" lvalue keeps (ref @"d")
+expr 20 "v" type="Swift.Int" keeps (ref @"v")

@@ -1,0 +1,18 @@
+//=== native Main/a.swift Main/b.swift
+//=== Main
+//--- a.swift
+struct S { var n: Int }
+private extension S { func h() -> Int { return n + 1 }
+    static func s() -> Int { return 2 } }
+private extension Int { func twice() -> Int { return self * 2 } }
+func one(_ s: S) -> Int { return s.h() * 100 + S.s() * 10 + 3.twice() }
+//--- b.swift
+private extension S { func h() -> Int { return n + 4 }
+    static func s() -> Int { return 5 } }
+private extension Int { func twice() -> Int { return self * 3 } }
+func two(_ s: S) -> Int { return s.h() * 100 + S.s() * 10 + 3.twice() }
+//--- main.swift
+let s = S(n: 1)
+print(one(s), two(s))
+//=== expect
+226 559

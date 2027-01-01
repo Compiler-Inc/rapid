@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+struct Num { var v: Int }
+//--- b.swift
+func run(_ n: Num) -> [String] {
+    var out: [String] = []
+    switch n.v {
+    case 1:
+        out.append("one")
+        fallthrough
+    case 2 where n.v > 5:
+        out.append("two")
+        if out.count > 5 { break }
+        fallthrough
+    default:
+        out.append("many")
+    }
+    return out
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for i in 0..<4 { print(run(Num(v: i))) }
+    }
+}
+//=== expect
+["many"]
+["one", "two", "many"]
+["many"]
+["many"]

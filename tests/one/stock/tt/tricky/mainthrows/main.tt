@@ -1,0 +1,34 @@
+decls {
+enum Oops: Error { case a }
+func f() throws -> Int { }
+func g() throws(Oops) -> Int { }
+let v: Swift.Int = try f()
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=4:1 pat=(var ty="Swift.Int" let @"M.v") init=(try ty="Swift.Int" loc=4:13 (call ty="Swift.Int" loc=4:13 ref=@"M.f()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws)))
+  (expr (try ty="()" loc=5:5 (call ty="()" loc=5:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:11 (convert ty="Any" loc=5:15 how=erase (call ty="Swift.Int" loc=5:15 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=5:15) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=5:11 ref=@"M.g()"#"() throws(M.Oops) -> Swift.Int" func="() throws(M.Oops) -> Swift.Int" throws) (var ty="Swift.Int" loc=5:17 ref=@"M.v")))) (default_arg ty="Swift.String" loc=5:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2))))
+}
+body @"M.Oops.__derived_enum_equals(_:_:)"#"(M.Oops, M.Oops) -> Swift.Bool" {
+  (let_var pat=(var ty="Swift.Int" let @"index_a"))
+  (switch subject=(var ty="M.Oops" ref=@"a")
+    (clause pat=(case ty="M.Oops" ref=@"M.Oops.a") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_a") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (let_var pat=(var ty="Swift.Int" let @"index_b"))
+  (switch subject=(var ty="M.Oops" ref=@"b")
+    (clause pat=(case ty="M.Oops" ref=@"M.Oops.a") do= {
+      (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"index_b") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    }))
+  (return (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"index_a") (var ty="Swift.Int" ref=@"index_b")))
+}
+body @"M.Oops.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Oops.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Oops>" func="(borrowing M.Oops) -> Swift.Int" (var ty="M.Oops" ref=@"self")))
+}
+body @"M.f()"#"() throws -> Swift.Int" {
+  (return (int ty="Swift.Int" loc=2:26 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.g()"#"() throws(M.Oops) -> Swift.Int" {
+  (return (int ty="Swift.Int" loc=3:32 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}

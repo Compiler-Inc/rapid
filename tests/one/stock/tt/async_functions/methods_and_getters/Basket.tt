@@ -1,0 +1,76 @@
+decls {
+struct Basket {
+    var tag: Int8
+    private var weights: [Double] = []
+
+    init(tag: Int8) { }
+
+    var total: Double {
+        get async { }
+    }
+
+    var heaviest: Double {
+        get async throws { }
+    }
+
+    mutating func add(_ weight: Double) async -> Int { }
+
+    static func filled(tag: Int8, with weights: [Double]) async -> Basket { }
+}
+
+enum BasketError: Error {
+    case empty(Int8)
+}
+}
+
+decls {
+class Courier {
+    let name: String
+    var trips: Swift.Int = 0
+
+    init(name: String) { }
+
+    func carry(_ basket: Basket) async -> String { }
+}
+
+final class CarefulCourier: Courier {
+    override func carry(_ basket: Basket) async -> String { }
+}
+
+func deliver() async -> [String] { }
+}
+
+decls {
+let basket: M.Basket = await Basket.filled(tag: -12, with: [4, 0.125])
+}
+
+body @"M.Basket.init(tag:)"#"(Swift.Int8) -> M.Basket" {
+  (expr (assign ty="()" loc=6:18 (member ty="Swift.Int8" lvalue loc=6:14 ref=@"M.Basket.tag" direct base=(var ty="M.Basket" lvalue loc=6:9 ref=@"self")) (var ty="Swift.Int8" loc=6:20 ref=@"tag")))
+  (return)
+}
+body @"M.Basket.total.get" {
+  (let_var loc=11:13 pat=(var ty="Swift.Double" var @"sum") init=(float ty="Swift.Double" loc=11:23 text="0.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=12:13 pat=(var ty="Swift.Double" let @"weight") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=12:27 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(member ty="Swift.Array<Swift.Double>" loc=12:27 ref=@"M.Basket.weights" base=(var ty="M.Basket" loc=12:27 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=12:13 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=12:13 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (await ty="()" loc=13:17 (call ty="()" loc=13:28 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=13:23) func="() async -> ()" async)))
+    (expr (call ty="()" loc=14:21 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=14:21) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=14:17 (var ty="Swift.Double" lvalue loc=14:17 ref=@"sum")) (var ty="Swift.Double" loc=14:24 ref=@"weight")))
+  })
+  (return loc=16:13 (load ty="Swift.Double" loc=16:20 (var ty="Swift.Double" lvalue loc=16:20 ref=@"sum")))
+}
+body @"M.Basket.heaviest.get" {
+  (guard loc=22:13 cond=(match pat=(some ty="Swift.Optional<Swift.Double>" (var ty="Swift.Double" let @"top")) (call ty="Swift.Optional<Swift.Double>" loc=22:37 ref=@"Swift.Sequence.max()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(member ty="Swift.Array<Swift.Double>" loc=22:29 ref=@"M.Basket.weights" base=(var ty="M.Basket" loc=22:29 ref=@"self")) func="() -> Swift.Optional<Swift.Double>")) else= {
+    (throw loc=22:50 (convert ty="any Swift.Error" loc=22:68 how=erase confs={ "M.BasketError: Swift.Error" } (case ty="M.BasketError" loc=22:68 ref=@"M.BasketError.empty(_:)" func="(Swift.Int8) -> M.BasketError" (member ty="Swift.Int8" loc=22:74 ref=@"M.Basket.tag" base=(var ty="M.Basket" loc=22:74 ref=@"self")))))
+  })
+  (return loc=23:13 (var ty="Swift.Double" loc=23:20 ref=@"top"))
+}
+body @"M.Basket.add(_:)"#"(Swift.Double) async -> Swift.Int" {
+  (expr (call ty="()" loc=28:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.Double>" base=(member ty="Swift.Array<Swift.Double>" lvalue loc=28:9 ref=@"M.Basket.weights" base=(var ty="M.Basket" lvalue loc=28:9 ref=@"self")) func="(consuming Swift.Double) -> ()" (var ty="Swift.Double" loc=28:24 ref=@"weight")))
+  (expr (await ty="()" loc=29:9 (call ty="()" loc=29:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=29:15) func="() async -> ()" async)))
+  (return loc=30:9 (member ty="Swift.Int" loc=30:24 ref=@"Swift.Array.count" subs="<Swift.Double>" base=(load ty="Swift.Array<Swift.Double>" loc=30:16 (member ty="Swift.Array<Swift.Double>" lvalue loc=30:16 ref=@"M.Basket.weights" base=(var ty="M.Basket" lvalue loc=30:16 ref=@"self")))))
+}
+body @"M.Basket.filled(tag:with:)"#"(Swift.Int8, Swift.Array<Swift.Double>) async -> M.Basket" {
+  (let_var loc=34:9 pat=(var ty="M.Basket" var @"basket") init=(call ty="M.Basket" loc=34:22 ref=@"M.Basket.init(tag:)"#"(Swift.Int8) -> M.Basket" allocating base=(type ty="M.Basket.Type" loc=34:22) func="(Swift.Int8) -> M.Basket" (var ty="Swift.Int8" loc=34:34 ref=@"tag")))
+  (for_in loc=35:9 pat=(var ty="Swift.Double" let @"weight") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=35:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=35:23 ref=@"weights") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=35:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=35:9 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (discard ty="()" loc=36:15 (await ty="Swift.Int" loc=36:17 (call ty="Swift.Int" loc=36:30 ref=@"M.Basket.add(_:)"#"(Swift.Double) async -> Swift.Int" base=(var ty="M.Basket" lvalue loc=36:23 ref=@"basket") func="(Swift.Double) async -> Swift.Int" async (var ty="Swift.Double" loc=36:34 ref=@"weight")))))
+  })
+  (return loc=38:9 (load ty="M.Basket" loc=38:16 (var ty="M.Basket" lvalue loc=38:16 ref=@"basket")))
+}

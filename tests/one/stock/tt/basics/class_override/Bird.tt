@@ -1,0 +1,26 @@
+decls {
+class Animal {
+    func legs() -> Int { }
+
+    func describe() -> String { }
+}
+}
+
+decls {
+final class Bird: Animal {
+    override func legs() -> Int { }
+}
+}
+
+decls {
+let animals: [Animal] = [Animal(), Bird()]
+}
+
+body @"M.Bird.legs()"#"() -> Swift.Int" {
+  (return loc=3:9 (int ty="Swift.Int" loc=3:16 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Bird.init()"#"() -> M.Bird" {
+  (expr (call ty="()" ref=@"M.Animal.init()"#"() -> M.Animal" base=(convert ty="M.Animal" how=upcast (var ty="M.Bird" ref=@"self")) func="() -> M.Animal"))
+  (return)
+}
+body @"M.Bird.deinit" { }

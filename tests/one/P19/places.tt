@@ -1,0 +1,369 @@
+decls {
+// The source of places.tt. No literals: they belong to another package.
+func id(_ i: Int) -> Int { }
+func n() -> Int { }
+func st() -> String { }
+func take(_ s: inout String) { }
+func two(_ a: inout Int, _ b: inout Int) { }
+func thr(_ s: inout String) throws { }
+
+struct P { var x: Int; var s: String; var c: C; var t: (Int, String) }
+class C {
+    var x: Int
+    var s: String
+    final var fs: String
+    final let l: String
+    final var p: P
+    weak var w: C?
+    unowned var u: C
+    unowned(unsafe) var uu: C
+    var z: Int { get { } set { } }
+    init(_ o: C) { }
+}
+struct G {
+    var n1: Int { get { } set { } }
+    var n2: Int { get { } set { } }
+    var gm: Int { mutating get { } }
+    var ns: Int { get { } nonmutating set { } }
+    subscript(i: Int, s: String) -> String { get { } set { } }
+    var kept: String
+    var cr: String { _read { } _modify { } }
+}
+struct H { var g: G; var a: P }
+
+func stored01(_ p: P) -> String { }
+func stored02(_ p: inout P) -> String { }
+func stored03(_ p: inout P, _ s: String) { }
+func stored04(_ p: inout P) { }
+func stored05(_ p: inout P) { }
+func stored06(_ a: inout Int, _ b: inout Int) { }
+func stored07(_ a: inout Int, _ b: inout Int) { }
+func final01(_ c: C) -> String { }
+func final02(_ c: C) { }
+func final03(_ c: C) { }
+func final04(_ c: C) { }
+func final05(_ c: C) -> String { }
+func final06(_ c: C) -> String { }
+func class01(_ c: C) -> String { }
+func class02(_ c: C) { }
+func class03(_ c: C) { }
+func class04(_ c: C) -> Int { }
+func class05(_ c: C) { }
+func class06(_ c: C) { }
+func weak01(_ c: C) -> C? { }
+func weak02(_ c: C, _ d: C) { }
+func weak03(_ c: C) -> C { }
+func weak04(_ c: C, _ d: C) { }
+func weak05(_ c: C, _ d: C) { }
+func weak06(_ c: C) -> C { }
+func prop01(_ g: inout G) { }
+func prop02(_ g: inout G) { }
+func prop03(_ g: inout G) -> Int { }
+func prop04(_ g: G) { }
+func prop05(_ g: inout G) { }
+func prop06(_ g: inout G) { }
+func prop07(_ g: inout G) -> String { }
+func prop08(_ g: inout G) { }
+func prop09(_ g: G) -> String { }
+func prop10(_ g: inout G) { }
+func prop11(_ h: inout H) { }
+func prop12(_ g: inout G) throws { }
+func prop13(_ c: C) throws { }
+func prop14(_ h: inout H) -> Int { }
+
+protocol Q { var v: String { get set }; static var sv: Int { get set } }
+func gen01<T: Q>(_ t: T) -> String { }
+func gen02<T: Q>(_ t: inout T) -> String { }
+func gen03<T: Q>(_ t: inout T) { }
+func gen04<T: Q>(_ t: inout T) { }
+func gen05<T: Q>(_ t: T.Type) { }
+func gen06<T>(_ x: inout T, _ y: T) { }
+struct Box<T> { var v: T; var w: T { get { } set { } } }
+func gen07<T>(_ b: inout Box<T>, _ t: T) -> T { }
+func gen08<T>(_ b: Box<T>) -> T { }
+func gen09(_ b: inout Box<Int>) -> Int { }
+
+func chain01(_ x: inout Int?) { }
+func chain02(_ c: C?) { }
+func chain03(_ p: inout P?) { }
+func force01(_ x: inout Int?) { }
+func force02(_ x: inout String?) { }
+
+struct I {
+    var a: Int
+    var b: Int { @storageRestrictions(initializes: a) init { } get { } set { } }
+    init() { }
+}
+struct E {
+    var t: Int { get throws { } }
+    var u: Int { get async { } }
+}
+func eff01(_ e: E) throws -> Int { }
+func eff02(_ e: E) async -> Int { }
+@MainActor class M1 { var z: String; init() { } }
+func hop01(_ m: M1) async -> String { }
+actor AC { var q: Int; init() { } }
+func hop02(_ a: AC) async -> Int { }
+
+var g0: Int = n()
+func glob01() -> Int { }
+func glob02() { }
+func glob03() { }
+struct GS { static var s: Int = n(); static let l: String = st() }
+func glob04() -> String { }
+}
+
+global pat=(var ty="Swift.Int" var @"M.g0") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.Int" var @"M.GS.s") {
+  (return (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+global pat=(var ty="Swift.String" let @"M.GS.l") {
+  (return (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String"))
+}
+body @"M.id(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=2:28 (var ty="Swift.Int" ref=@"i"))
+}
+body @"M.n()"#"() -> Swift.Int" {
+  (return loc=3:19 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.st()"#"() -> Swift.String" {
+  (return loc=4:23 (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String"))
+}
+body @"M.take(_:)"#"(inout Swift.String) -> ()" { }
+body @"M.two(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" { }
+body @"M.thr(_:)"#"(inout Swift.String) throws -> ()" { }
+body @"M.C.z.get" {
+  (return loc=19:24 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.C.z.set" { }
+body @"M.G.n1.get" {
+  (return loc=23:25 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.n1.set" { }
+body @"M.G.n2.get" {
+  (return loc=24:25 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.n2.set" { }
+body @"M.G.gm.get" {
+  (return loc=25:34 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.ns.get" {
+  (return loc=26:25 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.G.ns.set" { }
+body @"M.G.subscript(_:_:).get"#"(Swift.Int, Swift.String) -> Swift.String" {
+  (return loc=27:52 (var ty="Swift.String" ref=@"s"))
+}
+body @"M.G.subscript(_:_:).set"#"(Swift.Int, Swift.String) -> Swift.String" { }
+body @"M.G.cr.read" {
+  (yield loc=29:30 (member ty="Swift.String" ref=@"M.G.kept" base=(var ty="M.G" ref=@"self")))
+}
+body @"M.G.cr.modify" {
+  (yield loc=29:53 (member ty="Swift.String" lvalue ref=@"M.G.kept" base=(var ty="M.G" lvalue ref=@"self")))
+}
+body @"M.stored01(_:)"#"(M.P) -> Swift.String" {
+  (return loc=33:35 (member ty="Swift.String" ref=@"M.P.s" base=(var ty="M.P" ref=@"p")))
+}
+body @"M.stored02(_:)"#"(inout M.P) -> Swift.String" {
+  (return loc=34:41 (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(var ty="M.P" lvalue ref=@"p"))))
+}
+body @"M.stored03(_:_:)"#"(inout M.P, Swift.String) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(var ty="M.P" lvalue ref=@"p")) (var ty="Swift.String" ref=@"s")))
+}
+body @"M.stored04(_:)"#"(inout M.P) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(var ty="M.P" lvalue ref=@"p")))))
+}
+body @"M.stored05(_:)"#"(inout M.P) -> ()" {
+  (expr (assign ty="()" (elem ty="Swift.String" lvalue index=1 (member ty="(Swift.Int, Swift.String)" lvalue ref=@"M.P.t" base=(var ty="M.P" lvalue ref=@"p"))) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.stored06(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" {
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"a") (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"b"))))
+}
+body @"M.stored07(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" {
+  (expr (let ty="()" hole=1 value=(tuple ty="(Swift.Int, Swift.Int)" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"b")) (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"a"))) body=(discard ty="()" (tuple ty="((), ())" (assign ty="()" (var ty="Swift.Int" lvalue ref=@"a") (elem ty="Swift.Int" index=0 (placeholder ty="(Swift.Int, Swift.Int)" hole=1))) (assign ty="()" (var ty="Swift.Int" lvalue ref=@"b") (elem ty="Swift.Int" index=1 (placeholder ty="(Swift.Int, Swift.Int)" hole=1)))))))
+}
+body @"M.final01(_:)"#"(M.C) -> Swift.String" {
+  (return loc=40:34 (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.C.fs" base=(var ty="M.C" ref=@"c"))))
+}
+body @"M.final02(_:)"#"(M.C) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.C.fs" base=(var ty="M.C" ref=@"c")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.final03(_:)"#"(M.C) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.C.fs" base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.final04(_:)"#"(M.C) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(member ty="M.P" lvalue ref=@"M.C.p" base=(var ty="M.C" ref=@"c"))) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.final05(_:)"#"(M.C) -> Swift.String" {
+  (return loc=44:34 (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(member ty="M.P" lvalue ref=@"M.C.p" base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.final06(_:)"#"(M.C) -> Swift.String" {
+  (return loc=45:34 (member ty="Swift.String" ref=@"M.C.l" base=(var ty="M.C" ref=@"c")))
+}
+body @"M.class01(_:)"#"(M.C) -> Swift.String" {
+  (return loc=46:34 (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.C.s" dispatch=class base=(var ty="M.C" ref=@"c"))))
+}
+body @"M.class02(_:)"#"(M.C) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.C.s" dispatch=class base=(var ty="M.C" ref=@"c")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.class03(_:)"#"(M.C) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.C.s" dispatch=class base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.class04(_:)"#"(M.C) -> Swift.Int" {
+  (return loc=49:31 (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.C.z" dispatch=class base=(var ty="M.C" ref=@"c"))))
+}
+body @"M.class05(_:)"#"(M.C) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.C.z" dispatch=class base=(var ty="M.C" ref=@"c")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+body @"M.class06(_:)"#"(M.C) -> ()" {
+  (expr (call ty="()" ref=@"M.two(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" func="(inout Swift.Int, inout Swift.Int) -> ()" (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.C.x" dispatch=class base=(var ty="M.C" ref=@"c"))) (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.C.z" dispatch=class base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.weak01(_:)"#"(M.C) -> Swift.Optional<M.C>" {
+  (return loc=52:29 (convert ty="Swift.Optional<M.C>" how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.C>" (member ty="@sil_weak Swift.Optional<M.C>" lvalue ref=@"M.C.w" dispatch=class base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.weak02(_:_:)"#"(M.C, M.C) -> ()" {
+  (expr (assign ty="()" (member ty="@sil_weak Swift.Optional<M.C>" lvalue ref=@"M.C.w" dispatch=class base=(var ty="M.C" ref=@"c")) (convert ty="@sil_weak Swift.Optional<M.C>" how=lvalue_ref (convert ty="Swift.Optional<M.C>" how=wrap (var ty="M.C" ref=@"d")))))
+}
+body @"M.weak03(_:)"#"(M.C) -> M.C" {
+  (return loc=54:28 (convert ty="M.C" how=lvalue_ref (load ty="@sil_unowned M.C" (member ty="@sil_unowned M.C" lvalue ref=@"M.C.u" dispatch=class base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.weak04(_:_:)"#"(M.C, M.C) -> ()" {
+  (expr (assign ty="()" (member ty="@sil_unowned M.C" lvalue ref=@"M.C.u" dispatch=class base=(var ty="M.C" ref=@"c")) (convert ty="@sil_unowned M.C" how=lvalue_ref (var ty="M.C" ref=@"d"))))
+}
+body @"M.weak05(_:_:)"#"(M.C, M.C) -> ()" {
+  (expr (assign ty="()" (member ty="@sil_unmanaged M.C" lvalue ref=@"M.C.uu" dispatch=class base=(var ty="M.C" ref=@"c")) (convert ty="@sil_unmanaged M.C" how=lvalue_ref (var ty="M.C" ref=@"d"))))
+}
+body @"M.weak06(_:)"#"(M.C) -> M.C" {
+  (return loc=57:28 (convert ty="M.C" how=lvalue_ref (load ty="@sil_unmanaged M.C" (member ty="@sil_unmanaged M.C" lvalue ref=@"M.C.uu" dispatch=class base=(var ty="M.C" ref=@"c")))))
+}
+body @"M.prop01(_:)"#"(inout M.G) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.G.n1" base=(var ty="M.G" lvalue ref=@"g")) (call ty="Swift.Int" ref=@"M.id(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))))
+}
+body @"M.prop02(_:)"#"(inout M.G) -> ()" {
+  (expr (call ty="()" ref=@"M.two(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" func="(inout Swift.Int, inout Swift.Int) -> ()" (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.G.n1" base=(var ty="M.G" lvalue ref=@"g"))) (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.G.n2" base=(var ty="M.G" lvalue ref=@"g")))))
+}
+body @"M.prop03(_:)"#"(inout M.G) -> Swift.Int" {
+  (return loc=60:36 (member ty="Swift.Int" ref=@"M.G.gm" base=(var ty="M.G" lvalue ref=@"g")))
+}
+body @"M.prop04(_:)"#"(M.G) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.G.ns" base=(var ty="M.G" ref=@"g")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+body @"M.prop05(_:)"#"(inout M.G) -> ()" {
+  (expr (assign ty="()" (subscript ty="Swift.String" lvalue ref=@"M.G.subscript(_:_:)"#"(Swift.Int, Swift.String) -> Swift.String" base=(var ty="M.G" lvalue ref=@"g") func="(Swift.Int, Swift.String) -> Swift.String" (call ty="Swift.Int" ref=@"M.id(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.prop06(_:)"#"(inout M.G) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (subscript ty="Swift.String" lvalue ref=@"M.G.subscript(_:_:)"#"(Swift.Int, Swift.String) -> Swift.String" base=(var ty="M.G" lvalue ref=@"g") func="(Swift.Int, Swift.String) -> Swift.String" (call ty="Swift.Int" ref=@"M.id(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))))
+}
+body @"M.prop07(_:)"#"(inout M.G) -> Swift.String" {
+  (return loc=64:39 (load ty="Swift.String" (subscript ty="Swift.String" lvalue ref=@"M.G.subscript(_:_:)"#"(Swift.Int, Swift.String) -> Swift.String" base=(var ty="M.G" lvalue ref=@"g") func="(Swift.Int, Swift.String) -> Swift.String" (call ty="Swift.Int" ref=@"M.id(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String"))))
+}
+body @"M.prop08(_:)"#"(inout M.G) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.G.cr" base=(var ty="M.G" lvalue ref=@"g")))))
+}
+body @"M.prop09(_:)"#"(M.G) -> Swift.String" {
+  (return loc=66:33 (member ty="Swift.String" ref=@"M.G.cr" base=(var ty="M.G" ref=@"g")))
+}
+body @"M.prop10(_:)"#"(inout M.G) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.G.cr" base=(var ty="M.G" lvalue ref=@"g")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.prop11(_:)"#"(inout M.H) -> ()" {
+  (expr (call ty="()" ref=@"M.two(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" func="(inout Swift.Int, inout Swift.Int) -> ()" (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.G.n1" base=(member ty="M.G" lvalue ref=@"M.H.g" base=(var ty="M.H" lvalue ref=@"h")))) (inout ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.P.x" base=(member ty="M.P" lvalue ref=@"M.H.a" base=(var ty="M.H" lvalue ref=@"h"))))))
+}
+body @"M.prop12(_:)"#"(inout M.G) throws -> ()" {
+  (expr (try ty="()" (call ty="()" ref=@"M.thr(_:)"#"(inout Swift.String) throws -> ()" func="(inout Swift.String) throws -> ()" throws (inout ty="Swift.String" (subscript ty="Swift.String" lvalue ref=@"M.G.subscript(_:_:)"#"(Swift.Int, Swift.String) -> Swift.String" base=(var ty="M.G" lvalue ref=@"g") func="(Swift.Int, Swift.String) -> Swift.String" (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int") (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String"))))))
+}
+body @"M.prop13(_:)"#"(M.C) throws -> ()" {
+  (expr (try ty="()" (call ty="()" ref=@"M.thr(_:)"#"(inout Swift.String) throws -> ()" func="(inout Swift.String) throws -> ()" throws (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.C.s" dispatch=class base=(var ty="M.C" ref=@"c"))))))
+}
+body @"M.prop14(_:)"#"(inout M.H) -> Swift.Int" {
+  (return loc=71:36 (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.G.n1" base=(member ty="M.G" lvalue ref=@"M.H.g" base=(var ty="M.H" lvalue ref=@"h")))))
+}
+body @"M.gen01(_:)"#"($0_0) -> Swift.String" {
+  (return loc=74:38 (member ty="Swift.String" ref=@"M.Q.v" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q" base=(var ty="$0_0" ref=@"t")))
+}
+body @"M.gen02(_:)"#"(inout $0_0) -> Swift.String" {
+  (return loc=75:44 (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.Q.v" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q" base=(var ty="$0_0" lvalue ref=@"t"))))
+}
+body @"M.gen03(_:)"#"(inout $0_0) -> ()" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Q.v" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q" base=(var ty="$0_0" lvalue ref=@"t")) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))
+}
+body @"M.gen04(_:)"#"(inout $0_0) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.Q.v" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q" base=(var ty="$0_0" lvalue ref=@"t")))))
+}
+body @"M.gen05(_:)"#"($0_0.Type) -> ()" {
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"M.Q.sv" subs="<$0_0>" dispatch=witness conf="$0_0: M.Q" base=(var ty="$0_0.Type" ref=@"t")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+body @"M.gen06(_:_:)"#"(inout $0_0, $0_0) -> ()" {
+  (expr (assign ty="()" (var ty="$0_0" lvalue ref=@"x") (var ty="$0_0" ref=@"y")))
+}
+body @"M.Box.w.get" {
+  (return loc=80:44 (member ty="$0_0" ref=@"M.Box.v" subs="<$0_0>" base=(var ty="M.Box<$0_0>" ref=@"self")))
+}
+body @"M.Box.w.set" {
+  (expr (assign ty="()" (member ty="$0_0" lvalue ref=@"M.Box.v" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue ref=@"self")) (var ty="$0_0" ref=@"newValue")))
+}
+body @"M.gen07(_:_:)"#"(inout M.Box<$0_0>, $0_0) -> $0_0" {
+  (expr (assign ty="()" (member ty="$0_0" lvalue ref=@"M.Box.w" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue ref=@"b")) (var ty="$0_0" ref=@"t")))
+  (return loc=81:58 (load ty="$0_0" (member ty="$0_0" lvalue ref=@"M.Box.w" subs="<$0_0>" base=(var ty="M.Box<$0_0>" lvalue ref=@"b"))))
+}
+body @"M.gen08(_:)"#"(M.Box<$0_0>) -> $0_0" {
+  (return loc=82:35 (member ty="$0_0" ref=@"M.Box.v" subs="<$0_0>" base=(var ty="M.Box<$0_0>" ref=@"b")))
+}
+body @"M.gen09(_:)"#"(inout M.Box<Swift.Int>) -> Swift.Int" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Box.w" subs="<Swift.Int>" base=(var ty="M.Box<Swift.Int>" lvalue ref=@"b")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+  (return loc=83:53 (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.Box.w" subs="<Swift.Int>" base=(var ty="M.Box<Swift.Int>" lvalue ref=@"b"))))
+}
+body @"M.chain01(_:)"#"(inout Swift.Optional<Swift.Int>) -> ()" {
+  (expr (opt_scope ty="Swift.Optional<()>" (convert ty="Swift.Optional<()>" how=wrap (assign ty="()" (opt_bind ty="Swift.Int" lvalue (var ty="Swift.Optional<Swift.Int>" lvalue ref=@"x")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))))
+}
+body @"M.chain02(_:)"#"(Swift.Optional<M.C>) -> ()" {
+  (expr (opt_scope ty="Swift.Optional<()>" (convert ty="Swift.Optional<()>" how=wrap (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.C.x" dispatch=class base=(opt_bind ty="M.C" (var ty="Swift.Optional<M.C>" ref=@"c"))) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))))
+}
+body @"M.chain03(_:)"#"(inout Swift.Optional<M.P>) -> ()" {
+  (expr (opt_scope ty="Swift.Optional<()>" (convert ty="Swift.Optional<()>" how=wrap (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.P.s" base=(opt_bind ty="M.P" lvalue (var ty="Swift.Optional<M.P>" lvalue ref=@"p"))) (call ty="Swift.String" ref=@"M.st()"#"() -> Swift.String" func="() -> Swift.String")))))
+}
+body @"M.force01(_:)"#"(inout Swift.Optional<Swift.Int>) -> ()" {
+  (expr (assign ty="()" (force ty="Swift.Int" lvalue (var ty="Swift.Optional<Swift.Int>" lvalue ref=@"x")) (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+body @"M.force02(_:)"#"(inout Swift.Optional<Swift.String>) -> ()" {
+  (expr (call ty="()" ref=@"M.take(_:)"#"(inout Swift.String) -> ()" func="(inout Swift.String) -> ()" (inout ty="Swift.String" (force ty="Swift.String" lvalue (var ty="Swift.Optional<Swift.String>" lvalue ref=@"x")))))
+}
+body @"M.I.b.init" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.I.a" base=(var ty="M.I" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.I.b.get" {
+  (return loc=93:83 (member ty="Swift.Int" ref=@"M.I.a" base=(var ty="M.I" ref=@"self")))
+}
+body @"M.I.b.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.I.a" base=(var ty="M.I" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"newValue")))
+}
+body @"M.E.t.get" {
+  (return loc=97:31 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.E.u.get" {
+  (return loc=98:30 (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+body @"M.E.init()"#"() -> M.E" {
+}
+body @"M.eff01(_:)"#"(M.E) throws -> Swift.Int" {
+  (return loc=100:36 (try ty="Swift.Int" (load ty="Swift.Int" throws (member ty="Swift.Int" ref=@"M.E.t" base=(var ty="M.E" ref=@"e")))))
+}
+body @"M.hop02(_:)"#"(M.AC) async -> Swift.Int" {
+  (return loc=105:36 (await ty="Swift.Int" (load ty="Swift.Int" hop=self actor=(var ty="M.AC" ref=@"a") (member ty="Swift.Int" lvalue ref=@"M.AC.q" dispatch=class base=(var ty="M.AC" ref=@"a")))))
+}
+body @"M.glob01()"#"() -> Swift.Int" {
+  (return loc=108:24 (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.g0")))
+}
+body @"M.glob02()"#"() -> ()" {
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"M.g0") (call ty="Swift.Int" ref=@"M.n()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+body @"M.glob03()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.two(_:_:)"#"(inout Swift.Int, inout Swift.Int) -> ()" func="(inout Swift.Int, inout Swift.Int) -> ()" (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.g0")) (inout ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.GS.s" base=(type ty="M.GS.Type")))))
+}
+body @"M.GS.init()"#"() -> M.GS" {
+}
+body @"M.glob04()"#"() -> Swift.String" {
+  (return loc=112:27 (var ty="Swift.String" ref=@"M.GS.l" base=(type ty="M.GS.Type")))
+}

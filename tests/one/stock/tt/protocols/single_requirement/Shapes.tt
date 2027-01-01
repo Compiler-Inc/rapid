@@ -1,0 +1,48 @@
+decls {
+protocol Measurable {
+    func area() -> Int
+}
+
+struct Rectangle: Measurable {
+    var tag: Int8
+    var width: Int
+    var height: Int
+
+    func area() -> Int { }
+}
+
+struct Field: Measurable {
+    var name: String
+    var fenced: Bool
+    var plots: [Int]
+    var offset: Double
+
+    func area() -> Int { }
+}
+}
+
+decls {
+func areaText(of shape: any Measurable) -> String { }
+
+func isLarger(_ first: any Measurable, than second: any Measurable) -> Bool { }
+
+func standardPlot() -> any Measurable { }
+
+func openField(plots: [Int]) -> any Measurable { }
+}
+
+decls {
+let desk: M.Rectangle = Rectangle(tag: 5, width: 7, height: 6)
+let yard: M.Field = Field(name: "yard", fenced: true, plots: [10, 20, 31], offset: 4.5)
+}
+
+body @"M.Rectangle.area()"#"() -> Swift.Int" {
+  (return loc=11:9 (call ty="Swift.Int" loc=11:22 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=11:16 ref=@"M.Rectangle.width" base=(var ty="M.Rectangle" loc=11:16 ref=@"self")) (member ty="Swift.Int" loc=11:24 ref=@"M.Rectangle.height" base=(var ty="M.Rectangle" loc=11:24 ref=@"self"))))
+}
+body @"M.Field.area()"#"() -> Swift.Int" {
+  (let_var loc=22:9 pat=(var ty="Swift.Int" var @"total") init=(call ty="Swift.Int" loc=22:21 ref=@"Swift.Int.init(_:)"#"(Swift.Double) -> Swift.Int" allocating base=(type ty="Swift.Int.Type" loc=22:21) func="(Swift.Double) -> Swift.Int" (member ty="Swift.Double" loc=22:25 ref=@"M.Field.offset" base=(var ty="M.Field" loc=22:25 ref=@"self"))))
+  (for_in loc=23:9 pat=(var ty="Swift.Int" let @"plot") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=23:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Int>" loc=23:21 ref=@"M.Field.plots" base=(var ty="M.Field" loc=23:21 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=23:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=23:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=24:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=24:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=24:13 (var ty="Swift.Int" lvalue loc=24:13 ref=@"total")) (var ty="Swift.Int" loc=24:22 ref=@"plot")))
+  })
+  (return loc=26:9 (ternary ty="Swift.Int" loc=26:23 (member ty="Swift.Bool" loc=26:16 ref=@"M.Field.fenced" base=(var ty="M.Field" loc=26:16 ref=@"self")) (load ty="Swift.Int" loc=26:25 (var ty="Swift.Int" lvalue loc=26:25 ref=@"total")) (call ty="Swift.Int" loc=26:33 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=26:33) func="(Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=26:34 (var ty="Swift.Int" lvalue loc=26:34 ref=@"total")))))
+}

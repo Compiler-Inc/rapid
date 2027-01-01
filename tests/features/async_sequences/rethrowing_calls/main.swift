@@ -1,0 +1,6 @@
+print(await sum([1, 2, 3], -1) as Any, await sum([1, 2, 3], 1) as Any)
+print(await calm(5), await calmOdd(5))
+print(await big([1, 2, 3, 4], -1), await big([1, 2], 2))
+print(try await passed(Steps(values: [2, 1, 3], failsAt: -1)))
+print(await task([2, 3], -1), await task([2, 3], 0))
+print(try await throwing(3), (try? await throwing(4)) as Any)

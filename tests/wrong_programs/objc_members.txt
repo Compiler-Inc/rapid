@@ -1,0 +1,53 @@
+=== right_objc
+import Foundation
+@objc enum E: Int { case a }
+@objc protocol P { func q(_ e: E) }
+class K: NSObject {}
+class C: NSObject {
+  @objc func a(_ x: Int, _ e: E, _ k: K, _ s: String?, _ l: [String], _ d: [String: Any], _ p: P?, _ f: () -> Void) -> E { .a }
+  @objc var b: Date?
+  @objc init(z: Int) {}
+  @objc func c() -> [K] { [] }
+  @objc func d(_ x: CGRect, _ i: IndexPath, _ u: URL?) async throws {}
+  func n(_ t: (Int, Int)) -> (Int, Int) { t }
+  @objc static func e(_ x: Any, _ y: AnyObject?) {}
+}
+=== wrong_objc
+import Foundation
+class K {}
+class L: K {}
+struct T {}
+enum F { case a }
+class C: NSObject {
+  @objc func a(_ x: Int, _ t: T) {}
+  @objc func b() -> T { T() }
+  @objc var c: F = .a
+  @objc init(z: T) {}
+  @objc func d(_ x: (Int, Int)) {}
+  @objc func e(_ x: [T]) {}
+  @objc static func f(_ x: T?) {}
+  @objc func g(_ x: Int??) {}
+  @objc func h(_ x: L, _ y: Int) {}
+  @objc func i() -> [K] { [] }
+  @objc var j: K?
+  @objc func k(_ x: Int?) {}
+}
+--- a.swift:10 objc_invalid_on_func_single_param_type
+--- a.swift:11 objc_invalid_on_func_single_param_type
+--- a.swift:12 objc_invalid_on_func_single_param_type
+--- a.swift:7 objc_invalid_on_func_param_type
+--- a.swift:8 objc_invalid_on_func_result_type
+--- a.swift:9 objc_invalid_on_var
+--- a.swift:13 objc_invalid_on_func_single_param_type
+--- a.swift:14 objc_invalid_on_func_single_param_type
+--- a.swift:15 objc_invalid_on_func_param_type
+--- a.swift:16 objc_invalid_on_func_result_type
+--- a.swift:17 objc_invalid_on_var
+--- a.swift:18 objc_invalid_on_func_single_param_type
+=== main_twice/a.swift
+@main struct A { static func main() {} }
+=== main_twice/b.swift
+@main enum B { static func main() {} }
+struct C {}
+--- a.swift:1 attr_ApplicationMain_multiple
+--- b.swift:1 attr_ApplicationMain_multiple

@@ -1,0 +1,33 @@
+//=== Main
+//--- a.swift
+enum One { case only }
+enum Two { case a, b }
+enum Nine: CaseIterable { case a, b, c, d, e, f, g, h, i }
+//--- b.swift
+func code(_ n: Nine) -> Int {
+    switch n {
+    case .i: return 9
+    case .a, .e: return 1
+    case .b, .c, .d: return 2
+    case .f, .g, .h: return 3
+    }
+}
+func both(_ o: One, _ t: Two) -> String {
+    switch (o, t) {
+    case (.only, .a): return "only a"
+    case (.only, .b): return "only b"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(Nine.allCases.map(code))
+        print(both(.only, .a), both(.only, .b))
+        print(MemoryLayout<One>.size, MemoryLayout<Two>.size, MemoryLayout<Nine>.size)
+    }
+}
+//=== expect
+[1, 2, 2, 2, 1, 3, 3, 3, 9]
+only a only b
+0 1 1

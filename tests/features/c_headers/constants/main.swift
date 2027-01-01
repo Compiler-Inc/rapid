@@ -1,0 +1,3 @@
+showNumbers()
+showTexts()
+showEnums()

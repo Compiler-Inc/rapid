@@ -1,0 +1,17 @@
+print(applySet(["a", "b", "a"]) { $0.count })
+print(applyDict(["x": 10, "y": 20]) { $0["y"] ?? 0 })
+print(makeSingletonSet(7).contains(7))
+print(countAssocSet([1, 2, 2, 3]))
+print(lookupAssocDict(["k1", "k2"], 42, "k2") ?? 0)
+print(closedRangeCheck(1...5) { $0.contains(3) })
+print(tupleBoxScore("hi", 9))
+print(splatBoxScore("hi", 9))
+print(escapingBox(5) { $0.value * 4 })
+print(typedThrowSet(1) { s throws(TaggedError<Int>) in s }, typedThrowSet(1) { s throws(TaggedError<Int>) in throw .rejected(s) })
+print(consumingSetCount("c"), borrowingSetCount("b"))
+print(methodRefSet(SetHandler<Int>(), [1, 2, 3]))
+print(Holder([10, 10, 20]).withSet { $0.count })
+print(Outer<String>().combine("ok", 99) { $0.contains(99) ? "yes" : "no" })
+let ma = await mainActorBox(6) { $0.value + 1 }
+let iso = await isolatedAnyBox(8) { $0.value + 2 }
+print(ma, iso)

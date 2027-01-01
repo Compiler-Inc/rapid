@@ -1,0 +1,137 @@
+=== later
+class A { func f() {}; var v: Int { 1 }; init(x: Int) {} }
+class B: A {
+    @available(macOS 99, *) override func f() {}
+    @available(macOS 99, *) override var v: Int { 2 }
+    @available(macOS 99, *) override init(x: Int) { super.init(x: x) }
+}
+--- a.swift:5 override_less_available
+--- a.swift:3 override_less_available
+--- a.swift:4 override_less_available
+=== right_later_both
+@available(macOS 99, *)
+class A { func f() {} }
+@available(macOS 99, *)
+class B: A { override func f() {} }
+class C { @available(macOS 99, *) func f() {} }
+class D: C { @available(macOS 99, *) override func f() {} }
+class E: C { @available(macOS 98, *) override func f() {} }
+=== right_later_class
+class A { func f() {} }
+@available(macOS 99, *)
+class B: A { override func f() {} }
+=== unavailable_override
+class A { func f() {}; func g() {} }
+class B: A { @available(*, unavailable) override func f() {}; @available(macOS, unavailable) override func g() {} }
+=== isolation
+@MainActor class A { func f() {}; nonisolated func g() {} }
+class B: A { nonisolated override func f() {}; @MainActor override func g() {} }
+--- a.swift:2 actor_isolation_override_mismatch
+=== sendable_type
+class A { func f(_ x: @escaping () -> Void) {} }
+class B: A { override func f(_ x: @escaping @Sendable () -> Void) {} }
+---6 a.swift:2 override_sendability_mismatch
+=== selector_twice
+import Foundation
+class C: NSObject {
+    @objc func a(x: Int) {}
+    @objc(aWithX:) func b(_ y: Int) {}
+    @objc var x: Int = 1
+    @objc func setX(_ v: Int) {}
+}
+--- a.swift:4 objc_redecl
+--- a.swift:6 objc_redecl
+=== selector_twice_extensions
+import Foundation
+class C: NSObject {}
+extension C { @objc func a(x: Int) {} }
+extension C { @objc(aWithX:) func b(_ y: Int) {} }
+--- a.swift:4 objc_redecl
+=== selector_twice_plain
+import Foundation
+class C: NSObject { @objc func a(_ x: Int) {}; @objc func a(_ x: String) {} }
+--- a.swift:2 objc_redecl_same
+=== selector_of_superclass
+import Foundation
+class A: NSObject { @objc func a() {} }
+class B: A { @objc(a) func other() {} }
+--- a.swift:3 objc_override_other
+=== right_selectors
+import Foundation
+class C: NSObject {
+    @objc func a(x: Int) {}
+    @objc(other:) func a(_ y: Int) {}
+    @objc static func a(x: Int) {}
+    func a(x: String) {}
+}
+=== selector_pieces
+import Foundation
+class C: NSObject {
+    @objc(run:) func go(name: String) throws {}
+    @objc(run) func stop(_ x: Int) {}
+    @objc(run:with:) func one(_ x: Int) {}
+    @objc(a:) var p: Int { 1 }
+}
+--- a.swift:3 objc_name_func_mismatch
+--- a.swift:4 objc_name_func_mismatch
+--- a.swift:5 objc_name_func_mismatch
+--- a.swift:6 objc_name_req_nullary
+=== objc_same_name
+import Foundation
+@objc(Same) class A: NSObject {}
+@objc(Same) class B: NSObject {}
+=== ownership
+class A { func f(_ x: consuming String) {}; func g(_ x: inout Int) {} }
+class B: A { override func f(_ x: borrowing String) {}; override func g(_ x: Int) {} }
+--- a.swift:2 method_does_not_override
+=== isolation_more
+@globalActor actor G { static let shared = G() }
+@MainActor class A { func f() {}; func g() async {}; var p: Int { 1 }; var q: Int { 1 }; init() {}; func h() {} }
+class B: A {
+    nonisolated override func g() async {}
+    nonisolated override var p: Int { 2 }
+    @G override var q: Int { 2 }
+    @G override func h() {}
+    override nonisolated init() { super.init() }
+}
+class C { nonisolated func f() {}; nonisolated func g() async {}; nonisolated var p: Int { 1 } }
+class D: C {
+    @MainActor override func f() {}
+    @MainActor override func g() async {}
+    @MainActor override var p: Int { 1 }
+}
+@MainActor class E: C { override func f() {} }
+class F { func f() {}; func g() async {} }
+class H: F {
+    @MainActor override func f() {}
+    @MainActor override func g() async {}
+}
+--- a.swift:6 actor_isolation_override_mismatch
+--- a.swift:7 actor_isolation_override_mismatch
+--- a.swift:12 actor_isolation_override_mismatch
+--- a.swift:14 actor_isolation_override_mismatch
+--- a.swift:19 actor_isolation_override_mismatch
+--- a.swift:8 actor_isolated_call_decl
+=== sendable_more
+class A {
+    func a(_ x: () -> Void) {}
+    func b(_ x: @escaping @Sendable () -> Void) {}
+    func c(_ x: (() -> Void)?) {}
+    func d() -> @Sendable () -> Void { {} }
+    func e() -> () -> Void { {} }
+    var f: () -> Void { {} }
+    init(_ x: @escaping () -> Void) {}
+}
+class B: A {
+    override func a(_ x: @Sendable () -> Void) {}
+    override func b(_ x: @escaping () -> Void) {}
+    override func c(_ x: (@Sendable () -> Void)?) {}
+    override func d() -> () -> Void { {} }
+    override func e() -> @Sendable () -> Void { {} }
+    override var f: @Sendable () -> Void { {} }
+    override init(_ x: @escaping @Sendable () -> Void) { super.init(x) }
+}
+---6 a.swift:17 override_global_actor_isolation_mismatch
+---6 a.swift:11 override_sendability_mismatch
+---6 a.swift:13 override_sendability_mismatch
+---6 a.swift:14 override_sendability_mismatch

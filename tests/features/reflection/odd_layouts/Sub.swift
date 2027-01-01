@@ -1,0 +1,2 @@
+struct A { var a: Int8 = 1; var b: Int16 = 2; var c: Bool = true }; struct B { var x = A(); var y: Bool = false; var z: Int32 = 3 }; enum C { case p(A), q(B), r(Bool, A), s }; struct D { var c: C? = .q(B()); var d: C?? = nil; var e: (A, C) = (A(), .s) }; enum F { case x(Double, Bool), y(Float?), z(Character), w([String: Int]), v }
+func v() -> [Any] { [A(), B(), C.p(A()), C.r(true, A()), C.s, D(), F.x(1.5, true), F.y(nil), F.z("q"), F.w(["a": 1]), F.v] }

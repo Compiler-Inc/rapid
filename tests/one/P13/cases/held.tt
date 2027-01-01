@@ -1,0 +1,60 @@
+types { @"M.Box" @"M.Pair" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.save(_:)"#"(() -> Swift.Int) -> ()" loc=2:6 end=2:38 { }
+body @"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" loc=3:6 end=3:47 {
+  (return loc=3:36 (call ty="Swift.Int" loc=3:43 value=(var ty="@noescape () -> Swift.Int" loc=3:43 ref=@"f") func="@noescape () -> Swift.Int"))
+}
+body @"M.mk()"#"() -> M.Box" refused="" loc=4:6 end=4:33 { }
+body @"M.look(_:)"#"(M.Box) -> Swift.Int" refused="" loc=5:6 end=5:39 { }
+body @"M.unused(_:)"#"(Swift.Int) -> ()" loc=6:6 end=6:50 {
+  (expr loc=6:25 (call ty="()" loc=6:25 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (let ty="() -> Swift.Int" loc=6:30 hole=1 value=(call ty="M.Box" loc=6:37 ref=@"M.mk()"#"() -> M.Box" func="() -> M.Box") body=(closure ty="() -> Swift.Int" loc=6:30 number=0 from=6:30 end=6:48 captures={ (value var=@"x" ty="Swift.Int") } {
+    (return loc=6:48 (var ty="Swift.Int" loc=6:46 ref=@"x"))
+  }))))
+}
+body @"M.second()"#"() -> ()" loc=7:6 end=7:58 {
+  (expr loc=7:17 (call ty="()" loc=7:17 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (let ty="() -> Swift.Int" loc=7:22 hole=1 value=(call ty="M.Box" loc=7:29 ref=@"M.mk()"#"() -> M.Box" func="() -> M.Box") body=(let ty="() -> Swift.Int" loc=7:22 hole=2 value=(call ty="M.Box" loc=7:39 ref=@"M.mk()"#"() -> M.Box" func="() -> M.Box") body=(closure ty="() -> Swift.Int" loc=7:22 number=0 from=7:22 end=7:56 captures={ (value inner=@"a" ty="M.Box" init=(placeholder ty="M.Box" loc=7:29 hole=1)) } {
+    (return loc=7:56 (call ty="Swift.Int" loc=7:48 ref=@"M.look(_:)"#"(M.Box) -> Swift.Int" func="(M.Box) -> Swift.Int" (var ty="M.Box" loc=7:53 ref=@"a")))
+  })))))
+}
+body @"M.first()"#"() -> ()" loc=8:6 end=8:57 {
+  (expr loc=8:16 (call ty="()" loc=8:16 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (let ty="() -> Swift.Int" loc=8:21 hole=1 value=(call ty="M.Box" loc=8:28 ref=@"M.mk()"#"() -> M.Box" func="() -> M.Box") body=(closure ty="() -> Swift.Int" loc=8:21 number=0 from=8:21 end=8:55 captures={ (value inner=@"b" ty="M.Box" init=(call ty="M.Box" loc=8:38 ref=@"M.mk()"#"() -> M.Box" func="() -> M.Box")) } {
+    (return loc=8:55 (call ty="Swift.Int" loc=8:47 ref=@"M.look(_:)"#"(M.Box) -> Swift.Int" func="(M.Box) -> Swift.Int" (var ty="M.Box" loc=8:52 ref=@"b")))
+  }))))
+}
+body @"M.weakly(_:_:)"#"(M.Box, Swift.Int) -> ()" loc=9:6 end=9:58 {
+  (expr loc=9:35 (call ty="()" loc=9:35 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (let ty="() -> Swift.Int" loc=9:40 hole=1 value=(convert ty="Swift.Optional<M.Box>" loc=9:48 how=wrap (var ty="M.Box" loc=9:48 ref=@"b")) body=(closure ty="() -> Swift.Int" loc=9:40 number=0 from=9:40 end=9:56 captures={ (value var=@"x" ty="Swift.Int") } {
+    (return loc=9:56 (var ty="Swift.Int" loc=9:54 ref=@"x"))
+  }))))
+}
+body @"M.nested(_:)"#"(M.Box) -> ()" loc=10:6 end=10:58 {
+  (expr loc=10:25 (call ty="()" loc=10:25 ref=@"M.save(_:)"#"(() -> Swift.Int) -> ()" func="(() -> Swift.Int) -> ()" (closure ty="() -> Swift.Int" loc=10:30 number=0 from=10:30 end=10:56 captures={ (value inner=@"b~2" ty="M.Box" init=(var ty="M.Box" loc=10:33 ref=@"b")) } {
+    (return loc=10:56 (call ty="Swift.Int" loc=10:39 ref=@"M.take(_:)"#"(@noescape () -> Swift.Int) -> Swift.Int" func="(@noescape () -> Swift.Int) -> Swift.Int" (closure ty="@noescape () -> Swift.Int" loc=10:44 number=0 from=10:44 end=10:54 captures={ (value var=@"b~2" ty="M.Box") } {
+      (return loc=10:54 (call ty="Swift.Int" loc=10:46 ref=@"M.look(_:)"#"(M.Box) -> Swift.Int" func="(M.Box) -> Swift.Int" (var ty="M.Box" loc=10:51 ref=@"b~2")))
+    })))
+  })))
+}
+body @"M.swapped(_:_:)"#"(M.Pair, Swift.Int) -> Swift.Int" refused="" loc=12:6 end=15:1 {
+  (return loc=14:5 (var ty="Swift.Int" loc=14:12 ref=@"x"))
+}
+body @"M.written(_:_:)"#"(Swift.Optional<Swift.Int>, Swift.Int) -> Swift.Int" loc=16:6 end=19:1 {
+  (if loc=17:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=17:8 (var ty="Swift.Int" loc=17:12 let @"y")) (var ty="Swift.Optional<Swift.Int>" loc=17:21 ref=@"o")) then={
+    (return loc=17:25 (var ty="Swift.Int" loc=17:32 ref=@"y"))
+  })
+  (return loc=18:5 (var ty="Swift.Int" loc=18:12 ref=@"x"))
+}
+body @"M.Box.clauses(_:)"#"(Swift.Optional<M.Box>) -> M.Box" loc=21:10 end=26:5 {
+  (switch loc=22:9 subject=(var ty="Swift.Optional<M.Box>" loc=22:16 ref=@"o")
+    (clause loc=23:9 pat=(some ty="Swift.Optional<M.Box>" loc=23:22 (var ty="M.Box" loc=23:18 let @"self~2")) do={
+      (return loc=23:25 (var ty="M.Box" loc=23:32 ref=@"self~2"))
+    })
+    (clause loc=24:9 default do={
+      (return loc=24:18 (var ty="M.Box" loc=24:25 ref=@"self"))
+    }))
+}
+body @"M.swapped(_:)"#"((x: Swift.Int, y: Swift.Int)) -> Swift.Int" refused="" loc=28:6 end=31:1 {
+  (return loc=30:5 (var ty="Swift.Int" loc=30:12 ref=@"b"))
+}
+refused 4:30 base: it is not known which function a call means: the script says nothing about a call in line 4
+refused 5:37 base: the type of a literal is not known
+refused 13:17 tuples: a label in a pattern is not that of the value
+refused 29:9 tuples: a label in a pattern is not that of the value

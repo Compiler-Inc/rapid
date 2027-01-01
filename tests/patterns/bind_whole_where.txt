@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+struct Pt: Equatable { var x: Int; var y: Int }
+//--- b.swift
+func spot(_ p: Pt) -> String {
+    switch p {
+    case let q where q.x == q.y: return "diagonal \(q.x)"
+    case let q where q.x == 0: return "axis \(q.y)"
+    case var q:
+        q.x += 1
+        return "moved \(q.x) \(q.y)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(spot(Pt(x: 2, y: 2)))
+        print(spot(Pt(x: 0, y: 4)))
+        print(spot(Pt(x: 5, y: 4)))
+    }
+}
+//=== expect
+diagonal 2
+axis 4
+moved 6 4

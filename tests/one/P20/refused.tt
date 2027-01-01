@@ -1,0 +1,23 @@
+// Switches that leave out a value. The type checker refuses them, and none of them may become a trap.
+decls {
+  func missingCase()
+  func missingOnlyWhere()
+  func missingInPair()
+  func missingInside()
+  func missingFalse()
+  func missingNone()
+  func missingKnownOfOpen()
+  func missingAfterEqual(_ key: H.Obj)
+  func missingEverything()
+  func complete()
+}
+body @"M.missingCase()" { (switch subject=(call ty="H.Plain" ref=@"H.makePlain()" func="() -> H.Plain") (clause pat=(case ty="H.Plain" ref=@"H.Plain.red") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (clause pat=(case ty="H.Plain" ref=@"H.Plain.blue") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) }
+body @"M.missingOnlyWhere()" { (switch subject=(call ty="H.Plain" ref=@"H.makePlain()" func="() -> H.Plain") (clause pat=(any ty="H.Plain") where=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) }
+body @"M.missingInPair()" { (switch subject=(call ty="(H.Shape, H.Shape)" ref=@"H.makePair()" func="() -> (H.Shape, H.Shape)") (clause pat=(tuple ty="(H.Shape, H.Shape)" (case ty="H.Shape" ref=@"H.Shape.empty") (any ty="H.Shape")) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (clause pat=(tuple ty="(H.Shape, H.Shape)" (any ty="H.Shape") (case ty="H.Shape" ref=@"H.Shape.empty")) do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) }
+body @"M.missingInside()" { (switch subject=(call ty="Swift.Optional<Swift.Optional<H.Obj>>" ref=@"H.makeMaybeMaybe()" func="() -> Swift.Optional<Swift.Optional<H.Obj>>") (clause pat=(some ty="Swift.Optional<Swift.Optional<H.Obj>>" (some ty="Swift.Optional<H.Obj>" (any ty="H.Obj"))) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (clause pat=(case ty="Swift.Optional<Swift.Optional<H.Obj>>" ref=@"Swift.Optional.none") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) }
+body @"M.missingFalse()" { (switch subject=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") (clause pat=(bool ty="Swift.Bool" true) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) }
+body @"M.missingNone()" { (switch subject=(call ty="Swift.Optional<H.Obj>" ref=@"H.makeMaybe()" func="() -> Swift.Optional<H.Obj>") (clause pat=(some ty="Swift.Optional<H.Obj>" (var ty="H.Obj" let @"o")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })) }
+body @"M.missingKnownOfOpen()" { (switch subject=(call ty="H.Growing" ref=@"H.makeGrowing()" func="() -> H.Growing") (clause pat=(case ty="H.Growing" ref=@"H.Growing.first") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) }
+body @"M.missingAfterEqual(_:)" { (switch subject=(call ty="H.Obj" ref=@"H.make()" func="() -> H.Obj") (clause pat=(expr ty="H.Obj" hole=5 (call ty="Swift.Bool" ref=@"H.same(_:_:)" func="(H.Obj, H.Obj) -> Swift.Bool" (var ty="H.Obj" ref=@"key") (placeholder ty="H.Obj" hole=5))) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })) }
+body @"M.missingEverything()" { (switch subject=(call ty="H.Plain" ref=@"H.makePlain()" func="() -> H.Plain")) }
+body @"M.complete()" { (switch subject=(call ty="H.Growing" ref=@"H.makeGrowing()" func="() -> H.Growing") (clause pat=(case ty="H.Growing" ref=@"H.Growing.first") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) }) (clause pat=(case ty="H.Growing" ref=@"H.Growing.second" (any ty="H.Obj")) do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) }

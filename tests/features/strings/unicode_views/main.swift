@@ -1,0 +1,8 @@
+print(measures(["", "plain", decomposed, composed, flag, family, "a\r\nb"]))
+print(decomposed == composed, decomposed.hashValue == composed.hashValue, codes(decomposed) == codes(composed))
+print(codes(composed), codes(flag))
+print(byteSum("AZ"), byteSum(composed))
+print(withoutAccents(decomposed), withoutAccents(composed))
+print(rebuilt([72, 195, 184, 33]), rebuilt([65, 255, 66]))
+print(String(decomposed.reversed()), decomposed.last == "\u{E9}")
+print((flag + flag).count, ("e" + "\u{301}").count)

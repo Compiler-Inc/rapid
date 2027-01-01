@@ -1,0 +1,6 @@
+var a = Log()
+a.entries.append("one")
+let b = Log()
+b.entries.append("two")
+a.append(b)
+print(a.entries.count, a.entries[0], a.entries[1])

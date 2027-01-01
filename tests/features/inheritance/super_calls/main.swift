@@ -1,0 +1,6 @@
+let plain = Step(name: "wash")
+print(execute(plain))
+let timed = TimedStep(name: "dry", seconds: 9.5)
+print(execute(timed))
+print(execute(timed))
+print(timed.runs, timed.seconds, plain.runs, timed.cost(of: -4))

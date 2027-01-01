@@ -1,0 +1,59 @@
+// Values made existential in all four representations, opened again, and the types of values.
+decls {
+  protocol P { func p() }
+  protocol Q { func q() }
+  protocol K: AnyObject { func k() }
+  class C: P, Q, K { func p(); func q(); func k() }
+  class D: C {}
+  struct S: P { var c: C; func p() }
+  struct Bad: Error { var c: C }
+  func erase(_ s: S) -> any P
+  func eraseClass(_ c: C) -> any K
+  func eraseGeneric<T: P>(_ t: T) -> any P
+  func eraseObject(_ c: C) -> AnyObject
+  func eraseError(_ b: Bad) -> any Error
+  func eraseMeta(_ s: S) -> any P.Type
+  func eraseMany(_ c: C) -> any P & Q
+  func narrow(_ x: any P & Q) -> any P
+  func narrowClass(_ x: any P & K) -> any K
+  func narrowToAny(_ x: any Error) -> Any
+  func callOpaque(_ x: any P)
+  func callClass(_ x: any K)
+  func callGeneric(_ x: any P)
+  func take<T: P>(_ t: T)
+  func typeOfStruct(_ s: S) -> S.Type
+  func typeOfClass(_ c: C) -> C.Type
+  func typeOfGeneric<T>(_ t: T) -> T.Type
+  func typeOfAny(_ x: any P) -> any P.Type
+}
+body @"M.erase(_:)" { (return (convert ty="any M.P" how=erase confs={"M.S: M.P"} (var ty="M.S" ref=@"s"))) }
+body @"M.eraseClass(_:)" { (return (convert ty="any M.K" how=erase confs={"M.C: M.K"} (var ty="M.C" ref=@"c"))) }
+body @"M.eraseGeneric(_:)" { (return (convert ty="any M.P" how=erase confs={"$0_0: M.P"} (var ty="$0_0" ref=@"t"))) }
+body @"M.eraseObject(_:)" { (return (convert ty="AnyObject" how=erase (var ty="M.C" ref=@"c"))) }
+body @"M.eraseError(_:)" { (return (convert ty="any Swift.Error" how=erase confs={"M.Bad: Swift.Error"} (var ty="M.Bad" ref=@"b"))) }
+body @"M.eraseMeta(_:)" { (return (convert ty="any M.P.Type" how=erase_meta confs={"M.S: M.P"} (type ty="M.S.Type"))) }
+body @"M.eraseMany(_:)" {
+  (return (convert ty="any M.P & M.Q" how=erase confs={"M.C: M.P" "M.C: M.Q"} (var ty="M.C" ref=@"c")))
+}
+body @"M.narrow(_:)" { (return (convert ty="any M.P" how=exist_to_exist (var ty="any M.P & M.Q" ref=@"x"))) }
+body @"M.narrowClass(_:)" { (return (convert ty="any M.K" how=exist_to_exist (var ty="any M.K & M.P" ref=@"x"))) }
+body @"M.narrowToAny(_:)" { (return (convert ty="Any" how=exist_to_exist (var ty="any Swift.Error" ref=@"x"))) }
+body @"M.callOpaque(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.P" ref=@"x")
+    body=(call ty="()" ref=@"M.P.p()" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>" func="() -> ()"
+               base=(placeholder ty="@opened(1, any M.P)" hole=1))))
+}
+body @"M.callClass(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.K" ref=@"x")
+    body=(call ty="()" ref=@"M.K.k()" dispatch=witness conf="@opened(1, any M.K): M.K" subs="<@opened(1, any M.K)>" func="() -> ()"
+               base=(placeholder ty="@opened(1, any M.K)" hole=1))))
+}
+body @"M.callGeneric(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.P" ref=@"x")
+    body=(call ty="()" ref=@"M.take(_:)" subs="<@opened(1, any M.P)>" func="(@opened(1, any M.P)) -> ()"
+               (placeholder ty="@opened(1, any M.P)" hole=1))))
+}
+body @"M.typeOfStruct(_:)" { (return (type_of ty="M.S.Type" (var ty="M.S" ref=@"s"))) }
+body @"M.typeOfClass(_:)" { (return (type_of ty="M.C.Type" (var ty="M.C" ref=@"c"))) }
+body @"M.typeOfGeneric(_:)" { (return (type_of ty="$0_0.Type" (var ty="$0_0" ref=@"t"))) }
+body @"M.typeOfAny(_:)" { (return (type_of ty="any M.P.Type" (var ty="any M.P" ref=@"x"))) }

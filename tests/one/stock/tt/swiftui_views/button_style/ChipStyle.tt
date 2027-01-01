@@ -1,0 +1,62 @@
+decls {
+import SwiftUI
+
+struct ActionBar: View {
+    let onSave: () -> Void
+    let onUndo: () -> Void
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct ChipStyle: ButtonStyle {
+    let height: CGFloat
+    var wide: Swift.Bool = false
+
+    func shade(pressed: Bool) -> Double { }
+
+    func makeBody(configuration: Configuration) -> some View { }
+}
+
+extension ButtonStyle where Self == ChipStyle {
+    static var chip: ChipStyle { get { } }
+
+    static func chip(height: CGFloat) -> ChipStyle { }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+var saves: Swift.Int = 0
+var undos: Swift.Int = 10
+let bar: M.ActionBar = ActionBar(onSave: { saves += 1 }, onUndo: { undos -= 3 })
+let style: M.ChipStyle = ChipStyle(height: 22, wide: true)
+}
+
+opaque @"M.ActionBar.body" { "SwiftUICore.HStack<SwiftUI.TupleView<(@opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>), @opaque(SwiftUI.View.buttonStyle(_:), 0, <SwiftUI.Button<SwiftUI.Color>, M.ChipStyle>))>>" }
+opaque @"M.ChipStyle.makeBody(configuration:)"#"(SwiftUI.ButtonStyleConfiguration) -> @opaque(M.ChipStyle.makeBody(configuration:), 0)" { "@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" }
+body @"M.ChipStyle.shade(pressed:)"#"(Swift.Bool) -> Swift.Double" {
+  (return loc=8:9 (ternary ty="Swift.Double" loc=8:24 (var ty="Swift.Bool" loc=8:16 ref=@"pressed") (float ty="Swift.Double" loc=8:26 text="0.4" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (ternary ty="Swift.Double" loc=8:38 (member ty="Swift.Bool" loc=8:33 ref=@"M.ChipStyle.wide" base=(var ty="M.ChipStyle" loc=8:33 ref=@"self")) (float ty="Swift.Double" loc=8:40 text="0.9" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Double" loc=8:46 text="1" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+}
+body @"M.ChipStyle.makeBody(configuration:)"#"(SwiftUI.ButtonStyleConfiguration) -> @opaque(M.ChipStyle.makeBody(configuration:), 0)" {
+  (let_var pat=(var ty="@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" var @"$__builder0") init=(call ty="@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" loc=14:14 ref=@"SwiftUICore.(SwiftUI.View).opacity(_:)"#"(Swift.Double) -> @opaque_result(0)" subs="<@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>" base=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)" loc=13:14 ref=@"SwiftUICore.(SwiftUI.View).frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" subs="<SwiftUI.ButtonStyleConfiguration.Label>" base=(member ty="SwiftUI.ButtonStyleConfiguration.Label" loc=12:23 ref=@"SwiftUI.ButtonStyleConfiguration.label" base=(var ty="SwiftUI.ButtonStyleConfiguration" loc=12:9 ref=@"configuration")) func="(Swift.Optional<CoreGraphics.CGFloat>, Swift.Optional<CoreGraphics.CGFloat>, SwiftUI.Alignment) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)" (ternary ty="Swift.Optional<CoreFoundation.CGFloat>" loc=13:32 (member ty="Swift.Bool" loc=13:27 ref=@"M.ChipStyle.wide" base=(var ty="M.ChipStyle" loc=13:27 ref=@"self")) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=13:34 text="120" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=13:40 text="45" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int"))) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (member ty="CoreFoundation.CGFloat" loc=13:52 ref=@"M.ChipStyle.height" base=(var ty="M.ChipStyle" loc=13:52 ref=@"self"))) (default_arg ty="SwiftUI.Alignment" loc=13:19 func=@"SwiftUI.View.frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" param=2 subs="<SwiftUI.ButtonStyleConfiguration.Label>")) func="(Swift.Double) -> @opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" (call ty="Swift.Double" loc=14:22 ref=@"M.ChipStyle.shade(pressed:)"#"(Swift.Bool) -> Swift.Double" base=(var ty="M.ChipStyle" loc=14:22 ref=@"self") func="@_Concurrency.MainActor @Sendable (Swift.Bool) -> Swift.Double" (member ty="Swift.Bool" loc=14:51 ref=@"SwiftUI.ButtonStyleConfiguration.isPressed" base=(var ty="SwiftUI.ButtonStyleConfiguration" loc=14:37 ref=@"configuration")))))
+  (return (convert ty="@opaque(M.ChipStyle.makeBody(configuration:), 0)" loc=11:62 how=to_opaque (call ty="@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" loc=11:62 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=11:62) func="(@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)) -> @opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" (load ty="@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" loc=12:9 (var ty="@opaque(SwiftUI.View.opacity(_:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.ButtonStyleConfiguration.Label>)>)" lvalue loc=12:9 ref=@"$__builder0")))))
+}
+body @"M.(SwiftUI.ButtonStyle).chip.get" {
+  (return (call ty="M.ChipStyle" loc=19:34 ref=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" allocating base=(type ty="M.ChipStyle.Type" loc=19:34) func="(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" (int ty="CoreFoundation.CGFloat" loc=19:52 text="18" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int") (default_arg ty="Swift.Bool" loc=19:43 func=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" param=1)))
+}
+body @"M.(SwiftUI.ButtonStyle).chip(height:)"#"(CoreFoundation.CGFloat) -> M.ChipStyle" {
+  (return (call ty="M.ChipStyle" loc=22:9 ref=@"M.ChipStyle.init(height:wide:)"#"(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" allocating base=(type ty="M.ChipStyle.Type" loc=22:9) func="(CoreFoundation.CGFloat, Swift.Bool) -> M.ChipStyle" (var ty="CoreFoundation.CGFloat" loc=22:27 ref=@"height") (bool ty="Swift.Bool" loc=22:41 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+}

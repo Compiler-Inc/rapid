@@ -1,0 +1,59 @@
+// Functions and types as values, local functions with captures, default arguments of another function.
+decls {
+  class C { func get(_ n: Int) -> Int; static func st(_ n: Int) -> Int }
+  struct S { var c: C; var n: Int; func get(_ n: Int) -> Int }
+  struct Any2<T> { var t: T; var n: Int }
+  protocol P { func need(_ n: Int) -> Int }
+  func twice(_ n: Int) -> Int
+  func same<T>(_ t: T) -> T
+  func plainValue() -> @Sendable (Int) -> Int
+  func genericValue() -> (C) -> C
+  func methodValue(_ s: S) -> (Int) -> Int
+  func classMethodValue(_ c: C) -> (Int) -> Int
+  func staticValue() -> (Int) -> Int
+  func unboundValue() -> (S) -> (Int) -> Int
+  func anyType()
+  func structType() -> S.Type
+  func paramType<T>(_ t: T) -> T.Type
+  func memberOfCall() -> C
+  func makeS() -> S
+  func memberOfGeneric<T>(_ a: Any2<T>) -> T
+  func localFunc(_ n: Int, _ c: C) -> Int
+}
+body @"M.plainValue()"#"() -> @Sendable (Swift.Int) -> Swift.Int" {
+  (return (func ty="@Sendable (Swift.Int) -> Swift.Int" ref=@"M.twice(_:)"#"(Swift.Int) -> Swift.Int"))
+}
+body @"M.methodValue(_:)"#"(M.S) -> (Swift.Int) -> Swift.Int" {
+  (return (func ty="(Swift.Int) -> Swift.Int" ref=@"M.S.get(_:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.S" ref=@"s")))
+}
+body @"M.classMethodValue(_:)"#"(M.C) -> (Swift.Int) -> Swift.Int" {
+  (return (func ty="(Swift.Int) -> Swift.Int" ref=@"M.C.get(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.C" ref=@"c")))
+}
+body @"M.staticValue()"#"() -> (Swift.Int) -> Swift.Int" {
+  (return (func ty="(Swift.Int) -> Swift.Int" ref=@"M.C.st(_:)"#"(Swift.Int) -> Swift.Int" base=(type ty="M.C.Type")))
+}
+body @"M.unboundValue()"#"() -> (M.S) -> (Swift.Int) -> Swift.Int" {
+  (return (func ty="(M.S) -> (Swift.Int) -> Swift.Int" ref=@"M.S.get(_:)"#"(Swift.Int) -> Swift.Int"))
+}
+body @"M.anyType()" {
+  (let_var pat=(var ty="(any M.P).Type" let @"t") init=(type ty="(any M.P).Type"))
+}
+body @"M.structType()"#"() -> M.S.Type" {
+  (return (type ty="M.S.Type"))
+}
+body @"M.paramType(_:)"#"($0_0) -> $0_0.Type" {
+  (return (type ty="$0_0.Type"))
+}
+body @"M.memberOfCall()"#"() -> M.C" {
+  (return (member ty="M.C" ref=@"M.S.c" direct base=(call ty="M.S" ref=@"M.makeS()"#"() -> M.S" func="() -> M.S")))
+}
+body @"M.memberOfGeneric(_:)"#"(M.Any2<$0_0>) -> $0_0" {
+  (return (member ty="$0_0" ref=@"M.Any2.t" subs="<$0_0>" direct base=(var ty="M.Any2<$0_0>" ref=@"a")))
+}
+body @"M.localFunc(_:_:)"#"(Swift.Int, M.C) -> Swift.Int" {
+  (func @"inner" ty="(Swift.Int) -> Swift.Int" number=0 params={(param @"k" ty="Swift.Int")}
+        captures={(value var=@"c" ty="M.C") (value var=@"n" ty="Swift.Int")} {
+    (return (call ty="Swift.Int" ref=@"M.C.get(_:)"#"(Swift.Int) -> Swift.Int" dispatch=class base=(var ty="M.C" ref=@"c")
+                  func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n"))) })
+  (return (call ty="Swift.Int" ref=@"inner" func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n")))
+}

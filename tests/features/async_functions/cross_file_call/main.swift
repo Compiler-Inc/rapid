@@ -1,0 +1,6 @@
+print(await unitPrice(of: -3))
+let line = await makeLine(item: 5, quantity: 3, rush: true)
+print(line.text, line.amount, line.rush)
+let other = await makeLine(item: 11, quantity: -2, rush: false)
+print(other.text, other.amount, other.rush)
+print(await scaled(line))

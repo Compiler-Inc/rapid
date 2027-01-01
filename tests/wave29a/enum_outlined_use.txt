@@ -1,0 +1,29 @@
+//=== native Main/a.swift
+//=== Main
+//--- a.swift
+func keep(_ e: Event) -> Event { let k = e; return k }
+func read(_ e: Event) -> String {
+    switch e {
+    case .named(let s): return s
+    case .note(let s): return "note " + s
+    case .count: return "count"
+    case .off: return "off"
+    }
+}
+//--- b.swift
+enum Event { case named(String); case count(Int); case note(String); case off }
+//--- main.swift
+func make(_ n: Int) -> Event {
+    switch n {
+    case 0: return .named("a name that is too long to be inline " + String(n))
+    case 1: return .count(7)
+    case 2: return .note("another text that is too long " + String(n))
+    default: return .off
+    }
+}
+for n in 0..<4 { let e = keep(make(n)); print(read(e), keep(e)) }
+//=== expect
+a name that is too long to be inline 0 named("a name that is too long to be inline 0")
+count count(7)
+note another text that is too long 2 note("another text that is too long 2")
+off off

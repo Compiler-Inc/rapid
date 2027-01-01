@@ -1,0 +1,95 @@
+// structs.swift without `withDefault` and without the conformances that the compiler derives.
+decls {
+  struct Point {
+    let x: Int
+    var y: Int
+    init(x: Int, y: Int)
+    init(both: Int)
+  }
+  struct Plain {
+    let a: Int
+    var name: String
+  }
+  struct Given {
+    var count: Int = 7
+    var text: String?
+    let flag: Bool
+  }
+  struct AllGiven {
+    var one: Int = 1
+    var two: Int = 2
+  }
+  struct Maybe {
+    let x: Int
+    init?(positive: Int)
+    init?(other: Int)
+    init(sure: Int)
+  }
+  struct Pair<A, B> {
+    var a: A
+    let b: B
+    init(first: A, second: B)
+  }
+  struct Holder<T> {
+    let value: T
+    var next: Int = 3
+  }
+  struct Bad: Error {}
+  struct Throwing {
+    let x: Int
+    init(_ v: Int) throws
+    init(twice v: Int) throws
+  }
+  enum Direction {
+    case left, right
+    init(isLeft: Bool)
+  }
+  extension Point {
+    init()
+  }
+}
+types { @"M.Point" @"M.Plain" @"M.Given" @"M.AllGiven" @"M.Maybe" @"M.Pair" @"M.Holder" @"M.Bad" @"M.Throwing" @"M.Direction"  }
+body @"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Point.x" direct base=(var ty="M.Point" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"x")))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Point.y" direct base=(var ty="M.Point" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"y")))
+}
+body @"M.Point.init(both:)"#"(Swift.Int) -> M.Point" {
+  (expr (call ty="()" ref=@"M.Point.init(x:y:)"#"(Swift.Int, Swift.Int) -> M.Point" base=(var ty="M.Point" lvalue ref=@"self")
+    func="(Swift.Int, Swift.Int) -> M.Point" (var ty="Swift.Int" ref=@"both") (var ty="Swift.Int" ref=@"both")))
+}
+body @"M.Point.init()"#"() -> M.Point" {
+  (expr (call ty="()" ref=@"M.Point.init(both:)"#"(Swift.Int) -> M.Point" base=(var ty="M.Point" lvalue ref=@"self") func="(Swift.Int) -> M.Point" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="Swift.Int" var @"M.Given.count") { (return (int ty="Swift.Int" text="7" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.Int" var @"M.AllGiven.one") { (return (int ty="Swift.Int" text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.Int" var @"M.AllGiven.two") { (return (int ty="Swift.Int" text="2" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+global pat=(var ty="Swift.Int" var @"M.Holder.next") { (return (int ty="Swift.Int" text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) }
+body @"M.Maybe.init(positive:)"#"(Swift.Int) -> Swift.Optional<M.Maybe>" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"positive") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then={ (return (nil ty="Swift.Optional<M.Maybe>")) })
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Maybe.x" direct base=(var ty="M.Maybe" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"positive")))
+}
+body @"M.Maybe.init(other:)"#"(Swift.Int) -> Swift.Optional<M.Maybe>" {
+  (expr (call ty="Swift.Optional<()>" ref=@"M.Maybe.init(positive:)"#"(Swift.Int) -> Swift.Optional<M.Maybe>" base=(var ty="M.Maybe" lvalue ref=@"self") func="(Swift.Int) -> Swift.Optional<M.Maybe>" (var ty="Swift.Int" ref=@"other")))
+}
+body @"M.Maybe.init(sure:)"#"(Swift.Int) -> M.Maybe" {
+  (expr (force ty="()" (call ty="Swift.Optional<()>" ref=@"M.Maybe.init(positive:)"#"(Swift.Int) -> Swift.Optional<M.Maybe>" base=(var ty="M.Maybe" lvalue ref=@"self") func="(Swift.Int) -> Swift.Optional<M.Maybe>" (var ty="Swift.Int" ref=@"sure"))))
+}
+body @"M.Pair.init(first:second:)"#"($0_0, $0_1) -> M.Pair<$0_0, $0_1>" {
+  (expr (assign ty="()" (member ty="$0_0" lvalue ref=@"M.Pair.a" subs="<$0_0, $0_1>" direct base=(var ty="M.Pair<$0_0, $0_1>" lvalue ref=@"self")) (var ty="$0_0" ref=@"first")))
+  (expr (assign ty="()" (member ty="$0_1" lvalue ref=@"M.Pair.b" subs="<$0_0, $0_1>" direct base=(var ty="M.Pair<$0_0, $0_1>" lvalue ref=@"self")) (var ty="$0_1" ref=@"second")))
+}
+body @"M.Throwing.init(_:)"#"(Swift.Int) throws -> M.Throwing" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" ref=@"v") (int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral")) then={
+    (throw (convert ty="any Swift.Error" how=error confs={"M.Bad: Swift.Error"}
+      (call ty="M.Bad" ref=@"M.Bad.init()"#"() -> M.Bad" allocating base=(type ty="M.Bad.Type") func="() -> M.Bad"))) })
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Throwing.x" direct base=(var ty="M.Throwing" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"v")))
+}
+body @"M.Throwing.init(twice:)"#"(Swift.Int) throws -> M.Throwing" {
+  (expr (try ty="()" (call ty="()" ref=@"M.Throwing.init(_:)"#"(Swift.Int) throws -> M.Throwing" base=(var ty="M.Throwing" lvalue ref=@"self")
+    func="(Swift.Int) throws -> M.Throwing" throws (var ty="Swift.Int" ref=@"v"))))
+}
+body @"M.Direction.init(isLeft:)"#"(Swift.Bool) -> M.Direction" {
+  (if cond=(var ty="Swift.Bool" ref=@"isLeft")
+    then={ (expr (assign ty="()" (var ty="M.Direction" lvalue ref=@"self") (case ty="M.Direction" ref=@"M.Direction.left" base=(type ty="M.Direction.Type") func="() -> M.Direction"))) }
+    else={ (expr (assign ty="()" (var ty="M.Direction" lvalue ref=@"self") (case ty="M.Direction" ref=@"M.Direction.right" base=(type ty="M.Direction.Type") func="() -> M.Direction"))) })
+}

@@ -1,0 +1,56 @@
+decls {
+enum Direction: Hashable {
+    case north, south, east, west
+}
+
+enum Command: Hashable {
+    case stop
+    case move(Direction, steps: Int)
+    case say(String)
+    case wait(seconds: Double)
+    case repeated([Command])
+    case resume
+}
+}
+
+decls {
+func countEqual(_ commands: [Command], to wanted: Command) -> Int { }
+
+func opposite(_ a: Direction, _ b: Direction) -> Bool { }
+
+func withoutRepeats(_ commands: [Command]) -> [Command] { }
+}
+
+decls {
+let script: [Command] = [
+    .stop, .move(.east, steps: 4), .say("hello there"), .move(.east, steps: 4),
+    .move(.west, steps: 4), .move(.east, steps: -4), .wait(seconds: 0.5), .resume,
+    .repeated([.stop, .say("x")]), .stop, .repeated([.stop, .say("y")]), .say("hello there"),
+]
+}
+
+body @"M.countEqual(_:to:)"#"(Swift.Array<M.Command>, M.Command) -> Swift.Int" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"count") init=(int ty="Swift.Int" loc=2:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=3:5 pat=(var ty="M.Command" let @"command") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Command>>" loc=3:20 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Command>>" base=(var ty="Swift.Array<M.Command>" loc=3:20 ref=@"commands") func="() -> Swift.IndexingIterator<Swift.Array<M.Command>>") hole=1 next=(call ty="Swift.Optional<M.Command>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Command>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Command>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<M.Command>") where=(call ty="Swift.Bool" loc=3:43 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Command>" dispatch=witness conf="M.Command: Swift.Equatable" base=(type ty="M.Command.Type" loc=3:43) func="(borrowing M.Command, borrowing M.Command) -> Swift.Bool" (var ty="M.Command" loc=3:35 ref=@"command") (var ty="M.Command" loc=3:46 ref=@"wanted")) do= {
+    (expr (call ty="()" loc=4:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:9 (var ty="Swift.Int" lvalue loc=4:9 ref=@"count")) (int ty="Swift.Int" loc=4:18 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=6:5 (load ty="Swift.Int" loc=6:12 (var ty="Swift.Int" lvalue loc=6:12 ref=@"count")))
+}
+body @"M.opposite(_:_:)"#"(M.Direction, M.Direction) -> Swift.Bool" {
+  (if loc=10:5 cond=(call ty="Swift.Bool" loc=10:10 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=10:10) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=10:8 ref=@"a") (case ty="M.Direction" loc=10:14 ref=@"M.Direction.north" func="() -> M.Direction")) then= {
+    (return loc=10:22 (call ty="Swift.Bool" loc=10:31 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=10:31) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=10:29 ref=@"b") (case ty="M.Direction" loc=10:35 ref=@"M.Direction.south" func="() -> M.Direction")))
+  })
+  (if loc=11:5 cond=(call ty="Swift.Bool" loc=11:10 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=11:10) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=11:8 ref=@"a") (case ty="M.Direction" loc=11:14 ref=@"M.Direction.south" func="() -> M.Direction")) then= {
+    (return loc=11:22 (call ty="Swift.Bool" loc=11:31 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=11:31) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=11:29 ref=@"b") (case ty="M.Direction" loc=11:35 ref=@"M.Direction.north" func="() -> M.Direction")))
+  })
+  (if loc=12:5 cond=(call ty="Swift.Bool" loc=12:10 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=12:10) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=12:8 ref=@"a") (case ty="M.Direction" loc=12:14 ref=@"M.Direction.east" func="() -> M.Direction")) then= {
+    (return loc=12:21 (call ty="Swift.Bool" loc=12:30 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=12:30) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=12:28 ref=@"b") (case ty="M.Direction" loc=12:34 ref=@"M.Direction.west" func="() -> M.Direction")))
+  })
+  (return loc=13:5 (call ty="Swift.Bool" loc=13:14 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<M.Direction>" dispatch=witness conf="M.Direction: Swift.Equatable" base=(type ty="M.Direction.Type" loc=13:14) func="(borrowing M.Direction, borrowing M.Direction) -> Swift.Bool" (var ty="M.Direction" loc=13:12 ref=@"b") (case ty="M.Direction" loc=13:18 ref=@"M.Direction.east" func="() -> M.Direction")))
+}
+body @"M.withoutRepeats(_:)"#"(Swift.Array<M.Command>) -> Swift.Array<M.Command>" {
+  (let_var loc=17:5 pat=(var ty="Swift.Set<M.Command>" var @"seen") init=(array ty="Swift.Set<M.Command>" loc=17:30 conf="Swift.Set<M.Command>: Swift.ExpressibleByArrayLiteral" init=@"Swift.Set.init(arrayLiteral:)"#"($0_0...) -> Swift.Set<$0_0>" subs="<M.Command>"))
+  (return loc=18:5 (call ty="Swift.Array<M.Command>" loc=18:21 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Command>, Swift.Never>" base=(var ty="Swift.Array<M.Command>" loc=18:12 ref=@"commands") func="(@noescape (M.Command) -> Swift.Bool) -> Swift.Array<M.Command>" (closure ty="@noescape (M.Command) -> Swift.Bool" loc=18:28 number=0 iso=none params={ (param @"$0" ty="M.Command") } captures={ (address var=@"seen" ty="Swift.Set<M.Command>") } {
+    (return (elem ty="Swift.Bool" loc=18:46 index=0 (call ty="(inserted: Swift.Bool, memberAfterInsert: M.Command)" loc=18:35 ref=@"Swift.Set.insert(_:)"#"(consuming $0_0) -> (inserted: Swift.Bool, memberAfterInsert: $0_0)" subs="<M.Command>" base=(var ty="Swift.Set<M.Command>" lvalue loc=18:30 ref=@"seen") func="(consuming M.Command) -> (inserted: Swift.Bool, memberAfterInsert: M.Command)" (var ty="M.Command" loc=18:42 ref=@"$0"))))
+  })))
+}

@@ -1,0 +1,39 @@
+decls {
+func weights(of parcels: [Parcel]) async throws -> [Int: Double] { }
+
+func report(_ parcels: [Parcel]) async -> String { }
+}
+
+decls {
+enum ParcelError: Error {
+    case tooHeavy(id: Int, by: Double)
+    case unreadable(String)
+}
+
+struct Parcel {
+    let id: Int
+    var text: String
+    var limit: Double
+
+    func weigh() async throws -> Double { }
+}
+}
+
+decls {
+let good: Swift.Array<M.Parcel> = [
+    Parcel(id: 30, text: "2.5", limit: 9),
+    Parcel(id: -4, text: "8", limit: 8),
+    Parcel(id: 12, text: "0.75", limit: 1),
+]
+}
+
+body @"M.Parcel.weigh()"#"() async throws -> Swift.Double" {
+  (expr (await ty="()" loc=12:9 (call ty="()" loc=12:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=12:15) func="() async -> ()" async)))
+  (guard loc=13:9 cond=(match pat=(some ty="Swift.Optional<Swift.Double>" (var ty="Swift.Double" let @"weight")) (call ty="Swift.Optional<Swift.Double>" loc=13:28 ref=@"Swift.Double.init(_:)"#"($0_0) -> Swift.Optional<Swift.Double>" subs="<Swift.String>" allocating base=(type ty="Swift.Double.Type" loc=13:28) func="(Swift.String) -> Swift.Optional<Swift.Double>" (member ty="Swift.String" loc=13:35 ref=@"M.Parcel.text" base=(var ty="M.Parcel" loc=13:35 ref=@"self")))) else= {
+    (throw loc=13:48 (convert ty="any Swift.Error" loc=13:66 how=erase confs={ "M.ParcelError: Swift.Error" } (case ty="M.ParcelError" loc=13:66 ref=@"M.ParcelError.unreadable(_:)" func="(Swift.String) -> M.ParcelError" (member ty="Swift.String" loc=13:77 ref=@"M.Parcel.text" base=(var ty="M.Parcel" loc=13:77 ref=@"self")))))
+  })
+  (if loc=14:9 cond=(call ty="Swift.Bool" loc=14:19 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=14:19) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=14:12 ref=@"weight") (member ty="Swift.Double" loc=14:21 ref=@"M.Parcel.limit" base=(var ty="M.Parcel" loc=14:21 ref=@"self"))) then= {
+    (throw loc=14:29 (convert ty="any Swift.Error" loc=14:47 how=erase confs={ "M.ParcelError: Swift.Error" } (case ty="M.ParcelError" loc=14:47 ref=@"M.ParcelError.tooHeavy(id:by:)" func="(Swift.Int, Swift.Double) -> M.ParcelError" (member ty="Swift.Int" loc=14:60 ref=@"M.Parcel.id" base=(var ty="M.Parcel" loc=14:60 ref=@"self")) (call ty="Swift.Double" loc=14:75 ref=@"Swift.Double.-(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:75) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=14:68 ref=@"weight") (member ty="Swift.Double" loc=14:77 ref=@"M.Parcel.limit" base=(var ty="M.Parcel" loc=14:77 ref=@"self"))))))
+  })
+  (return loc=15:9 (var ty="Swift.Double" loc=15:16 ref=@"weight"))
+}

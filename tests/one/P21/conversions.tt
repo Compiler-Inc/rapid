@@ -1,0 +1,36 @@
+// The other conversions: classes and their metatypes, AnyHashable, Double and CGFloat, thrown errors.
+decls {
+  import CoreFoundation
+  class C {}
+  class D: C {}
+  enum Bad: Error { case one }
+  func up(_ d: D) -> C
+  func upMeta(_ d: D.Type) -> C.Type
+  func upMetaStatic() -> C.Type
+  func object(_ c: C.Type) -> AnyObject
+  func hash(_ n: Int) -> AnyHashable
+  func hashGeneric<T: Hashable>(_ t: T) -> AnyHashable
+  func toCG(_ d: Double) -> CGFloat
+  func fromCG(_ c: CGFloat) -> Double
+  func literalCG() -> CGFloat
+  func error(_ b: Bad) -> any Error
+  func errorBack(_ e: any Error) -> Bad
+}
+body @"M.up(_:)" { (return (convert ty="M.C" how=upcast (var ty="M.D" ref=@"d"))) }
+body @"M.upMeta(_:)" { (return (convert ty="M.C.Type" how=upcast_meta (var ty="M.D.Type" ref=@"d"))) }
+body @"M.upMetaStatic()" { (return (convert ty="M.C.Type" how=upcast_meta (type ty="M.D.Type"))) }
+body @"M.object(_:)" { (return (convert ty="AnyObject" how=meta_to_object (var ty="M.C.Type" ref=@"c"))) }
+body @"M.hash(_:)" {
+  (return (convert ty="Swift.AnyHashable" how=hashable confs={"Swift.Int: Swift.Hashable"} (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.hashGeneric(_:)" {
+  (return (convert ty="Swift.AnyHashable" how=hashable confs={"$0_0: Swift.Hashable"} (var ty="$0_0" ref=@"t")))
+}
+body @"M.toCG(_:)" { (return (convert ty="CoreFoundation.CGFloat" how=double_cgfloat (var ty="Swift.Double" ref=@"d"))) }
+body @"M.fromCG(_:)" { (return (convert ty="Swift.Double" how=double_cgfloat (var ty="CoreFoundation.CGFloat" ref=@"c"))) }
+body @"M.literalCG()" {
+  (return (float ty="CoreFoundation.CGFloat" text="1.5" conf="CoreFoundation.CGFloat: Swift.ExpressibleByFloatLiteral"
+                 init=@"CoreFoundation.CGFloat.init(floatLiteral:)"#"(Swift.Double) -> CoreFoundation.CGFloat" raw="Swift.Double"))
+}
+body @"M.error(_:)" { (return (convert ty="any Swift.Error" how=error confs={"M.Bad: Swift.Error"} (var ty="M.Bad" ref=@"b"))) }
+body @"M.errorBack(_:)" { (return (convert ty="M.Bad" how=error (var ty="any Swift.Error" ref=@"e"))) }

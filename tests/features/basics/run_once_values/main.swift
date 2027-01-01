@@ -1,0 +1,5 @@
+print(made)
+print(startedPlus(1), startedPlus(2), made)
+print(take(2), take(1), made)
+print(shelfTitle(), shelfTitle(), made)
+print(free, started, made)

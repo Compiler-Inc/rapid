@@ -1,0 +1,10 @@
+let pencil = Pencil(hardness: -2, title: "pencil", price: 1.5, taxPercent: 25)
+let standing = Ticket(title: "standing", seat: nil)
+let seated = Ticket(title: "row nine", seat: 9)
+print(heading(pencil), heading(seated))
+print(line(pencil, count: 4))
+print(line(standing, count: 3))
+print(line(seated, count: 2))
+print(taxedLine(pencil, count: 10))
+let titled: [any Titled] = [pencil, standing, seated]
+print(titled.map { $0.title })

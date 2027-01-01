@@ -1,0 +1,74 @@
+decls {
+protocol Bin {
+    associatedtype Item
+    var items: [Item] { get }
+    var title: String { get }
+}
+
+extension Bin {
+    var summary: String { get { } }
+}
+
+extension Bin where Item == Int {
+    var total: Int { get { } }
+}
+
+extension Bin where Item: Comparable {
+    func smallest(or fallback: Item) -> Item { }
+}
+}
+
+decls {
+struct NumberBin: Bin {
+    var title: String
+    var items: [Int]
+}
+
+struct WordBin: Bin {
+    var locked: Bool
+    var items: [String]
+    var title: String { get { } }
+}
+
+struct Blank {
+    var width: Double
+}
+
+struct BlankBin: Bin {
+    let title: Swift.String = "blanks"
+    var items: [Blank]
+}
+
+func audit(_ numbers: NumberBin, _ words: WordBin) -> String { }
+}
+
+decls {
+let numbers: M.NumberBin = NumberBin(title: "counts", items: [14, -3, 29])
+let words: M.WordBin = WordBin(locked: true, items: ["plum", "kiwi", "lime"])
+}
+
+body @"M.Bin.summary.get" {
+  (return loc=9:9 (call ty="Swift.String" loc=9:16 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=9:17 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:17 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=9:18 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:18 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=9:19 ref=@"M.Bin.title" subs="<$0_0>" dispatch=witness conf="$0_0: M.Bin" base=(var ty="$0_0" loc=9:19 ref=@"self"))))
+    (expr (call ty="()" loc=9:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:25 text=" holds " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=9:33 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:33 ref=@"$interpolation") func="(Swift.Int) -> ()" (member ty="Swift.Int" loc=9:40 ref=@"Swift.Array.count" subs="<$0_0.[M.Bin]Item>" base=(member ty="Swift.Array<$0_0.[M.Bin]Item>" loc=9:34 ref=@"M.Bin.items" subs="<$0_0>" dispatch=witness conf="$0_0: M.Bin" base=(var ty="$0_0" loc=9:34 ref=@"self")))))
+    (expr (call ty="()" loc=9:46 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=9:46 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=9:46 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}
+body @"M.Bin.total.get" {
+  (let_var loc=15:9 pat=(var ty="Swift.Int" var @"result") init=(int ty="Swift.Int" loc=15:22 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=16:9 pat=(var ty="Swift.Int" let @"item") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=16:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Int>" loc=16:21 ref=@"M.Bin.items" subs="<$0_0>" dispatch=witness conf="$0_0: M.Bin" base=(var ty="$0_0" loc=16:21 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=16:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=16:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=17:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=17:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=17:13 (var ty="Swift.Int" lvalue loc=17:13 ref=@"result")) (var ty="Swift.Int" loc=17:23 ref=@"item")))
+  })
+  (return loc=19:9 (load ty="Swift.Int" loc=19:16 (var ty="Swift.Int" lvalue loc=19:16 ref=@"result")))
+}
+body @"M.Bin.smallest(or:)"#"($0_0.[M.Bin]Item) -> $0_0.[M.Bin]Item" {
+  (let_var loc=25:9 pat=(var ty="$0_0.[M.Bin]Item" var @"best") init=(var ty="$0_0.[M.Bin]Item" loc=25:20 ref=@"fallback"))
+  (for_in loc=26:9 pat=(var ty="$0_0.[M.Bin]Item" let @"item") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Bin]Item>>" loc=26:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0.[M.Bin]Item>>" base=(member ty="Swift.Array<$0_0.[M.Bin]Item>" loc=26:21 ref=@"M.Bin.items" subs="<$0_0>" dispatch=witness conf="$0_0: M.Bin" base=(var ty="$0_0" loc=26:21 ref=@"self")) func="() -> Swift.IndexingIterator<Swift.Array<$0_0.[M.Bin]Item>>") hole=1 next=(call ty="Swift.Optional<$0_0.[M.Bin]Item>" loc=26:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0.[M.Bin]Item>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0.[M.Bin]Item>>" lvalue loc=26:9 hole=1) func="() -> Swift.Optional<$0_0.[M.Bin]Item>") where=(call ty="Swift.Bool" loc=26:38 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0.[M.Bin]Item>" dispatch=witness conf="$0_0.[M.Bin]Item: Swift.Comparable" base=(type ty="$0_0.[M.Bin]Item.Type" loc=26:38) func="(borrowing $0_0.[M.Bin]Item, borrowing $0_0.[M.Bin]Item) -> Swift.Bool" (var ty="$0_0.[M.Bin]Item" loc=26:33 ref=@"item") (load ty="$0_0.[M.Bin]Item" loc=26:40 (var ty="$0_0.[M.Bin]Item" lvalue loc=26:40 ref=@"best"))) do= {
+    (expr (assign ty="()" loc=27:18 (var ty="$0_0.[M.Bin]Item" lvalue loc=27:13 ref=@"best") (var ty="$0_0.[M.Bin]Item" loc=27:20 ref=@"item")))
+  })
+  (return loc=29:9 (load ty="$0_0.[M.Bin]Item" loc=29:16 (var ty="$0_0.[M.Bin]Item" lvalue loc=29:16 ref=@"best")))
+}

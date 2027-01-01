@@ -1,0 +1,39 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.setNum(_:)"] [ossa] @$s1M6setNumyyAA1P_pzF : $@convention(thin) (@inout any M.P) -> () {
+bb0(%0 : $*any M.P):
+  %1 = begin_access [modify] %0
+  %2 = open_existential_addr mutable_access %1 to $*@opened(1, any M.P)
+  %3 = function_ref @$s1M3numSiyF : $@convention(thin) () -> Swift.Int
+  %4 = apply %3() : $@convention(thin) () -> Swift.Int
+  %5 = witness_method $@opened(1, any M.P), #M.P.n!setter : (inout $0_0) -> (Swift.Int) -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  apply %5<@opened(1, any M.P)>(%4, %2) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  end_access %1
+  return
+}
+
+sil hidden [raw] [decl=#"M.num()"] @$s1M3numSiyF : $@convention(thin) () -> Swift.Int
+
+sil hidden [decl=#"M.setPart(_:)"] [ossa] @$s1M7setPartyyAA4PairVzF : $@convention(thin) (@inout M.Pair) -> () {
+bb0(%0 : $*M.Pair):
+  %1 = begin_access [modify] %0
+  %2 = struct_element_addr %1, #M.Pair.p
+  %3 = open_existential_addr mutable_access %2 to $*@opened(1, any M.P)
+  %4 = function_ref @$s1M3numSiyF : $@convention(thin) () -> Swift.Int
+  %5 = apply %4() : $@convention(thin) () -> Swift.Int
+  %6 = witness_method $@opened(1, any M.P), #M.P.step : (inout $0_0) -> (Swift.Int) -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  apply %6<@opened(1, any M.P)>(%5, %3) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  end_access %1
+  return
+}
+
+sil hidden [decl=#"M.setShared(_:_:)"] [ossa] @$s1M9setSharedyyAA3BoxC_SitF : $@convention(thin) (@guaranteed M.Box, Swift.Int) -> () {
+bb0(%0 : @guaranteed $M.Box, %1 : $Swift.Int):
+  %2 = class_method %0, #M.Box.p!modify : (M.Box) -> () -> (), $@yield_once @convention(method) (@guaranteed M.Box) -> @yields @inout any M.P
+  (%3, %4) = begin_apply %2(%0) : $@yield_once @convention(method) (@guaranteed M.Box) -> @yields @inout any M.P
+  %5 = open_existential_addr mutable_access %3 to $*@opened(1, any M.P)
+  %6 = witness_method $@opened(1, any M.P), #M.P.step : (inout $0_0) -> (Swift.Int) -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  apply %6<@opened(1, any M.P)>(%1, %5) : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (Swift.Int, @inout $0_0) -> ()
+  end_apply %4
+  return
+}

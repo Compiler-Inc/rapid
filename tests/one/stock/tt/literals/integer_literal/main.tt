@@ -1,0 +1,45 @@
+decls {
+struct Budget {
+    var food: Money = 45
+    var rent: Money
+    var extras: [Money] = [3, 8, -2]
+
+    func total() -> Money { }
+}
+
+func addFee(_ money: Money, fee: Money = 5) -> Money { }
+
+func isFree(_ money: Money) -> Bool { }
+}
+
+decls {
+struct Money: ExpressibleByIntegerLiteral, Equatable {
+    var currency: Int8
+    var cents: Int
+
+    init(currency: Int8, cents: Int) { }
+
+    init(integerLiteral value: Int) { }
+
+    static func + (left: Money, right: Money) -> Money { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+let budget: M.Budget = Budget(rent: 700)
+let mixed: [Money] = [1, Money(currency: -4, cents: 55)]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Budget" let @"M.budget") init=(call ty="M.Budget" loc=1:14 ref=@"M.Budget.init(food:rent:extras:)"#"(M.Money, M.Money, Swift.Array<M.Money>) -> M.Budget" allocating base=(type ty="M.Budget.Type" loc=1:14) func="(M.Money, M.Money, Swift.Array<M.Money>) -> M.Budget" order="1 0 2" (default_arg ty="M.Money" loc=1:20 func=@"M.Budget.init(food:rent:extras:)"#"(M.Money, M.Money, Swift.Array<M.Money>) -> M.Budget" param=0) (int ty="M.Money" loc=1:27 text="700" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int") (default_arg ty="Swift.Array<M.Money>" loc=1:20 func=@"M.Budget.init(food:rent:extras:)"#"(M.Money, M.Money, Swift.Array<M.Money>) -> M.Budget" param=2)))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:22 how=erase (member ty="Swift.String" loc=2:22 ref=@"M.Money.text" base=(call ty="M.Money" loc=2:14 ref=@"M.Budget.total()"#"() -> M.Money" base=(var ty="M.Budget" loc=2:7 ref=@"M.budget") func="() -> M.Money")))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:18 how=erase (member ty="Swift.String" loc=3:18 ref=@"M.Money.text" base=(call ty="M.Money" loc=3:7 ref=@"M.addFee(_:fee:)"#"(M.Money, M.Money) -> M.Money" func="(M.Money, M.Money) -> M.Money" (int ty="M.Money" loc=3:14 text="12" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int") (default_arg ty="M.Money" loc=3:13 func=@"M.addFee(_:fee:)"#"(M.Money, M.Money) -> M.Money" param=1)))) (convert ty="Any" loc=3:45 how=erase (member ty="Swift.String" loc=3:45 ref=@"M.Money.text" base=(call ty="M.Money" loc=3:24 ref=@"M.addFee(_:fee:)"#"(M.Money, M.Money) -> M.Money" func="(M.Money, M.Money) -> M.Money" (int ty="M.Money" loc=3:31 text="12" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int") (int ty="M.Money" loc=3:40 text="30" negative conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.Bool" loc=4:7 ref=@"M.isFree(_:)"#"(M.Money) -> Swift.Bool" func="(M.Money) -> Swift.Bool" (int ty="M.Money" loc=4:14 text="0" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int"))) (convert ty="Any" loc=4:18 how=erase (call ty="Swift.Bool" loc=4:18 ref=@"M.isFree(_:)"#"(M.Money) -> Swift.Bool" func="(M.Money) -> Swift.Bool" (int ty="M.Money" loc=4:25 text="9" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int"))) (convert ty="Any" loc=4:29 how=erase (call ty="Swift.Bool" loc=4:29 ref=@"M.isFree(_:)"#"(M.Money) -> Swift.Bool" func="(M.Money) -> Swift.Bool" (call ty="M.Money" loc=4:36 ref=@"M.Money.init(currency:cents:)"#"(Swift.Int8, Swift.Int) -> M.Money" allocating base=(type ty="M.Money.Type" loc=4:36) func="(Swift.Int8, Swift.Int) -> M.Money" (int ty="Swift.Int8" loc=4:52 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=4:62 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=5:1 pat=(var ty="Swift.Array<M.Money>" let @"M.mixed") init=(array ty="Swift.Array<M.Money>" loc=5:22 (int ty="M.Money" loc=5:23 text="1" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int") (call ty="M.Money" loc=5:26 ref=@"M.Money.init(currency:cents:)"#"(Swift.Int8, Swift.Int) -> M.Money" allocating base=(type ty="M.Money.Type" loc=5:26) func="(Swift.Int8, Swift.Int) -> M.Money" (int ty="Swift.Int8" loc=5:42 text="4" negative conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=5:53 text="55" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:13 how=erase (call ty="Swift.Array<Swift.String>" loc=6:13 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Money>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<M.Money>" loc=6:7 ref=@"M.mixed") func="(@noescape (M.Money) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Money) -> Swift.String" loc=6:17 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.Money") } {
+    (return (member ty="Swift.String" loc=6:22 ref=@"M.Money.text" base=(var ty="M.Money" loc=6:19 ref=@"$0")))
+  })))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:23 how=erase (member ty="Swift.String" loc=7:23 ref=@"M.Money.text" base=(call ty="M.Money" loc=7:17 ref=@"M.Money.+(_:_:)"#"(M.Money, M.Money) -> M.Money" base=(type ty="M.Money.Type" loc=7:17) func="@Sendable (M.Money, M.Money) -> M.Money" (subscript ty="M.Money" loc=7:13 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Money>" base=(var ty="Swift.Array<M.Money>" loc=7:8 ref=@"M.mixed") func="(Swift.Int) -> M.Money" (int ty="Swift.Int" loc=7:14 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (int ty="M.Money" loc=7:19 text="10" conf="M.Money: Swift.ExpressibleByIntegerLiteral" init=@"M.Money.init(integerLiteral:)"#"(Swift.Int) -> M.Money" raw="Swift.Int"))))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

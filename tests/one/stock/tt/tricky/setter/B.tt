@@ -1,0 +1,22 @@
+decls {
+@MainActor private(set) var updates: Swift.Int = 0
+private(set) nonisolated(unsafe) var plain: Swift.Array<Swift.Int> = [1]
+private(set) var made: Int { get { } set { } }
+struct S { private(set) var n: Swift.Int = 1; @MainActor private(set) static var m: Swift.Int = 2; private(set) var h: Int { get { } set { } } }
+@MainActor func bump() { }
+}
+
+decls {
+func far() async -> Int { }
+@MainActor func near(_ s: S) -> Int { }
+}
+
+decls {
+}
+
+body @"M.far()"#"() async -> Swift.Int" {
+  (return (call ty="Swift.Int" loc=1:54 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=1:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=1:43 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=1:43) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (await ty="Swift.Int" loc=1:28 (load ty="Swift.Int" loc=1:34 hop="_Concurrency.MainActor" (var ty="Swift.Int" lvalue loc=1:34 ref=@"M.updates"))) (subscript ty="Swift.Int" loc=1:50 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<Swift.Int>" base=(load ty="Swift.Array<Swift.Int>" loc=1:45 (var ty="Swift.Array<Swift.Int>" lvalue loc=1:45 ref=@"M.plain")) func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=1:51 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (var ty="Swift.Int" loc=1:56 ref=@"M.made")))
+}
+body @"M.near(_:)"#"(M.S) -> Swift.Int" {
+  (return (call ty="Swift.Int" loc=2:73 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:73) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=2:67 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:67) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=2:61 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:61) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=2:47 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:47) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=2:39 (var ty="Swift.Int" lvalue loc=2:39 ref=@"M.updates")) (member ty="Swift.Int" loc=2:55 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(load ty="Swift.Array<Swift.Int>" loc=2:49 (var ty="Swift.Array<Swift.Int>" lvalue loc=2:49 ref=@"M.plain")))) (member ty="Swift.Int" loc=2:65 ref=@"M.S.n" base=(var ty="M.S" loc=2:63 ref=@"s"))) (member ty="Swift.Int" loc=2:71 ref=@"M.S.h" base=(var ty="M.S" loc=2:69 ref=@"s"))) (var ty="Swift.Int" loc=2:77 ref=@"M.S.m" base=(type ty="M.S.Type" loc=2:75))))
+}

@@ -1,0 +1,283 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.wrap(_:)"] [ossa] @$s1M4wrapyAA1CCSgADF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Optional<M.C> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = enum $Swift.Optional<M.C>, #Swift.Optional.some!enumelt, %1
+  return %2
+}
+
+sil hidden [decl=#"M.wrapTwice(_:)"] [ossa] @$s1M9wrapTwiceyAA1CCSgSgADF : $@convention(thin) (@guaranteed M.C) -> @owned Swift.Optional<Swift.Optional<M.C>> {
+bb0(%0 : @guaranteed $M.C):
+  %1 = copy_value %0
+  %2 = enum $Swift.Optional<M.C>, #Swift.Optional.some!enumelt, %1
+  %3 = enum $Swift.Optional<Swift.Optional<M.C>>, #Swift.Optional.some!enumelt, %2
+  return %3
+}
+
+sil hidden [decl=#"M.wrapGeneric(_:)"] [ossa] @$s1M11wrapGenericyxSgxlF : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @out Swift.Optional<$0_0> {
+bb0(%0 : $*Swift.Optional<$0_0>, %1 : $*$0_0):
+  %2 = init_enum_data_addr %0, #Swift.Optional.some!enumelt
+  copy_addr %1 to [init] %2
+  inject_enum_addr %0, #Swift.Optional.some!enumelt
+  return
+}
+
+sil hidden [decl=#"M.wrapVoid(_:)"] [ossa] @$s1M8wrapVoidyytSgyt_tF : $@convention(thin) () -> Swift.Optional<()> {
+bb0:
+  %0 = tuple ()
+  %1 = enum $Swift.Optional<()>, #Swift.Optional.some!enumelt, %0
+  return %1
+}
+
+sil hidden [decl=#"M.map(_:)"] [ossa] @$s1M3mapyAA1CCSgAA1DCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.D>) -> @owned Swift.Optional<M.C> {
+bb0(%0 : @guaranteed $Swift.Optional<M.D>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1(%2 : @owned $Swift.Optional<M.C>):
+  return %2
+
+bb2(%3 : @owned $M.D):
+  %4 = begin_borrow %3
+  %5 = upcast %4 to $M.C
+  %6 = copy_value %5
+  %7 = enum $Swift.Optional<M.C>, #Swift.Optional.some!enumelt, %6
+  end_borrow %4
+  destroy_value %3
+  br bb1(%7)
+
+bb3:
+  %8 = enum $Swift.Optional<M.C>, #Swift.Optional.none!enumelt
+  br bb1(%8)
+}
+
+sil hidden [decl=#"M.mapGeneric(_:)"] [ossa] @$s1M10mapGenericyypSgxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> @out Swift.Optional<Any> {
+bb0(%0 : $*Swift.Optional<Any>, %1 : $*Swift.Optional<$0_0>):
+  %2 = alloc_stack $Swift.Optional<$0_0>
+  copy_addr %1 to [init] %2
+  switch_enum_addr %2, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1:
+  return
+
+bb2:
+  %3 = take_enum_data_addr %2, #Swift.Optional.some!enumelt
+  %4 = init_enum_data_addr %0, #Swift.Optional.some!enumelt
+  %5 = init_existential_addr %4, $$0_0
+  copy_addr %3 to [init] %5
+  inject_enum_addr %0, #Swift.Optional.some!enumelt
+  destroy_addr %3
+  dealloc_stack %2
+  br bb1
+
+bb3:
+  inject_enum_addr %0, #Swift.Optional.none!enumelt
+  dealloc_stack %2
+  br bb1
+}
+
+sil hidden [decl=#"M.force(_:)"] [ossa] @$s1M5forceyAA1CCADSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> @owned M.C {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0, loc 31:20
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2, loc 31:20
+
+bb1(%2 : @owned $M.C):
+  return %2
+
+bb2:
+  %3 = string_literal utf8 "M/test.swift", loc 31:20
+  %4 = integer_literal $Builtin.Word, 12, loc 31:20
+  %5 = integer_literal $Builtin.Int1, -1, loc 31:20
+  %6 = integer_literal $Builtin.Word, 31, loc 31:20
+  %7 = integer_literal $Builtin.Int1, 0, loc 31:20
+  %8 = function_ref @$ss30_diagnoseUnexpectedNilOptional14_filenameStart01_E6Length01_E7IsASCII5_line17_isImplicitUnwrapyBp_BwBi1_BwBi1_tF : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> (), loc 31:20
+  apply %8(%3, %4, %5, %6, %7) : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> (), loc 31:20
+  unreachable, loc 31:20
+}
+
+sil [raw] [decl=#"Swift._diagnoseUnexpectedNilOptional(_filenameStart:_filenameLength:_filenameIsASCII:_line:_isImplicitUnwrap:)"] @$ss30_diagnoseUnexpectedNilOptional14_filenameStart01_E6Length01_E7IsASCII5_line17_isImplicitUnwrapyBp_BwBi1_BwBi1_tF : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+
+sil hidden [decl=#"M.forceInt(_:)"] [ossa] @$s1M8forceIntyS2iSgF : $@convention(thin) (Swift.Optional<Swift.Int>) -> Swift.Int {
+bb0(%0 : $Swift.Optional<Swift.Int>):
+  switch_enum %0, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2
+
+bb1(%1 : $Swift.Int):
+  return %1
+
+bb2:
+  %2 = string_literal utf8 "M/test.swift"
+  %3 = integer_literal $Builtin.Word, 12
+  %4 = integer_literal $Builtin.Int1, -1
+  %5 = integer_literal $Builtin.Word, 0
+  %6 = integer_literal $Builtin.Int1, 0
+  %7 = function_ref @$ss30_diagnoseUnexpectedNilOptional14_filenameStart01_E6Length01_E7IsASCII5_line17_isImplicitUnwrapyBp_BwBi1_BwBi1_tF : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  apply %7(%2, %3, %4, %5, %6) : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  unreachable
+}
+
+sil hidden [decl=#"M.forceGeneric(_:)"] [ossa] @$s1M12forceGenericyxxSglF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> @out $0_0 {
+bb0(%0 : $*$0_0, %1 : $*Swift.Optional<$0_0>):
+  %2 = alloc_stack $Swift.Optional<$0_0>
+  copy_addr %1 to [init] %2
+  switch_enum_addr %2, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2
+
+bb1:
+  %3 = take_enum_data_addr %2, #Swift.Optional.some!enumelt
+  copy_addr [take] %3 to [init] %0
+  dealloc_stack %2
+  return
+
+bb2:
+  %4 = string_literal utf8 "M/test.swift"
+  %5 = integer_literal $Builtin.Word, 12
+  %6 = integer_literal $Builtin.Int1, -1
+  %7 = integer_literal $Builtin.Word, 0
+  %8 = integer_literal $Builtin.Int1, 0
+  %9 = function_ref @$ss30_diagnoseUnexpectedNilOptional14_filenameStart01_E6Length01_E7IsASCII5_line17_isImplicitUnwrapyBp_BwBi1_BwBi1_tF : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  apply %9(%4, %5, %6, %7, %8) : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  unreachable
+}
+
+sil hidden [decl=#"M.forceImplicit(_:)"] [ossa] @$s1M13forceImplicityAA1CCADSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> @owned M.C {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb1, case #Swift.Optional.none!enumelt: bb2
+
+bb1(%2 : @owned $M.C):
+  return %2
+
+bb2:
+  %3 = string_literal utf8 "M/test.swift"
+  %4 = integer_literal $Builtin.Word, 12
+  %5 = integer_literal $Builtin.Int1, -1
+  %6 = integer_literal $Builtin.Word, 0
+  %7 = integer_literal $Builtin.Int1, -1
+  %8 = function_ref @$ss30_diagnoseUnexpectedNilOptional14_filenameStart01_E6Length01_E7IsASCII5_line17_isImplicitUnwrapyBp_BwBi1_BwBi1_tF : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  apply %8(%3, %4, %5, %6, %7) : $@convention(thin) (Builtin.RawPointer, Builtin.Word, Builtin.Int1, Builtin.Word, Builtin.Int1) -> ()
+  unreachable
+}
+
+sil hidden [decl=#"M.chain(_:)"] [ossa] @$s1M5chainySiSgAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> Swift.Optional<Swift.Int> {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : $Swift.Optional<Swift.Int>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.C):
+  %5 = class_method %4, #M.C.go : (M.C) -> () -> Swift.Int, $@convention(method) (@guaranteed M.C) -> Swift.Int
+  %6 = apply %5(%4) : $@convention(method) (@guaranteed M.C) -> Swift.Int
+  destroy_value %4
+  %7 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.some!enumelt, %6
+  br bb1(%7)
+
+bb4:
+  br bb2
+}
+
+sil hidden [decl=#"M.chainTwo(_:)"] [ossa] @$s1M8chainTwoySiSgAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> Swift.Optional<Swift.Int> {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : $Swift.Optional<Swift.Int>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.C):
+  %5 = class_method %4, #M.C.next : (M.C) -> () -> Swift.Optional<M.C>, $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  %6 = apply %5(%4) : $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  destroy_value %4
+  switch_enum %6, case #Swift.Optional.some!enumelt: bb5, case #Swift.Optional.none!enumelt: bb6
+
+bb4:
+  br bb2
+
+bb5(%7 : @owned $M.C):
+  %8 = class_method %7, #M.C.go : (M.C) -> () -> Swift.Int, $@convention(method) (@guaranteed M.C) -> Swift.Int
+  %9 = apply %8(%7) : $@convention(method) (@guaranteed M.C) -> Swift.Int
+  destroy_value %7
+  %10 = enum $Swift.Optional<Swift.Int>, #Swift.Optional.some!enumelt, %9
+  br bb1(%10)
+
+bb6:
+  br bb2
+}
+
+sil hidden [decl=#"M.chainIgnored(_:)"] [ossa] @$s1M12chainIgnoredyyAA1CCSgF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> () {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1:
+  return
+
+bb2:
+  br bb1
+
+bb3(%2 : @owned $M.C):
+  %3 = class_method %2, #M.C.go : (M.C) -> () -> Swift.Int, $@convention(method) (@guaranteed M.C) -> Swift.Int
+  %4 = apply %3(%2) : $@convention(method) (@guaranteed M.C) -> Swift.Int
+  destroy_value %2
+  br bb1
+
+bb4:
+  br bb2
+}
+
+sil hidden [decl=#"M.chainOptional(_:)"] [ossa] @$s1M13chainOptionalyAA1CCSgAEF : $@convention(thin) (@guaranteed Swift.Optional<M.C>) -> @owned Swift.Optional<M.C> {
+bb0(%0 : @guaranteed $Swift.Optional<M.C>):
+  %1 = copy_value %0
+  switch_enum %1, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1(%2 : @owned $Swift.Optional<M.C>):
+  return %2
+
+bb2:
+  %3 = enum $Swift.Optional<M.C>, #Swift.Optional.none!enumelt
+  br bb1(%3)
+
+bb3(%4 : @owned $M.C):
+  %5 = class_method %4, #M.C.next : (M.C) -> () -> Swift.Optional<M.C>, $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  %6 = apply %5(%4) : $@convention(method) (@guaranteed M.C) -> @owned Swift.Optional<M.C>
+  destroy_value %4
+  br bb1(%6)
+
+bb4:
+  br bb2
+}
+
+sil hidden [decl=#"M.chainGeneric(_:)"] [ossa] @$s1M12chainGenericyxSgAClF : $@convention(thin) <$0_0> (@in_guaranteed Swift.Optional<$0_0>) -> @out Swift.Optional<$0_0> {
+bb0(%0 : $*Swift.Optional<$0_0>, %1 : $*Swift.Optional<$0_0>):
+  %2 = init_enum_data_addr %0, #Swift.Optional.some!enumelt
+  %3 = alloc_stack $Swift.Optional<$0_0>
+  copy_addr %1 to [init] %3
+  switch_enum_addr %3, case #Swift.Optional.some!enumelt: bb3, case #Swift.Optional.none!enumelt: bb4
+
+bb1:
+  return
+
+bb2:
+  inject_enum_addr %0, #Swift.Optional.none!enumelt
+  br bb1
+
+bb3:
+  %4 = take_enum_data_addr %3, #Swift.Optional.some!enumelt
+  copy_addr [take] %4 to [init] %2
+  inject_enum_addr %0, #Swift.Optional.some!enumelt
+  dealloc_stack %3
+  br bb1
+
+bb4:
+  dealloc_stack %3
+  br bb2
+}

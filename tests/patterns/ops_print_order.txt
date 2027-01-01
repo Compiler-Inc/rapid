@@ -1,0 +1,40 @@
+//=== Main
+//--- a.swift
+struct Probe { var n: Int }
+func ~= (p: Probe, v: Int) -> Bool {
+    print("test", p.n, "against", v)
+    return p.n == v
+}
+//--- b.swift
+func run(_ v: Int) -> String {
+    switch v {
+    case Probe(n: 1): return "one"
+    case Probe(n: 2), Probe(n: 3): return "two or three"
+    case Probe(n: 4): return "four"
+    default: return "none"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for v in [1, 3, 4, 9] { print(run(v)) }
+    }
+}
+//=== expect
+test 1 against 1
+one
+test 1 against 3
+test 2 against 3
+test 3 against 3
+two or three
+test 1 against 4
+test 2 against 4
+test 3 against 4
+test 4 against 4
+four
+test 1 against 9
+test 2 against 9
+test 3 against 9
+test 4 against 9
+none

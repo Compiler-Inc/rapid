@@ -1,0 +1,84 @@
+decls {
+class Thermostat {
+    static let lowest: Swift.Int = -40
+    static let label: String = "thermostat"
+    static var range: Int { get { } }
+    static var highest: Int { get { } }
+    class var kind: String { get { } }
+
+    var celsius: Double
+
+    init(celsius: Double) { }
+
+    var fahrenheit: Double {
+        get { }
+        set { }
+    }
+
+    var isFreezing: Bool { get { } }
+
+    static func clamp(_ value: Int) -> Int { }
+
+    class func make(at degrees: Int) -> Thermostat { }
+}
+}
+
+decls {
+final class WallThermostat: Thermostat {
+    override class var kind: String { get { } }
+
+    override class func make(at degrees: Int) -> Thermostat { }
+}
+
+func report(_ item: Thermostat) -> String { }
+
+func warm(_ item: Thermostat, byFahrenheit delta: Double) { }
+
+func limits() -> String { }
+}
+
+decls {
+let plain: M.Thermostat = Thermostat(celsius: 10)
+}
+
+global pat=(var ty="Swift.Int" let @"M.Thermostat.lowest") {
+  (return (int ty="Swift.Int" loc=2:25 text="40" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+global pat=(var ty="Swift.String" let @"M.Thermostat.label") {
+  (return (string ty="Swift.String" loc=3:32 text="thermostat" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.Thermostat.range.get" {
+  (return (call ty="Swift.Int" loc=4:37 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=4:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=4:29 ref=@"M.Thermostat.highest" base=(var ty="M.Thermostat.Type" loc=4:29 ref=@"self")) (var ty="Swift.Int" loc=4:39 ref=@"M.Thermostat.lowest" base=(var ty="M.Thermostat.Type" loc=4:39 ref=@"self"))))
+}
+body @"M.Thermostat.highest.get" {
+  (return (int ty="Swift.Int" loc=5:31 text="85" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.Thermostat.kind.get" {
+  (return (string ty="Swift.String" loc=6:30 text="plain" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.Thermostat.init(celsius:)"#"(Swift.Double) -> M.Thermostat" {
+  (expr (assign ty="()" loc=11:22 (member ty="Swift.Double" lvalue loc=11:14 ref=@"M.Thermostat.celsius" direct base=(var ty="M.Thermostat" loc=11:9 ref=@"self")) (var ty="Swift.Double" loc=11:24 ref=@"celsius")))
+  (return)
+}
+body @"M.Thermostat.fahrenheit.get" {
+  (return (call ty="Swift.Double" loc=15:29 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:29) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=15:23 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:23) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (load ty="Swift.Double" loc=15:15 (member ty="Swift.Double" lvalue loc=15:15 ref=@"M.Thermostat.celsius" dispatch=class base=(var ty="M.Thermostat" loc=15:15 ref=@"self"))) (float ty="Swift.Double" loc=15:25 text="1.8" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (int ty="Swift.Double" loc=15:31 text="32" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Thermostat.fahrenheit.set" {
+  (expr (assign ty="()" loc=16:23 (member ty="Swift.Double" lvalue loc=16:15 ref=@"M.Thermostat.celsius" dispatch=class base=(var ty="M.Thermostat" loc=16:15 ref=@"self")) (call ty="Swift.Double" loc=16:41 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=16:41) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=16:35 ref=@"Swift.Double.-(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=16:35) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=16:26 ref=@"newValue") (int ty="Swift.Double" loc=16:37 text="32" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) (float ty="Swift.Double" loc=16:43 text="1.8" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))))
+}
+body @"M.Thermostat.isFreezing.get" {
+  (return (call ty="Swift.Bool" loc=19:36 ref=@"Swift.Comparable.<=(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=19:36) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (load ty="Swift.Double" loc=19:28 (member ty="Swift.Double" lvalue loc=19:28 ref=@"M.Thermostat.celsius" dispatch=class base=(var ty="M.Thermostat" loc=19:28 ref=@"self"))) (int ty="Swift.Double" loc=19:39 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+}
+body @"M.Thermostat.clamp(_:)"#"(Swift.Int) -> Swift.Int" {
+  (if loc=22:9 cond=(call ty="Swift.Bool" loc=22:18 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=22:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=22:12 ref=@"value") (var ty="Swift.Int" loc=22:20 ref=@"M.Thermostat.lowest" base=(var ty="M.Thermostat.Type" loc=22:20 ref=@"self"))) then= {
+    (return loc=22:29 (var ty="Swift.Int" loc=22:36 ref=@"M.Thermostat.lowest" base=(var ty="M.Thermostat.Type" loc=22:36 ref=@"self")))
+  })
+  (if loc=23:9 cond=(call ty="Swift.Bool" loc=23:18 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=23:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=23:12 ref=@"value") (var ty="Swift.Int" loc=23:20 ref=@"M.Thermostat.highest" base=(var ty="M.Thermostat.Type" loc=23:20 ref=@"self"))) then= {
+    (return loc=23:30 (var ty="Swift.Int" loc=23:37 ref=@"M.Thermostat.highest" base=(var ty="M.Thermostat.Type" loc=23:37 ref=@"self")))
+  })
+  (return loc=24:9 (var ty="Swift.Int" loc=24:16 ref=@"value"))
+}
+body @"M.Thermostat.make(at:)"#"(Swift.Int) -> M.Thermostat" {
+  (return loc=28:9 (call ty="M.Thermostat" loc=28:16 ref=@"M.Thermostat.init(celsius:)"#"(Swift.Double) -> M.Thermostat" allocating base=(type ty="M.Thermostat.Type" loc=28:16) func="(Swift.Double) -> M.Thermostat" (call ty="Swift.Double" loc=28:36 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=28:36) func="(Swift.Int) -> Swift.Double" (call ty="Swift.Int" loc=28:43 ref=@"M.Thermostat.clamp(_:)"#"(Swift.Int) -> Swift.Int" base=(var ty="M.Thermostat.Type" loc=28:43 ref=@"self") func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=28:49 ref=@"degrees")))))
+}
+body @"M.Thermostat.deinit" { }

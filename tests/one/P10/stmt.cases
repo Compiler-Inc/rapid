@@ -1,0 +1,239 @@
+=== decls
+decls {
+  enum Shape { case dot; case line(Int); case box(w: Int, h: Int) }
+  struct Oops: Error {}
+  class Base { var n: Int }
+  struct S { var via: Int { _read _modify }; var raw: Int }
+  struct Token: ~Copyable { let id: Int; deinit {}; consuming func close() {} }
+  var origin: Int
+  func nothing()
+  func give() -> Int
+  func fails() throws -> Int
+  func each(_ a: Set<Int>, _ b: Bool, _ i: Int)
+  func takes(_ i: Int, _ b: Bool, _ o: Int?, _ a: [Int], _ t: (Int, Bool))
+  func shape(_ s: Shape, _ x: Any)
+  func async() async -> Int
+  func keep(_ c: Base)
+  func packs<each T>(_ t: repeat each T, b: Bool)
+}
+=== expr return
+body @"M.give()"#"() -> Swift.Int" {
+  (expr (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+~ (expr (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")) => (expr) :: expr: an expression is missing
+~ (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")) => (return) :: return: the value is missing
+~ (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")) => (return (tuple ty="()")) :: return: the value has another type
+=== let_var var any tuple
+body @"M.takes(_:_:_:_:_:)"#"(Swift.Int, Swift.Bool, Swift.Optional<Swift.Int>, Swift.Array<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (let_var pat=(tuple ty="(Swift.Int, Swift.Bool)" (var ty="Swift.Int" let @"x") (any ty="Swift.Bool")) init=(var ty="(Swift.Int, Swift.Bool)" ref=@"t"))
+  (let_var pat=(var ty="Swift.Int" var @"x~2") init=(var ty="Swift.Int" ref=@"x"))
+  (let_var pat=(var ty="Swift.Int" let @"late"))
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"late") (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"x~2"))))
+}
+~ (var ty="Swift.Int" let @"x") => (var ty="Swift.Bool" let @"x") :: pattern tuple: an element has another type
+~ (any ty="Swift.Bool") => (any ty="@opened(1, Any)") :: pattern
+~ (any ty="Swift.Bool")) init => (any ty="Swift.Int")) init :: pattern tuple: an element has another type
+~ init=(var ty="(Swift.Int, Swift.Bool)" ref=@"t") => init=(var ty="Swift.Int" ref=@"i") :: let_var: pattern and value have different types
+~ var @"x~2") => var @"x~3") :: 3:
+=== let_var any
+body @"M.nothing()"#"() -> ()" {
+  (let_var pat=(any ty="Swift.Int") init=(call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+~ (any ty="Swift.Int") => (any ty="@opened(1, Any)") :: pattern any: an opened type is used outside
+=== let_var weak
+body @"M.keep(_:)"#"(M.Base) -> ()" {
+  (let_var pat=(var ty="Swift.Optional<M.Base>" var @"w" ref=weak)
+           init=(convert ty="Swift.Optional<M.Base>" how=wrap (var ty="M.Base" ref=@"c")))
+  (expr (convert ty="Swift.Optional<M.Base>" how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Base>" (var ty="@sil_weak Swift.Optional<M.Base>" lvalue ref=@"w"))))
+  (expr (closure ty="() -> ()" number=0 captures={ (weak var=@"c" inner=@"c~2" ty="Swift.Optional<M.Base>"
+                 init=(convert ty="Swift.Optional<M.Base>" how=wrap (var ty="M.Base" ref=@"c"))) } {
+    (expr (convert ty="Swift.Optional<M.Base>" how=lvalue_ref (load ty="@sil_weak Swift.Optional<M.Base>" (var ty="@sil_weak Swift.Optional<M.Base>" lvalue ref=@"c~2"))))
+  }))
+}
+~  ref=weak) => ) :: var: another type than that of the variable
+~ @"w" => @"v" :: 
+=== var pattern
+body @"M.nothing()"#"() -> ()" {
+  (let_var pat=(var ty="Swift.Int" let @"x"))
+  (let_var pat=(var ty="Swift.Int" let @"y"))
+}
+~ (var ty="Swift.Int" let @"x") => (var ty="@opened(1, Any)" let @"x") :: pattern var: an opened type is used outside
+=== func type
+body @"M.nothing()"#"() -> ()" {
+  (func @"twice" ty="(Swift.Int) -> Swift.Int" number=0 params={ (param @"v" ty="Swift.Int") } {
+    (return (var ty="Swift.Int" ref=@"v"))
+  })
+  (type @"M.S")
+  (expr (call ty="Swift.Int" ref=@"twice" func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")))
+}
+~ (param @"v" ty="Swift.Int") => (param @"v" ty="Swift.Bool") :: func: a parameter has another type
+~ (type @"M.S") => (type @"M.give()"#"() -> Swift.Int") :: type: this is no type
+~ (return (var ty="Swift.Int" ref=@"v")) => (return) :: return: the value is missing
+=== default of a local function
+body @"M.keep(_:)"#"(M.Base) -> ()" {
+  (func @"hold" ty="(M.Base) -> ()" number=0 params={ (param @"v" ty="M.Base") } { })
+  (expr (call ty="()" ref=@"hold" func="(M.Base) -> ()" local_default=(var ty="M.Base" ref=@"c")))
+}
+~ ref=@"hold" => ref=@"M.keep(_:)"#"(M.Base) -> ()" :: call: a local default must supply a value to a local function
+=== throw do some.catch
+body @"M.fails()"#"() throws -> Swift.Int" {
+  (do thrown="any Swift.Error" exhaustive do={
+    (expr (call ty="Swift.Int" ref=@"M.fails()"#"() throws -> Swift.Int" func="() throws -> Swift.Int" throws))
+  }
+    (clause pat=(var ty="any Swift.Error" let @"error") do={
+      (throw (var ty="any Swift.Error" ref=@"error"))
+    }))
+  (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+~ (throw (var ty="any Swift.Error" ref=@"error")) => (throw (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")) :: throw: the error has another type
+~ (do thrown="any Swift.Error" => (do :: call: an error has no way out of here
+~ (clause pat=(var ty="any Swift.Error" => (clause pat=(var ty="Swift.Int" :: do: a pattern looks at another type
+=== do plain
+body @"M.nothing()"#"() -> ()" {
+  (do do={ })
+}
+~ (do do={ } => (do exhaustive do={ } :: do: without a `catch` nothing is caught
+=== break continue while
+body @"M.takes(_:_:_:_:_:)"#"(Swift.Int, Swift.Bool, Swift.Optional<Swift.Int>, Swift.Array<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (while id=1 cond=(var ty="Swift.Bool" ref=@"b") cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"n")) (var ty="Swift.Optional<Swift.Int>" ref=@"o")) do={
+    (while id=2 cond=(var ty="Swift.Bool" ref=@"b") do={
+      (continue to=1)
+      (break to=2)
+    })
+    (expr (var ty="Swift.Int" ref=@"n"))
+  })
+}
+~ (continue to=1) => (continue to=none) :: continue: the target is no statement around it
+~ (break to=2) => (break to=none) :: break: the target is no statement around it
+~ (while id=1 cond=(var ty="Swift.Bool" ref=@"b") => (while id=1 cond=(var ty="Swift.Int" ref=@"i") :: while: a condition is no Bool
+~ (some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let => (some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Bool" let :: pattern some: the Optional holds another type
+=== repeat defer block
+body @"M.takes(_:_:_:_:_:)"#"(Swift.Int, Swift.Bool, Swift.Optional<Swift.Int>, Swift.Array<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (repeat id=1 cond=(var ty="Swift.Bool" ref=@"b") do={
+    (defer {
+      (block {
+        (expr (var ty="Swift.Int" ref=@"i"))
+      })
+    })
+    (block id=2 {
+      (break to=2)
+    })
+    (continue to=1)
+  })
+}
+~ (repeat id=1 cond=(var ty="Swift.Bool" ref=@"b") => (repeat id=1 cond=(var ty="Swift.Int" ref=@"i") :: repeat: a condition is no Bool
+~ (expr (var ty="Swift.Int" ref=@"i")) => (none) :: block: a statement is missing
+~ (block { => (none) (block { :: defer: a statement is missing
+~ (expr (var ty="Swift.Int" ref=@"i")) => (return) :: return: a defer cannot return
+~ (expr (var ty="Swift.Int" ref=@"i")) => (break to=1) :: break: the jump leaves a closure or a defer
+=== if guard
+body @"M.takes(_:_:_:_:_:)"#"(Swift.Int, Swift.Bool, Swift.Optional<Swift.Int>, Swift.Array<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (if cond=(var ty="Swift.Bool" ref=@"b") then={
+    (return)
+  } else={
+    (expr (var ty="Swift.Int" ref=@"i"))
+  })
+  (guard cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"n")) (var ty="Swift.Optional<Swift.Int>" ref=@"o")) else={
+    (return)
+  })
+  (expr (var ty="Swift.Int" ref=@"n"))
+}
+~ (if cond=(var ty="Swift.Bool" ref=@"b") => (if :: if: there is no condition
+~ (guard cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"n")) (var ty="Swift.Optional<Swift.Int>" ref=@"o")) => (guard cond=(match pat=(var ty="Swift.Int" let @"n") (var ty="Swift.Optional<Swift.Int>" ref=@"o")) :: guard: pattern and value have different types
+~ (guard cond=(match pat=(some ty="Swift.Optional<Swift.Int>" => (guard cond=(var ty="Swift.Int" ref=@"i") cond=(match pat=(some ty="Swift.Optional<Swift.Int>" :: guard: a condition is no Bool
+=== for_in
+body @"M.each(_:_:_:)"#"(Swift.Set<Swift.Int>, Swift.Bool, Swift.Int) -> ()" {
+  (for_in pat=(var ty="Swift.Int" let @"e")
+          iterator=(call ty="Swift.Set<Swift.Int>.Iterator" ref=@"Swift.Set.makeIterator()"#"() -> Swift.Set<$0_0>.Iterator" subs="<Swift.Int>"
+                         base=(var ty="Swift.Set<Swift.Int>" ref=@"a") func="() -> Swift.Set<Swift.Int>.Iterator")
+          hole=1
+          next=(call ty="Swift.Optional<Swift.Int>" ref=@"Swift.Set.Iterator.next()"#"() -> Swift.Optional<$0_0>" subs="<Swift.Int>"
+                     base=(placeholder ty="Swift.Set<Swift.Int>.Iterator" lvalue hole=1) func="() -> Swift.Optional<Swift.Int>")
+          where=(var ty="Swift.Bool" ref=@"b") do={
+    (expr (var ty="Swift.Int" ref=@"e"))
+  })
+}
+~ pat=(var ty="Swift.Int" let @"e") => pat=(var ty="Swift.Bool" let @"e") :: for_in: the pattern looks at another type
+~ where=(var ty="Swift.Bool" ref=@"b") => where=(var ty="Swift.Int" ref=@"i") :: for_in: a condition is no Bool
+~ (placeholder ty="Swift.Set<Swift.Int>.Iterator" lvalue hole=1) => (placeholder ty="Swift.Set<Swift.Int>.Iterator" hole=1) :: placeholder: place and value are mixed up
+=== for_in over a pack
+body @"M.packs(_:b:)"#"(repeat each $0_0, Swift.Bool) -> ()" {
+  (for_in pat=(var ty="@element(1, each $0_0)" let @"x")
+          iterator=(pack_expand ty="repeat each $0_0" (pack_each ty="@element(1, each $0_0)" (var ty="repeat each $0_0" ref=@"t")))
+          where=(var ty="Swift.Bool" ref=@"b") do={
+    (expr (var ty="@element(1, each $0_0)" ref=@"x"))
+  })
+}
+~ (for_in pat=(var ty="@element(1, each $0_0)" let => (for_in pat=(var ty="Swift.Int" let :: for_in: the pattern looks at another type
+~ (for_in pat= => (for_in async pat= :: for_in: an expansion has no iterator
+~ where=(var ty="Swift.Bool" ref=@"b") => hole=1 :: for_in: an expansion has no iterator
+~ (expr (var ty="@element(1, each $0_0)" ref=@"x")) => (expr (pack_each ty="@element(1, each $0_0)" (var ty="repeat each $0_0" ref=@"t"))) :: pack_each: there is no PACK_EXPAND around it
+=== switch fallthrough case bool
+body @"M.shape(_:_:)"#"(M.Shape, Any) -> ()" {
+  (switch subject=(var ty="M.Shape" ref=@"s")
+    (clause pat=(case ty="M.Shape" ref=@"M.Shape.dot") do={
+      (fallthrough to=1)
+    })
+    (clause pat=(case ty="M.Shape" ref=@"M.Shape.box(w:h:)" (any ty="Swift.Int") (any ty="Swift.Int")) do={ })
+    (clause pat=(case ty="M.Shape" ref=@"M.Shape.line(_:)" (var ty="Swift.Int" let @"l")) do={
+      (expr (var ty="Swift.Int" ref=@"l"))
+    })
+    (clause default do={ }))
+}
+~ (fallthrough to=1) => (fallthrough to=2) :: fallthrough: this is not the next clause
+~ (clause default do={ }) => (clause do={ }) :: switch: a clause has no pattern
+~ (case ty="M.Shape" ref=@"M.Shape.dot") => (any ty="Swift.Int") :: switch: a pattern looks at another type
+~ (any ty="Swift.Int") (any ty="Swift.Int") => (any ty="Swift.Int") (any ty="Swift.Bool") :: pattern case: a value has another type
+=== switch bool is expr
+body @"M.shape(_:_:)"#"(M.Shape, Any) -> ()" {
+  (switch subject=(var ty="Any" ref=@"x")
+    (clause pat=(is ty="Any" to="Swift.Int" (expr ty="Swift.Int" hole=1 (call ty="Swift.Bool" ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool"
+             base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Bool" (placeholder ty="Swift.Int" hole=1) (placeholder ty="Swift.Int" hole=1)))) do={ })
+    (clause pat=(is ty="Any" to="Swift.Bool" (bool ty="Swift.Bool" true)) do={ })
+    (clause default unknown do={ }))
+}
+~ (is ty="Any" to="Swift.Int" => (is ty="Any" to="Swift.Bool" :: pattern is: the pattern looks at another type
+~ (bool ty="Swift.Bool" true) => (bool ty="Swift.Int" true) :: pattern
+~ to="Swift.Bool" (bool ty="Swift.Bool" => to="Swift.Int" (bool ty="Swift.Int" :: pattern bool: the value is no Bool
+~ (expr ty="Swift.Int" hole=1 => (expr ty="Swift.Int" :: pattern expr: a placeholder has no number
+=== yield_value
+body @"M.takes(_:_:_:_:_:)"#"(Swift.Int, Swift.Bool, Swift.Optional<Swift.Int>, Swift.Array<Swift.Int>, (Swift.Int, Swift.Bool)) -> ()" {
+  (expr (stmt ty="Swift.Int" (do do={
+    (yield_value (var ty="Swift.Int" ref=@"i"))
+  })))
+}
+~ (var ty="Swift.Int" ref=@"i") => (var ty="Swift.Bool" ref=@"b") :: yield_value: another type than the expression
+=== async_let
+body @"M.async()"#"() async -> Swift.Int" {
+  (async_let pat=(var ty="Swift.Int" let @"n") init=(closure ty="@Sendable () async -> Swift.Int" number=0 auto {
+    (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+  }))
+  (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+~ number=0 auto => number=0 :: async_let: the value is no async autoclosure
+=== yield
+body @"M.S.via.modify" {
+  (yield (member ty="Swift.Int" lvalue ref=@"M.S.raw" direct base=(var ty="M.S" lvalue ref=@"self")))
+}
+body @"M.S.via.read" {
+  (yield (member ty="Swift.Int" ref=@"M.S.raw" direct base=(var ty="M.S" ref=@"self")))
+}
+~ body @"M.S.via.modify" { => body @"M.nothing()"#"() -> ()" { (return) } body @"M.nothing()"#"() -> ()" { :: 
+~ (yield (member ty="Swift.Int" lvalue ref=@"M.S.raw" direct base=(var ty="M.S" lvalue ref=@"self"))) => (yield (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.S.raw" direct base=(var ty="M.S" lvalue ref=@"self")))) :: yield: a place is wanted here
+=== discard
+body @"M.Token.close()"#"() -> ()" { (discard (var ty="M.Token" lvalue ref=@"self")) }
+~ (discard (var ty="M.Token" lvalue ref=@"self")) => (discard (load ty="M.Token" (var ty="M.Token" lvalue ref=@"self"))) :: discard: a place is wanted here
+~ body @"M.Token.close()"#"() -> ()" { (discard (var ty="M.Token" lvalue ref=@"self")) } => body @"M.nothing()"#"() -> ()" { (discard (var ty="Swift.Int" lvalue ref=@"M.origin")) } :: discard: only a consuming method of a value type can discard self
+=== global.unset
+global top_level pat=(var ty="Swift.Int" var @"M.origin") { }
+~ global top_level => global :: global: the initial value is missing
+=== global main
+global pat=(var ty="Swift.Int" var @"M.origin") {
+  (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int"))
+}
+main iso="_Concurrency.MainActor" {
+  (expr (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.origin")))
+}
+~ (return (call ty="Swift.Int" ref=@"M.give()"#"() -> Swift.Int" func="() -> Swift.Int")) => (return (tuple ty="()")) :: return: the value has another type
+~ (load ty="Swift.Int" => (load ty="Swift.Bool" :: load: a LOAD changes the type

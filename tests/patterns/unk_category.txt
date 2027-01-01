@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+struct Glyph { var u: Unicode.Scalar }
+//--- b.swift
+func kind(_ g: Glyph) -> String {
+    switch g.u.properties.generalCategory {
+    case .uppercaseLetter: return "upper"
+    case .lowercaseLetter: return "lower"
+    case .decimalNumber: return "digit"
+    case .spaceSeparator, .control: return "blank"
+    case .mathSymbol, .currencySymbol: return "symbol"
+    default: return "other"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let list: [Unicode.Scalar] = ["A", "z", "7", " ", "\n", "+", "$", "!"]
+        for u in list { print(kind(Glyph(u: u))) }
+    }
+}
+//=== expect
+upper
+lower
+digit
+blank
+blank
+symbol
+symbol
+other

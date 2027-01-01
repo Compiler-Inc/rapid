@@ -1,0 +1,6 @@
+let result = await walk(name: "north", legs: [2, 0, 3])
+print(result.name)
+print(result.tiny, result.distance, result.stops, result.note ?? "no note")
+let short = await walk(name: "s", legs: [])
+print(short.name, short.tiny, short.distance, short.stops, short.note ?? "no note")
+print(await nested(4, "x"))

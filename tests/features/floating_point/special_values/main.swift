@@ -1,0 +1,10 @@
+let nan = quotient(0, 0)
+let values = [quotient(1, 0), quotient(-1, 0), nan, quotient(0, -5), quotient(0, 5), 6, quotient(1e-300, 1e10)]
+print(kinds(values))
+print(comparisons(1, 2))
+print(comparisons(nan, 2))
+print(comparisons(nan, nan))
+print(comparisons(quotient(0, -1), 0))
+print(largest([nan, -8.5, -3.25, nan]), largest([]))
+print(bits(1.5), bits(-0.0), bits(.infinity))
+print(Double.pi, Double.greatestFiniteMagnitude, Double.ulpOfOne)

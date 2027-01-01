@@ -1,0 +1,70 @@
+decls {
+struct Contact: Hashable {
+    let id: Int
+    var name: String
+    var visits: Double
+
+    static func == (left: Contact, right: Contact) -> Bool { }
+
+    func hash(into hasher: inout Hasher) { }
+}
+
+final class Badge: Hashable {
+    let number: Int8
+    let holder: Contact
+    var scratched: Swift.Bool = false
+
+    init(number: Int8, holder: Contact) { }
+
+    static func == (left: Badge, right: Badge) -> Bool { }
+
+    func hash(into hasher: inout Hasher) { }
+}
+}
+
+decls {
+struct Visit: Equatable {
+    var badge: Badge
+    var hour: Int
+}
+
+func distinct<Value: Hashable>(_ values: [Value]) -> [Value] { }
+
+func distinctNames(_ contacts: [Contact]) -> [String] { }
+
+func sameVisit(_ a: Visit, _ b: Visit) -> Bool { }
+}
+
+decls {
+let mia: M.Contact = Contact(id: 501, name: "mia", visits: 2)
+let renamed: M.Contact = Contact(id: 501, name: "mia with a new surname", visits: 9.5)
+let paul: M.Contact = Contact(id: -6, name: "paul", visits: 2)
+let first: M.Badge = Badge(number: 7, holder: mia)
+let second: M.Badge = Badge(number: 7, holder: renamed)
+}
+
+body @"M.Contact.==(_:_:)"#"(M.Contact, M.Contact) -> Swift.Bool" {
+  (return loc=7:9 (call ty="Swift.Bool" loc=7:24 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=7:24) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=7:21 ref=@"M.Contact.id" base=(var ty="M.Contact" loc=7:16 ref=@"left")) (member ty="Swift.Int" loc=7:33 ref=@"M.Contact.id" base=(var ty="M.Contact" loc=7:27 ref=@"right"))))
+}
+body @"M.Contact.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (expr (call ty="()" loc=11:16 ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.Hasher" lvalue loc=11:9 ref=@"hasher") func="(borrowing Swift.Int) -> ()" (member ty="Swift.Int" loc=11:24 ref=@"M.Contact.id" base=(var ty="M.Contact" loc=11:24 ref=@"self"))))
+}
+body @"M.Contact.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Contact>" func="(borrowing M.Contact) -> Swift.Int" (var ty="M.Contact" ref=@"self")))
+}
+body @"M.Badge.init(number:holder:)"#"(Swift.Int8, M.Contact) -> M.Badge" {
+  (expr (assign ty="()" loc=21:21 (member ty="Swift.Int8" lvalue loc=21:14 ref=@"M.Badge.number" direct base=(var ty="M.Badge" loc=21:9 ref=@"self")) (var ty="Swift.Int8" loc=21:23 ref=@"number")))
+  (expr (assign ty="()" loc=22:21 (member ty="M.Contact" lvalue loc=22:14 ref=@"M.Badge.holder" direct base=(var ty="M.Badge" loc=22:9 ref=@"self")) (var ty="M.Contact" loc=22:23 ref=@"holder")))
+  (return)
+}
+body @"M.Badge.==(_:_:)"#"(M.Badge, M.Badge) -> Swift.Bool" {
+  (return loc=26:9 (call ty="Swift.Bool" loc=26:44 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=26:44) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=26:28 ref=@"Swift.Int8.==(_:_:)"#"(Swift.Int8, Swift.Int8) -> Swift.Bool" base=(type ty="Swift.Int8.Type" loc=26:28) func="@Sendable (Swift.Int8, Swift.Int8) -> Swift.Bool" (member ty="Swift.Int8" loc=26:21 ref=@"M.Badge.number" base=(var ty="M.Badge" loc=26:16 ref=@"left")) (member ty="Swift.Int8" loc=26:37 ref=@"M.Badge.number" base=(var ty="M.Badge" loc=26:31 ref=@"right"))) (closure ty="@noescape () throws -> Swift.Bool" loc=26:47 number=0 auto iso=none params={ } captures={ (value var=@"left" ty="M.Badge") (value var=@"right" ty="M.Badge") } { (return (call ty="Swift.Bool" loc=26:59 ref=@"M.Contact.==(_:_:)"#"(M.Contact, M.Contact) -> Swift.Bool" base=(type ty="M.Contact.Type" loc=26:59) func="@Sendable (M.Contact, M.Contact) -> Swift.Bool" (member ty="M.Contact" loc=26:52 ref=@"M.Badge.holder" base=(var ty="M.Badge" loc=26:47 ref=@"left")) (member ty="M.Contact" loc=26:68 ref=@"M.Badge.holder" base=(var ty="M.Badge" loc=26:62 ref=@"right")))) })))
+}
+body @"M.Badge.hash(into:)"#"(inout Swift.Hasher) -> ()" {
+  (expr (call ty="()" loc=30:16 ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<Swift.Int8>" base=(var ty="Swift.Hasher" lvalue loc=30:9 ref=@"hasher") func="(borrowing Swift.Int8) -> ()" (member ty="Swift.Int8" loc=30:24 ref=@"M.Badge.number" base=(var ty="M.Badge" loc=30:24 ref=@"self"))))
+  (expr (call ty="()" loc=31:16 ref=@"Swift.Hasher.combine(_:)"#"(borrowing $0_0) -> ()" subs="<M.Contact>" base=(var ty="Swift.Hasher" lvalue loc=31:9 ref=@"hasher") func="(borrowing M.Contact) -> ()" (member ty="M.Contact" loc=31:24 ref=@"M.Badge.holder" base=(var ty="M.Badge" loc=31:24 ref=@"self"))))
+}
+body @"M.Badge.deinit" { }
+body @"M.Badge.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Badge>" func="(borrowing M.Badge) -> Swift.Int" (var ty="M.Badge" ref=@"self")))
+}

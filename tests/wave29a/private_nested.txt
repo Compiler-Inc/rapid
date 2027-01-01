@@ -1,0 +1,17 @@
+//=== Main
+//--- a.swift
+struct Outer { var n: Int }
+extension Outer {
+    private enum K { case x(Int); case y(String) }
+    func one() -> String { let k = K.y("text"); switch k { case .x: return "x"; case .y(let s): return s } }
+}
+//--- b.swift
+extension Outer {
+    private enum K { case x(String); case y(Int) }
+    func two() -> String { let k = K.x("other"); switch k { case .x(let s): return s; case .y: return "y" } }
+}
+//--- main.swift
+let o = Outer(n: 1)
+print(o.one(), o.two())
+//=== expect
+text other

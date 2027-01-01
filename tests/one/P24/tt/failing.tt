@@ -1,0 +1,68 @@
+// Errors on their way through live values: a call in the argument of another, try? and catch, and awaited calls.
+decls {
+  import Probe
+  import Foundation
+  func use(_ s: String)
+  func chain(_ o: PObj, _ s: String) throws -> Data
+  func maybe(_ o: PObj, _ s: String) -> PObj?
+  func caught(_ o: PObj, _ s: String) -> String
+  func classMethod(_ s: String) throws
+  func dark(_ o: PObj, _ s: String) throws
+  func pair(_ o: PObj, _ s: String) async throws -> (String, Int)
+  func waitMaybe(_ o: PObj) async throws -> String?
+  func waitObject(_ o: PObj, _ s: String) async -> PObj?
+}
+body @"M.chain(_:_:)"#"(Probe.PObj, Swift.String) throws -> Foundation.Data" {
+  (return (try ty="Foundation.Data" (call ty="Foundation.Data" ref=@"Probe.PObj.load(from:)"#"(Swift.String) throws -> Foundation.Data" dispatch=objc
+      base=(try ty="Probe.PObj" (call ty="Probe.PObj" ref=@"Probe.PObj.child(_:)"#"(Swift.String) throws -> Probe.PObj" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Probe.PObj" throws (var ty="Swift.String" ref=@"s")))
+      func="(Swift.String) throws -> Foundation.Data" throws
+      (try ty="Swift.String" (call ty="Swift.String" ref=@"Probe.PObj.find(_:)"#"(Swift.String) throws -> Swift.String" dispatch=objc
+           base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Swift.String" throws (var ty="Swift.String" ref=@"s"))))))
+}
+body @"M.maybe(_:_:)"#"(Probe.PObj, Swift.String) -> Swift.Optional<Probe.PObj>" {
+  (return (try_opt ty="Swift.Optional<Probe.PObj>" (convert ty="Swift.Optional<Probe.PObj>" how=wrap
+      (try ty="Probe.PObj" (call ty="Probe.PObj" ref=@"Probe.PObj.child(_:)"#"(Swift.String) throws -> Probe.PObj" dispatch=objc
+           base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Probe.PObj" throws (var ty="Swift.String" ref=@"s"))))))
+}
+body @"M.caught(_:_:)"#"(Probe.PObj, Swift.String) -> Swift.String" {
+  (do thrown="any Swift.Error" exhaustive do={
+    (let_var pat=(var ty="Swift.String" let @"found") init=(try ty="Swift.String" (call ty="Swift.String" ref=@"Probe.PObj.find(_:)"#"(Swift.String) throws -> Swift.String" dispatch=objc
+           base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Swift.String" throws (var ty="Swift.String" ref=@"s"))))
+    (expr (try ty="()" (call ty="()" ref=@"Probe.PObj.save(to:)"#"(Swift.String) throws -> ()" dispatch=objc
+           base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> ()" throws (var ty="Swift.String" ref=@"found"))))
+    (return (var ty="Swift.String" ref=@"found"))
+  } (clause pat=(any ty="any Swift.Error") do={ (return (var ty="Swift.String" ref=@"s")) }))
+}
+body @"M.classMethod(_:)"#"(Swift.String) throws -> ()" {
+  (expr (try ty="()" (call ty="()" ref=@"Probe.PObj.check(_:)"#"(Swift.String) throws -> ()" dispatch=objc
+        base=(type ty="Probe.PObj.Type") func="(Swift.String) throws -> ()" throws (var ty="Swift.String" ref=@"s"))))
+}
+body @"M.dark(_:_:)"#"(Probe.PObj, Swift.String) throws -> ()" {
+  (expr (try ty="()" (call ty="()" ref=@"Probe.PObj.dark(_:)"#"(Swift.String) throws -> ()" dispatch=objc
+        base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> ()" throws (var ty="Swift.String" ref=@"s"))))
+}
+body @"M.pair(_:_:)"#"(Probe.PObj, Swift.String) async throws -> (Swift.String, Swift.Int)" {
+  (let_var pat=(var ty="Swift.String" let @"found") init=(try ty="Swift.String" (call ty="Swift.String" ref=@"Probe.PObj.find(_:)"#"(Swift.String) throws -> Swift.String" dispatch=objc
+         base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Swift.String" throws (var ty="Swift.String" ref=@"s"))))
+  (let_var pat=(var ty="(Swift.String, Swift.Int)" let @"both") init=(try ty="(Swift.String, Swift.Int)" (await ty="(Swift.String, Swift.Int)"
+      (call ty="(Swift.String, Swift.Int)" ref=@"Probe.PObj.fetchPair(_:)"#"(Swift.Int) async throws -> (Swift.String, Swift.Int)" dispatch=objc
+            base=(var ty="Probe.PObj" ref=@"o") func="(Swift.Int) async throws -> (Swift.String, Swift.Int)" throws async
+            (call ty="Swift.Int" ref=@"Probe.PObj.count()"#"() -> Swift.Int" dispatch=objc base=(var ty="Probe.PObj" ref=@"o") func="() -> Swift.Int")))))
+  (expr (call ty="()" ref=@"M.use(_:)"#"(Swift.String) -> ()" func="(Swift.String) -> ()" (var ty="Swift.String" ref=@"found")))
+  (return (var ty="(Swift.String, Swift.Int)" ref=@"both"))
+}
+body @"M.waitMaybe(_:)"#"(Probe.PObj) async throws -> Swift.Optional<Swift.String>" {
+  (return (try ty="Swift.Optional<Swift.String>" (await ty="Swift.Optional<Swift.String>"
+      (call ty="Swift.Optional<Swift.String>" ref=@"Probe.PObj.fetchMaybe()"#"() async throws -> Swift.Optional<Swift.String>" dispatch=objc
+            base=(var ty="Probe.PObj" ref=@"o") func="() async throws -> Swift.Optional<Swift.String>" throws async))))
+}
+body @"M.waitObject(_:_:)"#"(Probe.PObj, Swift.String) async -> Swift.Optional<Probe.PObj>" {
+  (do thrown="any Swift.Error" exhaustive do={
+    (return (convert ty="Swift.Optional<Probe.PObj>" how=wrap (try ty="Probe.PObj" (await ty="Probe.PObj"
+      (call ty="Probe.PObj" ref=@"Probe.PObj.fetchObject()"#"() async throws -> Probe.PObj" dispatch=objc
+            base=(try ty="Probe.PObj" (call ty="Probe.PObj" ref=@"Probe.PObj.child(_:)"#"(Swift.String) throws -> Probe.PObj" dispatch=objc
+                base=(var ty="Probe.PObj" ref=@"o") func="(Swift.String) throws -> Probe.PObj" throws (var ty="Swift.String" ref=@"s")))
+            func="() async throws -> Probe.PObj" throws async)))))
+  } (clause pat=(any ty="any Swift.Error") do={ (return (convert ty="Swift.Optional<Probe.PObj>" how=wrap (var ty="Probe.PObj" ref=@"o"))) }))
+}

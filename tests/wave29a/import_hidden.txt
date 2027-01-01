@@ -1,0 +1,36 @@
+//=== Values
+//--- v.swift
+public func size(_ x: Int) -> Int { 1 }
+public func pick(_ x: Int) -> String { "int" }
+public func pick(_ x: String) -> String { "text" }
+public func pick(_ x: Double) -> String { "double" }
+public func only(_ x: Int) -> String { "imported" }
+public func max(_ a: Int, _ b: Int) -> Int { 100 }
+public func first<T>(_ x: T) -> String { "any" }
+public func first(_ x: Int) -> String { "int" }
+public func risky(_ x: Int) throws -> Int { x }
+public func bump(_ x: inout Int) { x += 1 }
+public func more(_ x: Int, plus y: Int = 5) -> Int { x + y }
+//=== App
+//--- own.swift
+func only(_ x: Int) -> String { "own" }
+//--- u.swift
+import Values
+struct Box { func size(_ x: Int) -> Int { 2 }
+  func ask() -> Int { size(9) } }
+func a() -> Int { Box().ask() }
+func b() -> String { pick("x") + pick(1) + pick(2.5) }
+func c() -> String { only(1) }
+func d() -> String { first("x") + first(1) }
+func e() -> Int { (try? risky(4)) ?? 0 }
+func f() -> Int { var n = 1; bump(&n); return n }
+func g() -> Int { more(1) + more(1, plus: 1) }
+func h() -> Int { size(3) }
+//--- w.swift
+import Values
+func i() -> Int { Values.max(1, 2) }
+func j() -> String { Values.only(1) }
+//--- m.swift
+@main struct M { static func main() { print(a(), b(), c(), d(), e(), f(), g(), h(), i(), j()) } }
+//=== expect
+2 textintdouble own anyint 4 2 8 1 100 imported

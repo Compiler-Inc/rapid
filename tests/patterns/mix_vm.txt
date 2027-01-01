@@ -1,0 +1,65 @@
+//=== Main
+//--- a.swift
+enum Ins { case push(Int), add, mul, dup, swap, jz(Int), jmp(Int), print(String), halt }
+enum VMError: Error { case underflow(at: Int), badJump(Int), steps }
+//--- b.swift
+func run(_ code: [Ins]) throws -> [Int] {
+    var stack: [Int] = [], pc = 0, steps = 0
+    func pop() throws -> Int {
+        guard let v = stack.popLast() else { throw VMError.underflow(at: pc) }
+        return v
+    }
+    loop: while pc < code.count {
+        steps += 1
+        if steps > 100 { throw VMError.steps }
+        switch code[pc] {
+        case .push(let n): stack.append(n)
+        case .add: stack.append(try pop() + pop())
+        case .mul: stack.append(try pop() * pop())
+        case .dup:
+            let v = try pop()
+            stack += [v, v]
+        case .swap:
+            let b = try pop(), a = try pop()
+            stack += [b, a]
+        case .jz(let t), .jmp(let t):
+            guard 0...code.count ~= t else { throw VMError.badJump(t) }
+            if case .jz = code[pc], try pop() != 0 { break }
+            pc = t
+            continue loop
+        case .print(let s): Swift.print(s, stack)
+        case .halt: break loop
+        }
+        pc += 1
+    }
+    return stack
+}
+func attempt(_ code: [Ins]) {
+    do { print("ok", try run(code)) }
+    catch VMError.underflow(at: let p) { print("underflow", p) }
+    catch VMError.badJump(let t) where t < 0 { print("negative jump", t) }
+    catch VMError.badJump(let t) { print("jump", t) }
+    catch { print("too many steps") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        attempt([.push(3), .dup, .print("top"), .push(-1), .add, .dup, .jz(8), .jmp(1), .halt])
+        attempt([.push(2), .push(5), .swap, .mul, .halt, .add])
+        attempt([.push(1), .add])
+        attempt([.jmp(-4)])
+        attempt([.push(0), .jz(40)])
+        attempt([.jmp(0)])
+    }
+}
+//=== expect
+top [3, 3]
+top [3, 2, 2]
+top [3, 2, 1, 1]
+ok [3, 2, 1, 0]
+ok [10]
+underflow 1
+negative jump -4
+jump 40
+too many steps

@@ -1,0 +1,53 @@
+decls {
+import Foundation
+
+struct Roster {
+    let origin: Date
+    private(set) var shifts: [Shift] = []
+
+    init(origin: Date) { }
+
+    mutating func add(_ name: String, hour: Double, hours: Double) { }
+
+    func ordered() -> [String] { }
+
+    func name(at moment: Date) -> String? { }
+
+    func latestEnd() -> Date { }
+}
+}
+
+decls {
+import Foundation
+
+struct Shift {
+    let name: String
+    let start: Date
+    var length: TimeInterval
+
+    var end: Date { get { } }
+
+    func contains(_ moment: Date) -> Bool { }
+
+    func overlap(with other: Shift) -> TimeInterval { }
+}
+}
+
+decls {
+import Foundation
+
+let origin: Foundation.Date = Date(timeIntervalSince1970: 1_700_000_000)
+var roster: M.Roster = Roster(origin: origin)
+}
+
+body @"M.Shift.end.get" {
+  (return loc=9:9 (call ty="Foundation.Date" loc=9:22 ref=@"Foundation.Date.addingTimeInterval(_:)"#"(Swift.Double) -> Foundation.Date" base=(member ty="Foundation.Date" loc=9:16 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=9:16 ref=@"self")) func="(Swift.Double) -> Foundation.Date" (member ty="Swift.Double" loc=9:41 ref=@"M.Shift.length" base=(var ty="M.Shift" loc=9:41 ref=@"self"))))
+}
+body @"M.Shift.contains(_:)"#"(Foundation.Date) -> Swift.Bool" {
+  (return loc=13:9 (call ty="Swift.Bool" loc=13:32 ref=@"Swift.Bool.&&(_:_:)"#"(Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=13:32) func="@Sendable (Swift.Bool, @autoclosure @noescape () throws -> Swift.Bool) throws -> Swift.Bool" (call ty="Swift.Bool" loc=13:23 ref=@"Foundation.Date.>=(_:_:)"#"(Foundation.Date, Foundation.Date) -> Swift.Bool" base=(type ty="Foundation.Date.Type" loc=13:23) func="@Sendable (Foundation.Date, Foundation.Date) -> Swift.Bool" (var ty="Foundation.Date" loc=13:16 ref=@"moment") (member ty="Foundation.Date" loc=13:26 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=13:26 ref=@"self"))) (closure ty="@noescape () throws -> Swift.Bool" loc=13:35 number=0 auto iso=none params={ } captures={ (value var=@"moment" ty="Foundation.Date") (value var=@"self" ty="M.Shift") } { (return (call ty="Swift.Bool" loc=13:42 ref=@"Foundation.Date.<(_:_:)"#"(Foundation.Date, Foundation.Date) -> Swift.Bool" base=(type ty="Foundation.Date.Type" loc=13:42) func="@Sendable (Foundation.Date, Foundation.Date) -> Swift.Bool" (var ty="Foundation.Date" loc=13:35 ref=@"moment") (member ty="Foundation.Date" loc=13:44 ref=@"M.Shift.end" base=(var ty="M.Shift" loc=13:44 ref=@"self")))) })))
+}
+body @"M.Shift.overlap(with:)"#"(M.Shift) -> Swift.Double" {
+  (let_var loc=17:9 pat=(var ty="Foundation.Date" let @"from") init=(call ty="Foundation.Date" loc=17:20 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Foundation.Date>" func="(Foundation.Date, Foundation.Date) -> Foundation.Date" (member ty="Foundation.Date" loc=17:24 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=17:24 ref=@"self")) (member ty="Foundation.Date" loc=17:37 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=17:31 ref=@"other"))))
+  (let_var loc=18:9 pat=(var ty="Foundation.Date" let @"to") init=(call ty="Foundation.Date" loc=18:18 ref=@"Swift.min(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Foundation.Date>" func="(Foundation.Date, Foundation.Date) -> Foundation.Date" (member ty="Foundation.Date" loc=18:22 ref=@"M.Shift.end" base=(var ty="M.Shift" loc=18:22 ref=@"self")) (member ty="Foundation.Date" loc=18:33 ref=@"M.Shift.end" base=(var ty="M.Shift" loc=18:27 ref=@"other"))))
+  (return loc=19:9 (call ty="Swift.Double" loc=19:16 ref=@"Swift.max(_:_:)"#"($0_0, $0_0) -> $0_0" subs="<Swift.Double>" func="(Swift.Double, Swift.Double) -> Swift.Double" (int ty="Swift.Double" loc=19:20 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (call ty="Swift.Double" loc=19:26 ref=@"Foundation.Date.timeIntervalSince(_:)"#"(Foundation.Date) -> Swift.Double" base=(var ty="Foundation.Date" loc=19:23 ref=@"to") func="(Foundation.Date) -> Swift.Double" (var ty="Foundation.Date" loc=19:44 ref=@"from"))))
+}

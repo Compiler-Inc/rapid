@@ -1,0 +1,24 @@
+decls {
+func heavier(_ a: Tag, _ b: Tag) -> Tag { }
+
+func title(_ tag: Tag) -> String { }
+}
+
+decls {
+struct Tag {
+    var name: String
+    var weight: Int
+}
+}
+
+decls {
+let light: M.Tag = Tag(name: "paper", weight: 2)
+let heavy: M.Tag = Tag(name: "a crate of old roof tiles", weight: 31)
+}
+
+body @"M.heavier(_:_:)"#"(M.Tag, M.Tag) -> M.Tag" {
+  (return loc=2:5 (ternary ty="M.Tag" loc=2:32 (call ty="Swift.Bool" loc=2:21 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=2:21) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=2:14 ref=@"M.Tag.weight" base=(var ty="M.Tag" loc=2:12 ref=@"a")) (member ty="Swift.Int" loc=2:25 ref=@"M.Tag.weight" base=(var ty="M.Tag" loc=2:23 ref=@"b"))) (var ty="M.Tag" loc=2:34 ref=@"a") (var ty="M.Tag" loc=2:38 ref=@"b")))
+}
+body @"M.title(_:)"#"(M.Tag) -> Swift.String" {
+  (return loc=6:5 (member ty="Swift.String" loc=6:16 ref=@"M.Tag.name" base=(var ty="M.Tag" loc=6:12 ref=@"tag")))
+}

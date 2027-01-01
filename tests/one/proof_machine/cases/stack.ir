@@ -1,0 +1,389 @@
+sil_stage canonical
+
+sil @mix_five : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+
+sil @last_arguments : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64, %3 : $Builtin.Int64):
+  %4 = function_ref @mix_five
+  %5 = integer_literal $Builtin.Int64, 0
+  %6 = integer_literal $Builtin.Int64, 1
+  br bb1(%0, %1)
+
+bb1(%7 : $Builtin.Int64, %8 : $Builtin.Int64):
+  %9 = builtin "cmp_eq_Int64"(%7, %5) : $Builtin.Int1
+  cond_br %9, bb3, bb2
+
+bb2:
+  %10 = builtin "xor_Int64"(%8, %2) : $Builtin.Int64
+  %11 = builtin "add_Int64"(%3, %7) : $Builtin.Int64
+  %12 = builtin "add_Int64"(%8, %2) : $Builtin.Int64
+  %13 = builtin "xor_Int64"(%3, %7) : $Builtin.Int64
+  %14 = apply %4(%10, %11, %12, %13, %10)
+  %15 = builtin "sub_Int64"(%7, %6) : $Builtin.Int64
+  br bb1(%15, %14)
+
+bb3:
+  return %8
+}
+
+sil @cold_pair : $@convention(thin) (Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : $Builtin.Int64, %3 : $Builtin.Int64, %4 : $Builtin.Int64, %5 : $Builtin.Int64, %6 : $Builtin.Int64, %7 : $Builtin.Int64):
+  %8 = function_ref @mix_five
+  %9 = integer_literal $Builtin.Int64, 0
+  %10 = integer_literal $Builtin.Int64, 1
+  %11 = builtin "xor_Int64"(%1, %3) : $Builtin.Int64
+  %12 = builtin "xor_Int64"(%2, %4) : $Builtin.Int64
+  %13 = builtin "xor_Int64"(%5, %7) : $Builtin.Int64
+  %14 = builtin "xor_Int64"(%6, %3) : $Builtin.Int64
+  br bb1(%0, %1)
+
+bb1(%15 : $Builtin.Int64, %16 : $Builtin.Int64):
+  %17 = builtin "cmp_eq_Int64"(%15, %9) : $Builtin.Int1
+  cond_br %17, bb5, bb2
+
+bb2:
+  %18 = builtin "cmp_eq_Int64"(%15, %10) : $Builtin.Int1
+  cond_br %18, bb3, bb6(%16)
+
+bb3:
+  %19 = apply %8(%16, %1, %2, %3, %4)
+  %20 = apply %8(%19, %3, %2, %1, %4)
+  br bb6(%20)
+
+bb4(%21 : $Builtin.Int64):
+  %22 = builtin "add_Int64"(%21, %1) : $Builtin.Int64
+  %23 = builtin "xor_Int64"(%22, %2) : $Builtin.Int64
+  %24 = builtin "add_Int64"(%23, %3) : $Builtin.Int64
+  %25 = builtin "xor_Int64"(%24, %4) : $Builtin.Int64
+  %26 = builtin "add_Int64"(%25, %5) : $Builtin.Int64
+  %27 = builtin "xor_Int64"(%26, %6) : $Builtin.Int64
+  %28 = builtin "add_Int64"(%27, %7) : $Builtin.Int64
+  %29 = builtin "xor_Int64"(%28, %11) : $Builtin.Int64
+  %30 = builtin "add_Int64"(%29, %12) : $Builtin.Int64
+  %31 = builtin "xor_Int64"(%30, %13) : $Builtin.Int64
+  %32 = builtin "add_Int64"(%31, %14) : $Builtin.Int64
+  %33 = builtin "sub_Int64"(%15, %10) : $Builtin.Int64
+  br bb1(%33, %32)
+
+bb5:
+  return %16
+
+bb6(%40 : $Builtin.Int64):
+  %34 = integer_literal $Builtin.Int64, 2
+  %35 = builtin "cmp_eq_Int64"(%15, %34) : $Builtin.Int1
+  cond_br %35, bb7, bb8(%40)
+
+bb7:
+  %36 = apply %8(%40, %2, %3, %4, %1)
+  br bb8(%36)
+
+bb8(%41 : $Builtin.Int64):
+  %37 = integer_literal $Builtin.Int64, 3
+  %38 = builtin "cmp_eq_Int64"(%15, %37) : $Builtin.Int1
+  cond_br %38, bb9, bb4(%41)
+
+bb9:
+  %39 = apply %8(%41, %3, %4, %1, %2)
+  br bb4(%39)
+}
+
+sil @checked_remat : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  %3 = integer_literal $Builtin.Int64, 1
+  %4 = integer_literal $Builtin.Int64, 4
+  %5 = integer_literal $Builtin.Int64, 9223372036854775800
+  %6 = integer_literal $Builtin.Int1, -1
+  %7 = builtin "add_Int64"(%1, %4) : $Builtin.Int64
+  br bb1(%0, %1)
+
+bb1(%8 : $Builtin.Int64, %9 : $Builtin.Int64):
+  %10 = builtin "cmp_eq_Int64"(%8, %2) : $Builtin.Int1
+  cond_br %10, bb3, bb2
+
+bb2:
+  %11 = builtin "xor_Int64"(%9, %5) : $Builtin.Int64
+  %12 = builtin "sadd_with_overflow_Int64"(%11, %4, %6) : $(Builtin.Int64, Builtin.Int1)
+  %13 = builtin "add_Int64"(%4, %11) : $Builtin.Int64
+  %14 = tuple_extract %12, 1
+  cond_fail %14, "arithmetic overflow"
+  %15 = builtin "xor_Int64"(%13, %7) : $Builtin.Int64
+  %16 = builtin "sub_Int64"(%8, %3) : $Builtin.Int64
+  br bb1(%16, %15)
+
+bb3:
+  return %9
+}
+
+sil @scoped_slots : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %3 = tuple_element_addr %2, 0
+  store %0 to [trivial] %3
+  %4 = builtin "cmp_slt_Int64"(%0, %1) : $Builtin.Int1
+  cond_br %4, bb1, bb2
+
+bb1:
+  %5 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %6 = tuple_element_addr %5, 0
+  store %1 to [trivial] %6
+  %7 = load [trivial] %6
+  dealloc_stack %5
+  br bb3(%7)
+
+bb2:
+  %8 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %9 = tuple_element_addr %8, 0
+  store %0 to [trivial] %9
+  %10 = load [trivial] %9
+  dealloc_stack %8
+  br bb3(%10)
+
+bb3(%11 : $Builtin.Int64):
+  %12 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %13 = tuple_element_addr %12, 0
+  store %11 to [trivial] %13
+  %14 = load [trivial] %3
+  %15 = load [trivial] %13
+  %16 = builtin "add_Int64"(%14, %15) : $Builtin.Int64
+  dealloc_stack %12
+  dealloc_stack %2
+  %17 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %18 = tuple_element_addr %17, 0
+  store %16 to [trivial] %18
+  %19 = address_to_pointer %18 to $Builtin.RawPointer
+  fix_lifetime %19
+  %20 = load [trivial] %18
+  dealloc_stack %17
+  return %20
+}
+
+sil @direct_fields : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = alloc_stack $((Builtin.Int64, Builtin.Int64), Builtin.Int64)
+  %3 = alloc_stack $((Builtin.Int64, Builtin.Int64), Builtin.Int64)
+  %4 = tuple (%0, %1)
+  %5 = tuple (%4, %0)
+  store %5 to [trivial] %2
+  %6 = load [trivial] %2
+  store %6 to [trivial] %3
+  %7 = load [trivial] %3
+  dealloc_stack %3
+  dealloc_stack %2
+  %8 = tuple_extract %7, 0
+  %9 = tuple_extract %8, 1
+  return %9
+}
+
+sil @keep_snapshot : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = alloc_stack $(Builtin.Int64, Builtin.Int64)
+  %3 = tuple (%0, %1)
+  store %3 to [trivial] %2
+  %4 = load [trivial] %2
+  %5 = tuple (%1, %0)
+  store %5 to [trivial] %2
+  %6 = tuple_extract %4, 0
+  dealloc_stack %2
+  return %6
+}
+
+sil @byte_case : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = alloc_stack $Tags.ByteCase
+  %3 = integer_literal $Builtin.Int64, 5
+  %4 = builtin "cmp_slt_Int64"(%0, %3) : $Builtin.Int1
+  cond_br %4, bb1, bb2
+
+bb1:
+  %5 = enum $Tags.ByteCase, #Tags.ByteCase.empty!enumelt
+  store %5 to [trivial] %2
+  br bb3
+
+bb2:
+  %6 = builtin "trunc_Int64_Int8"(%1) : $Builtin.Int8
+  %7 = enum $Tags.ByteCase, #Tags.ByteCase.byte!enumelt, %6
+  store %7 to [trivial] %2
+  br bb3
+
+bb3:
+  %8 = load [trivial] %2
+  dealloc_stack %2
+  %9 = select_enum %8, case #Tags.ByteCase.empty!enumelt: %0, case #Tags.ByteCase.byte!enumelt: %1
+  return %9
+}
+
+sil @read_pair : $@convention(thin) (@guaranteed Tags.Wrapped) -> Builtin.Int64 {
+bb0(%0 : @guaranteed $Tags.Wrapped):
+  %1 = begin_borrow %0
+  %2 = begin_borrow %1
+  %3 = struct_extract %2, #Tags.Wrapped.inner
+  %4 = struct_extract %3, #Tags.Pair.word
+  end_borrow %2
+  end_borrow %1
+  return %4
+}
+
+sil @init_pair : $@convention(thin) (@guaranteed Tags.Pair) -> @owned Tags.Pair {
+bb0(%0 : @guaranteed $Tags.Pair):
+  %1 = alloc_stack $Tags.Pair
+  %2 = copy_value %0
+  store %2 to [init] %1
+  %3 = load [take] %1
+  dealloc_stack %1
+  return %3
+}
+
+sil @pointer_guard : $@convention(thin) (Builtin.Int64, Builtin.RawPointer) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.RawPointer):
+  %2 = pointer_to_address %1 to $*Builtin.Int8
+  %3 = builtin "ptrtoint_Int64"(%1) : $Builtin.Int64
+  %4 = integer_literal $Builtin.Int64, 0
+  %5 = builtin "cmp_eq_Int64"(%3, %4) : $Builtin.Int1
+  %6 = integer_literal $Builtin.Int64, 1
+  br bb1(%0, %4)
+
+bb1(%7 : $Builtin.Int64, %8 : $Builtin.Int64):
+  %9 = builtin "cmp_eq_Int64"(%7, %4) : $Builtin.Int1
+  cond_br %9, bb3, bb2
+
+bb2:
+  cond_fail %5, "null base"
+  %10 = index_addr %2, %7
+  %11 = address_to_pointer %10 to $Builtin.RawPointer
+  %12 = builtin "ptrtoint_Int64"(%11) : $Builtin.Int64
+  %13 = builtin "xor_Int64"(%8, %12) : $Builtin.Int64
+  %14 = builtin "sub_Int64"(%7, %6) : $Builtin.Int64
+  br bb1(%14, %13)
+
+bb3:
+  return %8
+}
+
+sil @check_pair : $@convention(thin) (@inout (Builtin.Int64, Builtin.Int64), Builtin.Int64, Builtin.Int64, Builtin.Int64, Builtin.Int64) -> Builtin.Int64
+
+sil @project_base : $@convention(thin) (@inout (Builtin.Int64, Builtin.Int64), Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $*(Builtin.Int64, Builtin.Int64), %1 : $Builtin.Int64):
+  %2 = function_ref @check_pair
+  %3 = integer_literal $Builtin.Int64, 0
+  %4 = integer_literal $Builtin.Int64, 1
+  br bb1(%1)
+
+bb1(%5 : $Builtin.Int64):
+  %6 = tuple_element_addr %0, 1
+  %7 = address_to_pointer %6 to $Builtin.RawPointer
+  %8 = builtin "cmp_eq_Int64"(%5, %3) : $Builtin.Int1
+  cond_br %8, bb3, bb2
+
+bb2:
+  %9 = builtin "sub_Int64"(%5, %4) : $Builtin.Int64
+  br bb1(%9)
+
+bb3:
+  %10 = apply %2(%0, %1, %1, %3, %4)
+  %11 = builtin "ptrtoint_Int64"(%7) : $Builtin.Int64
+  %12 = builtin "xor_Int64"(%11, %10) : $Builtin.Int64
+  return %12
+}
+
+sil @known_case : $@convention(thin) (Builtin.Int64, Builtin.Int64, @guaranteed Tags.Pair) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64, %2 : @guaranteed $Tags.Pair):
+  %3 = integer_literal $Builtin.Int64, 0
+  %4 = integer_literal $Builtin.Int64, 1
+  br bb1(%0, %3)
+
+bb1(%5 : $Builtin.Int64, %6 : $Builtin.Int64):
+  %7 = builtin "cmp_eq_Int64"(%5, %3) : $Builtin.Int1
+  cond_br %7, bb8, bb2
+
+bb2:
+  %19 = alloc_stack $Tags.Pair
+  %20 = copy_value %2
+  store %20 to [init] %19
+  %8 = load_borrow %19
+  %9 = builtin "sub_Int64"(%5, %4) : $Builtin.Int64
+  %10 = builtin "and_Int64"(%5, %4) : $Builtin.Int64
+  %11 = builtin "cmp_eq_Int64"(%10, %3) : $Builtin.Int1
+  cond_br %11, bb3, bb4
+
+bb3:
+  %12 = enum $Tags.ByteCase, #Tags.ByteCase.empty!enumelt
+  br bb5(%12)
+
+bb4:
+  %13 = builtin "trunc_Int64_Int8"(%1) : $Builtin.Int8
+  %14 = enum $Tags.ByteCase, #Tags.ByteCase.byte!enumelt, %13
+  br bb5(%14)
+
+bb5(%15 : $Tags.ByteCase):
+  end_borrow %8
+  destroy_addr %19
+  dealloc_stack %19
+  switch_enum %15, case #Tags.ByteCase.byte!enumelt: bb6, case #Tags.ByteCase.empty!enumelt: bb7
+
+bb6(%16 : $Builtin.Int8):
+  %17 = builtin "zext_Int8_Int64"(%16) : $Builtin.Int64
+  %18 = builtin "add_Int64"(%6, %17) : $Builtin.Int64
+  br bb1(%9, %18)
+
+bb7:
+  br bb1(%9, %6)
+
+bb8:
+  return %6
+}
+
+sil @handoff_pair : $@convention(thin) (@owned Tags.Pair) -> @owned Tags.Pair {
+bb0(%0 : @owned $Tags.Pair):
+  %1 = alloc_stack $Tags.Pair
+  %2 = alloc_stack $Tags.Pair
+  store %0 to [init] %2
+  %3 = load [take] %2
+  dealloc_stack %2
+  store %3 to [init] %1
+  %4 = load [take] %1
+  dealloc_stack %1
+  return %4
+}
+
+sil @shared_guard : $@convention(thin) (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = integer_literal $Builtin.Int64, 0
+  %3 = integer_literal $Builtin.Int64, 1
+  %4 = integer_literal $Builtin.Int64, 5
+  %5 = builtin "cmp_ult_Int64"(%1, %4) : $Builtin.Int1
+  br bb1(%0, %2)
+
+bb1(%6 : $Builtin.Int64, %7 : $Builtin.Int64):
+  %8 = builtin "cmp_eq_Int64"(%6, %2) : $Builtin.Int1
+  cond_br %8, bb5, bb2
+
+bb2:
+  %9 = builtin "sub_Int64"(%6, %3) : $Builtin.Int64
+  cond_br %5, bb3, bb4
+
+bb3:
+  %10 = builtin "add_Int64"(%7, %1) : $Builtin.Int64
+  br bb1(%9, %10)
+
+bb4:
+  %11 = builtin "sub_Int64"(%7, %1) : $Builtin.Int64
+  br bb1(%9, %11)
+
+bb5:
+  return %7
+}
+
+sil @replace_pair : $@convention(thin) (@owned Tags.Pair, @owned Tags.Pair) -> @owned Tags.Pair {
+bb0(%0 : @owned $Tags.Pair, %1 : @owned $Tags.Pair):
+  %2 = alloc_stack $Tags.Pair
+  %3 = alloc_stack $Tags.Pair
+  store %0 to [init] %2
+  store %1 to [init] %3
+  %4 = load [take] %3
+  dealloc_stack %3
+  store %4 to [assign] %2
+  %5 = load [take] %2
+  dealloc_stack %2
+  return %5
+}

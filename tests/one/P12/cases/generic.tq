@@ -1,0 +1,40 @@
+in @"M.P.extra()"
+body @"M.P.extra()"
+expr 3 "run()" type="Swift.Int" keeps
+  (call (ref @"M.P.run()" self of="$0_0" self=@"self" subs="<$0_0>") func="() -> Swift.Int")
+in @"M.S.run()"
+body @"M.S.run()"
+expr 4 "count" type="Swift.Int" keeps (ref @"M.S.count" self of="M.S" self=@"self")
+in @"M.S.grow()"
+body @"M.S.grow()"
+in @"M.gen(_:)"
+body @"M.gen(_:)"
+expr 5 "x.run()" type="Swift.Int" keeps (call (ref @"M.P.run()" expr of="$0_0" subs="<$0_0>") func="() -> Swift.Int")
+expr 5 "x" type="$0_0" keeps (ref @"x")
+in @"M.ex(_:)"
+body @"M.ex(_:)"
+expr 6 "x.run()" type="Swift.Int" keeps
+  (call (ref @"M.P.run()" expr of="any M.P" opens subs="<@opened(0, any M.P)>") func="() -> Swift.Int")
+expr 6 "x" type="any M.P" keeps (ref @"x")
+in @"M.exRead(_:)"
+body @"M.exRead(_:)"
+expr 7 "x.count" type="Swift.Int" keeps (ref @"M.P.count" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 7 "x" type="any M.P" keeps (ref @"x")
+in @"M.exWrite(_:_:)"
+body @"M.exWrite(_:_:)"
+expr 8 "x.count = v" type="()" keeps
+expr 8 "x.count" type="Swift.Int" lvalue keeps (ref @"M.P.count" expr of="any M.P" opens subs="<@opened(0, any M.P)>")
+expr 8 "x" type="any M.P" lvalue keeps (ref @"x")
+expr 8 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.id(_:)"
+body @"M.id(_:)"
+expr 9 "x" type="$0_0" keeps (ref @"x")
+in @"M.useId(_:)"
+body @"M.useId(_:)"
+expr 10 "id(a)" type="Swift.Int" keeps (call (ref @"M.id(_:)" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 10 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.useExtra(_:)"
+body @"M.useExtra(_:)"
+expr 11 "s.extra()" type="Swift.Int" keeps
+  (call (ref @"M.P.extra()" expr of="M.S" direct subs="<M.S>") func="() -> Swift.Int")
+expr 11 "s" type="M.S" keeps (ref @"s")

@@ -1,0 +1,5 @@
+let stack = Stack(["a", "b", "c"])
+print(stack.top(2).items, stack.top(0).items, Stack.one(4).items, stack.both().1.map(\.items), stack.texts().items)
+print(Stack<Bool>.Cursor(at: 2).start().items, stack.reversed().items, Stack([1, 2]).doubled().items)
+print(Node("a").push("b").next!.key, type(of: Named("x").count()), Tree(1).twice(2).twice(3).size)
+print(even([1, 2, 4]), long(["a", "bb", "ccc"]), even([]))

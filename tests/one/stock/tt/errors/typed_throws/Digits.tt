@@ -1,0 +1,50 @@
+decls {
+enum DigitError: Error, Equatable {
+    case empty
+    case bad(Character, position: Int)
+}
+
+func number(from text: String) throws(DigitError) -> Int { }
+
+struct Version {
+    var major: Int
+    var minor: Int
+
+    init(_ major: String, _ minor: String) throws(DigitError) { }
+}
+}
+
+decls {
+func explain(_ text: String) -> String { }
+
+func failure(_ major: String, _ minor: String) -> DigitError? { }
+
+func erased(_ text: String) throws -> Int { }
+
+func sum(_ a: String, _ b: String) throws(DigitError) -> Int { }
+}
+
+decls {
+}
+
+body @"M.DigitError.__derived_enum_equals(_:_:)"#"(M.DigitError, M.DigitError) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.number(from:)"#"(Swift.String) throws(M.DigitError) -> Swift.Int" {
+  (if loc=7:5 cond=(member ty="Swift.Bool" loc=7:13 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=7:8 ref=@"text")) then= {
+    (throw loc=7:23 (case ty="M.DigitError" loc=7:30 ref=@"M.DigitError.empty" func="() -> M.DigitError"))
+  })
+  (let_var loc=8:5 pat=(var ty="Swift.Int" var @"value") init=(int ty="Swift.Int" loc=8:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=9:5 pat=(var ty="Swift.Int" var @"position") init=(int ty="Swift.Int" loc=9:20 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=10:5 pat=(var ty="Swift.Character" let @"character") iterator=(call ty="Swift.String.Iterator" loc=10:22 ref=@"Swift.String.makeIterator()"#"() -> Swift.String.Iterator" base=(var ty="Swift.String" loc=10:22 ref=@"text") func="() -> Swift.String.Iterator") hole=1 next=(call ty="Swift.Optional<Swift.Character>" loc=10:5 ref=@"Swift.String.Iterator.next()"#"() -> Swift.Optional<Swift.Character>" base=(placeholder ty="Swift.String.Iterator" lvalue loc=10:5 hole=1) func="() -> Swift.Optional<Swift.Character>") do= {
+    (guard loc=11:9 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" (var ty="Swift.Int" let @"digit")) (member ty="Swift.Optional<Swift.Int>" loc=11:37 ref=@"Swift.Character.wholeNumberValue" base=(var ty="Swift.Character" loc=11:27 ref=@"character"))) else= {
+      (throw loc=12:13 (case ty="M.DigitError" loc=12:20 ref=@"M.DigitError.bad(_:position:)" func="(Swift.Character, Swift.Int) -> M.DigitError" (var ty="Swift.Character" loc=12:24 ref=@"character") (load ty="Swift.Int" loc=12:45 (var ty="Swift.Int" lvalue loc=12:45 ref=@"position"))))
+    })
+    (expr (assign ty="()" loc=14:15 (var ty="Swift.Int" lvalue loc=14:9 ref=@"value") (call ty="Swift.Int" loc=14:28 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:28) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=14:23 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=14:17 (var ty="Swift.Int" lvalue loc=14:17 ref=@"value")) (int ty="Swift.Int" loc=14:25 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (var ty="Swift.Int" loc=14:30 ref=@"digit"))))
+    (expr (call ty="()" loc=15:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=15:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=15:9 (var ty="Swift.Int" lvalue loc=15:9 ref=@"position")) (int ty="Swift.Int" loc=15:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (return loc=17:5 (load ty="Swift.Int" loc=17:12 (var ty="Swift.Int" lvalue loc=17:12 ref=@"value")))
+}
+body @"M.Version.init(_:_:)"#"(Swift.String, Swift.String) throws(M.DigitError) -> M.Version" {
+  (expr (assign ty="()" loc=25:20 (member ty="Swift.Int" lvalue loc=25:14 ref=@"M.Version.major" direct base=(var ty="M.Version" lvalue loc=25:9 ref=@"self")) (try ty="Swift.Int" loc=25:26 (call ty="Swift.Int" loc=25:26 ref=@"M.number(from:)"#"(Swift.String) throws(M.DigitError) -> Swift.Int" func="(Swift.String) throws(M.DigitError) -> Swift.Int" throws (var ty="Swift.String" loc=25:39 ref=@"major")))))
+  (expr (assign ty="()" loc=26:20 (member ty="Swift.Int" lvalue loc=26:14 ref=@"M.Version.minor" direct base=(var ty="M.Version" lvalue loc=26:9 ref=@"self")) (try ty="Swift.Int" loc=26:26 (call ty="Swift.Int" loc=26:26 ref=@"M.number(from:)"#"(Swift.String) throws(M.DigitError) -> Swift.Int" func="(Swift.String) throws(M.DigitError) -> Swift.Int" throws (var ty="Swift.String" loc=26:39 ref=@"minor")))))
+  (return)
+}

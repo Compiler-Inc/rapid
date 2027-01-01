@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+enum Packet {
+    case data([Int], String)
+    case ack(Int)
+    case reset
+}
+//--- b.swift
+func kind(_ p: Packet) -> Int {
+    switch p {
+    case .data: return 1
+    case .ack: return 2
+    case .reset: return 3
+    }
+}
+func kind2(_ p: Packet) -> Int {
+    switch p {
+    case .data(_, _): return 10
+    case .ack(_): return 20
+    case .reset: return 30
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let ps: [Packet] = [.data([1, 2], "x"), .ack(4), .reset]
+        for p in ps { print(kind(p), kind2(p)) }
+    }
+}
+//=== expect
+1 10
+2 20
+3 30

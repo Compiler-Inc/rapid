@@ -1,0 +1,24 @@
+decls {
+class Animal {
+    func legs() -> Int { }
+
+    func describe() -> String { }
+}
+}
+
+decls {
+final class Bird: Animal {
+    override func legs() -> Int { }
+}
+}
+
+decls {
+let animals: [Animal] = [Animal(), Bird()]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Array<M.Animal>" let @"M.animals") init=(array ty="Swift.Array<M.Animal>" loc=1:25 (call ty="M.Animal" loc=1:26 ref=@"M.Animal.init()"#"() -> M.Animal" allocating base=(type ty="M.Animal.Type" loc=1:26) func="() -> M.Animal") (convert ty="M.Animal" loc=1:36 how=upcast (call ty="M.Bird" loc=1:36 ref=@"M.Bird.init()"#"() -> M.Bird" allocating base=(type ty="M.Bird.Type" loc=1:36) func="() -> M.Bird"))))
+  (for_in loc=2:1 pat=(var ty="M.Animal" let @"animal") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Animal>>" loc=2:15 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Animal>>" base=(var ty="Swift.Array<M.Animal>" loc=2:15 ref=@"M.animals") func="() -> Swift.IndexingIterator<Swift.Array<M.Animal>>") hole=1 next=(call ty="Swift.Optional<M.Animal>" loc=2:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Animal>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Animal>>" lvalue loc=2:1 hole=1) func="() -> Swift.Optional<M.Animal>") do= {
+    (expr (call ty="()" loc=3:5 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:11 (convert ty="Any" loc=3:18 how=erase (call ty="Swift.String" loc=3:18 ref=@"M.Animal.describe()"#"() -> Swift.String" dispatch=class base=(var ty="M.Animal" loc=3:11 ref=@"animal") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:10 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })
+}

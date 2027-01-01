@@ -1,0 +1,40 @@
+decls {
+struct Address: Equatable, Hashable {
+    var number: Int8
+    var street: String
+    var latitude: Double
+    var gate: Int?
+    var listed: Bool
+}
+
+struct Household: Hashable {
+    var address: Address
+    var members: [String]
+}
+}
+
+decls {
+func sameAddress(_ a: Address, _ b: Address) -> Bool { }
+
+func firstIndex(of household: Household, in households: [Household]) -> Int { }
+
+func hashesAgree(_ a: Household, _ b: Household) -> Bool { }
+}
+
+decls {
+let base: M.Address = Address(number: 12, street: "mill lane", latitude: -4.5, gate: 3, listed: false)
+var others: Swift.Array<M.Address> = [base, base, base, base, base]
+let homes: Swift.Array<M.Household> = others.map { Household(address: $0, members: ["ana", "leo"]) }
+let copy: M.Household = Household(address: others[3], members: ["ana", "leo"])
+}
+
+body @"M.Address.__derived_struct_equals(_:_:)"#"(M.Address, M.Address) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Address.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Address.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Address>" func="(borrowing M.Address) -> Swift.Int" (var ty="M.Address" ref=@"self")))
+}
+body @"M.Household.__derived_struct_equals(_:_:)"#"(M.Household, M.Household) -> Swift.Bool" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Household.hash(into:)"#"(inout Swift.Hasher) -> ()" refused="a derived member: the dump holds its body from before type checking" { }
+body @"M.Household.hashValue.get" {
+  (return (call ty="Swift.Int" ref=@"Swift._hashValue(for:)"#"(borrowing $0_0) -> Swift.Int" subs="<M.Household>" func="(borrowing M.Household) -> Swift.Int" (var ty="M.Household" ref=@"self")))
+}

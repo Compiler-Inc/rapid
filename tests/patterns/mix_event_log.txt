@@ -1,0 +1,62 @@
+//=== Main
+//--- a.swift
+struct User { var name: String; var age: Int? }
+enum Event { case login(User), logout(name: String), rename(from: String, to: String), tick }
+//--- b.swift
+struct Store {
+    var users: [String: User] = [:]
+    var ticks = 0
+    mutating func apply(_ e: Event) -> String? {
+        switch e {
+        case .login(let u) where users[u.name] != nil: return "already \(u.name)"
+        case .login(let u):
+            users[u.name] = u
+            guard case let age? = u.age else { return "\(u.name) without age" }
+            switch age {
+            case ..<18: return "\(u.name) is young"
+            case 18..<65: return nil
+            default: return "\(u.name) is senior"
+            }
+        case .logout(let n):
+            return users.removeValue(forKey: n) == nil ? "unknown \(n)" : nil
+        case .rename(let a, let b) where a == b: return "same name"
+        case let .rename(from, to):
+            guard var u = users.removeValue(forKey: from) else { return "cannot rename \(from)" }
+            u.name = to
+            users[to] = u
+            return nil
+        case .tick:
+            ticks += 1
+            return nil
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var s = Store()
+        let events: [Event] = [
+            .login(User(name: "ann", age: 30)), .login(User(name: "ann", age: 31)), .login(User(name: "bob", age: nil)),
+            .login(User(name: "cy", age: 7)), .login(User(name: "di", age: 80)), .rename(from: "ann", to: "ann"),
+            .rename(from: "ann", to: "eve"), .rename(from: "ann", to: "x"), .tick, .logout(name: "ann"), .logout(name: "bob"),
+        ]
+        for (i, e) in events.enumerated() {
+            if case let msg? = s.apply(e) { print(i, msg) } else { print(i, "fine") }
+        }
+        print(s.users.keys.sorted(), s.ticks)
+    }
+}
+//=== expect
+0 fine
+1 already ann
+2 bob without age
+3 cy is young
+4 di is senior
+5 same name
+6 fine
+7 cannot rename ann
+8 fine
+9 unknown ann
+10 fine
+["cy", "di", "eve"] 1

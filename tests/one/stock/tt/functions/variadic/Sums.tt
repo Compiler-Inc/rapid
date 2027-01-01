@@ -1,0 +1,49 @@
+decls {
+func sums() -> [Int] { }
+
+func words() -> [String] { }
+
+func route(looping: Bool) -> Route { }
+}
+
+decls {
+func sum(_ values: Int..., scale: Int = 1) -> Int { }
+
+func joined(_ first: String, _ others: String..., end: Bool) -> String { }
+
+func average(of values: Double...) -> Double? { }
+
+struct Route {
+    let stops: [String]
+
+    init(_ stops: String...) { }
+}
+}
+
+decls {
+}
+
+body @"M.sum(_:scale:)"#"(Swift.Int..., Swift.Int) -> Swift.Int" {
+  (let_var loc=2:5 pat=(var ty="Swift.Int" var @"total") init=(int ty="Swift.Int" loc=2:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=3:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=3:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=3:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=3:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=3:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=4:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=4:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=4:9 (var ty="Swift.Int" lvalue loc=4:9 ref=@"total")) (var ty="Swift.Int" loc=4:18 ref=@"value")))
+  })
+  (return loc=6:5 (call ty="Swift.Int" loc=6:18 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:18) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=6:12 (var ty="Swift.Int" lvalue loc=6:12 ref=@"total")) (var ty="Swift.Int" loc=6:20 ref=@"scale")))
+}
+body @"M.joined(_:_:end:)"#"(Swift.String, Swift.String..., Swift.Bool) -> Swift.String" {
+  (let_var loc=10:5 pat=(var ty="Swift.String" var @"text") init=(var ty="Swift.String" loc=10:16 ref=@"first"))
+  (for_in loc=11:5 pat=(var ty="Swift.String" let @"other") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" loc=11:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(var ty="Swift.Array<Swift.String>" loc=11:18 ref=@"others") func="() -> Swift.IndexingIterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<Swift.String>" loc=11:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.String>>" lvalue loc=11:5 hole=1) func="() -> Swift.Optional<Swift.String>") do= {
+    (expr (call ty="()" loc=12:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=12:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=12:9 (var ty="Swift.String" lvalue loc=12:9 ref=@"text")) (call ty="Swift.String" loc=12:21 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=12:21) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=12:17 text="-" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="Swift.String" loc=12:23 ref=@"other"))))
+  })
+  (return loc=14:5 (ternary ty="Swift.String" loc=14:16 (var ty="Swift.Bool" loc=14:12 ref=@"end") (call ty="Swift.String" loc=14:23 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:23) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (load ty="Swift.String" loc=14:18 (var ty="Swift.String" lvalue loc=14:18 ref=@"text")) (string ty="Swift.String" loc=14:25 text="." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (load ty="Swift.String" loc=14:31 (var ty="Swift.String" lvalue loc=14:31 ref=@"text"))))
+}
+body @"M.average(of:)"#"(Swift.Double...) -> Swift.Optional<Swift.Double>" {
+  (if loc=18:5 cond=(member ty="Swift.Bool" loc=18:15 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=18:8 ref=@"values")) then= {
+    (return loc=18:25 (nil ty="Swift.Optional<Swift.Double>" loc=18:32))
+  })
+  (return loc=19:5 (convert ty="Swift.Optional<Swift.Double>" how=wrap (call ty="Swift.Double" loc=19:32 ref=@"Swift.Double./(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=19:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=19:19 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<Swift.Double>, Swift.Double>" base=(var ty="Swift.Array<Swift.Double>" loc=19:12 ref=@"values") func="(Swift.Double, @noescape (Swift.Double, Swift.Double) throws -> Swift.Double) throws -> Swift.Double" (int ty="Swift.Double" loc=19:26 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Double, Swift.Double) throws -> Swift.Double" loc=19:29 how=func (closure ty="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" loc=19:29 number=0 auto iso=none params={ (param @"lhs" ty="Swift.Double") (param @"rhs" ty="Swift.Double") } { (return (call ty="Swift.Double" loc=19:29 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=19:29) func="(Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" ref=@"lhs") (var ty="Swift.Double" ref=@"rhs"))) }))) (call ty="Swift.Double" loc=19:34 ref=@"Swift.Double.init(_:)"#"(Swift.Int) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=19:34) func="(Swift.Int) -> Swift.Double" (member ty="Swift.Int" loc=19:48 ref=@"Swift.Array.count" subs="<Swift.Double>" base=(var ty="Swift.Array<Swift.Double>" loc=19:41 ref=@"values"))))))
+}
+body @"M.Route.init(_:)"#"(Swift.String...) -> M.Route" {
+  (expr (assign ty="()" loc=26:20 (member ty="Swift.Array<Swift.String>" lvalue loc=26:14 ref=@"M.Route.stops" direct base=(var ty="M.Route" lvalue loc=26:9 ref=@"self")) (var ty="Swift.Array<Swift.String>" loc=26:22 ref=@"stops")))
+  (return)
+}

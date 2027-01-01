@@ -1,0 +1,18 @@
+decls {
+struct Money {
+    var cents: Int
+}
+
+func + (a: Money, b: Money) -> Money { }
+}
+
+decls {
+func total(_ a: Money, _ b: Money, _ c: Money) -> Int { }
+}
+
+decls {
+}
+
+body @"M.+(_:_:)"#"(M.Money, M.Money) -> M.Money" {
+  (return loc=6:5 (call ty="M.Money" loc=6:12 ref=@"M.Money.init(cents:)"#"(Swift.Int) -> M.Money" allocating base=(type ty="M.Money.Type" loc=6:12) func="(Swift.Int) -> M.Money" (call ty="Swift.Int" loc=6:33 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:33) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=6:27 ref=@"M.Money.cents" base=(var ty="M.Money" loc=6:25 ref=@"a")) (member ty="Swift.Int" loc=6:37 ref=@"M.Money.cents" base=(var ty="M.Money" loc=6:35 ref=@"b")))))
+}

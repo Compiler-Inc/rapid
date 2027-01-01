@@ -1,0 +1,11 @@
+let match = Match(place: "old gym")
+match.play(3, 8)
+match.play(1, 40)
+print(match.home.points, match.away.points, match.rounds, match.place)
+print(match.home.history, match.away.history)
+print(match.home.level, match.away.level, margin(match))
+print(match.home.code, match.away.code)
+var score = match.home
+score.award(100)
+promote(&score)
+print(score.points, score.level, match.home.points)

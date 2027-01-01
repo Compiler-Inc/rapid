@@ -1,0 +1,49 @@
+//=== Main
+//--- a.swift
+enum Op { case nop, load(reg: UInt8, imm: Int8), add(UInt8, UInt8), jump(Int16), bad(UInt32) }
+//--- b.swift
+func decode(_ w: UInt32) -> Op {
+    let hi = UInt8(w >> 24), b = UInt8(truncatingIfNeeded: w >> 16), low = UInt16(truncatingIfNeeded: w)
+    switch (hi, b, low) {
+    case (0, 0, 0): return .nop
+    case (1, 0...15, let v): return .load(reg: b, imm: Int8(truncatingIfNeeded: v))
+    case (2, let x, let y) where y <= 0xFF: return .add(x, UInt8(y))
+    case (0xF0...0xFF, 0, let v): return .jump(Int16(bitPattern: v))
+    default: return .bad(w)
+    }
+}
+func text(_ o: Op) -> String {
+    switch o {
+    case .nop: return "nop"
+    case .load(reg: let r, imm: 0): return "clear r\(r)"
+    case .load(let r, let i) where i < 0: return "load r\(r), minus \(-Int(i))"
+    case .load(let r, let i): return "load r\(r), \(i)"
+    case .add(let a, let b) where a == b: return "double r\(a)"
+    case .add(let a, let b): return "add r\(a), r\(b)"
+    case .jump(.min): return "jump far back"
+    case .jump(-1): return "spin"
+    case .jump(let d): return "jump \(d)"
+    case .bad(let w): return "bad \(w)"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let words: [UInt32] = [0, 0x0103_0000, 0x0103_00FE, 0x010F_0011, 0x0110_0001, 0x0204_0004, 0x0204_0005, 0x0204_0100, 0xF000_8000, 0xFF00_FFFF, 0xF100_0010, 0xFF01_0000]
+        for w in words { print(text(decode(w))) }
+    }
+}
+//=== expect
+nop
+clear r3
+load r3, minus 2
+load r15, 17
+bad 17825793
+double r4
+add r4, r5
+bad 33816832
+jump far back
+spin
+jump 16
+bad 4278255616

@@ -1,0 +1,6 @@
+let menu = Menu(guests: 14, special: "pie")
+print(menu.dishes)
+print(menu.drinks(cold: false))
+print(fullMenu(menu))
+print(list("single") { "only" })
+print(list("none") {})

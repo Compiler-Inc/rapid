@@ -1,0 +1,49 @@
+decls {
+func position(from start: Vector, speed: Vector, after time: Double) -> Vector { }
+
+func path(_ points: [Vector]) -> Vector { }
+
+func < (left: Vector, right: Vector) -> Bool { }
+}
+
+decls {
+struct Vector {
+    var x: Double
+    var y: Double
+
+    static func + (left: Vector, right: Vector) -> Vector { }
+
+    static func - (left: Vector, right: Vector) -> Vector { }
+
+    static func * (left: Vector, factor: Double) -> Vector { }
+
+    static func * (factor: Double, right: Vector) -> Vector { }
+
+    static func == (left: Vector, right: Vector) -> Bool { }
+}
+}
+
+decls {
+let a: M.Vector = Vector(x: 1.5, y: -2)
+let b: M.Vector = Vector(x: 10, y: 0.25)
+let sum: M.Vector = a + b
+let difference: M.Vector = a - b
+let right: M.Vector = a * 3
+let left: M.Vector = 3 * a
+let end: M.Vector = position(from: a, speed: b, after: 4)
+let total: M.Vector = path([a, b, b])
+}
+
+body @"M.position(from:speed:after:)"#"(M.Vector, M.Vector, Swift.Double) -> M.Vector" {
+  (return loc=2:5 (call ty="M.Vector" loc=2:18 ref=@"M.Vector.+(_:_:)"#"(M.Vector, M.Vector) -> M.Vector" base=(type ty="M.Vector.Type" loc=2:18) func="@Sendable (M.Vector, M.Vector) -> M.Vector" (var ty="M.Vector" loc=2:12 ref=@"start") (call ty="M.Vector" loc=2:26 ref=@"M.Vector.*(_:_:)"#"(M.Vector, Swift.Double) -> M.Vector" base=(type ty="M.Vector.Type" loc=2:26) func="@Sendable (M.Vector, Swift.Double) -> M.Vector" (var ty="M.Vector" loc=2:20 ref=@"speed") (var ty="Swift.Double" loc=2:28 ref=@"time"))))
+}
+body @"M.path(_:)"#"(Swift.Array<M.Vector>) -> M.Vector" {
+  (let_var loc=6:5 pat=(var ty="M.Vector" var @"total") init=(call ty="M.Vector" loc=6:17 ref=@"M.Vector.init(x:y:)"#"(Swift.Double, Swift.Double) -> M.Vector" allocating base=(type ty="M.Vector.Type" loc=6:17) func="(Swift.Double, Swift.Double) -> M.Vector" (int ty="Swift.Double" loc=6:27 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (int ty="Swift.Double" loc=6:33 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (for_in loc=7:5 pat=(var ty="M.Vector" let @"point") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Vector>>" loc=7:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Vector>>" base=(var ty="Swift.Array<M.Vector>" loc=7:18 ref=@"points") func="() -> Swift.IndexingIterator<Swift.Array<M.Vector>>") hole=1 next=(call ty="Swift.Optional<M.Vector>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Vector>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Vector>>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<M.Vector>") do= {
+    (expr (assign ty="()" loc=8:15 (var ty="M.Vector" lvalue loc=8:9 ref=@"total") (call ty="M.Vector" loc=8:23 ref=@"M.Vector.+(_:_:)"#"(M.Vector, M.Vector) -> M.Vector" base=(type ty="M.Vector.Type" loc=8:23) func="@Sendable (M.Vector, M.Vector) -> M.Vector" (load ty="M.Vector" loc=8:17 (var ty="M.Vector" lvalue loc=8:17 ref=@"total")) (var ty="M.Vector" loc=8:25 ref=@"point"))))
+  })
+  (return loc=10:5 (load ty="M.Vector" loc=10:12 (var ty="M.Vector" lvalue loc=10:12 ref=@"total")))
+}
+body @"M.<(_:_:)"#"(M.Vector, M.Vector) -> Swift.Bool" {
+  (return loc=14:5 (call ty="Swift.Bool" loc=14:46 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=14:46) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (call ty="Swift.Double" loc=14:28 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:28) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=14:19 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:19) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=14:17 ref=@"M.Vector.x" base=(var ty="M.Vector" loc=14:12 ref=@"left")) (member ty="Swift.Double" loc=14:26 ref=@"M.Vector.x" base=(var ty="M.Vector" loc=14:21 ref=@"left"))) (call ty="Swift.Double" loc=14:37 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:37) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=14:35 ref=@"M.Vector.y" base=(var ty="M.Vector" loc=14:30 ref=@"left")) (member ty="Swift.Double" loc=14:44 ref=@"M.Vector.y" base=(var ty="M.Vector" loc=14:39 ref=@"left")))) (call ty="Swift.Double" loc=14:66 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:66) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (call ty="Swift.Double" loc=14:56 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:56) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=14:54 ref=@"M.Vector.x" base=(var ty="M.Vector" loc=14:48 ref=@"right")) (member ty="Swift.Double" loc=14:64 ref=@"M.Vector.x" base=(var ty="M.Vector" loc=14:58 ref=@"right"))) (call ty="Swift.Double" loc=14:76 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=14:76) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=14:74 ref=@"M.Vector.y" base=(var ty="M.Vector" loc=14:68 ref=@"right")) (member ty="Swift.Double" loc=14:84 ref=@"M.Vector.y" base=(var ty="M.Vector" loc=14:78 ref=@"right"))))))
+}

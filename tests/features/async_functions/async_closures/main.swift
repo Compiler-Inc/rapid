@@ -1,0 +1,6 @@
+print(await open(door: "gate", worksOn: 3))
+print(await open(door: "hatch", worksOn: 9))
+print(await runPlan(from: 6))
+let twice = chain([triple, triple])
+print(await twice(-5))
+print(await retry(2) { attempt in "direct \(attempt * 11)" })

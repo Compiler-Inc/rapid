@@ -1,0 +1,157 @@
+decls {
+import SwiftUI
+
+struct Dial: View {
+    @Binding var value: Int
+    let step: Int
+
+    func turnUp() { }
+
+    func turnDown(times: Int) { }
+
+    var body: some View { get { } }
+}
+}
+
+decls {
+import SwiftUI
+
+struct Mixer: View {
+    @State private var level: Swift.Int = 35
+    @State private var name: Swift.String = "main"
+    let step: Int
+
+    init(step: Int) { }
+
+    var body: some View { get { } }
+}
+
+struct Channel {
+    var gain: Int
+    var title: String
+}
+
+@MainActor
+final class Desk {
+    var channel: M.Channel = Channel(gain: 40, title: "drums")
+    var writes: Swift.Int = 0
+
+    var gain: Binding<Int> { get { } }
+
+    var whole: Binding<Channel> { get { } }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let desk: M.Desk = Desk()
+let dial: M.Dial = Dial(value: desk.gain, step: 7)
+let member: M.Dial = Dial(value: desk.whole.gain, step: 100)
+}
+
+opaque @"M.Dial.body" { "@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" }
+opaque @"M.Mixer.body" { "SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" }
+global pat=(var ty="SwiftUICore.LazyState<Swift.Int>" var @"M.Mixer.$s1M5MixerV5level33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_") {
+  (return (call ty="SwiftUICore.LazyState<Swift.Int>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.Int>" base=(type ty="SwiftUICore.State<Swift.Int>.Type") func="(Swift.Int) -> SwiftUICore.LazyState<Swift.Int>" (int ty="Swift.Int" text="35" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+global pat=(var ty="SwiftUICore.LazyState<Swift.String>" var @"M.Mixer.$s1M5MixerV4name33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_") {
+  (return (call ty="SwiftUICore.LazyState<Swift.String>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.String>" base=(type ty="SwiftUICore.State<Swift.String>.Type") func="(Swift.String) -> SwiftUICore.LazyState<Swift.String>" (string ty="Swift.String" text="main" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Mixer._level.init" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Optional.==(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<SwiftUICore.State<Swift.Int>>" base=(type ty="Swift.Optional<SwiftUICore.State<Swift.Int>>.Type") func="@Sendable (borrowing Swift.Optional<SwiftUICore.State<Swift.Int>>, Swift._OptionalNilComparisonType) -> Swift.Bool" (var ty="Swift.Optional<SwiftUICore.State<Swift.Int>>" ref=@"M.Mixer._level.init.initialValue") (nil ty="Swift._OptionalNilComparisonType" conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")) then= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.Int>" lvalue ref=@"M.Mixer.__level" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._level.init.self")) (var ty="SwiftUICore.LazyState<Swift.Int>" ref=@"M.Mixer.$s1M5MixerV5level33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_" base=(type ty="M.Mixer.Type"))))
+  } else= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.Int>" lvalue ref=@"M.Mixer.__level" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._level.init.self")) (call ty="SwiftUICore.LazyState<Swift.Int>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.Int>" base=(type ty="SwiftUICore.State<Swift.Int>.Type") func="(Swift.Int) -> SwiftUICore.LazyState<Swift.Int>" (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.State.wrappedValue" subs="<Swift.Int>" base=(convert ty="SwiftUICore.State<Swift.Int>" how=iuo (var ty="Swift.Optional<SwiftUICore.State<Swift.Int>>" ref=@"M.Mixer._level.init.initialValue")))))))
+  })
+}
+body @"M.Mixer._level.get" {
+  (return (convert ty="Swift.Optional<SwiftUICore.State<Swift.Int>>" how=wrap (call ty="SwiftUICore.State<Swift.Int>" ref=@"SwiftUICore.State.init(initialValue:)"#"($0_0) -> SwiftUICore.State<$0_0>" subs="<Swift.Int>" allocating base=(type ty="SwiftUICore.State<Swift.Int>.Type") func="(Swift.Int) -> SwiftUICore.State<Swift.Int>" (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.LazyState<Swift.Int>" ref=@"M.Mixer.__level" base=(var ty="M.Mixer" ref=@"M.Mixer._level.get.self")))))))
+}
+body @"M.Mixer._level.set" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Optional.!=(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<SwiftUICore.State<Swift.Int>>" base=(type ty="Swift.Optional<SwiftUICore.State<Swift.Int>>.Type") func="@Sendable (borrowing Swift.Optional<SwiftUICore.State<Swift.Int>>, Swift._OptionalNilComparisonType) -> Swift.Bool" (var ty="Swift.Optional<SwiftUICore.State<Swift.Int>>" ref=@"M.Mixer._level.set.newValue") (nil ty="Swift._OptionalNilComparisonType" conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")) then= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.Int>" lvalue ref=@"M.Mixer.__level" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._level.set.self")) (call ty="SwiftUICore.LazyState<Swift.Int>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.Int>" base=(type ty="SwiftUICore.State<Swift.Int>.Type") func="(Swift.Int) -> SwiftUICore.LazyState<Swift.Int>" (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.State.wrappedValue" subs="<Swift.Int>" base=(convert ty="SwiftUICore.State<Swift.Int>" how=iuo (var ty="Swift.Optional<SwiftUICore.State<Swift.Int>>" ref=@"M.Mixer._level.set.newValue")))))))
+  })
+}
+body @"M.Mixer.$level.get" {
+  (return (member ty="SwiftUICore.Binding<Swift.Int>" ref=@"SwiftUICore.LazyState.projectedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.LazyState<Swift.Int>" ref=@"M.Mixer.__level" base=(var ty="M.Mixer" ref=@"M.Mixer.$level.get.self"))))
+}
+body @"M.Mixer.$s1M5MixerV5level33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_.get" {
+  (return (call ty="SwiftUICore.LazyState<Swift.Int>" ref=@"SwiftUICore.State._makeStorage(_:)"#"(() -> $0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.Int>" base=(type ty="SwiftUICore.State<Swift.Int>.Type") func="(() -> Swift.Int) -> SwiftUICore.LazyState<Swift.Int>" (closure ty="() -> Swift.Int" number=0 iso="_Concurrency.MainActor" params={ } {
+    (return (int ty="Swift.Int" text="35" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  })))
+}
+body @"M.Mixer.level.get" {
+  (return (load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.LazyState<Swift.Int>" ref=@"M.Mixer.__level" base=(var ty="M.Mixer" ref=@"M.Mixer.level.get.self")))))
+}
+body @"M.Mixer.level.set" {
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.Int>" base=(member ty="SwiftUICore.LazyState<Swift.Int>" ref=@"M.Mixer.__level" base=(var ty="M.Mixer" ref=@"M.Mixer.level.set.self"))) (var ty="Swift.Int" ref=@"M.Mixer.level.set.newValue")))
+}
+body @"M.Mixer._name.init" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Optional.==(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<SwiftUICore.State<Swift.String>>" base=(type ty="Swift.Optional<SwiftUICore.State<Swift.String>>.Type") func="@Sendable (borrowing Swift.Optional<SwiftUICore.State<Swift.String>>, Swift._OptionalNilComparisonType) -> Swift.Bool" (var ty="Swift.Optional<SwiftUICore.State<Swift.String>>" ref=@"M.Mixer._name.init.initialValue") (nil ty="Swift._OptionalNilComparisonType" conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")) then= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.String>" lvalue ref=@"M.Mixer.__name" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._name.init.self")) (var ty="SwiftUICore.LazyState<Swift.String>" ref=@"M.Mixer.$s1M5MixerV4name33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_" base=(type ty="M.Mixer.Type"))))
+  } else= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.String>" lvalue ref=@"M.Mixer.__name" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._name.init.self")) (call ty="SwiftUICore.LazyState<Swift.String>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.String>" base=(type ty="SwiftUICore.State<Swift.String>.Type") func="(Swift.String) -> SwiftUICore.LazyState<Swift.String>" (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"SwiftUICore.State.wrappedValue" subs="<Swift.String>" base=(convert ty="SwiftUICore.State<Swift.String>" how=iuo (var ty="Swift.Optional<SwiftUICore.State<Swift.String>>" ref=@"M.Mixer._name.init.initialValue")))))))
+  })
+}
+body @"M.Mixer._name.get" {
+  (return (convert ty="Swift.Optional<SwiftUICore.State<Swift.String>>" how=wrap (call ty="SwiftUICore.State<Swift.String>" ref=@"SwiftUICore.State.init(initialValue:)"#"($0_0) -> SwiftUICore.State<$0_0>" subs="<Swift.String>" allocating base=(type ty="SwiftUICore.State<Swift.String>.Type") func="(Swift.String) -> SwiftUICore.State<Swift.String>" (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.String>" base=(member ty="SwiftUICore.LazyState<Swift.String>" ref=@"M.Mixer.__name" base=(var ty="M.Mixer" ref=@"M.Mixer._name.get.self")))))))
+}
+body @"M.Mixer._name.set" {
+  (if cond=(call ty="Swift.Bool" ref=@"Swift.Optional.!=(_:_:)"#"(borrowing Swift.Optional<$0_0>, Swift._OptionalNilComparisonType) -> Swift.Bool" subs="<SwiftUICore.State<Swift.String>>" base=(type ty="Swift.Optional<SwiftUICore.State<Swift.String>>.Type") func="@Sendable (borrowing Swift.Optional<SwiftUICore.State<Swift.String>>, Swift._OptionalNilComparisonType) -> Swift.Bool" (var ty="Swift.Optional<SwiftUICore.State<Swift.String>>" ref=@"M.Mixer._name.set.newValue") (nil ty="Swift._OptionalNilComparisonType" conf="Swift._OptionalNilComparisonType: Swift.ExpressibleByNilLiteral" init=@"Swift._OptionalNilComparisonType.init(nilLiteral:)"#"(()) -> Swift._OptionalNilComparisonType")) then= {
+    (expr (assign ty="()" (member ty="SwiftUICore.LazyState<Swift.String>" lvalue ref=@"M.Mixer.__name" base=(var ty="M.Mixer" lvalue ref=@"M.Mixer._name.set.self")) (call ty="SwiftUICore.LazyState<Swift.String>" ref=@"SwiftUICore.State._makeStorage(initialValue:)"#"($0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.String>" base=(type ty="SwiftUICore.State<Swift.String>.Type") func="(Swift.String) -> SwiftUICore.LazyState<Swift.String>" (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"SwiftUICore.State.wrappedValue" subs="<Swift.String>" base=(convert ty="SwiftUICore.State<Swift.String>" how=iuo (var ty="Swift.Optional<SwiftUICore.State<Swift.String>>" ref=@"M.Mixer._name.set.newValue")))))))
+  })
+}
+body @"M.Mixer.$name.get" {
+  (return (member ty="SwiftUICore.Binding<Swift.String>" ref=@"SwiftUICore.LazyState.projectedValue" subs="<Swift.String>" base=(member ty="SwiftUICore.LazyState<Swift.String>" ref=@"M.Mixer.__name" base=(var ty="M.Mixer" ref=@"M.Mixer.$name.get.self"))))
+}
+body @"M.Mixer.$s1M5MixerV4name33_D2B291208401D33A4898A1D8E4A8922FLL5StatefMp_20_initialStoredValue_fMu_.get" {
+  (return (call ty="SwiftUICore.LazyState<Swift.String>" ref=@"SwiftUICore.State._makeStorage(_:)"#"(() -> $0_0) -> SwiftUICore.LazyState<$0_0>" subs="<Swift.String>" base=(type ty="SwiftUICore.State<Swift.String>.Type") func="(() -> Swift.String) -> SwiftUICore.LazyState<Swift.String>" (closure ty="() -> Swift.String" number=0 iso="_Concurrency.MainActor" params={ } {
+    (return (string ty="Swift.String" text="main" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })))
+}
+body @"M.Mixer.name.get" {
+  (return (load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.String>" base=(member ty="SwiftUICore.LazyState<Swift.String>" ref=@"M.Mixer.__name" base=(var ty="M.Mixer" ref=@"M.Mixer.name.get.self")))))
+}
+body @"M.Mixer.name.set" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"SwiftUICore.LazyState.wrappedValue" subs="<Swift.String>" base=(member ty="SwiftUICore.LazyState<Swift.String>" ref=@"M.Mixer.__name" base=(var ty="M.Mixer" ref=@"M.Mixer.name.set.self"))) (var ty="Swift.String" ref=@"M.Mixer.name.set.newValue")))
+}
+body @"M.Mixer.init(step:)"#"(Swift.Int) -> M.Mixer" {
+  (expr (assign ty="()" loc=9:19 (member ty="Swift.Int" lvalue loc=9:14 ref=@"M.Mixer.step" direct base=(var ty="M.Mixer" lvalue loc=9:9 ref=@"self")) (var ty="Swift.Int" loc=9:21 ref=@"step")))
+  (return)
+}
+body @"M.Mixer.body.get" {
+  (let_var pat=(var ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" var @"$__builder0~2") init=(call ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" loc=13:9 ref=@"SwiftUICore.VStack.init(alignment:spacing:content:)"#"(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" subs="<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" allocating base=(type ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>.Type" loc=13:9) func="(SwiftUI.HorizontalAlignment, Swift.Optional<CoreGraphics.CGFloat>, @noescape () -> SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>) -> SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" order="1 2 0" (default_arg ty="SwiftUI.HorizontalAlignment" loc=13:15 func=@"SwiftUICore.VStack.init(alignment:spacing:content:)"#"(SwiftUI.HorizontalAlignment, Swift.Optional<CoreFoundation.CGFloat>, @noescape () -> $0_0) -> SwiftUICore.VStack<$0_0>" param=0 subs="<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>") (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (int ty="CoreFoundation.CGFloat" loc=13:25 text="5" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (closure ty="@noescape () -> SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" loc=13:28 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.Mixer") } {
+    (let_var pat=(var ty="M.Dial" var @"$__builder0") init=(call ty="M.Dial" loc=14:13 ref=@"M.Dial.init(value:step:)"#"(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" allocating base=(type ty="M.Dial.Type" loc=14:13) func="(SwiftUICore.Binding<Swift.Int>, Swift.Int) -> M.Dial" (member ty="SwiftUICore.Binding<Swift.Int>" loc=14:25 ref=@"M.Mixer.$level" base=(var ty="M.Mixer" loc=14:25 ref=@"self")) (member ty="Swift.Int" loc=14:39 ref=@"M.Mixer.step" base=(var ty="M.Mixer" loc=14:39 ref=@"self"))))
+    (let_var pat=(var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" var @"$__builder1") init=(call ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=15:24 ref=@"SwiftUICore.(SwiftUI.View).frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" subs="<SwiftUI.Color>" base=(var ty="SwiftUI.Color" loc=15:19 ref=@"SwiftUICore.(SwiftUI.Color).blue" base=(type ty="SwiftUI.Color.Type" loc=15:13)) func="(Swift.Optional<CoreGraphics.CGFloat>, Swift.Optional<CoreGraphics.CGFloat>, SwiftUI.Alignment) -> @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (call ty="CoreFoundation.CGFloat" loc=15:37 ref=@"CoreFoundation.CGFloat.init(_:)"#"($0_0) -> CoreFoundation.CGFloat" subs="<Swift.Int>" allocating base=(type ty="CoreFoundation.CGFloat.Type" loc=15:37) func="(Swift.Int) -> CoreFoundation.CGFloat" (call ty="Swift.Int" loc=15:51 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:51) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=15:45 (member ty="Swift.Int" lvalue loc=15:45 ref=@"M.Mixer.level" base=(var ty="M.Mixer" loc=15:45 ref=@"self"))) (int ty="Swift.Int" loc=15:53 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (convert ty="Swift.Optional<CoreFoundation.CGFloat>" how=wrap (call ty="CoreFoundation.CGFloat" loc=15:65 ref=@"CoreFoundation.CGFloat.init(_:)"#"($0_0) -> CoreFoundation.CGFloat" subs="<Swift.Int>" allocating base=(type ty="CoreFoundation.CGFloat.Type" loc=15:65) func="(Swift.Int) -> CoreFoundation.CGFloat" (member ty="Swift.Int" loc=15:78 ref=@"Swift.String.count" base=(load ty="Swift.String" loc=15:73 (member ty="Swift.String" lvalue loc=15:73 ref=@"M.Mixer.name" base=(var ty="M.Mixer" loc=15:73 ref=@"self")))))) (default_arg ty="SwiftUI.Alignment" loc=15:29 func=@"SwiftUI.View.frame(width:height:alignment:)"#"(Swift.Optional<CoreFoundation.CGFloat>, Swift.Optional<CoreFoundation.CGFloat>, SwiftUI.Alignment) -> @opaque_result(0)" param=2 subs="<SwiftUI.Color>")))
+    (return (call ty="SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" loc=13:28 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"(repeat $0_0) -> SwiftUI.TupleView<(repeat $0_0)>" subs="<Pack{M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)}>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=13:28) func="(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)) -> SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>" (load ty="M.Dial" loc=14:13 (var ty="M.Dial" lvalue loc=14:13 ref=@"$__builder0")) (load ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" loc=15:13 (var ty="@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>)" lvalue loc=15:13 ref=@"$__builder1"))))
+  })))
+  (return (convert ty="@opaque(M.Mixer.body, 0)" loc=12:25 how=to_opaque (call ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" loc=12:25 ref=@"SwiftUICore.ViewBuilder.buildBlock(_:)"#"($0_0) -> $0_0" subs="<SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>>" base=(type ty="SwiftUICore.ViewBuilder.Type" loc=12:25) func="(SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>) -> SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" (load ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" loc=13:9 (var ty="SwiftUICore.VStack<SwiftUI.TupleView<(M.Dial, @opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>))>>" lvalue loc=13:9 ref=@"$__builder0~2")))))
+}
+body @"M.Desk.gain.get" {
+  (return (call ty="SwiftUICore.Binding<Swift.Int>" loc=31:9 ref=@"SwiftUICore.Binding.init(get:set:)"#"(() -> $0_0, ($0_0) -> ()) -> SwiftUICore.Binding<$0_0>" subs="<Swift.Int>" allocating base=(type ty="SwiftUICore.Binding<Swift.Int>.Type" loc=31:9) func="(@isolated(any) @Sendable () -> Swift.Int, @isolated(any) @Sendable (Swift.Int) -> ()) -> SwiftUICore.Binding<Swift.Int>" (convert ty="@isolated(any) @Sendable () -> Swift.Int" loc=32:18 how=func (closure ty="@Sendable () -> Swift.Int" loc=32:18 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.Desk") } {
+    (return (load ty="Swift.Int" loc=32:33 (member ty="Swift.Int" lvalue loc=32:33 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=32:25 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=32:20 ref=@"self")))))
+  })) (convert ty="@isolated(any) @Sendable (Swift.Int) -> ()" loc=33:18 how=func (closure ty="@Sendable (Swift.Int) -> ()" loc=33:18 number=1 iso="_Concurrency.MainActor" params={ (param @"newValue" ty="Swift.Int") } captures={ (value var=@"self" ty="M.Desk") } {
+    (expr (assign ty="()" loc=34:35 (member ty="Swift.Int" lvalue loc=34:30 ref=@"M.Channel.gain" base=(member ty="M.Channel" lvalue loc=34:22 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=34:17 ref=@"self"))) (var ty="Swift.Int" loc=34:37 ref=@"newValue")))
+    (expr (call ty="()" loc=35:29 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=35:29) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=35:17 (member ty="Swift.Int" lvalue loc=35:22 ref=@"M.Desk.writes" base=(var ty="M.Desk" loc=35:17 ref=@"self"))) (int ty="Swift.Int" loc=35:32 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  }))))
+}
+body @"M.Desk.whole.get" {
+  (return (call ty="SwiftUICore.Binding<M.Channel>" loc=41:9 ref=@"SwiftUICore.Binding.init(get:set:)"#"(() -> $0_0, ($0_0) -> ()) -> SwiftUICore.Binding<$0_0>" subs="<M.Channel>" allocating base=(type ty="SwiftUICore.Binding<M.Channel>.Type" loc=41:9) func="(@isolated(any) @Sendable () -> M.Channel, @isolated(any) @Sendable (M.Channel) -> ()) -> SwiftUICore.Binding<M.Channel>" (convert ty="@isolated(any) @Sendable () -> M.Channel" loc=41:22 how=func (closure ty="@Sendable () -> M.Channel" loc=41:22 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"self" ty="M.Desk") } {
+    (return (load ty="M.Channel" loc=41:29 (member ty="M.Channel" lvalue loc=41:29 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=41:24 ref=@"self"))))
+  })) (convert ty="@isolated(any) @Sendable (M.Channel) -> ()" loc=41:45 how=func (closure ty="@Sendable (M.Channel) -> ()" loc=41:45 number=1 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.Channel") } captures={ (value var=@"self" ty="M.Desk") } {
+    (return (assign ty="()" loc=41:60 (member ty="M.Channel" lvalue loc=41:52 ref=@"M.Desk.channel" base=(var ty="M.Desk" loc=41:47 ref=@"self")) (var ty="M.Channel" loc=41:62 ref=@"$0")))
+  }))))
+}
+body @"M.Desk.deinit" { }
+body @"M.Desk.init()"#"() -> M.Desk" {
+  (return)
+}

@@ -1,0 +1,51 @@
+decls {
+struct Book {
+    var lent: Bool
+    var title: String
+    var pages: Int
+    var price: Double
+    var editor: String?
+}
+
+func titles(_ books: [Book]) -> [String] { }
+
+func lentTitles(_ books: [Book]) -> [String] { }
+
+func editors(_ books: [Book]) -> [String] { }
+
+func cheapFirst(_ books: [Book]) -> [Book] { }
+
+func apply(_ transform: (Book) -> Int, to books: [Book]) -> [Int] { }
+}
+
+decls {
+extension Array {
+    func sorted<Key: Comparable>(by path: KeyPath<Element, Key>, descending: Bool = false) -> [Element] { }
+
+    func total(_ path: KeyPath<Element, Int>) -> Int { }
+}
+}
+
+decls {
+let books: Swift.Array<M.Book> = [
+    Book(lent: true, title: "rivers", pages: 320, price: 12.5, editor: "vik"),
+    Book(lent: false, title: "maps", pages: 48, price: 30),
+    Book(lent: true, title: "a history of knots", pages: 1001, price: -1, editor: "sol"),
+]
+}
+
+body @"M.titles(_:)"#"(Swift.Array<M.Book>) -> Swift.Array<Swift.String>" {
+  (return loc=10:5 (call ty="Swift.Array<Swift.String>" loc=10:18 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Book>, Swift.String, Swift.Never>" base=(var ty="Swift.Array<M.Book>" loc=10:12 ref=@"books") func="(@noescape (M.Book) -> Swift.String) -> Swift.Array<Swift.String>" (convert ty="@noescape (M.Book) -> Swift.String" loc=10:22 how=func (closure ty="(M.Book) -> Swift.String" loc=10:22 number=0 auto iso=none params={ (param @"$0" ty="M.Book") } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.Book, Swift.String>" init=(keypath ty="Swift.KeyPath<M.Book, Swift.String>" loc=10:22 root="M.Book" value="Swift.String" (stored ty="Swift.String" ref=@"M.Book.title"))) } { (return (apply_keypath ty="Swift.String" loc=10:22 (var ty="M.Book" loc=10:22 ref=@"$0") (var ty="Swift.KeyPath<M.Book, Swift.String>" loc=10:22 ref=@"$kp$"))) }))))
+}
+body @"M.lentTitles(_:)"#"(Swift.Array<M.Book>) -> Swift.Array<Swift.String>" {
+  (return loc=14:5 (call ty="Swift.Array<Swift.String>" loc=14:33 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Book>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Book>" loc=14:18 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Book>, Swift.Never>" base=(var ty="Swift.Array<M.Book>" loc=14:12 ref=@"books") func="(@noescape (M.Book) -> Swift.Bool) -> Swift.Array<M.Book>" (convert ty="@noescape (M.Book) -> Swift.Bool" loc=14:25 how=func (closure ty="(M.Book) -> Swift.Bool" loc=14:25 number=0 auto iso=none params={ (param @"$0" ty="M.Book") } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.Book, Swift.Bool>" init=(keypath ty="Swift.KeyPath<M.Book, Swift.Bool>" loc=14:25 root="M.Book" value="Swift.Bool" (stored ty="Swift.Bool" ref=@"M.Book.lent"))) } { (return (apply_keypath ty="Swift.Bool" loc=14:25 (var ty="M.Book" loc=14:25 ref=@"$0") (var ty="Swift.KeyPath<M.Book, Swift.Bool>" loc=14:25 ref=@"$kp$"))) }))) func="(@noescape (M.Book) -> Swift.String) -> Swift.Array<Swift.String>" (convert ty="@noescape (M.Book) -> Swift.String" loc=14:37 how=func (closure ty="(M.Book) -> Swift.String" loc=14:37 number=1 auto iso=none params={ (param @"$0~2" ty="M.Book") } captures={ (value inner=@"$kp$~2" ty="Swift.KeyPath<M.Book, Swift.String>" init=(keypath ty="Swift.KeyPath<M.Book, Swift.String>" loc=14:37 root="M.Book" value="Swift.String" (stored ty="Swift.String" ref=@"M.Book.title"))) } { (return (apply_keypath ty="Swift.String" loc=14:37 (var ty="M.Book" loc=14:37 ref=@"$0~2") (var ty="Swift.KeyPath<M.Book, Swift.String>" loc=14:37 ref=@"$kp$~2"))) }))))
+}
+body @"M.editors(_:)"#"(Swift.Array<M.Book>) -> Swift.Array<Swift.String>" {
+  (return loc=18:5 (call ty="Swift.Array<Swift.String>" loc=18:18 ref=@"Swift.Sequence.compactMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Optional<$1_0>) throws -> Swift.Array<$1_0>" subs="<Swift.Array<M.Book>, Swift.String>" base=(var ty="Swift.Array<M.Book>" loc=18:12 ref=@"books") func="(@noescape (M.Book) throws -> Swift.Optional<Swift.String>) throws -> Swift.Array<Swift.String>" (convert ty="@noescape (M.Book) throws -> Swift.Optional<Swift.String>" loc=18:29 how=func (closure ty="(M.Book) -> Swift.Optional<Swift.String>" loc=18:29 number=0 auto iso=none params={ (param @"$0" ty="M.Book") } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.Book, Swift.Optional<Swift.String>>" init=(keypath ty="Swift.KeyPath<M.Book, Swift.Optional<Swift.String>>" loc=18:29 root="M.Book" value="Swift.Optional<Swift.String>" (stored ty="Swift.Optional<Swift.String>" ref=@"M.Book.editor"))) } { (return (apply_keypath ty="Swift.Optional<Swift.String>" loc=18:29 (var ty="M.Book" loc=18:29 ref=@"$0") (var ty="Swift.KeyPath<M.Book, Swift.Optional<Swift.String>>" loc=18:29 ref=@"$kp$"))) }))))
+}
+body @"M.cheapFirst(_:)"#"(Swift.Array<M.Book>) -> Swift.Array<M.Book>" {
+  (return loc=22:5 (call ty="Swift.Array<M.Book>" loc=22:18 ref=@"M.(Swift.Array).sorted(by:descending:)"#"(Swift.KeyPath<$0_0, $1_0>, Swift.Bool) -> Swift.Array<$0_0>" subs="<M.Book, Swift.Double>" base=(var ty="Swift.Array<M.Book>" loc=22:12 ref=@"books") func="(Swift.KeyPath<M.Book, Swift.Double>, Swift.Bool) -> Swift.Array<M.Book>" (open ty="Swift.KeyPath<M.Book, Swift.Double>" loc=22:29 hole=1 opened=1 value=(convert ty="any Swift.Sendable & Swift.KeyPath<M.Book, Swift.Double>" loc=22:29 how=erase confs={ "Swift.KeyPath<M.Book, Swift.Double>: Swift.Sendable" } (keypath ty="Swift.KeyPath<M.Book, Swift.Double>" loc=22:29 root="M.Book" value="Swift.Double" (stored ty="Swift.Double" ref=@"M.Book.price"))) body=(convert ty="Swift.KeyPath<M.Book, Swift.Double>" loc=22:29 how=upcast (placeholder ty="@opened(1, any Swift.Sendable & Swift.KeyPath<M.Book, Swift.Double>)" loc=22:29 hole=1))) (default_arg ty="Swift.Bool" loc=22:24 func=@"M.(Swift.Array).sorted(by:descending:)"#"(Swift.KeyPath<$0_0, $1_0>, Swift.Bool) -> Swift.Array<$0_0>" param=1 subs="<M.Book, Swift.Double>")))
+}
+body @"M.apply(_:to:)"#"(@noescape (M.Book) -> Swift.Int, Swift.Array<M.Book>) -> Swift.Array<Swift.Int>" {
+  (return loc=26:5 (call ty="Swift.Array<Swift.Int>" loc=26:18 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Book>, Swift.Int, Swift.Never>" base=(var ty="Swift.Array<M.Book>" loc=26:12 ref=@"books") func="(@noescape (M.Book) -> Swift.Int) -> Swift.Array<Swift.Int>" (var ty="@noescape (M.Book) -> Swift.Int" loc=26:22 ref=@"transform")))
+}

@@ -1,0 +1,34 @@
+//=== Main
+//--- a.swift
+final class Obj {
+    let id: Int
+    init(_ id: Int) { self.id = id }
+    deinit { print("deinit", id) }
+}
+struct Watch { weak var target: Obj? }
+//--- b.swift
+func check(_ w: Watch) {
+    switch w.target {
+    case let o?: print("alive", o.id)
+    case nil: print("gone")
+    }
+}
+final class Owner {
+    var o: Obj?
+    init(_ o: Obj?) { self.o = o }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let owner = Owner(Obj(3))
+        let w = Watch(target: owner.o)
+        check(w)
+        owner.o = nil
+        check(w)
+    }
+}
+//=== expect
+alive 3
+deinit 3
+gone

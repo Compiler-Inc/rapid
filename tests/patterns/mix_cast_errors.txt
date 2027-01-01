@@ -1,0 +1,53 @@
+//=== Main
+//--- a.swift
+class Fault: Error, @unchecked Sendable { let code: Int; init(_ code: Int) { self.code = code } }
+final class Hard: Fault, @unchecked Sendable { let why: String; init(_ why: String) { self.why = why; super.init(99) } }
+enum Soft: Error { case wait(Int), skip }
+func raise(_ n: Int) throws -> Int {
+    switch n {
+    case 0: throw Hard("disk")
+    case 1, 2: throw Fault(n)
+    case 3...5: throw Soft.wait(n)
+    case 6: throw Soft.skip
+    default: return n
+    }
+}
+//--- b.swift
+func run() -> [String] {
+    var log: [String] = []
+    loop: for n in 0...9 {
+        do {
+            let v = try raise(n)
+            if v == 8 { break loop }
+            log.append("v\(v)")
+        } catch let h as Hard {
+            log.append(h.why)
+        } catch let f as Fault where f.code == 1 {
+            log.append("fault one")
+        } catch is Fault {
+            continue
+        } catch Soft.wait(let t) where t == 5 {
+            log.append("wait five")
+        } catch let s as Soft {
+            if case .wait(let t) = s { log.append("wait \(t)") } else { log.append("skip") }
+        } catch {
+            log.append("other")
+        }
+    }
+    return log
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in run() { print(s) }
+    }
+}
+//=== expect
+disk
+fault one
+wait 3
+wait 4
+wait five
+skip
+v7

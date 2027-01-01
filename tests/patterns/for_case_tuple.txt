@@ -1,0 +1,31 @@
+//=== Main
+//--- a.swift
+enum Color { case red, blue }
+func table() -> [(Color, Int)] { [(.red, 1), (.blue, 2), (.red, 3), (.blue, 1)] }
+//--- b.swift
+func scan() {
+    for case (.red, let n) in table() { print("red", n) }
+    for case (let c, 1) in table() {
+        switch c {
+        case .red: print("one red")
+        case .blue: print("one blue")
+        }
+    }
+    for (i, entry) in table().enumerated() { print(i, entry.1) }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        scan()
+    }
+}
+//=== expect
+red 1
+red 3
+one red
+one blue
+0 1
+1 2
+2 3
+3 1

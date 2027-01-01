@@ -1,0 +1,48 @@
+decls {
+enum Lookup {
+    case found(Int)
+    case missing
+    case blocked
+}
+
+enum Title {
+    case none
+    case text(String)
+}
+
+func lookup(_ key: Int, in values: [Int]) -> Lookup { }
+}
+
+decls {
+func value(of result: Lookup, fallback: Int) -> Int { }
+
+func shout(_ title: Title) -> String { }
+
+func makeTitle(_ words: String) -> Title { }
+}
+
+decls {
+let numbers: Swift.Array<Swift.Int> = [31, -47, 0]
+}
+
+body @"M.value(of:fallback:)"#"(M.Lookup, Swift.Int) -> Swift.Int" {
+  (switch loc=2:5 subject=(var ty="M.Lookup" loc=2:12 ref=@"result")
+    (clause loc=3:5 pat=(case ty="M.Lookup" ref=@"M.Lookup.found(_:)" (var ty="Swift.Int" let @"number")) do= {
+      (return loc=4:9 (var ty="Swift.Int" loc=4:16 ref=@"number"))
+    })
+    (clause loc=5:5 pat=(case ty="M.Lookup" ref=@"M.Lookup.missing") do= {
+      (return loc=6:9 (var ty="Swift.Int" loc=6:16 ref=@"fallback"))
+    })
+    (clause loc=7:5 pat=(case ty="M.Lookup" ref=@"M.Lookup.blocked") do= {
+      (return loc=8:9 (call ty="Swift.Int" loc=8:16 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=8:16) func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=8:17 ref=@"fallback")))
+    }))
+}
+body @"M.shout(_:)"#"(M.Title) -> Swift.String" {
+  (if loc=13:5 cond=(match pat=(case ty="M.Title" ref=@"M.Title.text(_:)" (var ty="Swift.String" let @"words")) (var ty="M.Title" loc=13:32 ref=@"title")) then= {
+    (return loc=14:9 (call ty="Swift.String" loc=14:22 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=14:22) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=14:16 ref=@"words") (string ty="Swift.String" loc=14:24 text="!" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  })
+  (return loc=16:5 (string ty="Swift.String" loc=16:12 text="(untitled)" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+}
+body @"M.makeTitle(_:)"#"(Swift.String) -> M.Title" {
+  (return loc=20:5 (ternary ty="M.Title" loc=20:26 (member ty="Swift.Bool" loc=20:18 ref=@"Swift.String.isEmpty" base=(var ty="Swift.String" loc=20:12 ref=@"words")) (case ty="M.Title" loc=20:29 ref=@"M.Title.none" func="() -> M.Title") (case ty="M.Title" loc=20:37 ref=@"M.Title.text(_:)" func="(Swift.String) -> M.Title" (var ty="Swift.String" loc=20:42 ref=@"words"))))
+}

@@ -1,0 +1,138 @@
+in @"M.Bag.subscript(dynamicMember:).get"
+body @"M.Bag.subscript(dynamicMember:).get"
+expr 3 "1" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.Bag.subscript(dynamicMember:).set"
+body @"M.Bag.subscript(dynamicMember:).set"
+in @"M.bag(_:)"
+body @"M.bag(_:)"
+expr 5 "b.size" type="Swift.Int" lvalue keeps (ref @"M.Bag.subscript(dynamicMember:)" expr of="M.Bag" dynamic="b[dynamicMember: \"size\"]")
+expr 5 "b[dynamicMember: \"size\"]" type="Swift.Int" lvalue keeps (call (ref @"M.Bag.subscript(dynamicMember:)" expr of="M.Bag") func="(Swift.String) -> Swift.Int")
+expr 5 "\"size\"" type="Swift.String" keeps (literal ty="Swift.String" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral"
+           init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)" raw="Builtin.RawPointer")
+expr 5 "b" type="M.Bag" keeps (ref @"b")
+in @"M.bagSet(_:_:)"
+body @"M.bagSet(_:_:)"
+expr 6 "b.size = v" type="()" keeps
+expr 6 "b.size" type="Swift.Int" lvalue keeps (ref @"M.Bag.subscript(dynamicMember:)" expr of="M.Bag" dynamic="b[dynamicMember: \"size\"]")
+expr 6 "b[dynamicMember: \"size\"]" type="Swift.Int" lvalue keeps (call (ref @"M.Bag.subscript(dynamicMember:)" expr of="M.Bag") func="(Swift.String) -> Swift.Int")
+expr 6 "\"size\"" type="Swift.String" keeps (literal ty="Swift.String" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral"
+           init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)" raw="Builtin.RawPointer")
+expr 6 "b" type="M.Bag" keeps (ref @"b")
+expr 6 "v" type="Swift.Int" keeps (ref @"v")
+in @"M.A.init()"
+body @"M.A.init()"
+expr 9 "v = 1" type="()" keeps
+expr 9 "v" type="Swift.Int" lvalue keeps (ref @"M.A.v" self of="M.A" self=@"self")
+expr 9 "1" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.A.same(_:)"
+body @"M.A.same(_:)"
+expr 10 "x" type="$0_0" keeps (ref @"x")
+in @"M.A.me()"
+body @"M.A.me()"
+expr 11 "self" type="@dynamic_self M.A" keeps (ref @"self")
+in @"M.B.up.get"
+body @"M.B.up.get"
+expr 14 "super.v" type="Swift.Int" lvalue keeps (ref @"M.A.v" super of="M.A" self=@"self")
+in @"M.B.same(_:)"
+body @"M.B.same(_:)"
+expr 15 "super.same(x)" type="$0_0" keeps
+  (call (ref @"M.A.same(_:)" super of="M.A" subs="<$0_0>" self=@"self") func="($0_0) -> $0_0")
+expr 15 "x" type="$0_0" keeps (ref @"x")
+in @"M.fails()"
+body @"M.fails()"
+expr 17 "try A()" type="M.A" keeps
+expr 17 "A()" type="M.A" keeps (call (ref @"M.A.init()" type of="M.A.Type") func="() throws -> M.A" throws)
+expr 17 "A" type="M.A.Type" keeps (ref @"M.A")
+in @"M.myself(_:)"
+body @"M.myself(_:)"
+expr 18 "b.me()" type="M.B" keeps (call (ref @"M.A.me()" expr of="M.B") func="() -> M.B")
+expr 18 "b" type="M.B" keeps (ref @"b")
+in @"M.later(_:)"
+body @"M.later(_:)"
+expr 19 "x" type="Swift.Int" keeps (ref @"x")
+in @"M.waits(_:)"
+body @"M.waits(_:)"
+expr 20 "await later(a)" type="Swift.Int" keeps
+expr 20 "later(a)" type="Swift.Int" keeps (call (ref @"M.later(_:)") func="(Swift.Int) async -> Swift.Int") (hop suspends)
+expr 20 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.Point.init(x:y:)"
+body @"M.Point.init(x:y:)"
+expr 21 "self.x = x" type="()" keeps
+expr 21 "self.x" type="Swift.Int" lvalue keeps (ref @"M.Point.x" expr of="M.Point")
+expr 21 "self" type="M.Point" lvalue keeps (ref @"self")
+expr 21 "x" type="Swift.Int" keeps (ref @"x")
+expr 21 "2" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.point(_:)"
+body @"M.point(_:)"
+expr 22 "Point(x: a)" type="M.Point" keeps
+  (call (ref @"M.Point.init(x:y:)" type of="M.Point.Type") func="(Swift.Int, Swift.Int) -> M.Point" args={0 default})
+expr 22 "Point" type="M.Point.Type" keeps (ref @"M.Point")
+expr 22 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.table(_:)"
+body @"M.table(_:)"
+expr 23 "[a: 2]" type="Swift.Dictionary<Swift.Int, Swift.Int>" keeps (literal ty="Swift.Dictionary<Swift.Int, Swift.Int>")
+expr 23 "a" type="Swift.Int" keeps (ref @"a")
+expr 23 "2" type="Swift.Int" keeps (literal ty="Swift.Int" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral"
+           init=@"Swift.Int.init(_builtinIntegerLiteral:)" raw="Builtin.IntLiteral")
+in @"M.packs(_:)"
+body @"M.packs(_:)"
+in @"M.usePack(_:_:)"
+body @"M.usePack(_:_:)"
+expr 25 "packs(a)" type="()" keeps
+  (call (ref @"M.packs(_:)" subs="<Pack{Swift.Int}>") func="(Swift.Int) -> ()" args={(pack 0)})
+expr 25 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.zero(_:)"
+body @"M.zero(_:)"
+expr 27 "T.zero" type="$0_0" keeps (ref @"M.Q.zero" type of="$0_0.Type" subs="<$0_0>")
+expr 27 "T" type="$0_0.Type" keeps
+in @"M.perhaps(_:_:)"
+body @"M.perhaps(_:_:)"
+expr 28 "T(a)" type="Swift.Optional<$0_0>" keeps
+  (call (ref @"M.Q.init(_:)" type of="$0_0.Type" subs="<$0_0>") func="(Swift.Int) -> Swift.Optional<$0_0>")
+expr 28 "T" type="$0_0.Type" keeps
+expr 28 "a" type="Swift.Int" keeps (ref @"a")
+in @"M.nested(_:_:)"
+body @"M.nested(_:_:)"
+expr 29 "x[i][i]" type="Swift.Int" keeps (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 29 "x[i]" type="Swift.Array<Swift.Int>" keeps (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Array<Swift.Int>>" subs="<Swift.Array<Swift.Int>>") func="(Swift.Int) -> Swift.Array<Swift.Int>")
+expr 29 "x" type="Swift.Array<Swift.Array<Swift.Int>>" keeps (ref @"x")
+expr 29 "i" type="Swift.Int" keeps (ref @"i")
+expr 29 "i" nth=2 type="Swift.Int" keeps (ref @"i")
+in @"M.each(_:_:)"
+body @"M.each(_:_:)"
+expr 30 "x[i][i] = i" type="()" keeps
+expr 30 "x[i][i]" type="Swift.Int" lvalue keeps (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Int>" subs="<Swift.Int>") func="(Swift.Int) -> Swift.Int")
+expr 30 "x[i]" type="Swift.Array<Swift.Int>" lvalue keeps (call (ref @"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" expr of="Swift.Array<Swift.Array<Swift.Int>>" subs="<Swift.Array<Swift.Int>>") func="(Swift.Int) -> Swift.Array<Swift.Int>")
+expr 30 "x" type="Swift.Array<Swift.Array<Swift.Int>>" lvalue keeps (ref @"x")
+expr 30 "i" type="Swift.Int" keeps (ref @"i")
+expr 30 "i" nth=2 type="Swift.Int" keeps (ref @"i")
+expr 30 "i" nth=3 type="Swift.Int" keeps (ref @"i")
+in @"M.value(_:_:)"
+body @"M.value(_:_:)"
+expr 31 "f(f(i))" type="Swift.Int" keeps (call func="@noescape (Swift.Int) -> Swift.Int" value)
+expr 31 "f(i)" type="Swift.Int" keeps (call func="@noescape (Swift.Int) -> Swift.Int" value)
+expr 31 "f" type="@noescape (Swift.Int) -> Swift.Int" keeps (ref @"f")
+expr 31 "f" nth=2 type="@noescape (Swift.Int) -> Swift.Int" keeps (ref @"f")
+expr 31 "i" type="Swift.Int" keeps (ref @"i")
+in @"M.run(_:)"
+body @"M.run(_:)"
+expr 32 "g()" type="Swift.Int" keeps (call value func="() -> Swift.Int")
+expr 32 "g" type="() -> Swift.Int" keeps (ref @"g")
+in @"M.hold(_:)"
+body @"M.hold(_:)"
+expr 33 "withoutActuallyEscaping(f, do: run)" type="Swift.Int" keeps
+  (call (ref @"Swift.withoutActuallyEscaping(_:do:)" subs="<() -> Swift.Int, Swift.Int>")
+        func="(@noescape () -> Swift.Int, @noescape (() -> Swift.Int) -> Swift.Int) -> Swift.Int")
+expr 33 "f" type="@noescape () -> Swift.Int" keeps (ref @"f")
+expr 33 "run" type="(() -> Swift.Int) -> Swift.Int" want="@noescape (() -> Swift.Int) -> Swift.Int" keeps (ref @"M.run(_:)")
+in @"M.holdThrows(_:_:)"
+body @"M.holdThrows(_:_:)"
+expr 34 "try withoutActuallyEscaping(f, do: r)" type="Swift.Int" keeps
+expr 34 "withoutActuallyEscaping(f, do: r)" type="Swift.Int" keeps
+  (call (ref @"Swift.withoutActuallyEscaping(_:do:)" subs="<() -> Swift.Int, Swift.Int>") throws
+        func="(@noescape () -> Swift.Int, @noescape (() -> Swift.Int) throws -> Swift.Int) throws -> Swift.Int")
+expr 34 "f" type="@noescape () -> Swift.Int" keeps (ref @"f")
+expr 34 "r" type="@noescape (() -> Swift.Int) throws -> Swift.Int" keeps (ref @"r")

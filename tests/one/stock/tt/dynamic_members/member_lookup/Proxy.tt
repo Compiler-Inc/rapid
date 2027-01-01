@@ -1,0 +1,64 @@
+decls {
+struct Shape {
+    var width: Double
+    var sides: Int8
+    var title: String
+}
+
+@dynamicMemberLookup
+final class Proxy {
+    private var shape: Shape
+    private(set) var writes: Swift.Int = 0
+
+    init(_ shape: Shape) { }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Shape, Value>) -> Value {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+@dynamicMemberLookup
+struct Record {
+    private var fields: [String: Int] = [:]
+    var name: String
+
+    init(name: String) { }
+
+    subscript(dynamicMember key: String) -> Int {
+        get { }
+        set { }
+    }
+
+    subscript(dynamicMember key: String) -> String { get { } }
+
+    var size: Int { get { } }
+}
+}
+
+decls {
+func fill(_ record: inout Record) -> String { }
+
+func grow(_ proxy: Proxy) -> Double { }
+}
+
+decls {
+var record: M.Record = Record(name: "kim")
+let height: Int = record.height
+let proxy: M.Proxy = Proxy(Shape(width: 2.5, sides: 4, title: "box"))
+}
+
+body @"M.Proxy.init(_:)"#"(M.Shape) -> M.Proxy" {
+  (expr (assign ty="()" loc=13:20 (member ty="M.Shape" lvalue loc=13:14 ref=@"M.Proxy.shape" direct base=(var ty="M.Proxy" loc=13:9 ref=@"self")) (var ty="M.Shape" loc=13:22 ref=@"shape")))
+  (return)
+}
+body @"M.Proxy.subscript(dynamicMember:).get"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" {
+  (return (apply_keypath ty="$0_0" loc=17:20 (load ty="M.Shape" loc=17:15 (member ty="M.Shape" lvalue loc=17:15 ref=@"M.Proxy.shape" base=(var ty="M.Proxy" loc=17:15 ref=@"self"))) (convert ty="Swift.KeyPath<M.Shape, $0_0>" loc=17:30 how=upcast (var ty="Swift.WritableKeyPath<M.Shape, $0_0>" loc=17:30 ref=@"path"))))
+}
+body @"M.Proxy.subscript(dynamicMember:).set"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" {
+  (expr (call ty="()" loc=19:20 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=19:20) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=19:13 (member ty="Swift.Int" lvalue loc=19:13 ref=@"M.Proxy.writes" base=(var ty="M.Proxy" loc=19:13 ref=@"self"))) (int ty="Swift.Int" loc=19:23 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=20:34 (apply_keypath ty="$0_0" lvalue loc=20:18 (member ty="M.Shape" lvalue loc=20:13 ref=@"M.Proxy.shape" base=(var ty="M.Proxy" loc=20:13 ref=@"self")) (var ty="Swift.WritableKeyPath<M.Shape, $0_0>" loc=20:28 ref=@"path")) (var ty="$0_0" loc=20:36 ref=@"newValue")))
+}
+body @"M.Proxy.deinit" { }

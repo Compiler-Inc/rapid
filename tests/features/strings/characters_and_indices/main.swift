@@ -1,0 +1,7 @@
+print(isPalindrome("Never odd or even"), isPalindrome("almost"), isPalindrome(""))
+print(character("window", at: 3) ?? "-", character("window", at: 6) ?? "-", character("window", at: -1) ?? "-")
+print(shifted("hello, Xyz", by: 3), shifted(shifted("round trip", by: 20), by: 6))
+print(capitalizedFirst("harbour"), capitalizedFirst("é"), capitalizedFirst("").isEmpty)
+print(between("call(a, b) now", "(", ")") ?? "none", between(")(", "(", ")") ?? "none")
+print(edited("a box of text"), edited(""))
+print(ends("quartz"), ends("k"), ends(""))

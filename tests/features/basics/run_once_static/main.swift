@@ -1,0 +1,6 @@
+print(made)
+print(widthTwice(), made)
+print(Shelf.depth, made)
+print(startedPlus(1), startedPlus(2), made)
+print(take(2), take(1), made)
+print(shelfTitle(), made)

@@ -1,0 +1,12 @@
+//=== Main
+//--- a.swift
+enum E: Error { case x, y }
+func t(_ i: Int) throws -> Int { if i == 0 { throw E.x }; if i == 1 { throw E.y }; return i }
+func f(_ a: Int) throws -> Int { do { return try t(a) } catch where a > 0 { return 10 } catch { return 20 } }
+//--- main.swift
+for i in 0..<4 { print((try? f(i)) ?? -1) }
+//=== expect
+20
+10
+2
+3

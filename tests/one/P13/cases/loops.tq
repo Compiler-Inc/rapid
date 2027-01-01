@@ -1,0 +1,63 @@
+in @"M.Count.next()"
+body @"M.Count.next()"
+expr 1 "nil" type="Swift.Optional<Swift.Int>" (literal ty="Swift.Optional<Swift.Int>")
+in @"M.Walk.next()"
+body @"M.Walk.next()"
+expr 3 "nil" type="Swift.Optional<Swift.Int>" (literal ty="Swift.Optional<Swift.Int>")
+in @"M.Pair.makeIterator()"
+body @"M.Pair.makeIterator()"
+expr 2 "Count()" type="M.Count" (call (ref @"M.Count.init()" type of="M.Count" direct) func="() -> M.Count")
+in @"M.Box.makeIterator()"
+body @"M.Box.makeIterator()"
+expr 4 "Walk()" type="M.Walk" (call (ref @"M.Walk.init()" type of="M.Walk" direct) func="() -> M.Walk")
+in @"M.Shut.makeIterator()"
+body @"M.Shut.makeIterator()"
+expr 5 "Walk()" type="M.Walk" (call (ref @"M.Walk.init()" type of="M.Walk" direct) func="() -> M.Walk")
+in @"M.note(_:)"
+body @"M.note(_:)"
+in @"M.itself(_:)"
+body @"M.itself(_:)"
+expr 7 "s" type="M.Count" keeps (ref @"s" direct)
+for 7 (for_in sequence="M.Count: Swift.Sequence" type="M.Count" iterator="M.Count" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 7 "n" type="Swift.Int" var=@"n" let
+expr 7 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 7 "note(n)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.other(_:)"
+body @"M.other(_:)"
+expr 8 "s" type="M.Pair" keeps (ref @"s" direct)
+for 8 (for_in sequence="M.Pair: Swift.Sequence" type="M.Pair" iterator="M.Count" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 8 "n" type="Swift.Int" var=@"n" let
+expr 8 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 8 "note(n)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.object(_:)"
+body @"M.object(_:)"
+expr 9 "s" type="M.Box" keeps (ref @"s" direct)
+for 9 (for_in sequence="M.Box: Swift.Sequence" type="M.Box" iterator="M.Walk" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 9 "n" type="Swift.Int" var=@"n" let
+expr 9 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 9 "note(n)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.shut(_:)"
+body @"M.shut(_:)"
+expr 10 "s" type="M.Shut" keeps (ref @"s" direct)
+for 10 (for_in sequence="M.Shut: Swift.Sequence" type="M.Shut" iterator="M.Walk" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 10 "n" type="Swift.Int" var=@"n" let
+expr 10 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 10 "note(n)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.generic(_:)"
+body @"M.generic(_:)"
+expr 11 "s" type="$0_0" keeps (ref @"s" direct)
+for 11 (for_in sequence="$0_0: Swift.Sequence" type="$0_0" iterator="$0_0.[Swift.Sequence]Iterator" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 11 "n" type="Swift.Int" var=@"n" let
+expr 11 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 11 "note(n)" type="()" (call (ref @"M.note(_:)" direct) func="(Swift.Int) -> ()")
+in @"M.wide(_:)"
+body @"M.wide(_:)"
+expr 12 "s" type="M.Pair" keeps (ref @"s" direct)
+// nil of `next` ends the loop although the elements are Optionals themselves
+for 12 (for_in sequence="M.Pair: Swift.Sequence" type="M.Pair" iterator="M.Count" element="Swift.Int" make=@"Swift.Sequence.makeIterator()"#"() -> $0_0.[Swift.Sequence]Iterator" next=@"Swift.IteratorProtocol.next()")
+pattern 12 "n" type="Swift.Optional<Swift.Int>" var=@"n" let
+expr 12 "n" type="Swift.Optional<Swift.Int>" keeps (ref @"n" direct)
+expr 12 "look(n)" type="()" (call (ref @"M.look(_:)" direct) func="(Swift.Optional<Swift.Int>) -> ()")
+type 12 "Int?" is="Swift.Optional<Swift.Int>"
+in @"M.look(_:)"
+body @"M.look(_:)"

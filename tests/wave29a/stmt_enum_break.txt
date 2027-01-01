@@ -1,0 +1,12 @@
+//=== native Main/a.swift Main/d.swift
+//=== Main
+//--- a.swift
+enum E { case a(Int), b, c }
+func f(_ e: E) -> Int { var r = 0; for i in 0..<3 { switch e { case .a(let x): r += x; case .b: break; case .c: r += 7 }; r += i }; return r }
+func go() { print(f(.a(5))); print(f(.b)); print(f(.c)) }
+//--- d.swift
+@main struct Drv { static func main() { go() } }
+//=== expect
+18
+3
+24

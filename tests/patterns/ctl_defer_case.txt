@@ -1,0 +1,53 @@
+//=== Main
+//--- a.swift
+enum D { case one(Int), two, three }
+//--- b.swift
+func run(_ d: D) -> Int {
+    defer { print("defer func") }
+    switch d {
+    case .one(let n):
+        defer { print("defer one", n) }
+        print("one")
+        if n > 5 { return n }
+        print("one small")
+    case .two:
+        defer { print("defer two a") }
+        defer { print("defer two b") }
+        print("two")
+    case .three:
+        print("three")
+    }
+    print("after")
+    return 0
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(run(.one(1)))
+        print(run(.one(9)))
+        print(run(.two))
+        print(run(.three))
+    }
+}
+//=== expect
+one
+one small
+defer one 1
+after
+defer func
+0
+one
+defer one 9
+defer func
+9
+two
+defer two b
+defer two a
+after
+defer func
+0
+three
+after
+defer func
+0

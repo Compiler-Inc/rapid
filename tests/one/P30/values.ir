@@ -1,0 +1,29 @@
+sil_stage canonical
+
+decls {
+}
+
+sil @host_count : $@convention(thin) <let $0_0> (Builtin.Int64) -> Builtin.Int64
+
+// The number is a word of the context, and a constant where it is known.
+sil private @count_body : $@convention(thin) <let $0_0> (Builtin.Int64, Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.Int64):
+  %2 = function_ref @host_count
+  %3 = apply %2<$0_0>(%0)
+  %4 = apply %2<$0_0>(%1)
+  %5 = apply %2<9>(%4)
+  %6 = apply %2<$0_0>(%3)
+  return %5
+}
+sil @make_count : $@convention(thin) <let $0_0> (Builtin.Int64) -> @owned @callee_guaranteed (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = function_ref @count_body
+  %2 = partial_apply %1<$0_0>(%0)
+  return %2
+}
+sil @make_seven : $@convention(thin) (Builtin.Int64) -> @owned @callee_guaranteed (Builtin.Int64) -> Builtin.Int64 {
+bb0(%0 : $Builtin.Int64):
+  %1 = function_ref @count_body
+  %2 = partial_apply %1<7>(%0)
+  return %2
+}

@@ -1,0 +1,72 @@
+// Every kind of capture, in closures that escape and in closures that do not.
+decls {
+  class Box { func poke() }
+  func now(_ f: () -> Int) -> Int
+  func later(_ f: @escaping () -> Int)
+  func run(_ f: @escaping () -> ())
+  func twice(_ a: Int, _ b: Int) -> Int
+  func zero() -> Int
+  func none()
+  func value_now(_ n: Int) -> Int
+  func value_later(_ n: Int, _ b: Box)
+  func object_now(_ b: Box) -> Int
+  func shared(_ n: Int)
+  func address(_ n: inout Int) -> Int
+  func weakly(_ b: Box)
+  func unownedly(_ b: Box)
+  func generic<T>(_ t: T) -> () -> T
+  func nested(_ n: Int, _ b: Box)
+}
+body @"M.none()"#"() -> ()" {
+  (expr (call ty="()" ref=@"M.later(_:)" func="(() -> Swift.Int) -> ()"
+    (closure ty="() -> Swift.Int" number=0 params={} { (return (call ty="Swift.Int" ref=@"M.now(_:)" func="(@noescape () -> Swift.Int) -> Swift.Int"
+        (closure ty="@noescape () -> Swift.Int" number=0 params={} { (return (call ty="Swift.Int" ref=@"M.zero()" func="() -> Swift.Int")) }))) })))
+}
+body @"M.value_now(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.now(_:)" func="(@noescape () -> Swift.Int) -> Swift.Int"
+    (closure ty="@noescape () -> Swift.Int" number=0 params={} captures={(value var=@"n" ty="Swift.Int")} { (return (var ty="Swift.Int" ref=@"n")) })))
+}
+body @"M.value_later(_:_:)"#"(Swift.Int, M.Box) -> ()" {
+  (expr (call ty="()" ref=@"M.later(_:)" func="(() -> Swift.Int) -> ()"
+    (closure ty="() -> Swift.Int" number=0 params={} captures={(value var=@"n" ty="Swift.Int") (value var=@"b" ty="M.Box")} {
+      (expr (call ty="()" ref=@"M.Box.poke()" dispatch=class base=(var ty="M.Box" ref=@"b") func="() -> ()"))
+      (return (var ty="Swift.Int" ref=@"n")) })))
+}
+body @"M.object_now(_:)"#"(M.Box) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.now(_:)" func="(@noescape () -> Swift.Int) -> Swift.Int"
+    (closure ty="@noescape () -> Swift.Int" number=0 params={} captures={(value var=@"b" ty="M.Box")} {
+      (expr (call ty="()" ref=@"M.Box.poke()" dispatch=class base=(var ty="M.Box" ref=@"b") func="() -> ()"))
+      (return (call ty="Swift.Int" ref=@"M.zero()" func="() -> Swift.Int")) })))
+}
+body @"M.shared(_:)"#"(Swift.Int) -> ()" {
+  (let_var pat=(var @"x" var ty="Swift.Int") init=(var ty="Swift.Int" ref=@"n"))
+  (expr (call ty="()" ref=@"M.later(_:)" func="(() -> Swift.Int) -> ()"
+    (closure ty="() -> Swift.Int" number=0 params={} captures={(box var=@"x" ty="Swift.Int")} {
+      (return (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"x"))) })))
+}
+body @"M.address(_:)"#"(inout Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"M.now(_:)" func="(@noescape () -> Swift.Int) -> Swift.Int"
+    (closure ty="@noescape () -> Swift.Int" number=0 params={} captures={(address var=@"n" ty="Swift.Int")} {
+      (return (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"n"))) })))
+}
+body @"M.weakly(_:)"#"(M.Box) -> ()" {
+  (expr (call ty="()" ref=@"M.run(_:)" func="(() -> ()) -> ()"
+    (closure ty="() -> ()" number=0 params={}
+             captures={(weak var=@"b" ty="Swift.Optional<M.Box>" inner=@"w" init=(convert ty="Swift.Optional<M.Box>" how=wrap (var ty="M.Box" ref=@"b")))} { })))
+}
+body @"M.unownedly(_:)"#"(M.Box) -> ()" {
+  (expr (call ty="()" ref=@"M.run(_:)" func="(() -> ()) -> ()"
+    (closure ty="() -> ()" number=0 params={} captures={(unowned var=@"b" ty="M.Box" inner=@"u" init=(var ty="M.Box" ref=@"b"))} { })))
+  (expr (call ty="()" ref=@"M.run(_:)" func="(() -> ()) -> ()"
+    (closure ty="() -> ()" number=1 params={} captures={(unmanaged var=@"b" ty="M.Box" inner=@"m" init=(var ty="M.Box" ref=@"b"))} { })))
+}
+body @"M.generic(_:)" {
+  (return (closure ty="() -> $0_0" number=0 params={} captures={(value var=@"t" ty="$0_0")} { (return (var ty="$0_0" ref=@"t")) }))
+}
+body @"M.nested(_:_:)"#"(Swift.Int, M.Box) -> ()" {
+  (expr (call ty="()" ref=@"M.run(_:)" func="(() -> ()) -> ()"
+    (closure ty="() -> ()" number=0 params={} captures={(value var=@"n" ty="Swift.Int") (value var=@"b" ty="M.Box")} {
+      (expr (call ty="()" ref=@"M.later(_:)" func="(() -> Swift.Int) -> ()"
+        (closure ty="() -> Swift.Int" number=0 params={} captures={(value var=@"n" ty="Swift.Int") (value var=@"b" ty="M.Box")} {
+          (return (var ty="Swift.Int" ref=@"n")) }))) })))
+}

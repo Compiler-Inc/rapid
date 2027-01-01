@@ -1,0 +1,175 @@
+sil_stage canonical
+
+sil hidden [decl=#"M.object(_:)"] [ossa] @$s1M6objectys5Error_p10Foundation7NSErrorCF : $@convention(thin) (@guaranteed Foundation.NSError) -> @owned any Swift.Error {
+bb0(%0 : @guaranteed $Foundation.NSError):
+  %1 = init_existential_ref %0, $any Swift.Error
+  %2 = copy_value %1
+  return %2
+}
+
+sil hidden [decl=#"M.subclass(_:)"] [ossa] @$s1M8subclassys5Error_pAA3OddCF : $@convention(thin) (@guaranteed M.Odd) -> @owned any Swift.Error {
+bb0(%0 : @guaranteed $M.Odd):
+  %1 = upcast %0 to $Foundation.NSError
+  %2 = init_existential_ref %1, $any Swift.Error
+  %3 = copy_value %2
+  return %3
+}
+
+sil hidden [decl=#"M.plain(_:)"] [ossa] @$s1M5plainys5Error_pAA3BadVF : $@convention(thin) (M.Bad) -> @owned any Swift.Error {
+bb0(%0 : $M.Bad):
+  %1 = alloc_existential_box $any Swift.Error, $M.Bad
+  %2 = project_existential_box $M.Bad in %1
+  store %0 to [trivial] %2
+  return %1
+}
+
+sil hidden [decl=#"M.generic(_:)"] [ossa] @$s1M7genericys5Error_pxsACRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned any Swift.Error {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $$0_0
+  copy_addr %0 to [init] %1
+  %2 = function_ref @$ss24_getErrorEmbeddedNSErroryyXlSgxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  %3 = apply %2<$0_0>(%1) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  switch_enum %3, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1(%4 : @owned $any Swift.Error):
+  return %4
+
+bb2(%5 : @owned $AnyObject):
+  %6 = unchecked_ref_cast %5 to $Foundation.NSError
+  %7 = init_existential_ref %6, $any Swift.Error
+  destroy_addr %1
+  dealloc_stack %1
+  br bb1(%7)
+
+bb3:
+  %8 = alloc_existential_box $any Swift.Error, $$0_0
+  %9 = project_existential_box $$0_0 in %8
+  copy_addr [take] %1 to [init] %9
+  dealloc_stack %1
+  br bb1(%8)
+}
+
+sil [raw] [decl=#"Swift._getErrorEmbeddedNSError(_:)"] @$ss24_getErrorEmbeddedNSErroryyXlSgxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+
+sil hidden [decl=#"M.genericObject(_:)"] [ossa] @$s1M13genericObjectys5Error_px10Foundation7NSErrorCRbzlF : $@convention(thin) <$0_0 where $0_0: Foundation.NSError> (@guaranteed $0_0) -> @owned any Swift.Error {
+bb0(%0 : @guaranteed $$0_0):
+  %1 = upcast %0 to $Foundation.NSError
+  %2 = init_existential_ref %1, $any Swift.Error
+  %3 = copy_value %2
+  return %3
+}
+
+sil hidden [decl=#"M.genericClass(_:)"] [ossa] @$s1M12genericClassys5Error_pxRlzCsACRzlF : $@convention(thin) <$0_0 where $0_0: AnyObject, $0_0: Swift.Error> (@guaranteed $0_0) -> @owned any Swift.Error {
+bb0(%0 : @guaranteed $$0_0):
+  %1 = copy_value %0
+  %2 = function_ref @$ss24_getErrorEmbeddedNSErroryyXlSgxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  %3 = alloc_stack $$0_0
+  %4 = copy_value %1
+  store %4 to [init] %3
+  %5 = apply %2<$0_0>(%3) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  switch_enum %5, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1(%6 : @owned $any Swift.Error):
+  return %6
+
+bb2(%7 : @owned $AnyObject):
+  %8 = unchecked_ref_cast %7 to $Foundation.NSError
+  %9 = init_existential_ref %8, $any Swift.Error
+  destroy_addr %3
+  dealloc_stack %3
+  destroy_value %1
+  br bb1(%9)
+
+bb3:
+  %10 = alloc_existential_box $any Swift.Error, $$0_0
+  %11 = project_existential_box $$0_0 in %10
+  store %1 to [init] %11
+  destroy_addr %3
+  dealloc_stack %3
+  br bb1(%10)
+}
+
+sil hidden [decl=#"M.existential(_:)"] [ossa] @$s1M11existentialys5Error_pAA5Named_pF : $@convention(thin) (@in_guaranteed any M.Named) -> @owned any Swift.Error {
+bb0(%0 : $*any M.Named):
+  %1 = open_existential_addr immutable_access %0 to $*@opened(0, any M.Named)
+  %2 = function_ref @$ss24_getErrorEmbeddedNSErroryyXlSgxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  %3 = apply %2<@opened(0, any M.Named)>(%1) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  switch_enum %3, case #Swift.Optional.some!enumelt: bb2, case #Swift.Optional.none!enumelt: bb3
+
+bb1(%4 : @owned $any Swift.Error):
+  return %4
+
+bb2(%5 : @owned $AnyObject):
+  %6 = unchecked_ref_cast %5 to $Foundation.NSError
+  %7 = init_existential_ref %6, $any Swift.Error
+  br bb1(%7)
+
+bb3:
+  %8 = alloc_existential_box $any Swift.Error, $@opened(0, any M.Named)
+  %9 = project_existential_box $@opened(0, any M.Named) in %8
+  copy_addr %1 to [init] %9
+  br bb1(%8)
+}
+
+sil hidden [decl=#"M.throwing(_:)"] [ossa] @$s1M8throwingys5Error_pxKsACRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> (@owned any Swift.Error, @error any Swift.Error) {
+bb0(%0 : $*$0_0):
+  %1 = alloc_stack $$0_0
+  %2 = function_ref @$s1M4makeyxxKs5ErrorRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+  try_apply %2<$0_0>(%1, %0) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error), normal bb2, error bb3
+
+bb1(%3 : @owned $any Swift.Error):
+  return %3
+
+bb2:
+  %4 = function_ref @$ss24_getErrorEmbeddedNSErroryyXlSgxs0B0RzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  %5 = apply %4<$0_0>(%1) : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned Swift.Optional<AnyObject>
+  switch_enum %5, case #Swift.Optional.some!enumelt: bb5, case #Swift.Optional.none!enumelt: bb6
+
+bb3(%6 : @owned $any Swift.Error):
+  dealloc_stack %1
+  br bb4(%6)
+
+bb4(%7 : @owned $any Swift.Error):
+  throw %7
+
+bb5(%8 : @owned $AnyObject):
+  %9 = unchecked_ref_cast %8 to $Foundation.NSError
+  %10 = init_existential_ref %9, $any Swift.Error
+  destroy_addr %1
+  dealloc_stack %1
+  br bb1(%10)
+
+bb6:
+  %11 = alloc_existential_box $any Swift.Error, $$0_0
+  %12 = project_existential_box $$0_0 in %11
+  copy_addr [take] %1 to [init] %12
+  dealloc_stack %1
+  br bb1(%11)
+}
+
+sil hidden [raw] [decl=#"M.make(_:)"] @$s1M4makeyxxKs5ErrorRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> (@out $0_0, @error any Swift.Error)
+
+sil hidden [decl=#"M.neverGeneric(_:)"] [ossa] @$s1M12neverGenericys5Error_pxsACRzlF : $@convention(thin) <$0_0 where $0_0: Swift.Error> (@in_guaranteed $0_0) -> @owned any Swift.Error {
+bb0(%0 : $*$0_0):
+  %1 = function_ref @$s1M4stops5NeverOyF : $@convention(thin) () -> Swift.Never
+  %2 = apply %1() : $@convention(thin) () -> Swift.Never
+  unreachable
+
+bb1(%3 : @owned $any Swift.Error):
+  unreachable
+
+bb2(%4 : @owned $AnyObject):
+  unreachable
+
+bb3:
+  unreachable
+}
+
+sil hidden [raw] [decl=#"M.stop()"] @$s1M4stops5NeverOyF : $@convention(thin) () -> Swift.Never
+
+sil hidden [decl=#"M.neverObject()"] [ossa] @$s1M11neverObjects5Error_pyF : $@convention(thin) () -> @owned any Swift.Error {
+bb0:
+  %0 = function_ref @$s1M4stops5NeverOyF : $@convention(thin) () -> Swift.Never
+  %1 = apply %0() : $@convention(thin) () -> Swift.Never
+  unreachable
+}

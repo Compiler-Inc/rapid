@@ -1,0 +1,7 @@
+let steps = Series(title: "steps", points: [30, -11, 30, 6])
+let words = Series(title: "words", points: ["a", "b", "a", "a"])
+print(caption(steps))
+print(steps.kind(), "/", words.kind())
+print(genericKind(steps), "/", genericKind(words))
+print(distinctText(words, steps))
+print(Series<Double>(title: "none", points: []).peak, steps.scaled(by: -2).points)

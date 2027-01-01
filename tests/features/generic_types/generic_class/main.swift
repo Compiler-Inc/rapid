@@ -1,0 +1,15 @@
+var game: Game? = Game()
+game?.play("knight", steps: 3)
+game?.play("bishop", steps: -4)
+game?.play("rook", steps: 7)
+print(game?.summary ?? "gone")
+print(game?.takeBack() ?? "gone", "/", game?.takeBack() ?? "gone")
+print(game?.summary ?? "gone")
+game = nil
+var words: Stack<String>? = Stack(name: "words", items: ["alpha", "beta"])
+let alias = words
+alias?.push("gamma")
+print(words?.top ?? "empty", words?.peak ?? 0)
+words?.pop()
+words?.pop()
+print(alias?.top ?? "empty", alias?.peak ?? 0)

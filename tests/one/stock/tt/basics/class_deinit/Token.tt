@@ -1,0 +1,25 @@
+decls {
+func use(_ token: Token?) -> Int { }
+}
+
+decls {
+final class Token {
+    let id: Int
+
+    init(id: Int) { }
+
+    deinit { }
+}
+}
+
+decls {
+var token: Token? = Token(id: 51)
+}
+
+body @"M.Token.init(id:)"#"(Swift.Int) -> M.Token" {
+  (expr (assign ty="()" loc=5:17 (member ty="Swift.Int" lvalue loc=5:14 ref=@"M.Token.id" direct base=(var ty="M.Token" loc=5:9 ref=@"self")) (var ty="Swift.Int" loc=5:19 ref=@"id")))
+  (return)
+}
+body @"M.Token.deinit" {
+  (expr (call ty="()" loc=9:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:15 (convert ty="Any" loc=9:15 how=erase (string ty="Swift.String" loc=9:15 text="gone" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")) (convert ty="Any" loc=9:23 how=erase (member ty="Swift.Int" loc=9:23 ref=@"M.Token.id" direct base=(var ty="M.Token" loc=9:23 ref=@"self")))) (default_arg ty="Swift.String" loc=9:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

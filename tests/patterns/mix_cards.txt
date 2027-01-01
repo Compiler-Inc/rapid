@@ -1,0 +1,74 @@
+//=== Main
+//--- a.swift
+enum Suit: Int, CaseIterable { case clubs, diamonds, hearts, spades }
+enum Rank: Equatable { case number(Int), jack, queen, king, ace }
+struct Card { var rank: Rank; var suit: Suit }
+//--- b.swift
+func value(_ r: Rank) -> Int {
+    switch r {
+    case .number(let n): n
+    case .jack: 11
+    case .queen: 12
+    case .king: 13
+    case .ace: 14
+    }
+}
+func trick(_ a: Card, _ b: Card, trump: Suit) -> String {
+    switch (a.suit, b.suit) {
+    case (trump, trump): return value(a.rank) > value(b.rank) ? "first by trump" : "second by trump"
+    case (trump, _): return "first trumps"
+    case (_, trump): return "second trumps"
+    case let (x, y) where x == y && value(a.rank) >= value(b.rank): return "first higher"
+    case let (x, y) where x == y: return "second higher"
+    case (.hearts, .diamonds), (.diamonds, .hearts): return "first in red"
+    default: return "first leads"
+    }
+}
+func isFace(_ c: Card) -> Bool {
+    if case .number = c.rank { return false }
+    return c.rank != .ace
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let cs = [Card(rank: .number(7), suit: .hearts), Card(rank: .king, suit: .hearts), Card(rank: .ace, suit: .diamonds), Card(rank: .number(2), suit: .spades), Card(rank: .queen, suit: .spades)]
+        for a in cs {
+            print(isFace(a))
+            for b in cs { print(" ", trick(a, b, trump: .spades)) }
+        }
+        print(trick(cs[0], cs[1], trump: .hearts))
+    }
+}
+//=== expect
+false
+  first higher
+  second higher
+  first in red
+  second trumps
+  second trumps
+true
+  first higher
+  first higher
+  first in red
+  second trumps
+  second trumps
+false
+  first in red
+  first in red
+  first higher
+  second trumps
+  second trumps
+false
+  first trumps
+  first trumps
+  first trumps
+  second by trump
+  second by trump
+true
+  first trumps
+  first trumps
+  first trumps
+  first by trump
+  second by trump
+second by trump

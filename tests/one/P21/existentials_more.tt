@@ -1,0 +1,47 @@
+// Metatypes, errors, tuples and Optionals inside existentials, and existentials opened as places.
+decls {
+  protocol P { mutating func m(); static func make() -> Self }
+  protocol K: AnyObject { func k() }
+  class C: K { func k() }
+  struct S { var c: C }
+  struct Bad: Error { var c: C }
+  func anyMeta() -> Any
+  func anyTuple(_ t: (Int, C)) -> Any
+  func anyOptional(_ c: C?) -> Any
+  func anyAny(_ x: any P) -> Any
+  func anyInt(_ n: Int) -> Any
+  func ignored(_ s: S)
+  func meta<T: P>(_ t: T.Type) -> any P.Type
+  func make(_ t: any P.Type) -> any P
+  func mutate(_ x: inout any P)
+  func typeOfK(_ x: any K) -> any K.Type
+  func typeOfError(_ x: any Error) -> any Error.Type
+  func takeError<T: Error>(_ t: T)
+  func openError(_ x: any Error)
+}
+body @"M.anyMeta()" { (return (convert ty="Any" how=erase (type ty="M.S.Type"))) }
+body @"M.anyTuple(_:)" { (return (convert ty="Any" how=erase (var ty="(Swift.Int, M.C)" ref=@"t"))) }
+body @"M.anyOptional(_:)" { (return (convert ty="Any" how=erase (var ty="Swift.Optional<M.C>" ref=@"c"))) }
+body @"M.anyAny(_:)" { (return (convert ty="Any" how=exist_to_exist (var ty="any M.P" ref=@"x"))) }
+body @"M.anyInt(_:)" { (return (convert ty="Any" how=erase (var ty="Swift.Int" ref=@"n"))) }
+body @"M.ignored(_:)" { (expr (discard ty="()" (convert ty="Any" how=erase (var ty="M.S" ref=@"s")))) }
+body @"M.meta(_:)" { (return (convert ty="any M.P.Type" how=erase_meta confs={"$0_0: M.P"} (var ty="$0_0.Type" ref=@"t"))) }
+body @"M.make(_:)" {
+  (return (open ty="any M.P" hole=1 opened=1 value=(var ty="any M.P.Type" ref=@"t")
+    body=(convert ty="any M.P" how=erase confs={"@opened(1, any M.P): M.P"}
+      (call ty="@opened(1, any M.P)" ref=@"M.P.make()" dispatch=witness conf="@opened(1, any M.P): M.P"
+            subs="<@opened(1, any M.P)>" func="() -> @opened(1, any M.P)"
+            base=(placeholder ty="@opened(1, any M.P).Type" hole=1)))))
+}
+body @"M.typeOfK(_:)" { (return (type_of ty="any M.K.Type" (var ty="any M.K" ref=@"x"))) }
+body @"M.typeOfError(_:)" { (return (type_of ty="any Swift.Error.Type" (var ty="any Swift.Error" ref=@"x"))) }
+body @"M.openError(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any Swift.Error" ref=@"x")
+    body=(call ty="()" ref=@"M.takeError(_:)" subs="<@opened(1, any Swift.Error)>" func="(@opened(1, any Swift.Error)) -> ()"
+               (placeholder ty="@opened(1, any Swift.Error)" hole=1))))
+}
+body @"M.mutate(_:)" {
+  (expr (open ty="()" hole=1 opened=1 value=(var ty="any M.P" ref=@"x" lvalue)
+    body=(call ty="()" ref=@"M.P.m()" dispatch=witness conf="@opened(1, any M.P): M.P" subs="<@opened(1, any M.P)>" func="() -> ()"
+               base=(placeholder ty="@opened(1, any M.P)" hole=1 lvalue))))
+}

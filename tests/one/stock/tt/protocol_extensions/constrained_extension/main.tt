@@ -1,0 +1,57 @@
+decls {
+protocol Bin {
+    associatedtype Item
+    var items: [Item] { get }
+    var title: String { get }
+}
+
+extension Bin {
+    var summary: String { get { } }
+}
+
+extension Bin where Item == Int {
+    var total: Int { get { } }
+}
+
+extension Bin where Item: Comparable {
+    func smallest(or fallback: Item) -> Item { }
+}
+}
+
+decls {
+struct NumberBin: Bin {
+    var title: String
+    var items: [Int]
+}
+
+struct WordBin: Bin {
+    var locked: Bool
+    var items: [String]
+    var title: String { get { } }
+}
+
+struct Blank {
+    var width: Double
+}
+
+struct BlankBin: Bin {
+    let title: Swift.String = "blanks"
+    var items: [Blank]
+}
+
+func audit(_ numbers: NumberBin, _ words: WordBin) -> String { }
+}
+
+decls {
+let numbers: M.NumberBin = NumberBin(title: "counts", items: [14, -3, 29])
+let words: M.WordBin = WordBin(locked: true, items: ["plum", "kiwi", "lime"])
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.NumberBin" let @"M.numbers") init=(call ty="M.NumberBin" loc=1:15 ref=@"M.NumberBin.init(title:items:)"#"(Swift.String, Swift.Array<Swift.Int>) -> M.NumberBin" allocating base=(type ty="M.NumberBin.Type" loc=1:15) func="(Swift.String, Swift.Array<Swift.Int>) -> M.NumberBin" (string ty="Swift.String" loc=1:32 text="counts" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (array ty="Swift.Array<Swift.Int>" loc=1:49 (int ty="Swift.Int" loc=1:50 text="14" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:54 text="3" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=1:58 text="29" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (let_var loc=2:1 pat=(var ty="M.WordBin" let @"M.words") init=(call ty="M.WordBin" loc=2:13 ref=@"M.WordBin.init(locked:items:)"#"(Swift.Bool, Swift.Array<Swift.String>) -> M.WordBin" allocating base=(type ty="M.WordBin.Type" loc=2:13) func="(Swift.Bool, Swift.Array<Swift.String>) -> M.WordBin" (bool ty="Swift.Bool" loc=2:29 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (array ty="Swift.Array<Swift.String>" loc=2:42 (string ty="Swift.String" loc=2:43 text="plum" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:51 text="kiwi" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=2:59 text="lime" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (call ty="Swift.String" loc=3:7 ref=@"M.audit(_:_:)"#"(M.NumberBin, M.WordBin) -> Swift.String" func="(M.NumberBin, M.WordBin) -> Swift.String" (var ty="M.NumberBin" loc=3:13 ref=@"M.numbers") (var ty="M.WordBin" loc=3:22 ref=@"M.words")))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.audit(_:_:)"#"(M.NumberBin, M.WordBin) -> Swift.String" func="(M.NumberBin, M.WordBin) -> Swift.String" (call ty="M.NumberBin" loc=4:13 ref=@"M.NumberBin.init(title:items:)"#"(Swift.String, Swift.Array<Swift.Int>) -> M.NumberBin" allocating base=(type ty="M.NumberBin.Type" loc=4:13) func="(Swift.String, Swift.Array<Swift.Int>) -> M.NumberBin" (string ty="Swift.String" loc=4:30 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (array ty="Swift.Array<Swift.Int>" loc=4:41)) (call ty="M.WordBin" loc=4:46 ref=@"M.WordBin.init(locked:items:)"#"(Swift.Bool, Swift.Array<Swift.String>) -> M.WordBin" allocating base=(type ty="M.WordBin.Type" loc=4:46) func="(Swift.Bool, Swift.Array<Swift.String>) -> M.WordBin" (bool ty="Swift.Bool" loc=4:62 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (array ty="Swift.Array<Swift.String>" loc=4:76))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:61 how=erase (member ty="Swift.String" loc=5:61 ref=@"M.Bin.summary" subs="<M.BlankBin>" base=(call ty="M.BlankBin" loc=5:7 ref=@"M.BlankBin.init(items:)"#"(Swift.Array<M.Blank>) -> M.BlankBin" allocating base=(type ty="M.BlankBin.Type" loc=5:7) func="(Swift.Array<M.Blank>) -> M.BlankBin" (array ty="Swift.Array<M.Blank>" loc=5:23 (call ty="M.Blank" loc=5:24 ref=@"M.Blank.init(width:)"#"(Swift.Double) -> M.Blank" allocating base=(type ty="M.Blank.Type" loc=5:24) func="(Swift.Double) -> M.Blank" (float ty="Swift.Double" loc=5:37 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")) (call ty="M.Blank" loc=5:43 ref=@"M.Blank.init(width:)"#"(Swift.Double) -> M.Blank" allocating base=(type ty="M.Blank.Type" loc=5:43) func="(Swift.Double) -> M.Blank" (int ty="Swift.Double" loc=5:56 text="4" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:15 how=erase (call ty="Swift.Int" loc=6:15 ref=@"M.Bin.smallest(or:)"#"($0_0.[M.Bin]Item) -> $0_0.[M.Bin]Item" subs="<M.NumberBin>" base=(var ty="M.NumberBin" loc=6:7 ref=@"M.numbers") func="(Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=6:28 text="50" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (convert ty="Any" loc=6:40 how=erase (call ty="Swift.String" loc=6:40 ref=@"M.Bin.smallest(or:)"#"($0_0.[M.Bin]Item) -> $0_0.[M.Bin]Item" subs="<M.WordBin>" base=(var ty="M.WordBin" loc=6:34 ref=@"M.words") func="(Swift.String) -> Swift.String" (string ty="Swift.String" loc=6:53 text="apple" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (convert ty="Any" loc=6:71 how=erase (member ty="Swift.Int" loc=6:71 ref=@"M.Bin.total" subs="<M.NumberBin>" base=(var ty="M.NumberBin" loc=6:63 ref=@"M.numbers")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

@@ -1,0 +1,53 @@
+decls {
+protocol Message {
+    func body() -> String
+}
+
+extension Message {
+    func body() -> String { }
+
+    // Not a requirement: the static type decides which one is called.
+    func footer() -> String { }
+
+    func rendered() -> String { }
+}
+
+struct Invoice: Message {
+    let amount: Int
+
+    func body() -> String { }
+
+    func footer() -> String { }
+}
+
+struct Notice: Message {
+    let urgent: Bool
+
+    func footer() -> String { }
+}
+}
+
+decls {
+func viaExistential(_ message: any Message) -> String { }
+
+func viaGeneric<M: Message>(_ message: M) -> String { }
+
+func viaConcrete(_ invoice: Invoice, _ notice: Notice) -> String { }
+}
+
+decls {
+let invoice: M.Invoice = Invoice(amount: 250)
+let notice: M.Notice = Notice(urgent: true)
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Invoice" let @"M.invoice") init=(call ty="M.Invoice" loc=1:15 ref=@"M.Invoice.init(amount:)"#"(Swift.Int) -> M.Invoice" allocating base=(type ty="M.Invoice.Type" loc=1:15) func="(Swift.Int) -> M.Invoice" (int ty="Swift.Int" loc=1:31 text="250" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (let_var loc=2:1 pat=(var ty="M.Notice" let @"M.notice") init=(call ty="M.Notice" loc=2:14 ref=@"M.Notice.init(urgent:)"#"(Swift.Bool) -> M.Notice" allocating base=(type ty="M.Notice.Type" loc=2:14) func="(Swift.Bool) -> M.Notice" (bool ty="Swift.Bool" loc=2:29 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (call ty="Swift.String" loc=3:7 ref=@"M.viaExistential(_:)"#"(any M.Message) -> Swift.String" func="(any M.Message) -> Swift.String" (convert ty="any M.Message" loc=3:22 how=erase confs={ "M.Invoice: M.Message" } (var ty="M.Invoice" loc=3:22 ref=@"M.invoice"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:7 how=erase (call ty="Swift.String" loc=4:7 ref=@"M.viaExistential(_:)"#"(any M.Message) -> Swift.String" func="(any M.Message) -> Swift.String" (convert ty="any M.Message" loc=4:22 how=erase confs={ "M.Notice: M.Message" } (var ty="M.Notice" loc=4:22 ref=@"M.notice"))))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (call ty="Swift.String" loc=5:7 ref=@"M.viaGeneric(_:)"#"($0_0) -> Swift.String" subs="<M.Invoice>" func="(M.Invoice) -> Swift.String" (var ty="M.Invoice" loc=5:18 ref=@"M.invoice")))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=6:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=6:7 (convert ty="Any" loc=6:7 how=erase (call ty="Swift.String" loc=6:7 ref=@"M.viaGeneric(_:)"#"($0_0) -> Swift.String" subs="<M.Notice>" func="(M.Notice) -> Swift.String" (var ty="M.Notice" loc=6:18 ref=@"M.notice")))) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=6:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:7 how=erase (call ty="Swift.String" loc=7:7 ref=@"M.viaConcrete(_:_:)"#"(M.Invoice, M.Notice) -> Swift.String" func="(M.Invoice, M.Notice) -> Swift.String" (var ty="M.Invoice" loc=7:19 ref=@"M.invoice") (var ty="M.Notice" loc=7:28 ref=@"M.notice")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:15 how=erase (call ty="Swift.String" loc=8:15 ref=@"M.Message.rendered()"#"() -> Swift.String" subs="<M.Invoice>" base=(var ty="M.Invoice" loc=8:7 ref=@"M.invoice") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:14 how=erase (call ty="Swift.String" loc=9:14 ref=@"M.Message.rendered()"#"() -> Swift.String" subs="<M.Notice>" base=(var ty="M.Notice" loc=9:7 ref=@"M.notice") func="() -> Swift.String"))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

@@ -1,0 +1,27 @@
+// is and as in patterns.
+decls {
+  func objects()
+  func ifIs()
+  func ifAs()
+  func anyValue()
+  func inTuple()
+  func shared()
+}
+body @"M.objects()" { (switch subject=(call ty="H.Obj" ref=@"H.makeOne()" func="() -> H.Obj")
+  (clause pat=(is ty="H.Obj" to="H.Sub" (var ty="H.Sub" let @"s")) where=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause pat=(is ty="H.Obj" to="H.Sub") do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })
+  (clause pat=(var ty="H.Obj" let @"o") do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.ifIs()" { (if cond=(match pat=(is ty="H.Obj" to="H.Sub") (call ty="H.Obj" ref=@"H.makeOne()" func="() -> H.Obj")) then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }) }
+body @"M.ifAs()" { (if cond=(match pat=(is ty="H.Obj" to="H.Sub" (var ty="H.Sub" let @"s")) (call ty="H.Obj" ref=@"H.makeOne()" func="() -> H.Obj")) then={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) } else={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) }) }
+body @"M.anyValue()" { (switch subject=(call ty="Any" ref=@"H.makeAny()" func="() -> Any")
+  (clause pat=(is ty="Any" to="H.Obj" (var ty="H.Obj" let @"o")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+  (clause pat=(is ty="Any" to="H.Shape" (case ty="H.Shape" ref=@"H.Shape.one" (var ty="H.Obj" let @"p"))) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"p"))) })
+  (clause pat=(is ty="Any" to="H.Shape" (var ty="H.Shape" let @"s")) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause default do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.inTuple()" { (switch subject=(call ty="(H.Shape, H.Shape)" ref=@"H.makePair()" func="() -> (H.Shape, H.Shape)")
+  (clause pat=(tuple ty="(H.Shape, H.Shape)" (case ty="H.Shape" ref=@"H.Shape.one" (is ty="H.Obj" to="H.Sub" (var ty="H.Sub" let @"s"))) (case ty="H.Shape" ref=@"H.Shape.one" (is ty="H.Obj" to="H.Sub" (var ty="H.Sub" let @"t")))) do={ (expr (call ty="()" ref=@"H.a()" func="() -> ()")) })
+  (clause pat=(tuple ty="(H.Shape, H.Shape)" (case ty="H.Shape" ref=@"H.Shape.one" (var ty="H.Obj" let @"o")) (any ty="H.Shape")) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+  (clause default do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }
+body @"M.shared()" { (switch subject=(call ty="Any" ref=@"H.makeAny()" func="() -> Any")
+  (clause pat=(is ty="Any" to="H.Obj" (var ty="H.Obj" let @"o")) where=(call ty="Swift.Bool" ref=@"H.yes()" func="() -> Swift.Bool") pat=(is ty="Any" to="H.Shape" (case ty="H.Shape" ref=@"H.Shape.one" (var ty="H.Obj" let @"o"))) do={ (expr (call ty="()" ref=@"H.use(_:)" func="(H.Obj) -> ()" (var ty="H.Obj" ref=@"o"))) })
+  (clause default do={ (expr (call ty="()" ref=@"H.b()" func="() -> ()")) })) (expr (call ty="()" ref=@"H.d()" func="() -> ()")) }

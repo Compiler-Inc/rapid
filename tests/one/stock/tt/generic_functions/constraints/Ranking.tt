@@ -1,0 +1,58 @@
+decls {
+protocol Scored {
+    var score: Int { get }
+    func bonus(_ rounds: Int) -> Int
+}
+
+func largest<T: Comparable>(_ values: [T], startingAt first: T) -> T { }
+
+func position<T: Equatable>(of target: T, in values: [T]) -> Int { }
+
+func totalScore<S: Scored>(_ entries: [S], rounds: Int) -> Int { }
+}
+
+decls {
+struct Runner: Scored {
+    let name: String
+    let score: Int
+
+    func bonus(_ rounds: Int) -> Int { }
+}
+
+final class Swimmer: Scored {
+    let lane: Int8
+    var score: Int
+
+    init(lane: Int8, score: Int) { }
+
+    func bonus(_ rounds: Int) -> Int { }
+}
+
+func compareTeams(_ runners: [Runner], _ swimmers: [Swimmer]) -> String { }
+}
+
+decls {
+let runners: Swift.Array<M.Runner> = [Runner(name: "ada", score: 41), Runner(name: "bo", score: 17)]
+let swimmers: Swift.Array<M.Swimmer> = [Swimmer(lane: 6, score: 200), Swimmer(lane: -2, score: 5)]
+}
+
+body @"M.largest(_:startingAt:)"#"(Swift.Array<$0_0>, $0_0) -> $0_0" {
+  (let_var loc=7:5 pat=(var ty="$0_0" var @"best") init=(var ty="$0_0" loc=7:16 ref=@"first"))
+  (for_in loc=8:5 pat=(var ty="$0_0" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0>>" loc=8:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=8:18 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<$0_0>>") hole=1 next=(call ty="Swift.Optional<$0_0>" loc=8:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0>>" lvalue loc=8:5 hole=1) func="() -> Swift.Optional<$0_0>") where=(call ty="Swift.Bool" loc=8:37 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Comparable" base=(type ty="$0_0.Type" loc=8:37) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (var ty="$0_0" loc=8:31 ref=@"value") (load ty="$0_0" loc=8:39 (var ty="$0_0" lvalue loc=8:39 ref=@"best"))) do= {
+    (expr (assign ty="()" loc=9:14 (var ty="$0_0" lvalue loc=9:9 ref=@"best") (var ty="$0_0" loc=9:16 ref=@"value")))
+  })
+  (return loc=11:5 (load ty="$0_0" loc=11:12 (var ty="$0_0" lvalue loc=11:12 ref=@"best")))
+}
+body @"M.position(of:in:)"#"($0_0, Swift.Array<$0_0>) -> Swift.Int" {
+  (for_in loc=15:5 pat=(var ty="Swift.Int" let @"index") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=15:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(member ty="Swift.Range<Swift.Int>" loc=15:25 ref=@"Swift.RandomAccessCollection.indices" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=15:18 ref=@"values")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=15:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=15:5 hole=1) func="() -> Swift.Optional<Swift.Int>") where=(call ty="Swift.Bool" loc=15:53 ref=@"Swift.Equatable.==(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<$0_0>" dispatch=witness conf="$0_0: Swift.Equatable" base=(type ty="$0_0.Type" loc=15:53) func="(borrowing $0_0, borrowing $0_0) -> Swift.Bool" (subscript ty="$0_0" loc=15:45 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<$0_0>" base=(var ty="Swift.Array<$0_0>" loc=15:39 ref=@"values") func="(Swift.Int) -> $0_0" (var ty="Swift.Int" loc=15:46 ref=@"index")) (var ty="$0_0" loc=15:56 ref=@"target")) do= {
+    (return loc=16:9 (var ty="Swift.Int" loc=16:16 ref=@"index"))
+  })
+  (return loc=18:5 (int ty="Swift.Int" loc=18:12 text="1" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+}
+body @"M.totalScore(_:rounds:)"#"(Swift.Array<$0_0>, Swift.Int) -> Swift.Int" {
+  (let_var loc=22:5 pat=(var ty="Swift.Int" var @"total") init=(int ty="Swift.Int" loc=22:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=23:5 pat=(var ty="$0_0" let @"entry") iterator=(call ty="Swift.IndexingIterator<Swift.Array<$0_0>>" loc=23:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<$0_0>>" base=(var ty="Swift.Array<$0_0>" loc=23:18 ref=@"entries") func="() -> Swift.IndexingIterator<Swift.Array<$0_0>>") hole=1 next=(call ty="Swift.Optional<$0_0>" loc=23:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<$0_0>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<$0_0>>" lvalue loc=23:5 hole=1) func="() -> Swift.Optional<$0_0>") do= {
+    (expr (call ty="()" loc=24:15 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=24:15) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=24:9 (var ty="Swift.Int" lvalue loc=24:9 ref=@"total")) (call ty="Swift.Int" loc=24:30 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=24:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=24:24 ref=@"M.Scored.score" subs="<$0_0>" dispatch=witness conf="$0_0: M.Scored" base=(var ty="$0_0" loc=24:18 ref=@"entry")) (call ty="Swift.Int" loc=24:38 ref=@"M.Scored.bonus(_:)"#"(Swift.Int) -> Swift.Int" subs="<$0_0>" dispatch=witness conf="$0_0: M.Scored" base=(var ty="$0_0" loc=24:32 ref=@"entry") func="(Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=24:44 ref=@"rounds")))))
+  })
+  (return loc=26:5 (load ty="Swift.Int" loc=26:12 (var ty="Swift.Int" lvalue loc=26:12 ref=@"total")))
+}

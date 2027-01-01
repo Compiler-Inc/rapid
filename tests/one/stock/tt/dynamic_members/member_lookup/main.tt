@@ -1,0 +1,62 @@
+decls {
+struct Shape {
+    var width: Double
+    var sides: Int8
+    var title: String
+}
+
+@dynamicMemberLookup
+final class Proxy {
+    private var shape: Shape
+    private(set) var writes: Swift.Int = 0
+
+    init(_ shape: Shape) { }
+
+    subscript<Value>(dynamicMember path: WritableKeyPath<Shape, Value>) -> Value {
+        get { }
+        set { }
+    }
+}
+}
+
+decls {
+@dynamicMemberLookup
+struct Record {
+    private var fields: [String: Int] = [:]
+    var name: String
+
+    init(name: String) { }
+
+    subscript(dynamicMember key: String) -> Int {
+        get { }
+        set { }
+    }
+
+    subscript(dynamicMember key: String) -> String { get { } }
+
+    var size: Int { get { } }
+}
+}
+
+decls {
+func fill(_ record: inout Record) -> String { }
+
+func grow(_ proxy: Proxy) -> Double { }
+}
+
+decls {
+var record: M.Record = Record(name: "kim")
+let height: Int = record.height
+let proxy: M.Proxy = Proxy(Shape(width: 2.5, sides: 4, title: "box"))
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Record" var @"M.record") init=(call ty="M.Record" loc=1:14 ref=@"M.Record.init(name:)"#"(Swift.String) -> M.Record" allocating base=(type ty="M.Record.Type" loc=1:14) func="(Swift.String) -> M.Record" (string ty="Swift.String" loc=1:27 text="kim" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:7 how=erase (call ty="Swift.String" loc=2:7 ref=@"M.fill(_:)"#"(inout M.Record) -> Swift.String" func="(inout M.Record) -> Swift.String" (inout ty="M.Record" loc=2:12 (var ty="M.Record" lvalue loc=2:13 ref=@"M.record"))))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=3:1 pat=(var ty="Swift.Int" let @"M.height") init=(load ty="Swift.Int" loc=3:26 (subscript ty="Swift.Int" lvalue loc=3:26 ref=@"M.Record.subscript(dynamicMember:)"#"(Swift.String) -> Swift.Int" base=(var ty="M.Record" lvalue loc=3:19 ref=@"M.record") func="(Swift.String) -> Swift.Int" (string ty="Swift.String" loc=3:26 text="height" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (assign ty="()" loc=4:13 (member ty="Swift.String" lvalue loc=4:8 ref=@"M.Record.name" base=(var ty="M.Record" lvalue loc=4:1 ref=@"M.record")) (string ty="Swift.String" loc=4:15 text="lee" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=5:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=5:7 (convert ty="Any" loc=5:7 how=erase (var ty="Swift.Int" loc=5:7 ref=@"M.height")) (convert ty="Any" loc=5:22 how=erase (load ty="Swift.String" loc=5:22 (member ty="Swift.String" lvalue loc=5:22 ref=@"M.Record.name" base=(var ty="M.Record" lvalue loc=5:15 ref=@"M.record")))) (convert ty="Any" loc=5:35 how=erase (member ty="Swift.Int" loc=5:35 ref=@"M.Record.size" base=(load ty="M.Record" loc=5:28 (var ty="M.Record" lvalue loc=5:28 ref=@"M.record"))))) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=5:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=6:1 pat=(var ty="M.Proxy" let @"M.proxy") init=(call ty="M.Proxy" loc=6:13 ref=@"M.Proxy.init(_:)"#"(M.Shape) -> M.Proxy" allocating base=(type ty="M.Proxy.Type" loc=6:13) func="(M.Shape) -> M.Proxy" (call ty="M.Shape" loc=6:19 ref=@"M.Shape.init(width:sides:title:)"#"(Swift.Double, Swift.Int8, Swift.String) -> M.Shape" allocating base=(type ty="M.Shape.Type" loc=6:19) func="(Swift.Double, Swift.Int8, Swift.String) -> M.Shape" (float ty="Swift.Double" loc=6:32 text="2.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64") (int ty="Swift.Int8" loc=6:44 text="4" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=6:54 text="box" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=7:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=7:7 (convert ty="Any" loc=7:7 how=erase (call ty="Swift.Double" loc=7:7 ref=@"M.grow(_:)"#"(M.Proxy) -> Swift.Double" func="(M.Proxy) -> Swift.Double" (var ty="M.Proxy" loc=7:12 ref=@"M.proxy")))) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=7:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:12 how=erase (load ty="Swift.Double" loc=8:12 (subscript ty="Swift.Double" lvalue loc=8:12 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Double>" base=(var ty="M.Proxy" loc=8:7 ref=@"M.proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Double>) -> Swift.Double" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Double>" loc=8:12 root="M.Shape" value="Swift.Double" (stored ty="Swift.Double" ref=@"M.Shape.width"))))) (convert ty="Any" loc=8:25 how=erase (load ty="Swift.Int8" loc=8:25 (subscript ty="Swift.Int8" lvalue loc=8:25 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.Int8>" base=(var ty="M.Proxy" loc=8:20 ref=@"M.proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.Int8>) -> Swift.Int8" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.Int8>" loc=8:25 root="M.Shape" value="Swift.Int8" (stored ty="Swift.Int8" ref=@"M.Shape.sides"))))) (convert ty="Any" loc=8:38 how=erase (load ty="Swift.String" loc=8:38 (subscript ty="Swift.String" lvalue loc=8:38 ref=@"M.Proxy.subscript(dynamicMember:)"#"(Swift.WritableKeyPath<M.Shape, $0_0>) -> $0_0" subs="<Swift.String>" base=(var ty="M.Proxy" loc=8:33 ref=@"M.proxy") func="(Swift.WritableKeyPath<M.Shape, Swift.String>) -> Swift.String" (keypath ty="Swift.WritableKeyPath<M.Shape, Swift.String>" loc=8:38 root="M.Shape" value="Swift.String" (stored ty="Swift.String" ref=@"M.Shape.title"))))) (convert ty="Any" loc=8:52 how=erase (member ty="Swift.Int" loc=8:52 ref=@"M.Proxy.writes" base=(var ty="M.Proxy" loc=8:46 ref=@"M.proxy")))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

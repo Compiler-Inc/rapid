@@ -1,0 +1,6 @@
+print(summary(Row.self))
+print(summary(TallRow.self))
+print(summary(of: Row()))
+print(summary(of: TallRow()))
+print(Row().own())
+print(TallRow().own())

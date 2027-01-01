@@ -1,0 +1,93 @@
+decls {
+struct Draft {
+    @Tracked var flag: Bool = false
+    @Tracked var title: String = "none"
+    @Tracked var score: Swift.Double = 1.5
+    @Tracked var parent: Int? = nil
+
+    mutating func undoTitle() { }
+}
+
+func edit(_ draft: Draft) -> Draft { }
+
+func depth(_ draft: Draft) -> Int { }
+}
+
+decls {
+@propertyWrapper
+struct Tracked<Value> {
+    private var current: Value
+    private(set) var history: [Value]
+
+    init(wrappedValue: Value) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+
+    var projectedValue: [Value] { get { } }
+
+    mutating func undo() { }
+}
+}
+
+decls {
+let plain: M.Draft = Draft()
+let custom: M.Draft = Draft(flag: true, title: "plan", score: -4, parent: 6)
+}
+
+body @"M.Draft.flag.get" {
+  (return (member ty="Swift.Bool" ref=@"M.Tracked.wrappedValue" subs="<Swift.Bool>" base=(member ty="M.Tracked<Swift.Bool>" ref=@"M.Draft._flag" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.flag.set" {
+  (expr (assign ty="()" (member ty="Swift.Bool" lvalue ref=@"M.Tracked.wrappedValue" subs="<Swift.Bool>" base=(member ty="M.Tracked<Swift.Bool>" lvalue ref=@"M.Draft._flag" direct base=(var ty="M.Draft" lvalue ref=@"self"))) (var ty="Swift.Bool" ref=@"newValue")))
+}
+body @"M.Draft.$flag.get" {
+  (return (member ty="Swift.Array<Swift.Bool>" ref=@"M.Tracked.projectedValue" subs="<Swift.Bool>" base=(member ty="M.Tracked<Swift.Bool>" ref=@"M.Draft._flag" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.title.get" {
+  (return (member ty="Swift.String" ref=@"M.Tracked.wrappedValue" subs="<Swift.String>" base=(member ty="M.Tracked<Swift.String>" ref=@"M.Draft._title" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.title.set" {
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Tracked.wrappedValue" subs="<Swift.String>" base=(member ty="M.Tracked<Swift.String>" lvalue ref=@"M.Draft._title" direct base=(var ty="M.Draft" lvalue ref=@"self"))) (var ty="Swift.String" ref=@"newValue")))
+}
+body @"M.Draft.$title.get" {
+  (return (member ty="Swift.Array<Swift.String>" ref=@"M.Tracked.projectedValue" subs="<Swift.String>" base=(member ty="M.Tracked<Swift.String>" ref=@"M.Draft._title" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.score.get" {
+  (return (member ty="Swift.Double" ref=@"M.Tracked.wrappedValue" subs="<Swift.Double>" base=(member ty="M.Tracked<Swift.Double>" ref=@"M.Draft._score" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.score.set" {
+  (expr (assign ty="()" (member ty="Swift.Double" lvalue ref=@"M.Tracked.wrappedValue" subs="<Swift.Double>" base=(member ty="M.Tracked<Swift.Double>" lvalue ref=@"M.Draft._score" direct base=(var ty="M.Draft" lvalue ref=@"self"))) (var ty="Swift.Double" ref=@"newValue")))
+}
+body @"M.Draft.$score.get" {
+  (return (member ty="Swift.Array<Swift.Double>" ref=@"M.Tracked.projectedValue" subs="<Swift.Double>" base=(member ty="M.Tracked<Swift.Double>" ref=@"M.Draft._score" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.parent.get" {
+  (return (member ty="Swift.Optional<Swift.Int>" ref=@"M.Tracked.wrappedValue" subs="<Swift.Optional<Swift.Int>>" base=(member ty="M.Tracked<Swift.Optional<Swift.Int>>" ref=@"M.Draft._parent" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.parent.set" {
+  (expr (assign ty="()" (member ty="Swift.Optional<Swift.Int>" lvalue ref=@"M.Tracked.wrappedValue" subs="<Swift.Optional<Swift.Int>>" base=(member ty="M.Tracked<Swift.Optional<Swift.Int>>" lvalue ref=@"M.Draft._parent" direct base=(var ty="M.Draft" lvalue ref=@"self"))) (var ty="Swift.Optional<Swift.Int>" ref=@"newValue")))
+}
+body @"M.Draft.$parent.get" {
+  (return (member ty="Swift.Array<Swift.Optional<Swift.Int>>" ref=@"M.Tracked.projectedValue" subs="<Swift.Optional<Swift.Int>>" base=(member ty="M.Tracked<Swift.Optional<Swift.Int>>" ref=@"M.Draft._parent" direct base=(var ty="M.Draft" ref=@"self"))))
+}
+body @"M.Draft.undoTitle()"#"() -> ()" {
+  (expr (call ty="()" loc=8:16 ref=@"M.Tracked.undo()"#"() -> ()" subs="<Swift.String>" base=(member ty="M.Tracked<Swift.String>" lvalue loc=8:9 ref=@"M.Draft._title" base=(var ty="M.Draft" lvalue loc=8:9 ref=@"self")) func="() -> ()"))
+}
+body @"M.Draft.init()"#"() -> M.Draft" {
+  (return)
+}
+body @"M.edit(_:)"#"(M.Draft) -> M.Draft" {
+  (let_var loc=13:5 pat=(var ty="M.Draft" var @"result") init=(var ty="M.Draft" loc=13:18 ref=@"draft"))
+  (expr (call ty="()" loc=14:17 ref=@"Swift.Bool.toggle()"#"() -> ()" base=(member ty="Swift.Bool" lvalue loc=14:12 ref=@"M.Draft.flag" base=(var ty="M.Draft" lvalue loc=14:5 ref=@"result")) func="() -> ()"))
+  (expr (call ty="()" loc=15:18 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=15:18) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=15:5 (member ty="Swift.String" lvalue loc=15:12 ref=@"M.Draft.title" base=(var ty="M.Draft" lvalue loc=15:5 ref=@"result"))) (string ty="Swift.String" loc=15:21 text="!" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (assign ty="()" loc=16:18 (member ty="Swift.String" lvalue loc=16:12 ref=@"M.Draft.title" base=(var ty="M.Draft" lvalue loc=16:5 ref=@"result")) (call ty="Swift.String" loc=16:39 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=16:39) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=16:24 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=16:24) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=16:20 text="[" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (load ty="Swift.String" loc=16:33 (member ty="Swift.String" lvalue loc=16:33 ref=@"M.Draft.title" base=(var ty="M.Draft" lvalue loc=16:26 ref=@"result")))) (string ty="Swift.String" loc=16:41 text="]" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (call ty="()" loc=17:18 ref=@"Swift.Double.*=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=17:18) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=17:5 (member ty="Swift.Double" lvalue loc=17:12 ref=@"M.Draft.score" base=(var ty="M.Draft" lvalue loc=17:5 ref=@"result"))) (int ty="Swift.Double" loc=17:21 text="3" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=18:19 (member ty="Swift.Optional<Swift.Int>" lvalue loc=18:12 ref=@"M.Draft.parent" base=(var ty="M.Draft" lvalue loc=18:5 ref=@"result")) (convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=18:21 text="44" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+  (return loc=19:5 (load ty="M.Draft" loc=19:12 (var ty="M.Draft" lvalue loc=19:12 ref=@"result")))
+}
+body @"M.depth(_:)"#"(M.Draft) -> Swift.Int" {
+  (return loc=23:5 (call ty="Swift.Int" loc=23:83 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:83) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=23:56 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:56) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=23:30 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=23:24 ref=@"Swift.Array.count" subs="<Swift.Bool>" base=(member ty="Swift.Array<Swift.Bool>" loc=23:18 ref=@"M.Draft.$flag" base=(var ty="M.Draft" loc=23:12 ref=@"draft"))) (call ty="Swift.Int" loc=23:51 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:51) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=23:45 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=23:38 ref=@"M.Draft.$title" base=(var ty="M.Draft" loc=23:32 ref=@"draft"))) (int ty="Swift.Int" loc=23:53 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (call ty="Swift.Int" loc=23:77 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:77) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=23:71 ref=@"Swift.Array.count" subs="<Swift.Double>" base=(member ty="Swift.Array<Swift.Double>" loc=23:64 ref=@"M.Draft.$score" base=(var ty="M.Draft" loc=23:58 ref=@"draft"))) (int ty="Swift.Int" loc=23:79 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (call ty="Swift.Int" loc=23:105 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:105) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=23:99 ref=@"Swift.Array.count" subs="<Swift.Optional<Swift.Int>>" base=(member ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=23:91 ref=@"M.Draft.$parent" base=(var ty="M.Draft" loc=23:85 ref=@"draft"))) (int ty="Swift.Int" loc=23:107 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

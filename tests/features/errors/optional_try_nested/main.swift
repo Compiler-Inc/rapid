@@ -1,0 +1,5 @@
+print([0, 1, 2, 3].map { nonEmpty($0) ?? "none" }.joined(separator: ","))
+print([0, 1, 2, 3].map { distinguish($0) }.joined(separator: ","))
+print([0, 1, 2, 3].map { coalesced($0) }.joined(separator: ","))
+print([0, 1, 2, 3].map { forwardItem(StepProducer(mode: $0)) ?? "none" }.joined(separator: ","))
+print([0, 1, 2, 3].map { describeDouble(forwardDouble("ok", $0)) }.joined(separator: ","))

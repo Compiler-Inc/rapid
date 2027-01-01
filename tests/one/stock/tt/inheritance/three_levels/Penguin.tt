@@ -1,0 +1,83 @@
+decls {
+class Creature {
+    let legs: Int8
+    var energy: Double
+
+    init(legs: Int8, energy: Double) { }
+
+    func sound() -> String { }
+    func move() -> String { }
+    func eat(_ amount: Double) { }
+    func card() -> String { }
+}
+
+class Bird: Creature {
+    var wingspan: Int
+
+    init(wingspan: Int) { }
+
+    override func sound() -> String { }
+    override func move() -> String { }
+    func glide() -> Int { }
+}
+}
+
+decls {
+class Penguin: Bird {
+    var colony: String
+    var swims: Bool = true
+
+    init(colony: String) { }
+
+    override func move() -> String { }
+
+    override func eat(_ amount: Double) { }
+
+    override func glide() -> Int { }
+}
+
+func feed(_ creature: Creature, times: Int) -> String { }
+
+func glideLength(_ bird: Bird) -> Int { }
+}
+
+decls {
+let robin: M.Bird = Bird(wingspan: 14)
+let penguin: M.Penguin = Penguin(colony: "south bay")
+}
+
+body @"M.Penguin.init(colony:)"#"(Swift.String) -> M.Penguin" {
+  (expr (assign ty="()" loc=6:21 (member ty="Swift.String" lvalue loc=6:14 ref=@"M.Penguin.colony" direct base=(var ty="M.Penguin" loc=6:9 ref=@"self")) (var ty="Swift.String" loc=6:23 ref=@"colony")))
+  (expr (call ty="()" loc=7:15 ref=@"M.Bird.init(wingspan:)"#"(Swift.Int) -> M.Bird" base=(convert ty="M.Bird" loc=7:9 how=upcast (var ty="M.Penguin" loc=7:9 ref=@"self")) func="(Swift.Int) -> M.Bird" (int ty="Swift.Int" loc=7:30 text="25" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Penguin.move()"#"() -> Swift.String" {
+  (return loc=11:9 (ternary ty="Swift.String" loc=11:22 (load ty="Swift.Bool" loc=11:16 (member ty="Swift.Bool" lvalue loc=11:16 ref=@"M.Penguin.swims" dispatch=class base=(var ty="M.Penguin" loc=11:16 ref=@"self"))) (call ty="Swift.String" loc=11:24 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=11:25 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:25 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:24 text="swims near " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=11:37 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:37 ref=@"$interpolation") func="(Swift.String) -> ()" (load ty="Swift.String" loc=11:38 (member ty="Swift.String" lvalue loc=11:38 ref=@"M.Penguin.colony" dispatch=class base=(var ty="M.Penguin" loc=11:38 ref=@"self")))))
+    (expr (call ty="()" loc=11:45 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:45 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:45 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))) (call ty="Swift.String" loc=11:55 ref=@"M.Bird.move()"#"() -> Swift.String" dispatch=super base=(convert ty="M.Bird" loc=11:49 how=upcast (var ty="M.Penguin" loc=11:49 ref=@"self")) func="() -> Swift.String")))
+}
+body @"M.Penguin.eat(_:)"#"(Swift.Double) -> ()" {
+  (expr (call ty="()" loc=15:15 ref=@"M.Creature.eat(_:)"#"(Swift.Double) -> ()" dispatch=super base=(convert ty="M.Creature" loc=15:9 how=upcast (convert ty="M.Bird" loc=15:9 how=upcast (var ty="M.Penguin" loc=15:9 ref=@"self"))) func="(Swift.Double) -> ()" (call ty="Swift.Double" loc=15:26 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=15:26) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=15:19 ref=@"amount") (int ty="Swift.Double" loc=15:28 text="2" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))))
+  (expr (call ty="()" loc=16:18 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=16:18) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=16:9 (member ty="Swift.Int" lvalue loc=16:9 ref=@"M.Bird.wingspan" dispatch=class base=(convert ty="M.Bird" loc=16:9 how=upcast (var ty="M.Penguin" loc=16:9 ref=@"self")))) (int ty="Swift.Int" loc=16:21 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Penguin.glide()"#"() -> Swift.Int" {
+  (return (call ty="Swift.Int" loc=19:36 ref=@"Swift.SignedNumeric.-(_:)"#"($0_0) -> $0_0" subs="<Swift.Int>" dispatch=witness conf="Swift.Int: Swift.SignedNumeric" base=(type ty="Swift.Int.Type" loc=19:36) func="(Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=19:43 ref=@"M.Bird.glide()"#"() -> Swift.Int" dispatch=super base=(convert ty="M.Bird" loc=19:37 how=upcast (var ty="M.Penguin" loc=19:37 ref=@"self")) func="() -> Swift.Int")))
+}
+body @"M.Penguin.init(wingspan:)"#"(Swift.Int) -> M.Penguin" {
+  (expr (call ty="Swift.Never" loc=1:7 ref=@"Swift._unimplementedInitializer(className:initName:file:line:column:)"#"(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" func="(Swift.StaticString, Swift.StaticString, Swift.StaticString, Swift.UInt, Swift.UInt) -> Swift.Never" (string ty="Swift.StaticString" loc=1:7 text="M.Penguin" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=1:7 text="init(wingspan:)" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (string ty="Swift.StaticString" loc=1:7 text="M/Penguin.swift" conf="Swift.StaticString: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.StaticString.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.StaticString" raw="Builtin.RawPointer") (int ty="Swift.UInt" loc=1:7 text="1" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral") (int ty="Swift.UInt" loc=1:7 text="7" conf="Swift.UInt: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.UInt.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.UInt" raw="Builtin.IntLiteral")))
+  (return)
+}
+body @"M.Penguin.deinit" { }
+body @"M.feed(_:times:)"#"(M.Creature, Swift.Int) -> Swift.String" {
+  (for_in loc=23:5 pat=(any ty="Swift.Int") iterator=(call ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" loc=23:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Range<Swift.Int>>" base=(call ty="Swift.Range<Swift.Int>" loc=23:15 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=23:15) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=23:14 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=23:18 ref=@"times")) func="() -> Swift.IndexingIterator<Swift.Range<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=23:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Range<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Range<Swift.Int>>" lvalue loc=23:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=24:18 ref=@"M.Creature.eat(_:)"#"(Swift.Double) -> ()" dispatch=class base=(var ty="M.Creature" loc=24:9 ref=@"creature") func="(Swift.Double) -> ()" (float ty="Swift.Double" loc=24:22 text="1.5" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  })
+  (return loc=26:5 (call ty="Swift.String" loc=26:21 ref=@"M.Creature.card()"#"() -> Swift.String" dispatch=class base=(var ty="M.Creature" loc=26:12 ref=@"creature") func="() -> Swift.String"))
+}
+body @"M.glideLength(_:)"#"(M.Bird) -> Swift.Int" {
+  (return loc=30:5 (call ty="Swift.Int" loc=30:25 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=30:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=30:17 ref=@"M.Bird.glide()"#"() -> Swift.Int" dispatch=class base=(var ty="M.Bird" loc=30:12 ref=@"bird") func="() -> Swift.Int") (int ty="Swift.Int" loc=30:27 text="1000" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

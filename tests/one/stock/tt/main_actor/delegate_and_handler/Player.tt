@@ -1,0 +1,67 @@
+decls {
+final class Listener: PlayerDelegate {
+    let tag: Int
+    let limit: Double
+    private(set) var seen: [Double] = []
+
+    init(tag: Int, limit: Double) { }
+
+    func player(_ player: Player, didReach position: Double) -> Bool { }
+}
+
+@MainActor
+final class Transcript {
+    var lines: [String] = []
+}
+
+@MainActor
+func session(limit: Double) async -> [String] { }
+}
+
+decls {
+@MainActor
+protocol PlayerDelegate: AnyObject {
+    var tag: Int { get }
+    func player(_ player: Player, didReach position: Double) -> Bool
+}
+
+@MainActor
+final class Player {
+    weak var delegate: (any PlayerDelegate)?
+    var onStop: (@MainActor (String) -> Void)?
+    private var position: Swift.Double = 0.0
+
+    func play(steps: [Double]) async { }
+}
+}
+
+decls {
+}
+
+body @"M.Player.play(steps:)"#"(Swift.Array<Swift.Double>) async -> ()" {
+  (for_in loc=14:9 pat=(var ty="Swift.Double" let @"step") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=14:21 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=14:21 ref=@"steps") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=14:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=14:9 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (await ty="()" loc=15:13 (call ty="()" loc=15:24 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=15:19) func="() async -> ()" async)))
+    (expr (call ty="()" loc=16:22 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=16:22) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=16:13 (member ty="Swift.Double" lvalue loc=16:13 ref=@"M.Player.position" base=(var ty="M.Player" loc=16:13 ref=@"self"))) (var ty="Swift.Double" loc=16:25 ref=@"step")))
+    (if loc=17:13 cond=(match pat=(some ty="Swift.Optional<any M.PlayerDelegate>" (var ty="any M.PlayerDelegate" let @"delegate")) (convert ty="Swift.Optional<any M.PlayerDelegate>" loc=17:20 how=lvalue_ref (load ty="@sil_weak Swift.Optional<any M.PlayerDelegate>" loc=17:20 (member ty="@sil_weak Swift.Optional<any M.PlayerDelegate>" lvalue loc=17:20 ref=@"M.Player.delegate" base=(var ty="M.Player" loc=17:20 ref=@"self"))))) cond=(call ty="Swift.Bool" loc=17:30 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=17:30) func="@Sendable (Swift.Bool) -> Swift.Bool" (open ty="Swift.Bool" loc=17:40 hole=2 opened=1 value=(var ty="any M.PlayerDelegate" loc=17:31 ref=@"delegate") body=(call ty="Swift.Bool" loc=17:40 ref=@"M.PlayerDelegate.player(_:didReach:)"#"(M.Player, Swift.Double) -> Swift.Bool" subs="<@opened(1, any M.PlayerDelegate)>" dispatch=witness conf="@opened(1, any M.PlayerDelegate): M.PlayerDelegate" base=(placeholder ty="@opened(1, any M.PlayerDelegate)" loc=17:31 hole=2) func="@_Concurrency.MainActor @Sendable (M.Player, Swift.Double) -> Swift.Bool" (var ty="M.Player" loc=17:47 ref=@"self") (load ty="Swift.Double" loc=17:63 (member ty="Swift.Double" lvalue loc=17:63 ref=@"M.Player.position" base=(var ty="M.Player" loc=17:63 ref=@"self")))))) then= {
+      (expr (opt_scope ty="Swift.Optional<()>" loc=18:23 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=18:23 value=(load ty="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" loc=18:23 (opt_bind ty="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" lvalue loc=18:23 (member ty="Swift.Optional<@_Concurrency.MainActor @Sendable (Swift.String) -> ()>" lvalue loc=18:17 ref=@"M.Player.onStop" base=(var ty="M.Player" loc=18:17 ref=@"self")))) func="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" (call ty="Swift.String" loc=18:25 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=18:26 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:26 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:25 text="stopped by " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=18:38 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:38 ref=@"$interpolation") func="(Swift.Int) -> ()" (open ty="Swift.Int" loc=18:48 hole=3 opened=2 value=(var ty="any M.PlayerDelegate" loc=18:39 ref=@"delegate") body=(member ty="Swift.Int" loc=18:48 ref=@"M.PlayerDelegate.tag" subs="<@opened(2, any M.PlayerDelegate)>" dispatch=witness conf="@opened(2, any M.PlayerDelegate): M.PlayerDelegate" base=(placeholder ty="@opened(2, any M.PlayerDelegate)" loc=18:39 hole=3)))))
+        (expr (call ty="()" loc=18:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=18:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=18:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      })))))))
+      (return loc=19:17)
+    })
+  })
+  (expr (opt_scope ty="Swift.Optional<()>" loc=22:15 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=22:15 value=(load ty="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" loc=22:15 (opt_bind ty="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" lvalue loc=22:15 (member ty="Swift.Optional<@_Concurrency.MainActor @Sendable (Swift.String) -> ()>" lvalue loc=22:9 ref=@"M.Player.onStop" base=(var ty="M.Player" loc=22:9 ref=@"self")))) func="@_Concurrency.MainActor @Sendable (Swift.String) -> ()" (call ty="Swift.String" loc=22:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=22:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:18 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=22:17 text="finished at " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=22:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:31 ref=@"$interpolation~2") func="(Swift.Double) -> ()" (load ty="Swift.Double" loc=22:32 (member ty="Swift.Double" lvalue loc=22:32 ref=@"M.Player.position" base=(var ty="M.Player" loc=22:32 ref=@"self")))))
+    (expr (call ty="()" loc=22:41 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=22:41 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=22:41 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+  })))))))
+}
+body @"M.Player.deinit" { }
+body @"M.Player.init()"#"() -> M.Player" {
+  (return)
+}

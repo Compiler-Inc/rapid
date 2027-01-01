@@ -1,0 +1,66 @@
+decls {
+import Foundation
+
+struct Roster {
+    let origin: Date
+    private(set) var shifts: [Shift] = []
+
+    init(origin: Date) { }
+
+    mutating func add(_ name: String, hour: Double, hours: Double) { }
+
+    func ordered() -> [String] { }
+
+    func name(at moment: Date) -> String? { }
+
+    func latestEnd() -> Date { }
+}
+}
+
+decls {
+import Foundation
+
+struct Shift {
+    let name: String
+    let start: Date
+    var length: TimeInterval
+
+    var end: Date { get { } }
+
+    func contains(_ moment: Date) -> Bool { }
+
+    func overlap(with other: Shift) -> TimeInterval { }
+}
+}
+
+decls {
+import Foundation
+
+let origin: Foundation.Date = Date(timeIntervalSince1970: 1_700_000_000)
+var roster: M.Roster = Roster(origin: origin)
+}
+
+body @"M.Roster.init(origin:)"#"(Foundation.Date) -> M.Roster" {
+  (expr (assign ty="()" loc=8:21 (member ty="Foundation.Date" lvalue loc=8:14 ref=@"M.Roster.origin" direct base=(var ty="M.Roster" lvalue loc=8:9 ref=@"self")) (var ty="Foundation.Date" loc=8:23 ref=@"origin")))
+  (return)
+}
+body @"M.Roster.add(_:hour:hours:)"#"(Swift.String, Swift.Double, Swift.Double) -> ()" {
+  (expr (call ty="()" loc=12:16 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<M.Shift>" base=(member ty="Swift.Array<M.Shift>" lvalue loc=12:9 ref=@"M.Roster.shifts" base=(var ty="M.Roster" lvalue loc=12:9 ref=@"self")) func="(consuming M.Shift) -> ()" (call ty="M.Shift" loc=12:23 ref=@"M.Shift.init(name:start:length:)"#"(Swift.String, Foundation.Date, Swift.Double) -> M.Shift" allocating base=(type ty="M.Shift.Type" loc=12:23) func="(Swift.String, Foundation.Date, Swift.Double) -> M.Shift" (var ty="Swift.String" loc=12:35 ref=@"name") (call ty="Foundation.Date" loc=12:55 ref=@"Foundation.Date.+(_:_:)"#"(Foundation.Date, Swift.Double) -> Foundation.Date" base=(type ty="Foundation.Date.Type" loc=12:55) func="@Sendable (Foundation.Date, Swift.Double) -> Foundation.Date" (member ty="Foundation.Date" loc=12:48 ref=@"M.Roster.origin" base=(load ty="M.Roster" loc=12:48 (var ty="M.Roster" lvalue loc=12:48 ref=@"self"))) (call ty="Swift.Double" loc=12:62 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=12:62) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=12:57 ref=@"hour") (int ty="Swift.Double" loc=12:64 text="3600" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral"))) (call ty="Swift.Double" loc=12:84 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=12:84) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=12:78 ref=@"hours") (int ty="Swift.Double" loc=12:86 text="3600" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")))))
+}
+body @"M.Roster.ordered()"#"() -> Swift.Array<Swift.String>" {
+  (return loc=16:9 (call ty="Swift.Array<Swift.String>" loc=16:54 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Shift>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Shift>" loc=16:23 ref=@"Swift.Sequence.sorted(by:)"#"(@noescape ($0_0.[Swift.Sequence]Element, $0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shift>>" base=(member ty="Swift.Array<M.Shift>" loc=16:16 ref=@"M.Roster.shifts" base=(var ty="M.Roster" loc=16:16 ref=@"self")) func="(@noescape (M.Shift, M.Shift) throws -> Swift.Bool) throws -> Swift.Array<M.Shift>" (convert ty="@noescape (M.Shift, M.Shift) throws -> Swift.Bool" loc=16:30 how=func (closure ty="@noescape (M.Shift, M.Shift) -> Swift.Bool" loc=16:30 number=0 iso=none params={ (param @"$0" ty="M.Shift") (param @"$1" ty="M.Shift") } {
+    (return (call ty="Swift.Bool" loc=16:41 ref=@"Foundation.Date.<(_:_:)"#"(Foundation.Date, Foundation.Date) -> Swift.Bool" base=(type ty="Foundation.Date.Type" loc=16:41) func="@Sendable (Foundation.Date, Foundation.Date) -> Swift.Bool" (member ty="Foundation.Date" loc=16:35 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=16:32 ref=@"$0")) (member ty="Foundation.Date" loc=16:46 ref=@"M.Shift.start" base=(var ty="M.Shift" loc=16:43 ref=@"$1"))))
+  }))) func="(@noescape (M.Shift) -> Swift.String) -> Swift.Array<Swift.String>" (closure ty="@noescape (M.Shift) -> Swift.String" loc=16:58 number=1 iso=none params={ (param @"$0~2" ty="M.Shift") } {
+    (return (member ty="Swift.String" loc=16:63 ref=@"M.Shift.name" base=(var ty="M.Shift" loc=16:60 ref=@"$0~2")))
+  })))
+}
+body @"M.Roster.name(at:)"#"(Foundation.Date) -> Swift.Optional<Swift.String>" {
+  (return loc=20:9 (opt_scope ty="Swift.Optional<Swift.String>" loc=20:54 (convert ty="Swift.Optional<Swift.String>" how=wrap (member ty="Swift.String" loc=20:54 ref=@"M.Shift.name" base=(opt_bind ty="M.Shift" loc=20:52 (call ty="Swift.Optional<M.Shift>" loc=20:23 ref=@"Swift.Sequence.first(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Shift>>" base=(member ty="Swift.Array<M.Shift>" loc=20:16 ref=@"M.Roster.shifts" base=(var ty="M.Roster" loc=20:16 ref=@"self")) func="(@noescape (M.Shift) throws -> Swift.Bool) throws -> Swift.Optional<M.Shift>" (convert ty="@noescape (M.Shift) throws -> Swift.Bool" loc=20:29 how=func (closure ty="@noescape (M.Shift) -> Swift.Bool" loc=20:29 number=0 iso=none params={ (param @"$0" ty="M.Shift") } captures={ (value var=@"moment" ty="Foundation.Date") } {
+    (return (call ty="Swift.Bool" loc=20:34 ref=@"M.Shift.contains(_:)"#"(Foundation.Date) -> Swift.Bool" base=(var ty="M.Shift" loc=20:31 ref=@"$0") func="(Foundation.Date) -> Swift.Bool" (var ty="Foundation.Date" loc=20:43 ref=@"moment")))
+  }))))))))
+}
+body @"M.Roster.latestEnd()"#"() -> Foundation.Date" {
+  (return loc=24:9 (call ty="Foundation.Date" loc=24:44 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Foundation.Date>" func="(consuming Swift.Optional<Foundation.Date>, @autoclosure @noescape () throws -> Foundation.Date) throws -> Foundation.Date" (call ty="Swift.Optional<Foundation.Date>" loc=24:38 ref=@"Swift.Sequence.max()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Foundation.Date>>" base=(call ty="Swift.Array<Foundation.Date>" loc=24:23 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Shift>, Foundation.Date, Swift.Never>" base=(member ty="Swift.Array<M.Shift>" loc=24:16 ref=@"M.Roster.shifts" base=(var ty="M.Roster" loc=24:16 ref=@"self")) func="(@noescape (M.Shift) -> Foundation.Date) -> Swift.Array<Foundation.Date>" (closure ty="@noescape (M.Shift) -> Foundation.Date" loc=24:27 number=0 iso=none params={ (param @"$0" ty="M.Shift") } {
+    (return (member ty="Foundation.Date" loc=24:32 ref=@"M.Shift.end" base=(var ty="M.Shift" loc=24:29 ref=@"$0")))
+  })) func="() -> Swift.Optional<Foundation.Date>") (closure ty="@noescape () throws -> Foundation.Date" loc=24:47 number=0 auto iso=none params={ } { (return (var ty="Foundation.Date" loc=24:48 ref=@"Foundation.Date.distantPast" base=(type ty="Foundation.Date.Type" loc=24:47))) })))
+}

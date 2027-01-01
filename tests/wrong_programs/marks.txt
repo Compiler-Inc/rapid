@@ -1,0 +1,43 @@
+=== attr_objc_struct
+import Foundation
+@objc struct S {}
+--- a.swift:2 invalid_decl_attribute
+=== attr_objc_nonclass_type
+import Foundation
+struct T {}
+class C: NSObject { @objc func a(_ t: T) {} }
+--- a.swift:3 objc_invalid_on_func_single_param_type
+=== attr_main_two
+@main struct A { static func main() {} }
+@main struct B { static func main() {} }
+--- a.swift:1 attr_ApplicationMain_multiple
+--- a.swift:2 attr_ApplicationMain_multiple
+=== attr_discardable_ok_wrongarg
+@available(iOS foo) func f() {}
+--- a.swift:1 attr_expected_comma
+=== attr_wrapper_novalue
+@propertyWrapper struct W {}
+--- a.swift:1 property_wrapper_no_value_property
+=== attr_wrapper_type
+@propertyWrapper struct W { var wrappedValue: Int }
+struct S { @W var n: String = "x" }
+--- a.swift:2 cannot_convert_initializer_value
+=== attr_builder_noblock
+@resultBuilder struct B {}
+--- a.swift:1 result_builder_static_buildblock_or_buildpartialblock
+=== attr_dynamic_member
+@dynamicMemberLookup struct D {}
+--- a.swift:1 invalid_dynamic_member_lookup_type
+=== attr_dynamic_member_type
+@dynamicMemberLookup struct D { subscript(dynamicMember k: String) -> Int { 1 } }
+func f(_ d: D) -> String { d.foo }
+--- a.swift:2 cannot_convert_to_return_type
+=== attr_unavailable
+@available(*, unavailable) func g() {}
+func f() { g() }
+--- a.swift:2 availability_decl_unavailable
+=== attr_available_new
+import Foundation
+@available(macOS 99, *) func g() {}
+func f() { g() }
+--- a.swift:3 availability_decl_only_in

@@ -1,0 +1,67 @@
+decls {
+func house(floors: Int, garden: Bool) -> Tree { }
+}
+
+decls {
+indirect enum Tree {
+    case leaf(String, weight: Int)
+    case branch(String, [Tree])
+
+    var weight: Int { get { } }
+
+    func outline(indent: Int = 0) -> [String] { }
+}
+}
+
+decls {
+@resultBuilder
+enum TreeBuilder {
+    static func buildExpression(_ tree: Tree) -> [Tree] { }
+    static func buildExpression(_ name: String) -> [Tree] { }
+    static func buildBlock(_ parts: [Tree]...) -> [Tree] { }
+    static func buildOptional(_ part: [Tree]?) -> [Tree] { }
+    static func buildEither(first part: [Tree]) -> [Tree] { }
+    static func buildEither(second part: [Tree]) -> [Tree] { }
+    static func buildArray(_ parts: [[Tree]]) -> [Tree] { }
+}
+
+func branch(_ name: String, @TreeBuilder _ children: () -> [Tree]) -> Tree { }
+}
+
+decls {
+let large: M.Tree = house(floors: 2, garden: true)
+let small: M.Tree = house(floors: 1, garden: false)
+let hand: M.Tree = branch("root") {
+    "twig"
+    small
+}
+}
+
+body @"M.TreeBuilder.buildExpression(_:)"#"(M.Tree) -> Swift.Array<M.Tree>" {
+  (return (array ty="Swift.Array<M.Tree>" loc=3:59 (var ty="M.Tree" loc=3:60 ref=@"tree")))
+}
+body @"M.TreeBuilder.buildExpression(_:)"#"(Swift.String) -> Swift.Array<M.Tree>" {
+  (return (array ty="Swift.Array<M.Tree>" loc=4:61 (case ty="M.Tree" loc=4:63 ref=@"M.Tree.leaf(_:weight:)" func="(Swift.String, Swift.Int) -> M.Tree" (var ty="Swift.String" loc=4:68 ref=@"name") (member ty="Swift.Int" loc=4:87 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=4:82 ref=@"name")))))
+}
+body @"M.TreeBuilder.buildBlock(_:)"#"(Swift.Array<M.Tree>...) -> Swift.Array<M.Tree>" {
+  (return (call ty="Swift.Array<M.Tree>" loc=5:66 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Array<M.Tree>>, Swift.Array<M.Tree>>" base=(var ty="Swift.Array<Swift.Array<M.Tree>>" loc=5:60 ref=@"parts") func="(@noescape (Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>" (convert ty="@noescape (Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>" loc=5:74 how=func (closure ty="@noescape (Swift.Array<M.Tree>) -> Swift.Array<M.Tree>" loc=5:74 number=0 iso=none params={ (param @"$0" ty="Swift.Array<M.Tree>") } {
+    (return (var ty="Swift.Array<M.Tree>" loc=5:76 ref=@"$0"))
+  }))))
+}
+body @"M.TreeBuilder.buildOptional(_:)"#"(Swift.Optional<Swift.Array<M.Tree>>) -> Swift.Array<M.Tree>" {
+  (return (call ty="Swift.Array<M.Tree>" loc=6:65 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Array<M.Tree>>" func="(consuming Swift.Optional<Swift.Array<M.Tree>>, @autoclosure @noescape () throws -> Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>" (var ty="Swift.Optional<Swift.Array<M.Tree>>" loc=6:60 ref=@"part") (closure ty="@noescape () throws -> Swift.Array<M.Tree>" loc=6:68 number=0 auto iso=none params={ } { (return (array ty="Swift.Array<M.Tree>" loc=6:68)) })))
+}
+body @"M.TreeBuilder.buildEither(first:)"#"(Swift.Array<M.Tree>) -> Swift.Array<M.Tree>" {
+  (return (var ty="Swift.Array<M.Tree>" loc=7:61 ref=@"part"))
+}
+body @"M.TreeBuilder.buildEither(second:)"#"(Swift.Array<M.Tree>) -> Swift.Array<M.Tree>" {
+  (return (var ty="Swift.Array<M.Tree>" loc=8:62 ref=@"part"))
+}
+body @"M.TreeBuilder.buildArray(_:)"#"(Swift.Array<Swift.Array<M.Tree>>) -> Swift.Array<M.Tree>" {
+  (return (call ty="Swift.Array<M.Tree>" loc=9:65 ref=@"Swift.Sequence.flatMap(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> Swift.Array<$1_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Array<M.Tree>>, Swift.Array<M.Tree>>" base=(var ty="Swift.Array<Swift.Array<M.Tree>>" loc=9:59 ref=@"parts") func="(@noescape (Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>" (convert ty="@noescape (Swift.Array<M.Tree>) throws -> Swift.Array<M.Tree>" loc=9:73 how=func (closure ty="@noescape (Swift.Array<M.Tree>) -> Swift.Array<M.Tree>" loc=9:73 number=0 iso=none params={ (param @"$0" ty="Swift.Array<M.Tree>") } {
+    (return (var ty="Swift.Array<M.Tree>" loc=9:75 ref=@"$0"))
+  }))))
+}
+body @"M.branch(_:_:)"#"(Swift.String, @noescape () -> Swift.Array<M.Tree>) -> M.Tree" {
+  (return loc=13:5 (case ty="M.Tree" loc=13:13 ref=@"M.Tree.branch(_:_:)" func="(Swift.String, Swift.Array<M.Tree>) -> M.Tree" (var ty="Swift.String" loc=13:20 ref=@"name") (call ty="Swift.Array<M.Tree>" loc=13:26 value=(var ty="@noescape () -> Swift.Array<M.Tree>" loc=13:26 ref=@"children") func="@noescape () -> Swift.Array<M.Tree>")))
+}

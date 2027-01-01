@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+struct Row { var cells: [Int?] }
+//--- b.swift
+func sum(_ r: Row) -> Int {
+    var t = 0
+    for case let c? in r.cells { t += c }
+    return t
+}
+func holes(_ r: Row) -> Int {
+    var t = 0
+    for case nil in r.cells { t += 1 }
+    return t
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let r = Row(cells: [1, nil, 3, nil, nil, 10])
+        print(sum(r), holes(r))
+        print(sum(Row(cells: [])), holes(Row(cells: [])))
+    }
+}
+//=== expect
+14 3
+0 0

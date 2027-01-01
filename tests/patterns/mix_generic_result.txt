@@ -1,0 +1,42 @@
+//=== Main
+//--- a.swift
+enum Outcome<T, E: Error> { case value(T), error(E), pending(Int) }
+enum Why: Error { case timeout(Int), refused }
+//--- b.swift
+extension Outcome {
+    func map<U>(_ f: (T) -> U) -> Outcome<U, E> {
+        switch self {
+        case .value(let v): return .value(f(v))
+        case .error(let e): return .error(e)
+        case .pending(let n): return .pending(n)
+        }
+    }
+    func get() throws -> T? {
+        switch self {
+        case .value(let v): return v
+        case .error(let e): throw e
+        case .pending: return nil
+        }
+    }
+}
+func show(_ o: Outcome<String, Why>) {
+    do {
+        guard case let v? = try o.map({ $0 + "!" }).get() else { print("pending"); return }
+        print("value", v)
+    } catch Why.timeout(let n) where n > 10 { print("long timeout", n)
+    } catch Why.timeout { print("timeout")
+    } catch { print("refused") }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for o in [Outcome<String, Why>.value("v"), .error(.timeout(5)), .error(.timeout(50)), .error(.refused), .pending(2)] { show(o) }
+    }
+}
+//=== expect
+value v!
+timeout
+long timeout 50
+refused
+pending

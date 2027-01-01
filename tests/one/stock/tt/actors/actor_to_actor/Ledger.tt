@@ -1,0 +1,54 @@
+decls {
+actor Ledger {
+    private var lines: [String] = []
+
+    func write(_ line: String) -> Int { }
+
+    func all() -> [String] { }
+}
+}
+
+decls {
+enum PurseError: Error {
+    case short(Int)
+}
+
+actor Purse {
+    nonisolated let owner: String
+    private var coins: Int
+    private let ledger: Ledger
+
+    init(owner: String, coins: Int, ledger: Ledger) { }
+
+    var balance: Int { get { } }
+
+    func receive(_ amount: Int, from other: String) async { }
+
+    func give(_ amount: Int, to other: Purse) async throws -> Int { }
+}
+}
+
+decls {
+func trade(_ amounts: [Int], from giver: Purse, to taker: Purse) async -> [String] { }
+}
+
+decls {
+let ledger: M.Ledger = Ledger()
+let rosa: M.Purse = Purse(owner: "rosa", coins: 90, ledger: ledger)
+let finn: M.Purse = Purse(owner: "finn", coins: 5, ledger: ledger)
+}
+
+body @"M.Ledger.write(_:)"#"(Swift.String) -> Swift.Int" {
+  (expr (call ty="()" loc=5:15 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=5:9 ref=@"M.Ledger.lines" dispatch=class base=(var ty="M.Ledger" loc=5:9 ref=@"self")) func="(consuming Swift.String) -> ()" (var ty="Swift.String" loc=5:22 ref=@"line")))
+  (return loc=6:9 (member ty="Swift.Int" loc=6:22 ref=@"Swift.Array.count" subs="<Swift.String>" base=(load ty="Swift.Array<Swift.String>" loc=6:16 (member ty="Swift.Array<Swift.String>" lvalue loc=6:16 ref=@"M.Ledger.lines" dispatch=class base=(var ty="M.Ledger" loc=6:16 ref=@"self")))))
+}
+body @"M.Ledger.all()"#"() -> Swift.Array<Swift.String>" {
+  (return loc=10:9 (load ty="Swift.Array<Swift.String>" loc=10:16 (member ty="Swift.Array<Swift.String>" lvalue loc=10:16 ref=@"M.Ledger.lines" dispatch=class base=(var ty="M.Ledger" loc=10:16 ref=@"self"))))
+}
+body @"M.Ledger.deinit" { }
+body @"M.Ledger.init()"#"() -> M.Ledger" {
+  (return)
+}
+body @"M.Ledger.unownedExecutor.get" {
+  (return (call ty="_Concurrency.UnownedSerialExecutor" ref=@"_Concurrency.UnownedSerialExecutor.init(_:)"#"(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" allocating base=(type ty="_Concurrency.UnownedSerialExecutor.Type") func="(Builtin.Executor) -> _Concurrency.UnownedSerialExecutor" (builtin ty="Builtin.Executor" name="buildDefaultActorExecutorRef" subs="<M.Ledger>" (var ty="M.Ledger" ref=@"self"))))
+}

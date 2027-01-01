@@ -1,0 +1,17 @@
+//=== Main
+//--- a.swift
+private struct P { var s: String; var n: Int }
+struct S { private var p: P; init(_ n: Int) { p = P(s: "a long text that does not fit inline " + String(n), n: n) }; func show() -> String { return p.s + " " + String(p.n) } }
+//--- b.swift
+private struct P { var x: Int }
+struct T { private var p: P; init(_ n: Int) { p = P(x: n) }; func show() -> String { return String(p.x) } }
+//--- c.swift
+func keep(_ s: S) -> S { let k = s; return k }
+func keep(_ t: T) -> T { let k = t; return k }
+struct Both { var t: T; var s: S; var n: Int }
+func both(_ n: Int) -> Both { return Both(t: T(n), s: S(n), n: n) }
+//--- main.swift
+for i in 1..<3 { let b = both(i); let c = b; print(keep(c.s).show(), keep(c.t).show(), c.n) }
+//=== expect
+a long text that does not fit inline 1 1 1 1
+a long text that does not fit inline 2 2 2 2

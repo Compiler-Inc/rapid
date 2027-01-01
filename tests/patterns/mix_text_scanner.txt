@@ -1,0 +1,64 @@
+//=== Main
+//--- a.swift
+enum Mode { case plain, quoted(Character), escape(back: Character), comment(depth: Int) }
+enum Piece: Equatable { case word(String), text(String) }
+//--- b.swift
+func scan(_ s: String) -> (pieces: [Piece], clean: Bool) {
+    var mode = Mode.plain, cur = "", out: [Piece] = []
+    func flush() { if !cur.isEmpty { out.append(.word(cur)); cur = "" } }
+    for c in s {
+        switch (mode, c) {
+        case (.plain, "\""), (.plain, "'"): flush(); mode = .quoted(c)
+        case (.plain, "("): flush(); mode = .comment(depth: 1)
+        case (.plain, " "): flush()
+        case (.plain, _): cur.append(c)
+        case (.quoted(let q), "\\"): mode = .escape(back: q)
+        case (.quoted(let q), _) where c == q: out.append(.text(cur)); cur = ""; mode = .plain
+        case (.quoted, _): cur.append(c)
+        case (.escape(let q), "n"): cur.append("|"); mode = .quoted(q)
+        case (.escape(let q), let other): cur.append(other); mode = .quoted(q)
+        case (.comment(let d), "("): mode = .comment(depth: d + 1)
+        case (.comment(1), ")"): mode = .plain
+        case (.comment(let d), ")"): mode = .comment(depth: d - 1)
+        case (.comment, _): continue
+        }
+    }
+    guard case .plain = mode else { return (out, false) }
+    flush()
+    return (out, true)
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for s in ["ab cd", "say \"it's \\n \\\"ok\\\"\" now", "a (b (c) d) e", "x 'open", "'' y", "(("] {
+            let r = scan(s)
+            for p in r.pieces {
+                switch p {
+                case .word("now"): print("NOW")
+                case .word(let w): print("word", w)
+                case .text(""): print("empty text")
+                case .text(let t): print("text", t)
+                }
+            }
+            print(r.clean)
+        }
+    }
+}
+//=== expect
+word ab
+word cd
+true
+word say
+text it's | "ok"
+NOW
+true
+word a
+word e
+true
+word x
+false
+empty text
+word y
+true
+false

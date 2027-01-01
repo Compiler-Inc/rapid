@@ -1,0 +1,5 @@
+let shape = Shape(), square = Square()
+print(shape.direct(), square.direct())
+print(shape.nested(), square.nested())
+print(Shape.fromStatic(), Square.fromStatic())
+print(Point().direct(), Point.fromStatic())

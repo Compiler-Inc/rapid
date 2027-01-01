@@ -1,0 +1,168 @@
+--- a/one/abi_explode.c
++++ b/one/abi_explode.c
+@@ -221,7 +221,7 @@ bool abi_native_results(AbiBuild *b, const IrSlotTy *slots, uint32_t count, AbiR
+     *out = (AbiResults){.align = 1};
+     if (!count) return true;
+     if (!slots) return false;
+-    Shape s = {.cx = b->cx, .arena = b->arena, .in = b->call->sig->generics};
++    Shape s = {.cx = b->cx, .arena = b->arena, .in = abi_scope(b)};
+     AbiResult *direct = ONE_NEW_N(b->arena, AbiResult, count);
+     for (uint32_t i = 0; i < count; ++i) {
+         const IrSlotTy *slot = slots + i;
+--- a/one/abi_internal.h
++++ b/one/abi_internal.h
+@@ -31,6 +31,11 @@ const char *abi_problem(const AbiBuild *b);
+ const AbiCall *abi_plan_checked(OneCx *cx, const IrSig *sig, const Substs *subs,
+                                 const GenSig *in, const char **why);
+ 
++/* The signature that the types of a call are read in: its own, or for a function value and an entry the one around it. */
++static inline const GenSig *abi_scope(const AbiBuild *b) {
++    return b->call->sig->generics ? b->call->sig->generics : b->in;
++}
++
+ static inline bool abi_add_u32(uint32_t a, uint32_t b, uint32_t *out) {
+     if (b > UINT32_MAX - a) return false;
+     *out = a + b;
+--- a/one/abi_swift.c
++++ b/one/abi_swift.c
+@@ -63,7 +63,7 @@ static bool dedicated_self(AbiBuild *b, const Ty *ty) {
+     if (ty->kind == TY_NOMINAL && ty->as.nominal.decl)
+         return ty->as.nominal.decl->kind == DCL_CLASS || ty->as.nominal.decl->kind == DCL_ACTOR;
+     return (ty->kind == TY_PARAM || ty->kind == TY_ASSOC || ty->kind == TY_SELF) &&
+-           ty_is_class(b->cx, ty, b->call->sig->generics);
++           ty_is_class(b->cx, ty, abi_scope(b));
+ }
+ 
+ static bool native_param(AbiBuild *b, uint32_t i, uint32_t ir_index) {
+@@ -78,7 +78,7 @@ static bool native_param(AbiBuild *b, uint32_t i, uint32_t ir_index) {
+ 
+     const AbiPiece *pieces;
+     uint32_t n;
+-    if (!abi_shape(b->cx, b->arena, type, sig->generics, &pieces, &n)) return false;
++    if (!abi_shape(b->cx, b->arena, type, abi_scope(b), &pieces, &n)) return false;
+     if (isolation && (n != 2 || pieces[0].cls != ABI_WORD || pieces[1].cls != ABI_WORD))
+         return false;
+     if (abi_needs_memory(pieces, n)) {
+@@ -378,9 +378,20 @@ static const AbiCall *plan(OneCx *cx, Entry k, const char **why) {
+     return call;
+ }
+ 
++static bool dependent_slots(const IrSlotTy *slots, uint32_t n) {
++    for (uint32_t i = 0; i < n; ++i)
++        if (ty_is_dependent(slots[i].ty)) return true;
++    return false;
++}
++
++static bool dependent(const IrSig *sig) {
++    return dependent_slots(sig->params, sig->param_count) || dependent_slots(sig->results, sig->result_count) ||
++           dependent_slots(sig->yields, sig->yield_count) || (sig->error && dependent_slots(sig->error, 1));
++}
++
+ const AbiCall *abi_plan_checked(OneCx *cx, const IrSig *sig, const Substs *subs,
+                                 const GenSig *in, const char **why) {
+-    Entry k = {.sig = sig, .subs = subs, .in = subs ? in : NULL};
++    Entry k = {.sig = sig, .subs = subs, .in = subs || (sig && !sig->generics && dependent(sig)) ? in : NULL};
+     if (sig && sig->foreign) {
+         k.variadic = sig->foreign->variadic;
+         k.fixed = sig->foreign->fixed_args;
+--- a/one/em_frame.c
++++ b/one/em_frame.c
+@@ -1,4 +1,4 @@
+-#include "em_internal.h"
++#include "em_closure.h"
+ 
+ bool em_ok(const EmFn *e) {
+     return e && e->state && one_clean_since(e->cx, e->state->mark) &&
+@@ -117,6 +117,14 @@ static bool home(EmFn *e, EmPlan *plan, const IrValue *v) {
+ 
+ static uint64_t rounded(uint32_t size) { return ((uint64_t)size + 15) & ~UINT64_C(15); }
+ 
++static bool stack_closure(EmFn *e, EmPlan *plan, const IrInst *i) {
++    const AbiBox *box = em_closure_context(e, i);
++    if (!box) return false;
++    if (!plan->owners) plan->owners = ONE_NEW_N(e->cx->scratch, uint32_t, e->f->value_count);
++    return reserve(plan, box->size, 16, &plan->owners[i->results[0]->id]) ||
++           frame_error(e, ONE_WHY_UNSUPPORTED, "no room for a closure context");
++}
++
+ /* Handlers that pin a reference across a runtime call may use the saved
+  * bank. Their work areas are released before the next instruction. */
+ static uint64_t instruction_space(EmFn *e, const IrInst *i, bool *holds) {
+@@ -218,6 +226,7 @@ bool em_plan(EmFn *e, EmPlan *p) {
+             if (!references(e, p, i)) return false;
+             for (uint32_t j = 0; j < i->result_count; ++j)
+                 if (!home(e, p, i->results[j])) return false;
++            if (i->op == IR_PARTIAL_APPLY_OP && (i->at.flags & IR_F_ON_STACK) && !stack_closure(e, p, i)) return false;
+             if (i->op == IR_BEGIN_ACCESS_OP && (i->at.flags & IR_F_DYNAMIC)) {
+                 if (!p->accesses) p->accesses = ONE_NEW_N(a, uint32_t, f->value_count);
+                 if (!reserve(p, 24, 8, &p->accesses[i->results[0]->id])) goto too_large;
+--- a/one/em_misc.c
++++ b/one/em_misc.c
+@@ -37,6 +37,7 @@ bool em_op_alloc_stack(EmFn *e, const IrInst *i) {
+ bool em_op_dealloc_stack(EmFn *e, const IrInst *i) {
+     IrValue *v = i->operands[0];
+     if (e->homes[v->id].kind == EM_HOME_FRAME_ADDR) return true;
++    if (v->def && v->def->op == IR_PARTIAL_APPLY_OP) return true;      /* in the frame */
+     if (!v->def || v->def->op != IR_ALLOC_STACK_OP)
+         return em_refuse(e, ONE_WHY_UNSUPPORTED, ONE_CAP_BASE, i, "stack storage owner is unknown");
+     return em_dynamic_free(e, v);
+--- a/one/em_module.c
++++ b/one/em_module.c
+@@ -71,7 +71,7 @@ static bool sync_function(EmModule *em, IrFunc *f) {
+     EmPlan plan = {0};
+     const char *why;
+     EmFn e = {.em = em, .cx = cx, .f = f, .frame = EM_SYNC, .state = &state,
+-              .plan = &plan, .abi = abi_plan_checked(cx, f->sig, NULL, NULL, &why)};
++              .plan = &plan, .abi = abi_plan_checked(cx, f->sig, NULL, f->generics, &why)};
+     if (!e.abi)
+         return one_refuse(cx, ONE_EMIT, ONE_WHY_UNKNOWN, ONE_CAP_BASE, f->loc,
+                           "unknown entry calling convention for %s", why);
+--- a/one/sym_data.c
++++ b/one/sym_data.c
+@@ -290,7 +290,7 @@ static bool put_old_context(OneCx *cx, OneText *kinds, OneText *names, const Dcl
+ static const char *runtime_name(OneCx *cx, const Dcl *cls) {
+     const struct SdkForeign *c = dcl_foreign(cx, cls);
+     if (c) return c->kind == SDK_FOREIGN_OBJC_CLASS && c->c_name && c->c_name[0] ? c->c_name : NULL;
+-    static const char *const kAttrs[] = {"objc", "_objcRuntimeName"};
++    static const char *const kAttrs[] = {"@objc", "@_objcRuntimeName"};
+     for (size_t i = 0; i < sizeof(kAttrs) / sizeof(*kAttrs); i++)
+         for (uint32_t k = 0; cls->ast && k < cls->ast->attrs.count; k++) {
+             const AstAttr *a = &cls->ast->attrs.items[k];
+--- a/one/tl_info.c
++++ b/one/tl_info.c
+@@ -266,9 +266,24 @@ static bool code_only_info(const Ty *t, TlClass k, TlInfo *out) {
+ 
+ /* ---- tl_info ---- */
+ 
++/* A block: a header of 32 bytes, then the captured value. It is not moved by its bits: the runtime copies it. */
++static void storage_info(OneCx *cx, const Ty *t, const GenSig *sig, TlInfo *out) {
++    const TlInfo *held = tl_info(cx, t->as.inner, sig);
++    out->is.known = held->is.known;
++    if (!held->is.known || !held->fixed) return;
++    out->fixed = true;
++    out->align = held->align > 8 ? held->align : 8;
++    out->size = ((32 + held->align - 1) & ~(held->align - 1)) + held->size;
++    out->stride = (out->size + out->align - 1) & ~(out->align - 1);
++}
++
+ static void find_info(OneCx *cx, const Ty *t, const GenSig *sig, TlInfo *out) {
+     *out = (TlInfo){.is = tl_class(cx, t, sig)};
+     if (!out->is.known || code_only_info(t, out->is, out)) return;
++    if (ty_is(t, TY_BLOCK_STORAGE)) {
++        storage_info(cx, t, sig, out);
++        return;
++    }
+     const Dcl *d = ty_is(t, TY_NOMINAL) ? t->as.nominal.decl : NULL;
+     out->raw_layout = d && (d->flags & DCL_F_RAW_LAYOUT);
+     Laid l;
+@@ -334,6 +349,10 @@ bool tl_field_offset(OneCx *cx, const Ty *aggregate, const Dcl *field, uint32_t
+     }
+     if (d ? d->kind != DCL_STRUCT : !ty_is(aggregate, TY_TUPLE)) return false;
+     if (d && field && !number_of_field(cx, d, field, &index)) return false;
++    if (!index) {
++        *offset = 0;
++        return true;
++    }
+     Laid l;
+     if (!lay_out(cx, aggregate, in, &l) || !l.layout->fixed || !l.layout->offsets) return false;
+     size_t count = d ? l.type->decl->nfields : l.type->nelems;

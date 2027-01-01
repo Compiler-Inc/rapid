@@ -1,0 +1,7 @@
+var song = Song(title: "rain", minutes: 3)
+print(song.title, song.clock, song.rating, song.length == .short)
+song.rate(9)
+let longer = song.extended(by: 65)
+print(longer.title, longer.clock, longer.rating, longer.length == .long)
+print(song.clock, song.rating, song[179], song[180], song[-1])
+print(Song.silence.clock, Song.silence.rating, Song.silence.extended(by: 1).seconds)

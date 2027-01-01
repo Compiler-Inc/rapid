@@ -1,0 +1,46 @@
+decls {
+func sources(_ paths: [FilePath]) -> [String] { }
+
+func shortened(_ text: String, _ limit: Int) -> String { }
+
+func mentions(_ text: String, _ word: String) -> Bool { }
+
+func withoutPrefix(_ text: String, _ prefix: String) -> String { }
+}
+
+decls {
+struct FilePath {
+    var text: String
+
+    var isAbsolute: Bool { get { } }
+
+    var fileExtension: String? { get { } }
+
+    var name: String { get { } }
+
+    func has(_ ending: String) -> Bool { }
+}
+}
+
+decls {
+let paths: Swift.Array<M.FilePath> = ["/home/notes.txt", "photo.old.png", "/etc/.hidden.txt", "README", "a/b/c.txt"].map { FilePath(text: $0) }
+}
+
+body @"M.FilePath.isAbsolute.get" {
+  (return (call ty="Swift.Bool" loc=4:33 ref=@"Swift.String.hasPrefix(_:)"#"(Swift.String) -> Swift.Bool" base=(member ty="Swift.String" loc=4:28 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=4:28 ref=@"self")) func="(Swift.String) -> Swift.Bool" (string ty="Swift.String" loc=4:43 text="/" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.FilePath.fileExtension.get" {
+  (guard loc=7:9 cond=(match pat=(some ty="Swift.Optional<Swift.String.Index>" (var ty="Swift.String.Index" let @"dot")) (call ty="Swift.Optional<Swift.String.Index>" loc=7:30 ref=@"Swift.BidirectionalCollection.lastIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.String>" base=(member ty="Swift.String" loc=7:25 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=7:25 ref=@"self")) func="(Swift.Character) -> Swift.Optional<Swift.String.Index>" (string ty="Swift.Character" loc=7:44 text="." conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer"))) else= {
+    (return loc=7:56 (nil ty="Swift.Optional<Swift.String>" loc=7:63))
+  })
+  (return loc=8:9 (convert ty="Swift.Optional<Swift.String>" how=wrap (call ty="Swift.String" loc=8:16 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=8:16) func="(borrowing Swift.Substring) -> Swift.String" (subscript ty="Swift.Substring" loc=8:27 ref=@"Swift.Collection.subscript(_:)"#"($1_0) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String, Swift.PartialRangeFrom<Swift.String.Index>>" base=(member ty="Swift.String" loc=8:23 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=8:23 ref=@"self")) func="(Swift.PartialRangeFrom<Swift.String.Index>) -> Swift.Substring" (call ty="Swift.PartialRangeFrom<Swift.String.Index>" loc=8:50 ref=@"Swift.Comparable....(_:)"#"($0_0) -> Swift.PartialRangeFrom<$0_0>" subs="<Swift.String.Index>" base=(type ty="Swift.String.Index.Type" loc=8:50) func="(Swift.String.Index) -> Swift.PartialRangeFrom<Swift.String.Index>" (call ty="Swift.String.Index" loc=8:33 ref=@"Swift.String.index(after:)"#"(Swift.String.Index) -> Swift.String.Index" base=(member ty="Swift.String" loc=8:28 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=8:28 ref=@"self")) func="(Swift.String.Index) -> Swift.String.Index" (var ty="Swift.String.Index" loc=8:46 ref=@"dot")))))))
+}
+body @"M.FilePath.name.get" {
+  (guard loc=12:9 cond=(match pat=(some ty="Swift.Optional<Swift.String.Index>" (var ty="Swift.String.Index" let @"slash")) (call ty="Swift.Optional<Swift.String.Index>" loc=12:32 ref=@"Swift.BidirectionalCollection.lastIndex(of:)"#"($0_0.[Swift.Sequence]Element) -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.String>" base=(member ty="Swift.String" loc=12:27 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=12:27 ref=@"self")) func="(Swift.Character) -> Swift.Optional<Swift.String.Index>" (string ty="Swift.Character" loc=12:46 text="/" conf="Swift.Character: Swift._ExpressibleByBuiltinExtendedGraphemeClusterLiteral" init=@"Swift.Character.init(_builtinExtendedGraphemeClusterLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.Character" raw="Builtin.RawPointer"))) else= {
+    (return loc=12:58 (member ty="Swift.String" loc=12:65 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=12:65 ref=@"self")))
+  })
+  (return loc=13:9 (call ty="Swift.String" loc=13:16 ref=@"Swift.String.init(_:)"#"(borrowing Swift.Substring) -> Swift.String" allocating base=(type ty="Swift.String.Type" loc=13:16) func="(borrowing Swift.Substring) -> Swift.String" (call ty="Swift.Substring" loc=13:38 ref=@"Swift.Collection.dropFirst(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.Substring>" base=(subscript ty="Swift.Substring" loc=13:27 ref=@"Swift.Collection.subscript(_:)"#"($1_0) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.String, Swift.PartialRangeFrom<Swift.String.Index>>" base=(member ty="Swift.String" loc=13:23 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=13:23 ref=@"self")) func="(Swift.PartialRangeFrom<Swift.String.Index>) -> Swift.Substring" (call ty="Swift.PartialRangeFrom<Swift.String.Index>" loc=13:33 ref=@"Swift.Comparable....(_:)"#"($0_0) -> Swift.PartialRangeFrom<$0_0>" subs="<Swift.String.Index>" base=(type ty="Swift.String.Index.Type" loc=13:33) func="(Swift.String.Index) -> Swift.PartialRangeFrom<Swift.String.Index>" (var ty="Swift.String.Index" loc=13:28 ref=@"slash"))) func="(Swift.Int) -> Swift.Substring" (default_arg ty="Swift.Int" loc=13:47 func=@"Swift.Collection.dropFirst(_:)"#"(Swift.Int) -> $0_0.[Swift.Collection]SubSequence" param=0 subs="<Swift.Substring>"))))
+}
+body @"M.FilePath.has(_:)"#"(Swift.String) -> Swift.Bool" {
+  (return loc=17:9 (call ty="Swift.Bool" loc=17:21 ref=@"Swift.String.hasSuffix(_:)"#"(Swift.String) -> Swift.Bool" base=(member ty="Swift.String" loc=17:16 ref=@"M.FilePath.text" base=(var ty="M.FilePath" loc=17:16 ref=@"self")) func="(Swift.String) -> Swift.Bool" (call ty="Swift.String" loc=17:35 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=17:35) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (string ty="Swift.String" loc=17:31 text="." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (var ty="Swift.String" loc=17:37 ref=@"ending"))))
+}

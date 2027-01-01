@@ -1,0 +1,578 @@
+sil_stage raw
+
+decls { struct S { var n: Int } }
+
+opaque @"M.shape()" { "Swift.Int" }
+
+sil_global @counter : $Swift.Int
+sil_global hidden [let] [addressor=@name_addr] [once=@name_once] [token=@name_token] [decl=#M.name] @name : $Swift.String
+sil_global private [let] [static] @table : $Swift.Int, bytes "2A00000000000000"
+
+sil_keypath 0 $M.C to $Swift.Int {
+  settable #M.C.n : $Swift.Int, get @kp_get, set @kp_set
+}
+
+sil_keypath 1 $M.C to $Swift.String {
+  gettable #M.C.subscript : $Swift.String, get @kp_get_sub, equals @kp_eq, hash @kp_hash, args ($Swift.Int) conforms (Swift.Int: Swift.Hashable)
+}
+
+sil_keypath 2 <$0_0> $M.Box<$0_0> to $$0_0 {
+  stored #M.Box.value<$0_0> : $$0_0
+}
+
+sil_keypath 3 $(Swift.Int, M.C) to $Swift.Optional<M.C> {
+  tuple : $M.C, index 1
+  stored #M.C.next : $Swift.Optional<M.C>
+  chain : $M.C
+  wrap : $Swift.Optional<M.C>
+}
+
+sil @name_addr : $@convention(thin) () -> Builtin.RawPointer
+
+sil private @name_once : $@convention(c) (Builtin.RawPointer) -> ()
+
+sil shared [thunk] @kp_get : $@convention(keypath_accessor_getter) (@in_guaranteed M.C) -> @out Swift.Int
+
+sil shared [thunk] @kp_set : $@convention(keypath_accessor_setter) (@in_guaranteed Swift.Int, @in_guaranteed M.C) -> ()
+
+sil shared [thunk] @kp_get_sub : $@convention(keypath_accessor_getter) (@in_guaranteed M.C, @in_guaranteed Swift.Int) -> @out Swift.String
+
+sil shared @kp_eq : $@convention(keypath_accessor_equals) (@in_guaranteed Swift.Int, @in_guaranteed Swift.Int) -> Swift.Bool
+
+sil shared @kp_hash : $@convention(keypath_accessor_hash) (@in_guaranteed Swift.Int) -> Swift.Int
+
+sil @take_int : $@convention(thin) (Swift.Int) -> Swift.Int
+
+sil @take_object : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+
+sil @many : $@convention(thin) (@inout Swift.Int, @in M.S, @sil_sending @owned M.C) -> (@out M.S, Swift.Int, @owned M.C)
+
+sil @generic : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out $0_0
+
+sil @throwing : $@convention(thin) (Swift.Int) -> (Swift.Int, @owned M.C, @error any Swift.Error)
+
+sil @typed : $@convention(thin) () -> @error @trivial M.Oops
+
+sil @typed_memory : $@convention(thin) <$0_0> (@in_guaranteed $0_0) -> @error_indirect $0_0
+
+sil @suspends : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Swift.Optional<any _Concurrency.Actor>) -> ()
+
+sil @coro : $@yield_once @convention(method) (@guaranteed M.C) -> @yields @inout Swift.Int
+
+sil [weak_imported] @printf : $@c_variadic(1) @convention(c) (Builtin.RawPointer) -> @c_signed Builtin.Int32
+
+sil @pixels : $@convention(c) (@c_record(0:8:8:64:word, 8:4:4:32:float) @guaranteed M.S, @c_auto(0:1:4:8:word:z) Swift.Bool) -> @c_homogeneous(0:4:4:32:float, 4:4:4:32:float) M.S
+
+sil @invoke : $@convention(c) (@inout_aliasable @block_storage @callee_guaranteed () -> ()) -> ()
+
+sil @packs : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> ()
+
+sil @objc_run : $@convention(objc_method) (Swift.Int, @guaranteed M.C) -> @autoreleased M.C
+
+sil hidden [ossa] @memory : $@convention(thin) (@guaranteed M.C, @inout Swift.String) -> () {
+bb0(%0 : @guaranteed $M.C, %1 : $*Swift.String):
+  %2 = alloc_stack $Swift.String, var, name "text"
+  %3 = load [copy] %1
+  store %3 to [init] %2
+  %4 = load_borrow %2
+  end_borrow %4
+  %5 = load [take] %2
+  assign %5 to %1
+  dealloc_stack %2
+  %6 = alloc_stack $Swift.Int
+  %7 = ref_element_addr %0, #M.C.n
+  %8 = begin_access [read] [dynamic] %7
+  %9 = load [trivial] %8
+  end_access %8
+  store %9 to [trivial] %6
+  copy_addr %7 to [init] %6
+  copy_addr [take] %6 to %7
+  dealloc_stack %6
+  %10 = begin_access [modify] %1
+  destroy_addr %10
+  end_access %10
+  %11 = alloc_box $Swift.Int, let, name "boxed"
+  %12 = project_box %11, $Swift.Int
+  %13 = mark_uninit [var] %12, let, name "marked"
+  store %9 to [trivial] %13
+  dealloc_box %11, $Swift.Int
+  %14 = alloc_stack $@sil_weak Swift.Optional<M.C>
+  %15 = copy_value %0
+  %16 = enum $Swift.Optional<M.C>, #Swift.Optional.some!enumelt, %15
+  store_ref %16 to [init] %14
+  %17 = load_ref %14
+  %18 = load_ref [take] %14
+  destroy_value %17
+  destroy_value %18
+  dealloc_stack %14
+  destroy_value %16
+  %19 = integer_literal $Builtin.Word, 4
+  %20 = alloc_ref $M.C
+  %21 = ref_tail_addr %20, $Swift.Int
+  %22 = index_addr %21, %19
+  %23 = address_to_pointer %22 to $Builtin.RawPointer
+  %24 = index_raw_pointer %23, %19
+  bind_memory %24, %19 to $*Swift.Int
+  %25 = pointer_to_address %24 to $*Swift.Int
+  %26 = is_unique %1
+  dealloc_ref %20
+  %27 = alloc_ref [tail_elems $Swift.Int * %19] $M.C
+  %28 = metatype $@thick M.C.Type
+  dealloc_partial_ref %27, %28
+  %29 = alloc_ref_dynamic [objc] %28, $M.C
+  dealloc_ref %29
+  %30 = alloc_ref_dynamic [tail_elems $Swift.Int * %19] %28, $M.C
+  dealloc_ref %30
+  return
+}
+
+sil hidden [canonical] [ossa] @flags : $@convention(thin) (Builtin.Int1) -> () {
+bb0(%0 : $Builtin.Int1):
+  %1 = alloc_stack $Builtin.Int1
+  init_flag_set %1, %0
+  %2 = init_flag_get %1
+  dealloc_stack %1
+  cond_br %2, bb1, bb2
+
+bb1:
+  br bb3(%0)
+
+bb2:
+  br bb3(%2)
+
+bb3(%3 : $Builtin.Int1):
+  cond_fail %3, "a \"quoted\"\n\ttext\\"
+  return
+}
+
+sil [ossa] @ownership : $@convention(thin) (@owned M.C, @guaranteed M.C) -> @owned M.C {
+bb0(%0 : @owned $M.C, %1 : @guaranteed $M.C):
+  %2 = begin_borrow %0
+  end_borrow %2
+  %3 = move_value %0
+  fix_lifetime %3
+  %4 = mark_dependence %3 on %1
+  %5 = ref_to_unmanaged %4 to $@sil_unmanaged M.C
+  %6 = unmanaged_to_ref %5 to $M.C
+  %7 = copy_value %6
+  destroy_value %4
+  return %7
+}
+
+sil [ossa] @more_ownership : $@convention(thin) (@guaranteed M.C, @owned M.C, @inout M.E) -> @owned M.C {
+bb0(%0 : @guaranteed $M.C, %1 : @owned $M.C, %2 : $*M.E):
+  %3 = alloc_stack $M.C
+  %4 = store_borrow %0 to %3
+  end_borrow %4
+  dealloc_stack %3
+  end_lifetime %1
+  %5 = unchecked_ownership_conversion %0, @guaranteed to @owned
+  %6 = drop_deinit %5
+  %7 = mark_unresolved_non_copyable_value [consumable_and_assignable] %6
+  %8 = mark_unresolved_non_copyable_value [no_consume_or_assign] %2
+  %9 = unchecked_inplace_enum_data_addr %8, #M.E.c!enumelt
+  %10 = unchecked_value_cast %7 to $M.D
+  retain_value %10
+  release_value %10
+  autorelease_value %10
+  %11 = ref_to_unowned %10 to $@sil_unowned M.C
+  %12 = copy_value %11
+  %13 = strong_copy_unowned_value %12
+  destroy_value %12
+  destroy_value %10
+  return %13
+}
+
+sil [ossa] @shape : $@convention(thin) () -> @out @opaque(M.shape(), 0) {
+bb0(%0 : $*Swift.Int):
+  return
+}
+
+sil [ossa] @escapes : $@convention(thin) (@owned @callee_guaranteed () -> ()) -> Builtin.Int1 {
+bb0(%0 : @owned $@callee_guaranteed () -> ()):
+  %1 = destroy_not_escaped_closure [objc] %0
+  return %1
+}
+
+sil [ossa] @constants : $@convention(thin) () -> () {
+bb0:
+  %0 = integer_literal $Builtin.Int64, -9223372036854775808
+  %1 = integer_literal $Builtin.IntLiteral, 340282366920938463463374607431768211456
+  %2 = float_literal $Builtin.FPIEEE64, 0x3FF0000000000000
+  %3 = string_literal utf8 "caf\xC3\xA9\x00"
+  %4 = string_literal c_string "%d\n"
+  %5 = string_literal bytes "00FF10"
+  %6 = function_ref @take_int : $@convention(thin) (Swift.Int) -> Swift.Int
+  alloc_global @name
+  %7 = global_addr @counter : $*Swift.Int
+  %8 = global_init_addr @name : $*Swift.String
+  %9 = metatype $@thin M.S.Type
+  %10 = objc_protocol #M.Obj : $Builtin.RawPointer
+  %11 = objc_class $@objc_metatype M.C.Type
+  %12 = objc_selector "tick:"
+  %13 = undef $M.S
+  destroy_value %13
+  %14 = has_system_version 26.1.0
+  return
+}
+
+sil [ossa] @parts : $@convention(thin) (@owned M.S, @owned M.E, @owned M.Tree) -> @owned M.E {
+bb0(%0 : @owned $M.S, %1 : @owned $M.E, %2 : @owned $M.Tree):
+  %3 = struct_extract %0, #M.S.n
+  (%4, %5) = destructure_struct %0
+  %6 = struct $M.S (%4, %5)
+  %7 = alloc_stack $M.S
+  store %6 to [init] %7
+  %8 = struct_element_addr %7, #M.S.s
+  destroy_addr %7
+  dealloc_stack %7
+  %9 = tuple (%3, %4)
+  %10 = tuple $(a: Swift.Int, b: Swift.Int) (%3, %4)
+  %11 = tuple ()
+  %12 = tuple_extract %9, 1
+  (%13, %14) = destructure_tuple %10
+  %15 = alloc_stack $(Swift.Int, Swift.Int)
+  %16 = tuple_element_addr %15, 1
+  dealloc_stack %15
+  %17 = alloc_stack $M.E
+  %18 = init_enum_data_addr %17, #M.E.c!enumelt
+  store %3 to [trivial] %18
+  inject_enum_addr %17, #M.E.c!enumelt
+  %19 = take_enum_data_addr %17, #M.E.c!enumelt
+  %20 = integer_literal $Builtin.Int1, -1
+  %21 = integer_literal $Builtin.Int1, 0
+  %22 = select_enum_addr %17, case #M.E.a!enumelt: %20, default %21
+  dealloc_stack %17
+  %23 = select_enum %1, case #M.E.a!enumelt: %20, case #M.E.b!enumelt: %21, default %21
+  %24 = project_enum_box %2, #M.Tree.node!enumelt
+  destroy_value %2
+  switch_enum %1, case #M.E.a!enumelt: bb1, case #M.E.b!enumelt: bb2, default bb3
+
+bb1(%25 : @owned $M.C):
+  %26 = enum $M.E, #M.E.a!enumelt, %25
+  br bb4(%26)
+
+bb2:
+  %27 = enum $M.E, #M.E.b!enumelt
+  br bb4(%27)
+
+bb3(%28 : @owned $M.E):
+  %29 = unchecked_enum_data %28, #M.E.c!enumelt
+  %30 = enum $M.E, #M.E.c!enumelt, %29
+  br bb4(%30)
+
+bb4(%31 : @owned $M.E):
+  return %31
+}
+
+sil [ossa] @switches : $@convention(thin) (@in_guaranteed M.E, Builtin.Int8) -> () {
+bb0(%0 : $*M.E, %1 : $Builtin.Int8):
+  switch_enum_addr %0, case #M.E.a!enumelt: bb1, default bb2
+
+bb1:
+  switch_value %1, case 0: bb2, case 255: bb3, default bb3
+
+bb2:
+  br bb3
+
+bb3:
+  return
+}
+
+sil [ossa] @calls : $@convention(thin) (Swift.Int, @guaranteed M.C, @guaranteed Swift.String) -> () {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $M.C, %2 : @guaranteed $Swift.String):
+  %3 = function_ref @take_int : $@convention(thin) (Swift.Int) -> Swift.Int
+  %4 = apply %3(%0) : $@convention(thin) (Swift.Int) -> Swift.Int
+  %5 = function_ref @take_object : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+  %6 = copy_value %1
+  %7 = apply %5(%6, %2) : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+  %8 = function_ref @many : $@convention(thin) (@inout Swift.Int, @in M.S, @sil_sending @owned M.C) -> (@out M.S, Swift.Int, @owned M.C)
+  %9 = alloc_stack $Swift.Int
+  store %0 to [trivial] %9
+  %10 = alloc_stack $M.S
+  %11 = alloc_stack $M.S
+  %12 = copy_value %2
+  %13 = struct $M.S (%0, %12)
+  store %13 to [init] %11
+  (%14, %15) = apply %8(%10, %9, %11, %7) : $@convention(thin) (@inout Swift.Int, @in M.S, @sil_sending @owned M.C) -> (@out M.S, Swift.Int, @owned M.C)
+  destroy_value %15
+  %16 = function_ref @generic : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out $0_0
+  apply %16<M.S>(%11, %10) : $@convention(thin) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> @out $0_0
+  destroy_addr %11
+  dealloc_stack %11
+  destroy_addr %10
+  dealloc_stack %10
+  dealloc_stack %9
+  %17 = function_ref @printf : $@c_variadic(1) @convention(c) (Builtin.RawPointer) -> @c_signed Builtin.Int32
+  %18 = string_literal utf8 "%d"
+  %19 = integer_literal $Builtin.Int32, 1
+  %20 = apply %17(%18, %19) : $@c_variadic(1) @convention(c) (Builtin.RawPointer, Builtin.Int32) -> @c_signed Builtin.Int32
+  %21 = function_ref @throwing : $@convention(thin) (Swift.Int) -> (Swift.Int, @owned M.C, @error any Swift.Error)
+  (%22, %23) = apply [nothrow] %21(%0) : $@convention(thin) (Swift.Int) -> (Swift.Int, @owned M.C, @error any Swift.Error)
+  destroy_value %23
+  try_apply %21(%0) : $@convention(thin) (Swift.Int) -> (Swift.Int, @owned M.C, @error any Swift.Error), normal bb1, error bb2
+
+bb1(%24 : $Swift.Int, %25 : @owned $M.C):
+  destroy_value %25
+  br bb3
+
+bb2(%26 : @owned $any Swift.Error):
+  destroy_value %26
+  br bb3
+
+bb3:
+  return
+}
+
+sil [ossa] @closures : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned @callee_guaranteed (@owned M.C) -> @owned M.C {
+bb0(%0 : @owned $M.C, %1 : @guaranteed $Swift.String):
+  %2 = function_ref @take_object : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+  %3 = copy_value %1
+  %4 = partial_apply %2(%3) : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+  %5 = partial_apply [on_stack] %2(%1) : $@convention(thin) (@owned M.C, @guaranteed Swift.String) -> @owned M.C
+  dealloc_stack %5
+  %6 = convert_escape_to_noescape %4 to $@noescape @callee_guaranteed (@owned M.C) -> @owned M.C
+  %7 = copy_value %4
+  %8 = destroy_not_escaped_closure %7
+  %9 = function_ref @take_int : $@convention(thin) (Swift.Int) -> Swift.Int
+  %10 = thin_to_thick %9 to $@callee_guaranteed (Swift.Int) -> Swift.Int
+  %11 = convert_function %10 to $@Sendable @callee_guaranteed (Swift.Int) -> Swift.Int
+  %12 = enum $Swift.Optional<any _Concurrency.Actor>, #Swift.Optional.none!enumelt
+  %13 = partial_apply [isolated_any] %9(%12) : $@convention(thin) (Swift.Int) -> Swift.Int
+  %14 = function_extract_isolation %13
+  destroy_value %13
+  destroy_value %0
+  return %4
+}
+
+sil [ossa] @coroutines : $@convention(thin) (@guaranteed M.C, Builtin.Int1) -> () {
+bb0(%0 : @guaranteed $M.C, %1 : $Builtin.Int1):
+  %2 = function_ref @coro : $@yield_once @convention(method) (@guaranteed M.C) -> @yields @inout Swift.Int
+  (%3, %4) = begin_apply %2(%0) : $@yield_once @convention(method) (@guaranteed M.C) -> @yields @inout Swift.Int
+  cond_br %1, bb1, bb2
+
+bb1:
+  end_apply %4
+  return
+
+bb2:
+  abort_apply %4
+  unreachable
+}
+
+sil [ossa] @coroutine : $@yield_once @convention(method) (@guaranteed M.C) -> @yields @inout Swift.Int {
+bb0(%0 : @guaranteed $M.C):
+  %1 = ref_element_addr %0, #M.C.n
+  yield %1, resume bb1, unwind bb2
+
+bb1:
+  return
+
+bb2:
+  unwind
+}
+
+sil [ossa] @methods : $@convention(method) (Swift.Int, @guaranteed M.D) -> () {
+bb0(%0 : $Swift.Int, %1 : @guaranteed $M.D):
+  %2 = upcast %1 to $M.C
+  %3 = class_method %2, #M.C.set : (M.C) -> (Swift.Int) -> (), $@convention(method) (Swift.Int, @guaranteed M.C) -> ()
+  %4 = class_method %2, #M.C.set : (M.C) -> (Swift.String) -> (), $@convention(method) (@guaranteed Swift.String, @guaranteed M.C) -> ()
+  %5 = class_method %2, #M.C.n!getter : (M.C) -> () -> Swift.Int, $@convention(method) (@guaranteed M.C) -> Swift.Int
+  %6 = class_method %2, #M.C.n!setter : (M.C) -> (Swift.Int) -> (), $@convention(method) (Swift.Int, @guaranteed M.C) -> ()
+  %7 = class_method %2, #M.C.subscript!getter : (M.C) -> (Swift.Int) -> Swift.String, $@convention(method) (Swift.Int, @guaranteed M.C) -> @owned Swift.String
+  %8 = metatype $@thick M.C.Type
+  %9 = class_method %8, #M.C.set : (M.C.Type) -> (Swift.String) -> (), $@convention(method) (@guaranteed Swift.String, @thick M.C.Type) -> ()
+  %10 = class_method %8, #M.C.init!allocator : (M.C.Type) -> () -> M.C, $@convention(method) (@thick M.C.Type) -> @owned M.C
+  %11 = class_method %2, #M.C.init!initializer : (M.C.Type) -> () -> M.C, $@convention(method) (@owned M.C) -> @owned M.C
+  %12 = super_method %1, #M.C.set : (M.C) -> (Swift.Int) -> (), $@convention(method) (Swift.Int, @guaranteed M.C) -> ()
+  %13 = objc_method %2, #M.C.next!getter.foreign : (M.C) -> () -> Swift.Optional<M.C>, $@convention(objc_method) (@guaranteed M.C) -> @autoreleased Swift.Optional<M.C>, selector "next"
+  %14 = objc_super_method %1, #M.C.set!foreign : (M.C) -> (Swift.Int) -> (), $@convention(objc_method) (Swift.Int, @guaranteed M.C) -> (), selector "set:"
+  %15 = witness_method $M.S, #M.P.run : ($0_0) -> () -> () : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> ()
+  %16 = witness_method $M.S, #M.P.size!getter : ($0_0) -> () -> Swift.Int : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@in_guaranteed $0_0) -> Swift.Int
+  %17 = witness_method $M.S, #M.P.init!allocator : ($0_0.Type) -> () -> $0_0 : $@convention(witness_method: M.P) <$0_0 where $0_0: M.P> (@thick $0_0.Type) -> @out $0_0
+  %18 = value_metatype $@thick M.C.Type, %2
+  return
+}
+
+sil [ossa] @optional_method : $@convention(thin) (@guaranteed any M.Obj) -> () {
+bb0(%0 : @guaranteed $any M.Obj):
+  %1 = open_existential_ref %0 to $@opened(0, any M.Obj)
+  dynamic_method_br %1, #M.Obj.tick!foreign : ($0_0) -> () -> (), $@convention(objc_method) (@guaranteed @opened(0, any M.Obj)) -> (), selector "tick", bb1, bb2
+
+bb1(%2 : $@convention(objc_method) (@guaranteed @opened(0, any M.Obj)) -> ()):
+  apply %2(%1) : $@convention(objc_method) (@guaranteed @opened(0, any M.Obj)) -> ()
+  br bb2
+
+bb2:
+  return
+}
+
+sil [ossa] @builtins : $@convention(thin) (Builtin.Int64, Builtin.RawPointer) -> () {
+bb0(%0 : $Builtin.Int64, %1 : $Builtin.RawPointer):
+  %2 = integer_literal $Builtin.Int1, -1
+  %3 = builtin "sadd_with_overflow_Int64"(%0, %0, %2) : $(Builtin.Int64, Builtin.Int1)
+  %4 = builtin "cmp_eq_Int64"(%0, %0) : $Builtin.Int1
+  %5 = metatype $@thick Swift.Int.Type
+  %6 = builtin "strideof"<Swift.Int>(%5) : $Builtin.Word
+  return
+}
+
+sil [ossa] @existentials : $@convention(thin) (@in_guaranteed any M.P, @guaranteed M.C, @guaranteed any Swift.Error) -> () {
+bb0(%0 : $*any M.P, %1 : @guaranteed $M.C, %2 : @guaranteed $any Swift.Error):
+  %3 = open_existential_addr immutable_access %0 to $*@opened(0, any M.P)
+  %4 = alloc_stack $any M.P
+  %5 = init_existential_addr %4, $@opened(0, any M.P)
+  copy_addr %3 to [init] %5
+  %6 = open_existential_addr mutable_access %4 to $*@opened(1, any M.P)
+  destroy_addr %4
+  %7 = init_existential_addr %4, $M.S
+  deinit_existential_addr %4
+  dealloc_stack %4
+  %8 = init_existential_ref %1, $any M.Obj
+  %9 = open_existential_ref %8 to $@opened(2, any M.Obj)
+  %10 = metatype $@thick M.S.Type
+  %11 = init_existential_metatype %10, $@thick any M.P.Type
+  %12 = open_existential_metatype %11 to $@thick @opened(3, any M.P).Type
+  %13 = existential_metatype $@thick any M.P.Type, %0
+  %14 = alloc_existential_box $any Swift.Error, $M.Oops
+  %15 = project_existential_box $M.Oops in %14
+  dealloc_existential_box %14, $M.Oops
+  %16 = open_existential_box %2 to $*@opened(4, any Swift.Error)
+  return
+}
+
+sil [ossa] @casts : $@convention(thin) (@owned M.C, @owned M.D, @in M.C) -> @owned M.D {
+bb0(%0 : @owned $M.C, %1 : @owned $M.D, %2 : $*M.C):
+  %3 = upcast %1 to $M.C
+  %4 = unchecked_ref_cast %3 to $M.D
+  %5 = unchecked_addr_cast %2 to $*M.D
+  %6 = integer_literal $Builtin.Int64, 1
+  %7 = unchecked_trivial_bit_cast %6 to $Builtin.FPIEEE64
+  %8 = ref_to_raw_pointer %4 to $Builtin.RawPointer
+  %9 = raw_pointer_to_ref %8 to $M.D
+  %10 = metatype $@thick M.C.Type
+  %11 = thick_to_objc_metatype %10 to $@objc_metatype M.C.Type
+  %12 = objc_to_thick_metatype %11 to $@thick M.C.Type
+  %13 = objc_metatype_to_object %11 to $AnyObject
+  %14 = alloc_stack $M.D
+  unconditional_checked_cast_addr M.C in %2 to M.D in %14
+  destroy_addr %14
+  %15 = unconditional_checked_cast M.C in %0 to M.D
+  checked_cast_br [exact] M.D in %15 to M.C, bb1, bb2
+
+bb1(%16 : @owned $M.C):
+  destroy_value %16
+  br bb3
+
+bb2(%17 : @owned $M.D):
+  destroy_value %17
+  br bb3
+
+bb3:
+  checked_cast_addr_br take_on_success M.C in %2 to M.D in %14, bb4, bb5
+
+bb4:
+  br bb6
+
+bb5:
+  br bb6
+
+bb6:
+  dealloc_stack %14
+  return %4
+}
+
+sil [ossa] @blocks : $@convention(thin) (@owned @callee_guaranteed () -> ()) -> @owned @convention(block) () -> () {
+bb0(%0 : @owned $@callee_guaranteed () -> ()):
+  %1 = alloc_stack $@block_storage @callee_guaranteed () -> ()
+  %2 = project_block_storage %1
+  store %0 to [init] %2
+  %3 = function_ref @invoke : $@convention(c) (@inout_aliasable @block_storage @callee_guaranteed () -> ()) -> ()
+  %4 = init_block_storage_header %1, invoke %3, type $@convention(block) () -> ()
+  %5 = copy_block %4
+  destroy_addr %2
+  dealloc_stack %1
+  return %5
+}
+
+sil [ossa] @key_paths : $@convention(thin) <$0_0> (Swift.Int) -> () {
+bb0(%0 : $Swift.Int):
+  %1 = keypath $Swift.KeyPath<M.C, Swift.Int>, pattern 0()
+  %2 = keypath $Swift.KeyPath<M.C, Swift.String>, pattern 1(%0)
+  %3 = keypath $Swift.KeyPath<M.Box<$0_0>, $0_0>, pattern 2<$0_0>()
+  destroy_value %1
+  destroy_value %2
+  destroy_value %3
+  return
+}
+
+sil [ossa] @pack_loop : $@convention(thin) <each $0_0> (@pack_guaranteed Pack{repeat each $0_0}) -> @out (repeat each $0_0) {
+bb0(%0 : $*(repeat each $0_0), %1 : $*Pack{repeat each $0_0}):
+  %2 = pack_length $Pack{repeat each $0_0}
+  %3 = alloc_pack $Pack{repeat each $0_0}
+  %4 = integer_literal $Builtin.Word, 0
+  open_pack_element %4 of $each $0_0, id 0
+  %5 = pack_element_get %4 of %1 as $*@element(0, each $0_0)
+  %6 = tuple_pack_element_addr %4 of %0 as $*@element(0, each $0_0)
+  copy_addr %5 to [init] %6
+  pack_element_set %6 into %4 of %3
+  dealloc_pack %3
+  return
+}
+
+sil [ossa] @tasks : $@convention(thin) @async (@guaranteed M.A, @guaranteed @async @callee_guaranteed () -> (@out Swift.Int, @error any Swift.Error)) -> (Swift.Int, @error any Swift.Error) {
+bb0(%0 : @guaranteed $M.A, %1 : @guaranteed $@async @callee_guaranteed () -> (@out Swift.Int, @error any Swift.Error)):
+  hop_to_executor %0
+  %2 = extract_executor %0
+  %3 = alloc_stack $Swift.Int
+  %4 = get_async_continuation_addr [throws] $Swift.Int, %3
+  await_async_continuation [throws] %4, resume bb1, error bb2
+
+bb1:
+  %5 = alloc_stack $Swift.Int
+  %6 = begin_async_let $Swift.Int, %1, %5
+  get_async_let %6
+  try_get_async_let %6, normal bb3, error bb4
+
+bb2(%7 : @owned $any Swift.Error):
+  dealloc_stack %3
+  throw %7
+
+bb3:
+  end_async_let %6
+  %8 = load [trivial] %5
+  dealloc_stack %5
+  dealloc_stack %3
+  return %8
+
+bb4(%9 : @owned $any Swift.Error):
+  end_async_let %6
+  dealloc_stack %5
+  dealloc_stack %3
+  throw %9
+}
+
+sil [ossa] @isolated_call : $@convention(thin) @async (@guaranteed M.C) -> () {
+bb0(%0 : @guaranteed $M.C):
+  debug_value %0, let, name "object"
+  %1 = enum $Swift.Optional<any _Concurrency.Actor>, #Swift.Optional.none!enumelt
+  %2 = function_ref @suspends : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Swift.Optional<any _Concurrency.Actor>) -> ()
+  apply %2(%1) : $@convention(thin) @caller_isolated @async (@sil_isolated @sil_implicit_leading_param @guaranteed Swift.Optional<any _Concurrency.Actor>) -> ()
+  return
+}
+
+sil [ossa] @typed_error : $@convention(thin) <$0_0> (@in $0_0) -> @error_indirect $0_0 {
+bb0(%0 : $*$0_0, %1 : $*$0_0):
+  copy_addr [take] %1 to [init] %0
+  throw
+}
+
+sil [ossa] @init_accessor : $@convention(method) (@owned Swift.String, @inout M.S) -> () {
+bb0(%0 : @owned $Swift.String, %1 : $*M.S):
+  assign_or_init #M.S.s, self %1, value %0, init @init_s, set @set_s
+  return
+}
+
+sil @init_s : $@convention(thin) (@owned Swift.String) -> @out Swift.String
+
+sil @set_s : $@convention(method) (@owned Swift.String, @inout M.S) -> ()

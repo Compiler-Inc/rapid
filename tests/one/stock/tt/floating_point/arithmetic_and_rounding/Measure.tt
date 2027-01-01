@@ -1,0 +1,37 @@
+decls {
+func average(_ values: [Double]) -> Double { }
+
+func floatAverage(_ a: Float, _ b: Float, _ c: Float) -> Float { }
+
+func leftOver(_ a: Double, _ b: Double) -> Double { }
+
+func gapAfterScaling(_ measure: Measure) -> Double { }
+}
+
+decls {
+struct Measure {
+    var exact: Double
+    var rough: Float
+    var tag: Int8
+
+    var gap: Double { get { } }
+
+    func scaled(by factor: Double) -> Measure { }
+}
+
+func rounded(_ value: Double) -> [Double] { }
+}
+
+decls {
+let measure: M.Measure = Measure(exact: 2.75, rough: 2.5, tag: -9)
+}
+
+body @"M.Measure.gap.get" {
+  (return loc=7:9 (call ty="Swift.Double" loc=7:22 ref=@"Swift.Double.-(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=7:22) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=7:16 ref=@"M.Measure.exact" base=(var ty="M.Measure" loc=7:16 ref=@"self")) (call ty="Swift.Double" loc=7:24 ref=@"Swift.Double.init(_:)"#"(Swift.Float) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=7:24) func="(Swift.Float) -> Swift.Double" (member ty="Swift.Float" loc=7:31 ref=@"M.Measure.rough" base=(var ty="M.Measure" loc=7:31 ref=@"self")))))
+}
+body @"M.Measure.scaled(by:)"#"(Swift.Double) -> M.Measure" {
+  (return loc=11:9 (call ty="M.Measure" loc=11:16 ref=@"M.Measure.init(exact:rough:tag:)"#"(Swift.Double, Swift.Float, Swift.Int8) -> M.Measure" allocating base=(type ty="M.Measure.Type" loc=11:16) func="(Swift.Double, Swift.Float, Swift.Int8) -> M.Measure" (call ty="Swift.Double" loc=11:37 ref=@"Swift.Double.*(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=11:37) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (member ty="Swift.Double" loc=11:31 ref=@"M.Measure.exact" base=(var ty="M.Measure" loc=11:31 ref=@"self")) (var ty="Swift.Double" loc=11:39 ref=@"factor")) (call ty="Swift.Float" loc=11:60 ref=@"Swift.Float.*(_:_:)"#"(Swift.Float, Swift.Float) -> Swift.Float" base=(type ty="Swift.Float.Type" loc=11:60) func="@Sendable (Swift.Float, Swift.Float) -> Swift.Float" (member ty="Swift.Float" loc=11:54 ref=@"M.Measure.rough" base=(var ty="M.Measure" loc=11:54 ref=@"self")) (call ty="Swift.Float" loc=11:62 ref=@"Swift.Float.init(_:)"#"(Swift.Double) -> Swift.Float" allocating base=(type ty="Swift.Float.Type" loc=11:62) func="(Swift.Double) -> Swift.Float" (var ty="Swift.Double" loc=11:68 ref=@"factor"))) (member ty="Swift.Int8" loc=11:82 ref=@"M.Measure.tag" base=(var ty="M.Measure" loc=11:82 ref=@"self"))))
+}
+body @"M.rounded(_:)"#"(Swift.Double) -> Swift.Array<Swift.Double>" {
+  (return loc=16:5 (array ty="Swift.Array<Swift.Double>" loc=16:12 (call ty="Swift.Double" loc=17:15 ref=@"Swift.FloatingPoint.rounded()"#"() -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=17:9 ref=@"value") func="() -> Swift.Double") (call ty="Swift.Double" loc=18:15 ref=@"Swift.FloatingPoint.rounded(_:)"#"(Swift.FloatingPointRoundingRule) -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=18:9 ref=@"value") func="(Swift.FloatingPointRoundingRule) -> Swift.Double" (case ty="Swift.FloatingPointRoundingRule" loc=18:24 ref=@"Swift.FloatingPointRoundingRule.up(_:)" func="() -> Swift.FloatingPointRoundingRule")) (call ty="Swift.Double" loc=19:15 ref=@"Swift.FloatingPoint.rounded(_:)"#"(Swift.FloatingPointRoundingRule) -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=19:9 ref=@"value") func="(Swift.FloatingPointRoundingRule) -> Swift.Double" (case ty="Swift.FloatingPointRoundingRule" loc=19:24 ref=@"Swift.FloatingPointRoundingRule.down(_:)" func="() -> Swift.FloatingPointRoundingRule")) (call ty="Swift.Double" loc=20:15 ref=@"Swift.FloatingPoint.rounded(_:)"#"(Swift.FloatingPointRoundingRule) -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=20:9 ref=@"value") func="(Swift.FloatingPointRoundingRule) -> Swift.Double" (case ty="Swift.FloatingPointRoundingRule" loc=20:24 ref=@"Swift.FloatingPointRoundingRule.towardZero(_:)" func="() -> Swift.FloatingPointRoundingRule")) (call ty="Swift.Double" loc=21:15 ref=@"Swift.FloatingPoint.rounded(_:)"#"(Swift.FloatingPointRoundingRule) -> $0_0" subs="<Swift.Double>" base=(var ty="Swift.Double" loc=21:9 ref=@"value") func="(Swift.FloatingPointRoundingRule) -> Swift.Double" (case ty="Swift.FloatingPointRoundingRule" loc=21:24 ref=@"Swift.FloatingPointRoundingRule.toNearestOrEven(_:)" func="() -> Swift.FloatingPointRoundingRule"))))
+}

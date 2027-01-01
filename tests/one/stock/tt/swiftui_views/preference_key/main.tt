@@ -1,0 +1,82 @@
+decls {
+import SwiftUI
+
+struct Cell: View {
+    let title: String
+    let width: CGFloat
+
+    var body: some View { get { } }
+}
+
+struct Column: View {
+    let cells: [Cell]
+
+    var widest: CGFloat { get { } }
+    var titles: [String] { get { } }
+
+    var body: some View { get { } }
+}
+
+func combined<Key: PreferenceKey>(_ key: Key.Type, _ values: [Key.Value]) -> Key.Value { }
+}
+
+decls {
+import SwiftUI
+
+struct WidestKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { }
+}
+
+struct TitlesKey: PreferenceKey {
+    static let defaultValue: [String] = []
+
+    static func reduce(value: inout [String], nextValue: () -> [String]) { }
+}
+
+struct FirstKey: PreferenceKey {
+    static let defaultValue: Int? = nil
+
+    static func reduce(value: inout Int?, nextValue: () -> Int?) { }
+}
+}
+
+decls {
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+@MainActor
+func fitted<V: View>(_ view: V) -> String { }
+
+let column: M.Column = Column(cells: [
+    Cell(title: "one", width: 14),
+    Cell(title: "two", width: 92.5),
+    Cell(title: "three", width: 60),
+])
+var calls: Swift.Int = 0
+var first: Int? = 5
+}
+
+opaque @"M.Cell.body" { "@opaque(SwiftUI.View.preference(key:value:), 0, <@opaque(SwiftUI.View.preference(key:value:), 0, <@opaque(SwiftUI.View.frame(width:height:alignment:), 0, <SwiftUI.Color>), M.WidestKey>), M.TitlesKey>)" }
+opaque @"M.Column.body" { "SwiftUICore.VStack<SwiftUI.ForEach<Swift.Range<Swift.Int>, Swift.Int, M.Cell>>" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=18:1 pat=(var ty="M.Column" let @"M.column") init=(call ty="M.Column" loc=18:14 ref=@"M.Column.init(cells:)"#"(Swift.Array<M.Cell>) -> M.Column" allocating base=(type ty="M.Column.Type" loc=18:14) func="(Swift.Array<M.Cell>) -> M.Column" (array ty="Swift.Array<M.Cell>" loc=18:28 (call ty="M.Cell" loc=19:5 ref=@"M.Cell.init(title:width:)"#"(Swift.String, CoreFoundation.CGFloat) -> M.Cell" allocating base=(type ty="M.Cell.Type" loc=19:5) func="(Swift.String, CoreFoundation.CGFloat) -> M.Cell" (string ty="Swift.String" loc=19:17 text="one" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="CoreFoundation.CGFloat" loc=19:31 text="14" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")) (call ty="M.Cell" loc=20:5 ref=@"M.Cell.init(title:width:)"#"(Swift.String, CoreFoundation.CGFloat) -> M.Cell" allocating base=(type ty="M.Cell.Type" loc=20:5) func="(Swift.String, CoreFoundation.CGFloat) -> M.Cell" (string ty="Swift.String" loc=20:17 text="two" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (float ty="CoreFoundation.CGFloat" loc=20:31 text="92.5" conf="CoreFoundation.CGFloat: Swift.ExpressibleByFloatLiteral" init=@"CoreFoundation.CGFloat.init(floatLiteral:)"#"(Swift.Double) -> CoreFoundation.CGFloat" raw="Swift.Double")) (call ty="M.Cell" loc=21:5 ref=@"M.Cell.init(title:width:)"#"(Swift.String, CoreFoundation.CGFloat) -> M.Cell" allocating base=(type ty="M.Cell.Type" loc=21:5) func="(Swift.String, CoreFoundation.CGFloat) -> M.Cell" (string ty="Swift.String" loc=21:17 text="three" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="CoreFoundation.CGFloat" loc=21:33 text="60" conf="CoreFoundation.CGFloat: Swift.ExpressibleByIntegerLiteral" init=@"CoreFoundation.CGFloat.init(integerLiteral:)"#"(Swift.Int) -> CoreFoundation.CGFloat" raw="Swift.Int")))))
+  (expr (call ty="()" loc=23:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=23:7 (convert ty="Any" loc=23:7 how=erase (call ty="Swift.Double" loc=23:7 ref=@"CoreFoundation.(Swift.Double).init(_:)"#"(CoreFoundation.CGFloat) -> Swift.Double" allocating base=(type ty="Swift.Double.Type" loc=23:7) func="(CoreFoundation.CGFloat) -> Swift.Double" (member ty="CoreFoundation.CGFloat" loc=23:21 ref=@"M.Column.widest" base=(var ty="M.Column" loc=23:14 ref=@"M.column")))) (convert ty="Any" loc=23:37 how=erase (member ty="Swift.Array<Swift.String>" loc=23:37 ref=@"M.Column.titles" base=(var ty="M.Column" loc=23:30 ref=@"M.column")))) (default_arg ty="Swift.String" loc=23:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=23:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=24:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=24:7 (convert ty="Any" loc=24:51 how=erase (call ty="Swift.Int" loc=24:51 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=24:7 ref=@"M.combined(_:_:)"#"($0_0.Type, Swift.Array<$0_0.[SwiftUICore.PreferenceKey]Value>) -> $0_0.[SwiftUICore.PreferenceKey]Value" subs="<M.FirstKey>" func="(M.FirstKey.Type, Swift.Array<Swift.Optional<Swift.Int>>) -> Swift.Optional<Swift.Int>" (type ty="M.FirstKey.Type" loc=24:16) (array ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=24:31 (nil ty="Swift.Optional<Swift.Int>" loc=24:32) (convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=24:37 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) (nil ty="Swift.Optional<Swift.Int>" loc=24:41) (convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=24:46 text="3" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (closure ty="@noescape () throws -> Swift.Int" loc=24:54 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (int ty="Swift.Int" loc=24:54 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) })))) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=24:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=25:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=25:7 (convert ty="Any" loc=25:38 how=erase (call ty="Swift.Bool" loc=25:38 ref=@"Swift.Optional.==(_:_:)"#"(Swift.Optional<$0_0>, Swift.Optional<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(type ty="Swift.Optional<Swift.Int>.Type" loc=25:38) func="(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>) -> Swift.Bool" (call ty="Swift.Optional<Swift.Int>" loc=25:7 ref=@"M.combined(_:_:)"#"($0_0.Type, Swift.Array<$0_0.[SwiftUICore.PreferenceKey]Value>) -> $0_0.[SwiftUICore.PreferenceKey]Value" subs="<M.FirstKey>" func="(M.FirstKey.Type, Swift.Array<Swift.Optional<Swift.Int>>) -> Swift.Optional<Swift.Int>" (type ty="M.FirstKey.Type" loc=25:16) (array ty="Swift.Array<Swift.Optional<Swift.Int>>" loc=25:31 (nil ty="Swift.Optional<Swift.Int>" loc=25:32))) (nil ty="Swift.Optional<Swift.Int>" loc=25:41)))) (default_arg ty="Swift.String" loc=25:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=25:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (let_var loc=26:1 pat=(var ty="Swift.Int" var @"M.calls") init=(int ty="Swift.Int" loc=26:13 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=27:1 pat=(var ty="Swift.Optional<Swift.Int>" var @"M.first") init=(convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=27:19 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=28:10 ref=@"M.FirstKey.reduce(value:nextValue:)"#"(inout Swift.Optional<Swift.Int>, @noescape () -> Swift.Optional<Swift.Int>) -> ()" base=(type ty="M.FirstKey.Type" loc=28:1) func="(inout Swift.Optional<Swift.Int>, @noescape () -> Swift.Optional<Swift.Int>) -> ()" (inout ty="Swift.Optional<Swift.Int>" loc=28:24 (var ty="Swift.Optional<Swift.Int>" lvalue loc=28:25 ref=@"M.first")) (closure ty="@noescape () -> Swift.Optional<Swift.Int>" loc=28:32 number=1 iso="_Concurrency.MainActor" params={ } {
+    (expr (call ty="()" loc=29:11 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=29:11) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=29:5 (var ty="Swift.Int" lvalue loc=29:5 ref=@"M.calls")) (int ty="Swift.Int" loc=29:14 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (return loc=30:5 (convert ty="Swift.Optional<Swift.Int>" how=wrap (int ty="Swift.Int" loc=30:12 text="6" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })))
+  (expr (call ty="()" loc=32:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=32:7 (convert ty="Any" loc=32:13 how=erase (call ty="Swift.Int" loc=32:13 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (load ty="Swift.Optional<Swift.Int>" loc=32:7 (var ty="Swift.Optional<Swift.Int>" lvalue loc=32:7 ref=@"M.first")) (closure ty="@noescape () throws -> Swift.Int" loc=32:16 number=2 auto iso="_Concurrency.MainActor" params={ } { (return (int ty="Swift.Int" loc=32:16 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) }))) (convert ty="Any" loc=32:19 how=erase (load ty="Swift.Int" loc=32:19 (var ty="Swift.Int" lvalue loc=32:19 ref=@"M.calls")))) (default_arg ty="Swift.String" loc=32:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=32:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=33:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=33:7 (convert ty="Any" loc=33:7 how=erase (call ty="Swift.String" loc=33:7 ref=@"M.fitted(_:)"#"($0_0) -> Swift.String" subs="<M.Column>" func="(M.Column) -> Swift.String" (var ty="M.Column" loc=33:14 ref=@"M.column")))) (default_arg ty="Swift.String" loc=33:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=33:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=34:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=34:7 (convert ty="Any" loc=34:7 how=erase (call ty="Swift.String" loc=34:7 ref=@"Swift.String.init(describing:)"#"($0_0) -> Swift.String" subs="<@opaque(M.Cell.body, 0).Type>" allocating base=(type ty="Swift.String.Type" loc=34:7) func="(@opaque(M.Cell.body, 0).Type) -> Swift.String" (type_of ty="@opaque(M.Cell.body, 0).Type" loc=34:26 (member ty="@opaque(M.Cell.body, 0)" loc=34:51 ref=@"M.Cell.body" base=(subscript ty="M.Cell" loc=34:47 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Cell>" base=(member ty="Swift.Array<M.Cell>" loc=34:42 ref=@"M.Column.cells" base=(var ty="M.Column" loc=34:35 ref=@"M.column")) func="(Swift.Int) -> M.Cell" (int ty="Swift.Int" loc=34:48 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))))) (default_arg ty="Swift.String" loc=34:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=34:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}
+body @"M.fitted(_:)"#"($0_0) -> Swift.String" refused="a member of a library class: the dump does not say if it is final" { }

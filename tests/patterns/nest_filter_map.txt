@@ -1,0 +1,30 @@
+//=== Main
+//--- a.swift
+enum Bird { case duck(Int), goose(Int), swan }
+//--- b.swift
+func ducks(_ b: [Bird]) -> [Int] {
+    b.compactMap { x in
+        if case .duck(let n) = x { return n }
+        return nil
+    }
+}
+func isBig(_ b: Bird) -> Bool {
+    switch b {
+    case .duck(let n), .goose(let n): return n > 5
+    case .swan: return true
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        let flock: [Bird] = [.duck(3), .goose(8), .swan, .duck(6), .goose(1)]
+        print(ducks(flock))
+        print(flock.filter(isBig).count)
+        print(flock.filter { if case .swan = $0 { return true } else { return false } }.count)
+    }
+}
+//=== expect
+[3, 6]
+3
+1

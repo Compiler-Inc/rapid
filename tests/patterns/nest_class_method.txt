@@ -1,0 +1,51 @@
+//=== Main
+//--- a.swift
+enum Input { case coin(Int), push, kick }
+class Machine {
+    enum State { case locked(paid: Int), unlocked }
+    var state = State.locked(paid: 0)
+    func fee() -> Int { 3 }
+}
+//--- b.swift
+final class Cheap: Machine {
+    override func fee() -> Int { 1 }
+}
+extension Machine {
+    func feed(_ i: Input) -> String {
+        switch (state, i) {
+        case (.locked(let paid), .coin(let c)) where paid + c >= fee():
+            state = .unlocked
+            return "open"
+        case (.locked(let paid), .coin(let c)):
+            state = .locked(paid: paid + c)
+            return "paid \(paid + c)"
+        case (.locked, _): return "stuck"
+        case (.unlocked, .push):
+            state = .locked(paid: 0)
+            return "through"
+        case (.unlocked, _): return "still open"
+        }
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        for m in [Machine(), Cheap()] {
+            for i in [Input.push, .coin(1), .coin(2), .kick, .push, .push] { print(m.feed(i)) }
+        }
+    }
+}
+//=== expect
+stuck
+paid 1
+open
+still open
+through
+stuck
+stuck
+open
+still open
+still open
+through
+stuck

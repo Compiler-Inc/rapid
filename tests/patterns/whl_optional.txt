@@ -1,0 +1,26 @@
+//=== Main
+//--- a.swift
+struct Source {
+    var left: [Int]
+    mutating func pop() -> Int? { left.isEmpty ? nil : left.removeLast() }
+}
+//--- b.swift
+func drain(_ s: inout Source) -> Int {
+    var t = 0
+    while case let n? = s.pop() { t = t * 10 + n }
+    return t
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var s = Source(left: [1, 2, 3, 4])
+        print(drain(&s))
+        print(s.left.count)
+        print(drain(&s))
+    }
+}
+//=== expect
+4321
+0
+0

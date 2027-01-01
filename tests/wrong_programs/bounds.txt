@@ -1,0 +1,173 @@
+=== by_struct
+func f<T: Int>(_ t: T) {}
+func g<T>(_ t: T) where T: String {}
+func h(_ x: some Int) {}
+struct S<T: Double> {}
+protocol P { associatedtype A where A: Int }
+extension Array where Element: Int {}
+--- a.swift:1 requires_conformance_nonprotocol
+--- a.swift:2 requires_conformance_nonprotocol
+--- a.swift:3 requires_conformance_nonprotocol
+--- a.swift:4 requires_conformance_nonprotocol
+--- a.swift:5 requires_conformance_nonprotocol
+--- a.swift:6 requires_conformance_nonprotocol
+=== by_any
+protocol P {}
+typealias Q = any P
+func f<T: any P>(_ t: T) {}
+func g<T: Q>(_ t: T) {}
+func h<T>(_ t: T) where T: any P {}
+--- a.swift:3 requires_conformance_nonprotocol
+--- a.swift:4 requires_conformance_nonprotocol
+--- a.swift:5 requires_conformance_nonprotocol
+=== right_bounds
+protocol P {}
+class C {}
+typealias Q = P
+typealias R = P & Sendable
+typealias D = C & P
+func f<T: Q>(_ t: T) {}
+func g<T: R>(_ t: T) {}
+func h<T: C>(_ t: T) {}
+func k<T: D>(_ t: T) {}
+func m<T: AnyObject>(_ t: T) {}
+struct S<let N: Int> {}
+extension Array where Element == Int {}
+--- a.swift:11 availability_value_generic_type_only_version_newer
+=== alias_circle
+protocol P {}
+typealias A = A & P
+func f<T: A>(_ t: T) {}
+--- a.swift:2 recursive_decl_reference
+=== alias_circle_two
+protocol P {}
+typealias A = B & P
+typealias B = A & P
+struct S: A {}
+--- a.swift:2 recursive_decl_reference
+=== no_conformance
+class B {}
+protocol Q {}
+struct Object<T: AnyObject> {}
+struct Sub<T: B> {}
+struct Is<T: Q> {}
+struct Same<T, U> where T == U {}
+let a: Object<Int>? = nil
+let b: Sub<String>? = nil
+let c: Is<Int>? = nil
+let d: Same<Int, String>? = nil
+func e(_ x: Object<String>) {}
+struct S { var f: Is<S>? }
+typealias G = Sub<Int>
+---6 a.swift:6 requires_generic_params_made_equal
+--- a.swift:7 type_is_not_a_class
+--- a.swift:8 type_does_not_inherit
+--- a.swift:9 type_does_not_conform
+--- a.swift:10 types_not_equal
+--- a.swift:11 type_is_not_a_class
+--- a.swift:12 type_does_not_conform
+--- a.swift:13 type_does_not_inherit
+=== right_arguments
+class B {}
+class C: B {}
+protocol Q {}
+extension Int: Q {}
+struct Object<T: AnyObject> {}
+struct Sub<T: B> {}
+struct Is<T: Q> {}
+struct Same<T, U> where T == U {}
+let a: Object<C>? = nil
+let b: Sub<C>? = nil
+let c: Is<Int>? = nil
+let d: Same<Int, Int>? = nil
+func e<T: B>(_ x: Object<T>, _ y: Sub<T>) {}
+func f<T: Q>(_ x: Is<T>) {}
+---6 a.swift:8 requires_generic_params_made_equal
+=== associated
+class B {}
+protocol P { associatedtype A: AnyObject }
+protocol Q { associatedtype A: B }
+protocol R { associatedtype A: Collection where A.Element == Int }
+struct S: P { typealias A = Int }
+struct T: Q { typealias A = String }
+struct U: R { typealias A = [String] }
+struct V: R { typealias A = Int }
+--- a.swift:5 type_does_not_conform
+--- a.swift:6 type_does_not_conform
+--- a.swift:7 type_does_not_conform
+--- a.swift:8 type_does_not_conform
+=== right_associated
+class B {}
+class C: B {}
+protocol P { associatedtype A: AnyObject }
+protocol Q { associatedtype A: B }
+protocol R { associatedtype A: Collection where A.Element == Int }
+struct S: P { typealias A = C }
+struct T: Q { typealias A = C }
+struct U: R { typealias A = [Int] }
+=== associated_inherited
+protocol Holder<Item> { associatedtype Item }
+protocol Sub: Holder<Int> {}
+struct S: Sub, Holder { typealias Item = String }
+--- a.swift:3 type_does_not_conform
+=== copyable
+protocol P {}
+func f<T: P & ~Copyable>(_ t: borrowing T) {}
+struct S<T: ~Copyable & Equatable> {}
+--- a.swift:2 inverse_conflicts_explicit_composition
+=== right_copyable
+protocol P: ~Copyable {}
+func f<T: P & ~Copyable>(_ t: borrowing T) {}
+struct S<T: ~Copyable>: ~Copyable { var t: T }
+=== suppressed_by_name
+enum Space { protocol Sendable {} }
+struct S: ~Space.Sendable {}
+struct T: ~Equatable {}
+--- a.swift:2 inverse_type_not_invertible
+--- a.swift:3 suppress_nonsuppressable_protocol
+=== bracket_types
+func f<T>(_ t: T) where T == [Int] {}
+func g<T>(_ t: T) where T == Int? {}
+func h<T>(_ t: T) where T == (Int, Int) {}
+func k<T>(_ t: T) where T == Int {}
+struct S { init<T>(_ t: T) where T == [T] {} }
+---6 a.swift:1 requires_generic_param_made_equal_to_concrete
+---6 a.swift:2 requires_generic_param_made_equal_to_concrete
+---6 a.swift:3 requires_generic_param_made_equal_to_concrete
+---6 a.swift:4 requires_generic_param_made_equal_to_concrete
+--- a.swift:5 requirement_machine_completion_failed
+=== alias_ambiguous
+protocol A { typealias X = Int }
+protocol B { typealias X = String }
+struct S: A, B { var x: X }
+--- a.swift:3 ambiguous_type_base
+=== right_alias_same
+protocol A { typealias X = Int }
+protocol B { typealias X = Int }
+struct S: A, B { var x: X }
+=== right_value_generic_avail
+@available(macOS 26, *) struct S26<let N: Int> {}
+@available(macOS 26, *) enum Outer { struct Inner<let N: Int> {} }
+=== right_same_type_outer
+struct Outer<T> { func m() where T == Int {} }
+protocol P { associatedtype A }
+func f<T: P, U>(_ t: T, _ u: U) where T.A == U {}
+=== nested_in_protocol
+protocol P {
+    struct S {}
+    enum E { case a }
+    class C {}
+    actor A {}
+}
+--- a.swift:2 unsupported_type_nested_in_protocol
+--- a.swift:3 unsupported_type_nested_in_protocol
+--- a.swift:4 unsupported_type_nested_in_protocol
+--- a.swift:5 unsupported_type_nested_in_protocol
+=== nested_in_generic_function
+func f<T>(_ t: T) {
+    struct S { var t: T? }
+    enum E { case a }
+}
+func g() { protocol P {} }
+--- a.swift:2 unsupported_type_nested_in_generic_function
+--- a.swift:3 unsupported_type_nested_in_generic_function

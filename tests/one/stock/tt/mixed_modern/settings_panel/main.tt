@@ -1,0 +1,56 @@
+decls {
+struct Toggles: OptionSet {
+    let rawValue: Int
+
+    static let muted: M.Toggles = Toggles(rawValue: 2)
+    static let looping: M.Toggles = Toggles(rawValue: 16)
+}
+
+@propertyWrapper
+struct Ranged<Value: Comparable> {
+    private var value: Value
+    private let range: ClosedRange<Value>
+
+    init(wrappedValue: Value, _ range: ClosedRange<Value>) { }
+
+    var wrappedValue: Value {
+        get { }
+        set { }
+    }
+
+    var projectedValue: Bool { get { } }
+}
+}
+
+decls {
+@MainActor
+final class Panel {
+    @Ranged(0...100) var volume: Int = 40
+    @Ranged(0.5...2.0) var speed: Double = 9
+    var toggles: Toggles = []
+    var title: Swift.String = "panel"
+    private(set) var changes: [String] = []
+
+    func update<Value: Equatable>(_ path: ReferenceWritableKeyPath<Panel, Value>, to value: Value, note: String) { }
+
+    var summary: String { get { } }
+}
+
+func applyDefaults(to panel: Panel) async -> Int { }
+}
+
+decls {
+let panel: M.Panel = Panel()
+}
+
+main type="() async throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="M.Panel" let @"M.panel") init=(call ty="M.Panel" loc=1:13 ref=@"M.Panel.init()"#"() -> M.Panel" allocating base=(type ty="M.Panel.Type" loc=1:13) func="@_Concurrency.MainActor @Sendable () -> M.Panel"))
+  (expr (call ty="()" loc=2:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=2:7 (convert ty="Any" loc=2:13 how=erase (member ty="Swift.String" loc=2:13 ref=@"M.Panel.summary" base=(var ty="M.Panel" loc=2:7 ref=@"M.panel")))) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=2:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=3:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=3:7 (convert ty="Any" loc=3:7 how=erase (await ty="Swift.Int" loc=3:7 (call ty="Swift.Int" loc=3:13 ref=@"M.applyDefaults(to:)"#"(M.Panel) async -> Swift.Int" func="(M.Panel) async -> Swift.Int" async (var ty="M.Panel" loc=3:31 ref=@"M.panel"))))) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=3:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=4:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=4:7 (convert ty="Any" loc=4:13 how=erase (member ty="Swift.String" loc=4:13 ref=@"M.Panel.summary" base=(var ty="M.Panel" loc=4:7 ref=@"M.panel")))) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=4:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=5:7 ref=@"M.Panel.update(_:to:note:)"#"(Swift.ReferenceWritableKeyPath<M.Panel, $0_0>, $0_0, Swift.String) -> ()" subs="<Swift.String>" base=(var ty="M.Panel" loc=5:1 ref=@"M.panel") func="@_Concurrency.MainActor @Sendable (Swift.ReferenceWritableKeyPath<M.Panel, Swift.String>, Swift.String, Swift.String) -> ()" (keypath ty="Swift.ReferenceWritableKeyPath<M.Panel, Swift.String>" loc=5:14 root="M.Panel" value="Swift.String" (stored ty="Swift.String" ref=@"M.Panel.title")) (string ty="Swift.String" loc=5:27 text="main" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=5:41 text="title" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=6:7 ref=@"M.Panel.update(_:to:note:)"#"(Swift.ReferenceWritableKeyPath<M.Panel, $0_0>, $0_0, Swift.String) -> ()" subs="<M.Toggles>" base=(var ty="M.Panel" loc=6:1 ref=@"M.panel") func="@_Concurrency.MainActor @Sendable (Swift.ReferenceWritableKeyPath<M.Panel, M.Toggles>, M.Toggles, Swift.String) -> ()" (keypath ty="Swift.ReferenceWritableKeyPath<M.Panel, M.Toggles>" loc=6:14 root="M.Panel" value="M.Toggles" (stored ty="M.Toggles" ref=@"M.Panel.toggles")) (array ty="M.Toggles" loc=6:29 conf="M.Toggles: Swift.ExpressibleByArrayLiteral" init=@"Swift.SetAlgebra.init(arrayLiteral:)"#"($0_0.ArrayLiteralElement...) -> $0_0" subs="<M.Toggles>" (var ty="M.Toggles" loc=6:31 ref=@"M.Toggles.muted" base=(type ty="M.Toggles.Type" loc=6:30)) (var ty="M.Toggles" loc=6:39 ref=@"M.Toggles.looping" base=(type ty="M.Toggles.Type" loc=6:38))) (string ty="Swift.String" loc=6:55 text="toggles" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=7:7 ref=@"M.Panel.update(_:to:note:)"#"(Swift.ReferenceWritableKeyPath<M.Panel, $0_0>, $0_0, Swift.String) -> ()" subs="<Swift.Int>" base=(var ty="M.Panel" loc=7:1 ref=@"M.panel") func="@_Concurrency.MainActor @Sendable (Swift.ReferenceWritableKeyPath<M.Panel, Swift.Int>, Swift.Int, Swift.String) -> ()" (keypath ty="Swift.ReferenceWritableKeyPath<M.Panel, Swift.Int>" loc=7:14 root="M.Panel" value="Swift.Int" (computed ty="Swift.Int" ref=@"M.Panel.volume")) (int ty="Swift.Int" loc=7:28 text="65" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (string ty="Swift.String" loc=7:38 text="volume again" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (expr (call ty="()" loc=8:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:7 (convert ty="Any" loc=8:13 how=erase (member ty="Swift.String" loc=8:13 ref=@"M.Panel.summary" base=(var ty="M.Panel" loc=8:7 ref=@"M.panel")))) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  (expr (call ty="()" loc=9:1 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=9:7 (convert ty="Any" loc=9:13 how=erase (load ty="Swift.Int" loc=9:13 (member ty="Swift.Int" lvalue loc=9:13 ref=@"M.Panel.volume" base=(var ty="M.Panel" loc=9:7 ref=@"M.panel")))) (convert ty="Any" loc=9:27 how=erase (member ty="Swift.Array<Swift.String>" loc=9:27 ref=@"M.Panel.changes" base=(var ty="M.Panel" loc=9:21 ref=@"M.panel")))) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=9:6 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+}

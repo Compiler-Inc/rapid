@@ -1,0 +1,84 @@
+decls {
+final class Journal {
+    var lines: [String] = []
+}
+
+struct Tank {
+    let journal: Journal
+
+    var level: Int = 5 {
+        willSet { }
+        didSet (oldValue) { }
+    }
+
+    var label: String = "tank" {
+        didSet(previous) { }
+    }
+
+    var changes: Int8 = 0
+
+    init(journal: Journal, level: Int) { }
+}
+}
+
+decls {
+func fill(_ tank: inout Tank, by amounts: [Int]) { }
+
+func bump(_ number: inout Int) { }
+
+func rename(_ tank: inout Tank, _ names: [String]) { }
+}
+
+decls {
+let journal: M.Journal = Journal()
+var tank: M.Tank = Tank(journal: journal, level: 40)
+}
+
+body @"M.Journal.deinit" { }
+body @"M.Journal.init()"#"() -> M.Journal" {
+  (return)
+}
+body @"M.Tank.level.willSet" {
+  (expr (call ty="()" loc=10:27 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=10:21 ref=@"M.Journal.lines" base=(member ty="M.Journal" loc=10:13 ref=@"M.Tank.journal" base=(load ty="M.Tank" loc=10:13 (var ty="M.Tank" lvalue loc=10:13 ref=@"self")))) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=10:34 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=10:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:34 text="will " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:41 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:41 ref=@"$interpolation") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=10:42 (member ty="Swift.Int" lvalue loc=10:42 ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue loc=10:42 ref=@"self")))))
+    (expr (call ty="()" loc=10:48 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:48 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:48 text=" -> " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=10:53 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:53 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=10:54 ref=@"newValue")))
+    (expr (call ty="()" loc=10:63 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=10:63 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=10:63 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+}
+body @"M.Tank.level.didSet" {
+  (expr (call ty="()" loc=13:27 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=13:21 ref=@"M.Journal.lines" base=(member ty="M.Journal" loc=13:13 ref=@"M.Tank.journal" base=(load ty="M.Tank" loc=13:13 (var ty="M.Tank" lvalue loc=13:13 ref=@"self")))) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=13:34 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=13:35 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:35 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:34 text="did " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:40 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:40 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=13:41 ref=@"oldValue")))
+    (expr (call ty="()" loc=13:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:50 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:50 text=" -> " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=13:55 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:55 ref=@"$interpolation") func="(Swift.Int) -> ()" (load ty="Swift.Int" loc=13:56 (member ty="Swift.Int" lvalue loc=13:56 ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue loc=13:56 ref=@"self")))))
+    (expr (call ty="()" loc=13:62 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=13:62 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=13:62 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  })))))
+  (if loc=14:13 cond=(call ty="Swift.Bool" loc=14:22 ref=@"Swift.Int.>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=14:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=14:16 (member ty="Swift.Int" lvalue loc=14:16 ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue loc=14:16 ref=@"self"))) (int ty="Swift.Int" loc=14:24 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (expr (assign ty="()" loc=15:23 (member ty="Swift.Int" lvalue loc=15:17 ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue loc=15:17 ref=@"self")) (int ty="Swift.Int" loc=15:25 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+}
+body @"M.Tank.level.set" {
+  (let_var pat=(var ty="Swift.Int" let @"tmp") init=(load ty="Swift.Int" (member ty="Swift.Int" lvalue ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue ref=@"self"))))
+  (expr (call ty="()" ref=@"M.Tank.level.willSet" base=(var ty="M.Tank" lvalue ref=@"self") func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"newValue")))
+  (expr (assign ty="()" (member ty="Swift.Int" lvalue ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue ref=@"self")) (var ty="Swift.Int" ref=@"newValue")))
+  (expr (call ty="()" ref=@"M.Tank.level.didSet" base=(var ty="M.Tank" lvalue ref=@"self") func="(Swift.Int) -> ()" (var ty="Swift.Int" ref=@"tmp")))
+}
+body @"M.Tank.label.didSet" {
+  (expr (call ty="()" loc=22:21 ref=@"Swift.Int8.+=(_:_:)"#"(inout Swift.Int8, Swift.Int8) -> ()" base=(type ty="Swift.Int8.Type" loc=22:21) func="@Sendable (inout Swift.Int8, Swift.Int8) -> ()" (inout ty="Swift.Int8" loc=22:13 (member ty="Swift.Int8" lvalue loc=22:13 ref=@"M.Tank.changes" base=(var ty="M.Tank" lvalue loc=22:13 ref=@"self"))) (ternary ty="Swift.Int8" loc=22:42 (call ty="Swift.Bool" loc=22:33 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=22:33) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=22:24 ref=@"previous") (load ty="Swift.String" loc=22:36 (member ty="Swift.String" lvalue loc=22:36 ref=@"M.Tank.label" direct base=(var ty="M.Tank" lvalue loc=22:36 ref=@"self")))) (int ty="Swift.Int8" loc=22:44 text="0" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral") (int ty="Swift.Int8" loc=22:48 text="1" conf="Swift.Int8: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int8.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int8" raw="Builtin.IntLiteral"))))
+}
+body @"M.Tank.label.set" {
+  (let_var pat=(var ty="Swift.String" let @"tmp") init=(load ty="Swift.String" (member ty="Swift.String" lvalue ref=@"M.Tank.label" direct base=(var ty="M.Tank" lvalue ref=@"self"))))
+  (expr (assign ty="()" (member ty="Swift.String" lvalue ref=@"M.Tank.label" direct base=(var ty="M.Tank" lvalue ref=@"self")) (var ty="Swift.String" ref=@"newValue")))
+  (expr (call ty="()" ref=@"M.Tank.label.didSet" base=(var ty="M.Tank" lvalue ref=@"self") func="(Swift.String) -> ()" (var ty="Swift.String" ref=@"tmp")))
+}
+body @"M.Tank.init(journal:level:)"#"(M.Journal, Swift.Int) -> M.Tank" {
+  (expr (assign ty="()" loc=29:22 (member ty="M.Journal" lvalue loc=29:14 ref=@"M.Tank.journal" direct base=(var ty="M.Tank" lvalue loc=29:9 ref=@"self")) (var ty="M.Journal" loc=29:24 ref=@"journal")))
+  (expr (assign ty="()" loc=30:20 (member ty="Swift.Int" lvalue loc=30:14 ref=@"M.Tank.level" direct base=(var ty="M.Tank" lvalue loc=30:9 ref=@"self")) (var ty="Swift.Int" loc=30:22 ref=@"level")))
+  (return)
+}

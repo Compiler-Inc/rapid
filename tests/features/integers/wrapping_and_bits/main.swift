@@ -1,0 +1,6 @@
+print(checksum([]), checksum([1, 2, 3]), checksum([255, 0, 128, 64]))
+print(wrap(120, 20), wrap(-128, 1), wrap(-128, -1))
+print(overflowing(2_147_483_647, 2), overflowing(-40_000, 3))
+print(counts(0b0001_0110_0000_0000), counts(0), counts(.max))
+print(shifts(-1000), shifts(77))
+print(fields(0x12_AB_F0), swapped(0x0102_0304) == 0x0403_0201)

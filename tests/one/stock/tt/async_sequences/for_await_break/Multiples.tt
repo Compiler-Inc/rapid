@@ -1,0 +1,35 @@
+decls {
+func collect(base: Int, below limit: Int) async -> [Int] { }
+
+func meeting(_ a: Int, _ b: Int) async -> Int? { }
+
+func firstSquare(over limit: Int) async -> Int { }
+}
+
+decls {
+struct Multiples: AsyncSequence {
+    typealias Element = Int
+    let base: Int
+
+    struct AsyncIterator: AsyncIteratorProtocol {
+        let base: Int
+        var count: Swift.Int = 0
+
+        mutating func next() async -> Int? { }
+    }
+
+    func makeAsyncIterator() -> AsyncIterator { }
+}
+}
+
+decls {
+}
+
+body @"M.Multiples.AsyncIterator.next()"#"() async -> Swift.Optional<Swift.Int>" {
+  (expr (call ty="()" loc=10:19 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=10:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=10:13 (member ty="Swift.Int" lvalue loc=10:13 ref=@"M.Multiples.AsyncIterator.count" base=(var ty="M.Multiples.AsyncIterator" lvalue loc=10:13 ref=@"self"))) (int ty="Swift.Int" loc=10:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (await ty="()" loc=11:13 (call ty="()" loc=11:24 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=11:19) func="() async -> ()" async)))
+  (return loc=12:13 (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=12:25 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:25) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=12:20 ref=@"M.Multiples.AsyncIterator.base" base=(load ty="M.Multiples.AsyncIterator" loc=12:20 (var ty="M.Multiples.AsyncIterator" lvalue loc=12:20 ref=@"self"))) (load ty="Swift.Int" loc=12:27 (member ty="Swift.Int" lvalue loc=12:27 ref=@"M.Multiples.AsyncIterator.count" base=(var ty="M.Multiples.AsyncIterator" lvalue loc=12:27 ref=@"self"))))))
+}
+body @"M.Multiples.makeAsyncIterator()"#"() -> M.Multiples.AsyncIterator" {
+  (return loc=17:9 (call ty="M.Multiples.AsyncIterator" loc=17:16 ref=@"M.Multiples.AsyncIterator.init(base:count:)"#"(Swift.Int, Swift.Int) -> M.Multiples.AsyncIterator" allocating base=(type ty="M.Multiples.AsyncIterator.Type" loc=17:16) func="(Swift.Int, Swift.Int) -> M.Multiples.AsyncIterator" (member ty="Swift.Int" loc=17:36 ref=@"M.Multiples.base" base=(var ty="M.Multiples" loc=17:36 ref=@"self")) (default_arg ty="Swift.Int" loc=17:29 func=@"M.Multiples.AsyncIterator.init(base:count:)"#"(Swift.Int, Swift.Int) -> M.Multiples.AsyncIterator" param=1)))
+}

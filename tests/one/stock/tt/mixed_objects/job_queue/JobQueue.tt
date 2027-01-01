@@ -1,0 +1,114 @@
+decls {
+enum JobError: Error {
+    case refused(String, code: Int)
+}
+
+class Job {
+    static let maximumPriority: Swift.Int = 9
+    let name: String
+    let priority: Int
+    var completion: ((Job, Bool) -> Void)?
+
+    init?(name: String, priority: Int = 5) { }
+
+    func run() throws -> Double { }
+}
+
+final class CopyJob: Job {
+    var files: [String]
+
+    init?(files: String..., priority: Int) { }
+
+    override func run() throws -> Double { }
+}
+
+final class RetryJob: Job {
+    private var failuresLeft: Int8 = 2
+
+    override func run() throws -> Double { }
+}
+}
+
+decls {
+final class JobQueue {
+    private var waiting: [Job] = []
+    private(set) var cost: Swift.Double = 0.0
+    private(set) var log: [String] = []
+
+    func add(_ job: Job?) { }
+
+    func drain(retries: Int) -> (done: Int, failed: Int) { }
+
+    private func attempt(_ job: Job, retries: Int) -> Bool { }
+}
+}
+
+decls {
+func runQueue() { }
+
+}
+
+body @"M.JobQueue.add(_:)"#"(Swift.Optional<M.Job>) -> ()" {
+  (guard loc=7:9 cond=(match pat=(some ty="Swift.Optional<M.Job>" (var ty="M.Job" let @"job~2")) (var ty="Swift.Optional<M.Job>" loc=7:19 ref=@"job")) else= {
+    (expr (call ty="()" loc=8:17 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=8:13 ref=@"M.JobQueue.log" base=(var ty="M.JobQueue" loc=8:13 ref=@"self")) func="(consuming Swift.String) -> ()" (string ty="Swift.String" loc=8:24 text="invalid job" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (return loc=9:13)
+  })
+  (let_var loc=11:9 pat=(var ty="Swift.Int" let @"index") init=(call ty="Swift.Int" loc=11:71 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<Swift.Int>" func="(consuming Swift.Optional<Swift.Int>, @autoclosure @noescape () throws -> Swift.Int) throws -> Swift.Int" (call ty="Swift.Optional<Swift.Int>" loc=11:29 ref=@"Swift.Collection.firstIndex(where:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Optional<$0_0.[Swift.Collection]Index>" subs="<Swift.Array<M.Job>>" base=(load ty="Swift.Array<M.Job>" loc=11:21 (member ty="Swift.Array<M.Job>" lvalue loc=11:21 ref=@"M.JobQueue.waiting" base=(var ty="M.JobQueue" loc=11:21 ref=@"self"))) func="(@noescape (M.Job) throws -> Swift.Bool) throws -> Swift.Optional<Swift.Int>" (convert ty="@noescape (M.Job) throws -> Swift.Bool" loc=11:40 how=func (closure ty="@noescape (M.Job) -> Swift.Bool" loc=11:40 number=0 iso=none params={ (param @"$0" ty="M.Job") } captures={ (value var=@"job~2" ty="M.Job") } {
+    (return (call ty="Swift.Bool" loc=11:54 ref=@"Swift.Int.<(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=11:54) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (member ty="Swift.Int" loc=11:45 ref=@"M.Job.priority" base=(var ty="M.Job" loc=11:42 ref=@"$0")) (member ty="Swift.Int" loc=11:60 ref=@"M.Job.priority" base=(var ty="M.Job" loc=11:56 ref=@"job~2"))))
+  }))) (closure ty="@noescape () throws -> Swift.Int" loc=11:74 number=0 auto iso=none params={ } captures={ (value var=@"self" ty="M.JobQueue") } { (return (member ty="Swift.Int" loc=11:82 ref=@"Swift.Array.count" subs="<M.Job>" base=(load ty="Swift.Array<M.Job>" loc=11:74 (member ty="Swift.Array<M.Job>" lvalue loc=11:74 ref=@"M.JobQueue.waiting" base=(var ty="M.JobQueue" loc=11:74 ref=@"self"))))) })))
+  (expr (call ty="()" loc=12:17 ref=@"Swift.Array.insert(_:at:)"#"(consuming $0_0, Swift.Int) -> ()" subs="<M.Job>" base=(member ty="Swift.Array<M.Job>" lvalue loc=12:9 ref=@"M.JobQueue.waiting" base=(var ty="M.JobQueue" loc=12:9 ref=@"self")) func="(consuming M.Job, Swift.Int) -> ()" (var ty="M.Job" loc=12:24 ref=@"job~2") (var ty="Swift.Int" loc=12:33 ref=@"index")))
+}
+body @"M.JobQueue.drain(retries:)"#"(Swift.Int) -> (done: Swift.Int, failed: Swift.Int)" {
+  (let_var loc=16:9 pat=(var ty="Swift.Int" var @"done") init=(int ty="Swift.Int" loc=16:20 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (let_var loc=17:9 pat=(var ty="Swift.Int" var @"failed") init=(int ty="Swift.Int" loc=17:22 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (while loc=18:9 cond=(call ty="Swift.Bool" loc=18:15 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=18:15) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=18:24 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<M.Job>>" base=(load ty="Swift.Array<M.Job>" loc=18:16 (member ty="Swift.Array<M.Job>" lvalue loc=18:16 ref=@"M.JobQueue.waiting" base=(var ty="M.JobQueue" loc=18:16 ref=@"self"))))) do= {
+    (let_var loc=19:13 pat=(var ty="M.Job" let @"job") init=(call ty="M.Job" loc=19:31 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<M.Job>>" base=(member ty="Swift.Array<M.Job>" lvalue loc=19:23 ref=@"M.JobQueue.waiting" base=(var ty="M.JobQueue" loc=19:23 ref=@"self")) func="() -> M.Job"))
+    (let_var loc=20:13 pat=(var ty="Swift.Bool" let @"success") init=(call ty="Swift.Bool" loc=20:27 ref=@"M.JobQueue.attempt(_:retries:)"#"(M.Job, Swift.Int) -> Swift.Bool" base=(var ty="M.JobQueue" loc=20:27 ref=@"self") func="(M.Job, Swift.Int) -> Swift.Bool" (var ty="M.Job" loc=20:35 ref=@"job") (ternary ty="Swift.Int" loc=20:65 (is ty="Swift.Bool" loc=20:53 to="M.RetryJob" (var ty="M.Job" loc=20:49 ref=@"job")) (var ty="Swift.Int" loc=20:67 ref=@"retries") (int ty="Swift.Int" loc=20:77 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+    (if loc=21:13 cond=(var ty="Swift.Bool" loc=21:16 ref=@"success") then= {
+      (expr (call ty="()" loc=21:31 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=21:31) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=21:26 (var ty="Swift.Int" lvalue loc=21:26 ref=@"done")) (int ty="Swift.Int" loc=21:34 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    } else= {
+      (expr (call ty="()" loc=21:52 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=21:52) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=21:45 (var ty="Swift.Int" lvalue loc=21:45 ref=@"failed")) (int ty="Swift.Int" loc=21:55 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    })
+    (expr (opt_scope ty="Swift.Optional<()>" loc=22:27 (convert ty="Swift.Optional<()>" how=wrap (call ty="()" loc=22:27 value=(load ty="(M.Job, Swift.Bool) -> ()" loc=22:27 (opt_bind ty="(M.Job, Swift.Bool) -> ()" lvalue loc=22:27 (member ty="Swift.Optional<(M.Job, Swift.Bool) -> ()>" lvalue loc=22:17 ref=@"M.Job.completion" dispatch=class base=(var ty="M.Job" loc=22:13 ref=@"job")))) func="(M.Job, Swift.Bool) -> ()" (var ty="M.Job" loc=22:29 ref=@"job") (var ty="Swift.Bool" loc=22:34 ref=@"success")))))
+  })
+  (return loc=24:9 (tuple ty="(done: Swift.Int, failed: Swift.Int)" loc=24:16 (load ty="Swift.Int" loc=24:17 (var ty="Swift.Int" lvalue loc=24:17 ref=@"done")) (load ty="Swift.Int" loc=24:23 (var ty="Swift.Int" lvalue loc=24:23 ref=@"failed"))))
+}
+body @"M.JobQueue.attempt(_:retries:)"#"(M.Job, Swift.Int) -> Swift.Bool" {
+  (for_in loc=28:9 pat=(var ty="Swift.Int" let @"round") iterator=(call ty="Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>" loc=28:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.ClosedRange<Swift.Int>>" base=(call ty="Swift.ClosedRange<Swift.Int>" loc=28:23 ref=@"Swift.Comparable....(_:_:)"#"($0_0, $0_0) -> Swift.ClosedRange<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=28:23) func="(Swift.Int, Swift.Int) -> Swift.ClosedRange<Swift.Int>" (int ty="Swift.Int" loc=28:22 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=28:26 ref=@"retries")) func="() -> Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=28:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.ClosedRange<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.ClosedRange<Swift.Int>>" lvalue loc=28:9 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (do loc=29:13 thrown="any Swift.Error" exhaustive do= {
+      (let_var loc=30:17 pat=(var ty="Swift.Double" let @"price") init=(try ty="Swift.Double" loc=30:37 (call ty="Swift.Double" loc=30:37 ref=@"M.Job.run()"#"() throws -> Swift.Double" dispatch=class base=(var ty="M.Job" loc=30:33 ref=@"job") func="() throws -> Swift.Double" throws)))
+      (expr (call ty="()" loc=31:22 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=31:22) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=31:17 (member ty="Swift.Double" lvalue loc=31:17 ref=@"M.JobQueue.cost" base=(var ty="M.JobQueue" loc=31:17 ref=@"self"))) (var ty="Swift.Double" loc=31:25 ref=@"price")))
+      (expr (call ty="()" loc=32:21 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=32:17 ref=@"M.JobQueue.log" base=(var ty="M.JobQueue" loc=32:17 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=32:28 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="11" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=32:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:29 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:28 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=32:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:30 ref=@"$interpolation") func="(Swift.String) -> ()" (member ty="Swift.String" loc=32:35 ref=@"M.Job.name" base=(var ty="M.Job" loc=32:31 ref=@"job"))))
+        (expr (call ty="()" loc=32:40 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:40 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:40 text=" ok " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=32:45 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Double>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:45 ref=@"$interpolation") func="(Swift.Double) -> ()" (var ty="Swift.Double" loc=32:46 ref=@"price")))
+        (expr (call ty="()" loc=32:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:52 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:52 text=" round " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (call ty="()" loc=32:60 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:60 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=32:61 ref=@"round")))
+        (expr (call ty="()" loc=32:67 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=32:67 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=32:67 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      })))))
+      (return loc=33:17 (bool ty="Swift.Bool" loc=33:24 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+    }
+      (clause loc=34:15 pat=(is ty="any Swift.Error" to="M.JobError" (case ty="M.JobError" ref=@"M.JobError.refused(_:code:)" (var ty="Swift.String" let @"name") (var ty="Swift.Int" let @"code"))) do= {
+        (expr (call ty="()" loc=35:21 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=35:17 ref=@"M.JobQueue.log" base=(var ty="M.JobQueue" loc=35:17 ref=@"self")) func="(consuming Swift.String) -> ()" (call ty="Swift.String" loc=35:28 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="9" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=35:29 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:29 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:28 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=35:30 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:30 ref=@"$interpolation~2") func="(Swift.String) -> ()" (var ty="Swift.String" loc=35:31 ref=@"name")))
+          (expr (call ty="()" loc=35:36 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:36 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:36 text=" refused " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=35:46 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:46 ref=@"$interpolation~2") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=35:47 ref=@"code")))
+          (expr (call ty="()" loc=35:52 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=35:52 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=35:52 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+        })))))
+      })
+      (clause loc=36:15 pat=(var ty="any Swift.Error" let @"error") do= {
+        (expr (call ty="()" loc=37:21 ref=@"Swift.Array.append(_:)"#"(consuming $0_0) -> ()" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" lvalue loc=37:17 ref=@"M.JobQueue.log" base=(var ty="M.JobQueue" loc=37:17 ref=@"self")) func="(consuming Swift.String) -> ()" (string ty="Swift.String" loc=37:28 text="unexpected" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      }))
+  })
+  (return loc=40:9 (bool ty="Swift.Bool" loc=40:16 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1"))
+}
+body @"M.JobQueue.deinit" { }
+body @"M.JobQueue.init()"#"() -> M.JobQueue" {
+  (return)
+}

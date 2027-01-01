@@ -1,0 +1,29 @@
+decls {
+func work(_ names: [String]) async -> [String] { }
+
+func readBack() async -> Int { }
+}
+
+decls {
+@MainActor var statusLine: Swift.String = "idle"
+@MainActor private(set) var updates: Swift.Int = 0
+
+@MainActor
+func setStatus(_ text: String) -> String { }
+
+struct Banner {
+    var width: Int
+
+    @MainActor
+    func draw() -> String { }
+}
+}
+
+decls {
+}
+
+body @"M.work(_:)"#"(Swift.Array<Swift.String>) async -> Swift.Array<Swift.String>" refused="a member of a library class: the dump does not say if it is final" { }
+body @"M.readBack()"#"() async -> Swift.Int" {
+  (let_var loc=17:5 pat=(var ty="Swift.String" let @"line") init=(await ty="Swift.String" loc=17:16 (load ty="Swift.String" loc=17:16 hop="_Concurrency.MainActor" (var ty="Swift.String" lvalue loc=17:22 ref=@"M.statusLine"))))
+  (return loc=18:5 (call ty="Swift.Int" loc=18:23 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=18:17 ref=@"Swift.String.count" base=(var ty="Swift.String" loc=18:12 ref=@"line")) (call ty="Swift.Int" loc=18:41 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:41) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (await ty="Swift.Int" loc=18:26 (load ty="Swift.Int" loc=18:32 hop="_Concurrency.MainActor" (var ty="Swift.Int" lvalue loc=18:32 ref=@"M.updates"))) (int ty="Swift.Int" loc=18:43 text="100" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}

@@ -1,0 +1,50 @@
+decls {
+func drain(_ source: some Source) -> [Int] { }
+
+func takeOne(_ source: inout some Source) -> String { }
+
+func interleaved(_ first: some Source, _ second: some Source) -> [Int] { }
+
+func longest(_ words: some Sequence<String>) -> String { }
+}
+
+decls {
+protocol Source {
+    var title: String { get }
+    mutating func next() -> Int?
+}
+
+struct Countdown: Source {
+    let title: String
+    var remaining: Int
+
+    mutating func next() -> Int? { }
+}
+
+struct Fixed: Source {
+    var urgent: Bool
+    var values: [Int]
+    var title: String { get { } }
+
+    mutating func next() -> Int? { }
+}
+}
+
+decls {
+var countdown: M.Countdown = Countdown(title: "launch", remaining: 4)
+var fixed: M.Fixed = Fixed(urgent: true, values: [70, -8])
+}
+
+body @"M.Countdown.next()"#"() -> Swift.Optional<Swift.Int>" {
+  (if loc=11:9 cond=(call ty="Swift.Bool" loc=11:22 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=11:22) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Bool" (load ty="Swift.Int" loc=11:12 (member ty="Swift.Int" lvalue loc=11:12 ref=@"M.Countdown.remaining" base=(var ty="M.Countdown" lvalue loc=11:12 ref=@"self"))) (int ty="Swift.Int" loc=11:25 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")) then= {
+    (return loc=12:13 (nil ty="Swift.Optional<Swift.Int>" loc=12:20))
+  })
+  (expr (call ty="()" loc=14:19 ref=@"Swift.Int.-=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=14:19) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=14:9 (member ty="Swift.Int" lvalue loc=14:9 ref=@"M.Countdown.remaining" base=(var ty="M.Countdown" lvalue loc=14:9 ref=@"self"))) (int ty="Swift.Int" loc=14:22 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=15:9 (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=15:26 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=15:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=15:16 (member ty="Swift.Int" lvalue loc=15:16 ref=@"M.Countdown.remaining" base=(var ty="M.Countdown" lvalue loc=15:16 ref=@"self"))) (int ty="Swift.Int" loc=15:28 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+}
+body @"M.Fixed.title.get" {
+  (return loc=22:25 (ternary ty="Swift.String" loc=22:39 (member ty="Swift.Bool" loc=22:32 ref=@"M.Fixed.urgent" base=(var ty="M.Fixed" loc=22:32 ref=@"self")) (string ty="Swift.String" loc=22:41 text="urgent list" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (string ty="Swift.String" loc=22:57 text="list" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.Fixed.next()"#"() -> Swift.Optional<Swift.Int>" {
+  (return loc=25:9 (ternary ty="Swift.Optional<Swift.Int>" loc=25:31 (member ty="Swift.Bool" loc=25:23 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<Swift.Int>>" base=(load ty="Swift.Array<Swift.Int>" loc=25:16 (member ty="Swift.Array<Swift.Int>" lvalue loc=25:16 ref=@"M.Fixed.values" base=(var ty="M.Fixed" lvalue loc=25:16 ref=@"self")))) (nil ty="Swift.Optional<Swift.Int>" loc=25:33) (convert ty="Swift.Optional<Swift.Int>" how=wrap (call ty="Swift.Int" loc=25:46 ref=@"Swift.RangeReplaceableCollection.removeFirst()"#"() -> $0_0.[Swift.Sequence]Element" subs="<Swift.Array<Swift.Int>>" base=(member ty="Swift.Array<Swift.Int>" lvalue loc=25:39 ref=@"M.Fixed.values" base=(var ty="M.Fixed" lvalue loc=25:39 ref=@"self")) func="() -> Swift.Int"))))
+}

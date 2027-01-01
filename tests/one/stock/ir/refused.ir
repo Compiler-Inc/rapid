@@ -1,0 +1,55 @@
+sil_stage raw
+
+decls {
+struct Pair {
+  var a: Int
+}
+private struct Twin {
+}
+private struct Twin {
+}
+}
+
+
+sil hidden [ossa] @good : $@convention(thin) (Swift.Int) -> Swift.Int {
+bb0(%0 : $Swift.Int):
+  return %0
+}
+
+sil hidden [ossa] @named_type : $@convention(thin) (Builtin.RawPointer, Builtin.Word) -> () {
+bb0(%0 : $Builtin.RawPointer, %1 : $Builtin.Word):
+  %2 = metatype $@thick Swift.Int.Type
+  builtin "destroyArray"<Swift.Int>(%0, %1) : $()
+  %3 = tuple ()
+  return
+}
+
+// not converted, see the report
+sil hidden @no_instruction : $@convention(thin) (Swift.Int) -> ()
+
+// not converted, see the report
+sil hidden @no_flag : $@convention(thin) (@in_guaranteed Swift.Int) -> Swift.Int
+
+// not converted, see the report
+sil hidden @no_type : $@convention(thin) (@thin Swift.Int.Type) -> ()
+
+// not converted, signature: @no_name
+
+// not converted, see the report
+sil hidden @no_protocol : $@convention(thin) <$0_0 where $0_0: Swift.Hashable> (@in_guaranteed $0_0) -> ()
+
+// not converted, see the report
+sil hidden @no_opaque : $@convention(thin) () -> ()
+
+// ---- report ----
+1 files, 8 functions with a body, 2 converted (25.0 %), 0 of them addressors that became part of their global; 0 declarations
+
+not converted, by reason
+functions  places
+        1       2  no instruction in ir_ops.def: no_such_instruction   e.g. refused.sil @no_instruction
+        1       1  builtin without a row in builtins.def: noSuchBuiltin   e.g. refused.sil @no_instruction
+        1       1  flag without counterpart: load [no_such_flag]   e.g. refused.sil @no_flag
+        1       1  opaque result type: SIL gives a mangled symbol only   e.g. refused.sil @no_opaque
+        1       1  protocol of an associated type not known: NoSuchMember   e.g. refused.sil @no_protocol
+        1       1  two types of the same name   e.g. refused.sil @no_name
+        1       1  type name not known: NoSuchType   e.g. refused.sil @no_type

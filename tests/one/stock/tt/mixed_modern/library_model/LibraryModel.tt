@@ -1,0 +1,173 @@
+decls {
+struct Traits: OptionSet, Sendable {
+    let rawValue: UInt16
+
+    static let rare: M.Traits = Traits(rawValue: 1 << 2)
+    static let damaged: M.Traits = Traits(rawValue: 1 << 9)
+}
+
+struct Volume: Sendable {
+    let id: Int
+    var title: String
+    var price: Double
+    var traits: Traits = []
+}
+
+enum CatalogError: Error {
+    case unknownShelf(String)
+}
+
+actor Catalog {
+    private let shelves: [String: [Volume]]
+    private(set) var requests: Swift.Int = 0
+
+    init(shelves: [String: [Volume]]) { }
+
+    func volumes(on shelf: String) async throws -> [Volume] { }
+}
+}
+
+decls {
+import Observation
+
+@MainActor
+@Observable
+final class LibraryModel {
+    enum State {
+        case empty
+        case loaded(Int)
+        case failed(String)
+    }
+
+    private(set) var state: State = .empty
+    private(set) var volumes: [Volume] = []
+    private let catalog: Catalog
+
+    init(catalog: Catalog) { }
+
+    var rareTitles: [String] { get { } }
+
+    func load(_ shelf: String) async { }
+
+    func total(_ path: KeyPath<Volume, Double>) -> Double { }
+}
+
+@MainActor
+func headline(_ model: LibraryModel) -> String { }
+}
+
+decls {
+let catalog: M.Catalog = Catalog(shelves: [
+    "maps": [
+        Volume(id: 11, title: "coast", price: 80.5, traits: [.rare, .damaged]),
+        Volume(id: 12, title: "alps", price: 7.25),
+        Volume(id: 13, title: "delta", price: 19, traits: .rare),
+    ],
+    "bare": [],
+])
+let model: M.LibraryModel = LibraryModel(catalog: catalog)
+}
+
+body @"M.LibraryModel.state.init" {
+  (expr (assign ty="()" (member ty="M.LibraryModel.State" lvalue ref=@"M.LibraryModel._state" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.init.self")) (var ty="M.LibraryModel.State" ref=@"M.LibraryModel.state.init.initialValue")))
+}
+body @"M.LibraryModel.state.get" {
+  (expr (call ty="()" ref=@"M.LibraryModel.access(keyPath:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" subs="<M.LibraryModel.State>" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.get.self") func="(Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>) -> ()" (keypath ty="Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>" root="M.LibraryModel" value="M.LibraryModel.State" (computed ty="M.LibraryModel.State" ref=@"M.LibraryModel.state"))))
+  (return (load ty="M.LibraryModel.State" (member ty="M.LibraryModel.State" lvalue ref=@"M.LibraryModel._state" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.get.self"))))
+}
+body @"M.LibraryModel.state.set" refused="a name that two members share" { }
+body @"M.LibraryModel.state.modify" {
+  (expr (call ty="()" ref=@"M.LibraryModel.access(keyPath:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" subs="<M.LibraryModel.State>" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self") func="(Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>) -> ()" (keypath ty="Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>" root="M.LibraryModel" value="M.LibraryModel.State" (computed ty="M.LibraryModel.State" ref=@"M.LibraryModel.state"))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.LibraryModel, M.LibraryModel.State>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>) -> ()" (var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self") (keypath ty="Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>" root="M.LibraryModel" value="M.LibraryModel.State" (computed ty="M.LibraryModel.State" ref=@"M.LibraryModel.state"))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.LibraryModel, M.LibraryModel.State>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>) -> ()" (var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self") (keypath ty="Swift.KeyPath<M.LibraryModel, M.LibraryModel.State>" root="M.LibraryModel" value="M.LibraryModel.State" (computed ty="M.LibraryModel.State" ref=@"M.LibraryModel.state"))))
+  })
+  (yield (member ty="M.LibraryModel.State" lvalue ref=@"M.LibraryModel._state" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.state.modify.self")))
+}
+body @"M.LibraryModel.volumes.init" {
+  (expr (assign ty="()" (member ty="Swift.Array<M.Volume>" lvalue ref=@"M.LibraryModel._volumes" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.init.self")) (var ty="Swift.Array<M.Volume>" ref=@"M.LibraryModel.volumes.init.initialValue")))
+}
+body @"M.LibraryModel.volumes.get" {
+  (expr (call ty="()" ref=@"M.LibraryModel.access(keyPath:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" subs="<Swift.Array<M.Volume>>" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.get.self") func="(Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>) -> ()" (keypath ty="Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>" root="M.LibraryModel" value="Swift.Array<M.Volume>" (computed ty="Swift.Array<M.Volume>" ref=@"M.LibraryModel.volumes"))))
+  (return (load ty="Swift.Array<M.Volume>" (member ty="Swift.Array<M.Volume>" lvalue ref=@"M.LibraryModel._volumes" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.get.self"))))
+}
+body @"M.LibraryModel.volumes.set" refused="a name that two members share" { }
+body @"M.LibraryModel.volumes.modify" {
+  (expr (call ty="()" ref=@"M.LibraryModel.access(keyPath:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" subs="<Swift.Array<M.Volume>>" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self") func="(Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>) -> ()" (keypath ty="Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>" root="M.LibraryModel" value="Swift.Array<M.Volume>" (computed ty="Swift.Array<M.Volume>" ref=@"M.LibraryModel.volumes"))))
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.willSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.LibraryModel, Swift.Array<M.Volume>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>) -> ()" (var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self") (keypath ty="Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>" root="M.LibraryModel" value="Swift.Array<M.Volume>" (computed ty="Swift.Array<M.Volume>" ref=@"M.LibraryModel.volumes"))))
+  (defer {
+    (expr (call ty="()" ref=@"Observation.ObservationRegistrar.didSet(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.LibraryModel, Swift.Array<M.Volume>>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>) -> ()" (var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self") (keypath ty="Swift.KeyPath<M.LibraryModel, Swift.Array<M.Volume>>" root="M.LibraryModel" value="Swift.Array<M.Volume>" (computed ty="Swift.Array<M.Volume>" ref=@"M.LibraryModel.volumes"))))
+  })
+  (yield (member ty="Swift.Array<M.Volume>" lvalue ref=@"M.LibraryModel._volumes" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.volumes.modify.self")))
+}
+body @"M.LibraryModel.init(catalog:)"#"(M.Catalog) -> M.LibraryModel" {
+  (expr (assign ty="()" loc=17:22 (member ty="M.Catalog" lvalue loc=17:14 ref=@"M.LibraryModel.catalog" direct base=(var ty="M.LibraryModel" loc=17:9 ref=@"self")) (var ty="M.Catalog" loc=17:24 ref=@"catalog")))
+  (return)
+}
+body @"M.LibraryModel.rareTitles.get" {
+  (return (call ty="Swift.Array<Swift.String>" loc=21:54 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<M.Volume>, Swift.String, Swift.Never>" base=(call ty="Swift.Array<M.Volume>" loc=21:17 ref=@"Swift._ArrayProtocol.filter(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_0) -> Swift.Bool) throws($1_0) -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Volume>, Swift.Never>" base=(load ty="Swift.Array<M.Volume>" loc=21:9 (member ty="Swift.Array<M.Volume>" lvalue loc=21:9 ref=@"M.LibraryModel.volumes" base=(var ty="M.LibraryModel" loc=21:9 ref=@"self"))) func="(@noescape (M.Volume) -> Swift.Bool) -> Swift.Array<M.Volume>" (closure ty="@noescape (M.Volume) -> Swift.Bool" loc=21:24 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.Volume") } {
+    (return (call ty="Swift.Bool" loc=21:36 ref=@"Swift.OptionSet.contains(_:)"#"($0_0) -> Swift.Bool" subs="<M.Traits>" base=(member ty="M.Traits" loc=21:29 ref=@"M.Volume.traits" base=(var ty="M.Volume" loc=21:26 ref=@"$0")) func="(M.Traits) -> Swift.Bool" (var ty="M.Traits" loc=21:46 ref=@"M.Traits.rare" base=(type ty="M.Traits.Type" loc=21:45))))
+  })) func="(@noescape (M.Volume) -> Swift.String) -> Swift.Array<Swift.String>" (convert ty="@noescape (M.Volume) -> Swift.String" loc=21:58 how=func (closure ty="(M.Volume) -> Swift.String" loc=21:58 number=0 auto iso="_Concurrency.MainActor" params={ (param @"$0~2" ty="M.Volume") } captures={ (value inner=@"$kp$" ty="Swift.KeyPath<M.Volume, Swift.String>" init=(keypath ty="Swift.KeyPath<M.Volume, Swift.String>" loc=21:58 root="M.Volume" value="Swift.String" (stored ty="Swift.String" ref=@"M.Volume.title"))) } { (return (apply_keypath ty="Swift.String" loc=21:58 (var ty="M.Volume" loc=21:58 ref=@"$0~2") (var ty="Swift.KeyPath<M.Volume, Swift.String>" loc=21:58 ref=@"$kp$"))) }))))
+}
+body @"M.LibraryModel.load(_:)"#"(Swift.String) async -> ()" {
+  (do loc=25:9 thrown="any Swift.Error" exhaustive do= {
+    (let_var loc=26:13 pat=(var ty="Swift.Array<M.Volume>" let @"found") init=(try ty="Swift.Array<M.Volume>" loc=26:29 (await ty="Swift.Array<M.Volume>" loc=26:29 (let ty="Swift.Array<M.Volume>" loc=26:43 hole=1 value=(member ty="M.Catalog" loc=26:35 ref=@"M.LibraryModel.catalog" base=(var ty="M.LibraryModel" loc=26:35 ref=@"self")) body=(call ty="Swift.Array<M.Volume>" loc=26:43 ref=@"M.Catalog.volumes(on:)"#"(Swift.String) async throws -> Swift.Array<M.Volume>" dispatch=class base=(placeholder ty="M.Catalog" loc=26:35 hole=1) func="(Swift.String) async throws -> Swift.Array<M.Volume>" throws async hop=self actor=(placeholder ty="M.Catalog" loc=26:35 hole=1) (var ty="Swift.String" loc=26:55 ref=@"shelf"))))))
+    (expr (assign ty="()" loc=27:21 (member ty="Swift.Array<M.Volume>" lvalue loc=27:13 ref=@"M.LibraryModel.volumes" base=(var ty="M.LibraryModel" loc=27:13 ref=@"self")) (call ty="Swift.Array<M.Volume>" loc=27:29 ref=@"Swift.Sequence.sorted(by:)"#"(@noescape ($0_0.[Swift.Sequence]Element, $0_0.[Swift.Sequence]Element) throws -> Swift.Bool) throws -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Volume>>" base=(var ty="Swift.Array<M.Volume>" loc=27:23 ref=@"found") func="(@noescape (M.Volume, M.Volume) throws -> Swift.Bool) throws -> Swift.Array<M.Volume>" (convert ty="@noescape (M.Volume, M.Volume) throws -> Swift.Bool" loc=27:36 how=func (closure ty="@noescape (M.Volume, M.Volume) -> Swift.Bool" loc=27:36 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="M.Volume") (param @"$1" ty="M.Volume") } {
+      (return (call ty="Swift.Bool" loc=27:47 ref=@"Swift.Comparable.<(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=27:47) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (member ty="Swift.Double" loc=27:41 ref=@"M.Volume.price" base=(var ty="M.Volume" loc=27:38 ref=@"$0")) (member ty="Swift.Double" loc=27:52 ref=@"M.Volume.price" base=(var ty="M.Volume" loc=27:49 ref=@"$1"))))
+    })))))
+    (expr (assign ty="()" loc=28:19 (member ty="M.LibraryModel.State" lvalue loc=28:13 ref=@"M.LibraryModel.state" base=(var ty="M.LibraryModel" loc=28:13 ref=@"self")) (case ty="M.LibraryModel.State" loc=28:22 ref=@"M.LibraryModel.State.loaded(_:)" func="(Swift.Int) -> M.LibraryModel.State" (member ty="Swift.Int" loc=28:35 ref=@"Swift.Array.count" subs="<M.Volume>" base=(var ty="Swift.Array<M.Volume>" loc=28:29 ref=@"found")))))
+  }
+    (clause loc=29:11 pat=(var ty="any Swift.Error" let @"error") do= {
+      (expr (assign ty="()" loc=30:19 (member ty="M.LibraryModel.State" lvalue loc=30:13 ref=@"M.LibraryModel.state" base=(var ty="M.LibraryModel" loc=30:13 ref=@"self")) (case ty="M.LibraryModel.State" loc=30:22 ref=@"M.LibraryModel.State.failed(_:)" func="(Swift.String) -> M.LibraryModel.State" (call ty="Swift.String" loc=30:29 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+        (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+        (expr (call ty="()" loc=30:30 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:30 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=30:29 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (expr (open ty="()" loc=30:31 hole=2 opened=1 value=(var ty="any Swift.Error" loc=30:32 ref=@"error") body=(call ty="()" loc=30:31 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<@opened(1, any Swift.Error)>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:31 ref=@"$interpolation") func="(@opened(1, any Swift.Error)) -> ()" (placeholder ty="@opened(1, any Swift.Error)" loc=30:32 hole=2))))
+        (expr (call ty="()" loc=30:38 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=30:38 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=30:38 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+        (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+      }))))))
+    }))
+}
+body @"M.LibraryModel.total(_:)"#"(Swift.KeyPath<M.Volume, Swift.Double>) -> Swift.Double" {
+  (return (call ty="Swift.Double" loc=35:17 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<M.Volume>, Swift.Double>" base=(load ty="Swift.Array<M.Volume>" loc=35:9 (member ty="Swift.Array<M.Volume>" lvalue loc=35:9 ref=@"M.LibraryModel.volumes" base=(var ty="M.LibraryModel" loc=35:9 ref=@"self"))) func="(Swift.Double, @noescape (Swift.Double, M.Volume) throws -> Swift.Double) throws -> Swift.Double" (int ty="Swift.Double" loc=35:24 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral") (convert ty="@noescape (Swift.Double, M.Volume) throws -> Swift.Double" loc=35:27 how=func (closure ty="@noescape (Swift.Double, M.Volume) -> Swift.Double" loc=35:27 number=0 iso="_Concurrency.MainActor" params={ (param @"$0" ty="Swift.Double") (param @"$1" ty="M.Volume") } captures={ (value var=@"path" ty="Swift.KeyPath<M.Volume, Swift.Double>") } {
+    (return (call ty="Swift.Double" loc=35:32 ref=@"Swift.Double.+(_:_:)"#"(Swift.Double, Swift.Double) -> Swift.Double" base=(type ty="Swift.Double.Type" loc=35:32) func="@Sendable (Swift.Double, Swift.Double) -> Swift.Double" (var ty="Swift.Double" loc=35:29 ref=@"$0") (apply_keypath ty="Swift.Double" loc=35:36 (var ty="M.Volume" loc=35:34 ref=@"$1") (var ty="Swift.KeyPath<M.Volume, Swift.Double>" loc=35:46 ref=@"path"))))
+  }))))
+}
+body @"M.LibraryModel.access(keyPath:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" {
+  (expr (call ty="()" ref=@"Observation.ObservationRegistrar.access(_:keyPath:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>) -> ()" subs="<M.LibraryModel, $0_0>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.access(keyPath:).self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, $0_0>) -> ()" (var ty="M.LibraryModel" ref=@"M.LibraryModel.access(keyPath:).self") (var ty="Swift.KeyPath<M.LibraryModel, $0_0>" ref=@"M.LibraryModel.access(keyPath:).keyPath")))
+}
+body @"M.LibraryModel.withMutation(keyPath:_:)"#"(Swift.KeyPath<M.LibraryModel, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" {
+  (return (try ty="$0_1" (call ty="$0_1" ref=@"Observation.ObservationRegistrar.withMutation(of:keyPath:_:)"#"($0_0, Swift.KeyPath<$0_0, $0_1>, @noescape () throws -> $0_2) throws -> $0_2" subs="<M.LibraryModel, $0_0, $0_1>" base=(member ty="Observation.ObservationRegistrar" ref=@"M.LibraryModel._$observationRegistrar" base=(var ty="M.LibraryModel" ref=@"M.LibraryModel.withMutation(keyPath:_:).self")) func="(M.LibraryModel, Swift.KeyPath<M.LibraryModel, $0_0>, @noescape () throws -> $0_1) throws -> $0_1" throws (var ty="M.LibraryModel" ref=@"M.LibraryModel.withMutation(keyPath:_:).self") (var ty="Swift.KeyPath<M.LibraryModel, $0_0>" ref=@"M.LibraryModel.withMutation(keyPath:_:).keyPath") (var ty="@noescape () throws -> $0_1" ref=@"M.LibraryModel.withMutation(keyPath:_:).mutation"))))
+}
+body @"M.LibraryModel.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.LibraryModel.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.LibraryModel.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.LibraryModel.shouldNotifyObservers(_:_:)"#"($0_0, $0_0) -> Swift.Bool" refused="a name that two members share" { }
+body @"M.LibraryModel.deinit" { }
+body @"M.headline(_:)"#"(M.LibraryModel) -> Swift.String" {
+  (return (call ty="Swift.String" loc=41:5 ref=@"Observation.withObservationTracking(_:onChange:)"#"(@noescape () -> $0_0, @autoclosure @noescape () -> @Sendable () -> ()) -> $0_0" subs="<Swift.String>" func="(@noescape () -> Swift.String, @autoclosure @noescape () -> @Sendable () -> ()) -> Swift.String" (closure ty="@noescape () -> Swift.String" loc=41:29 number=0 iso="_Concurrency.MainActor" params={ } captures={ (value var=@"model" ty="M.LibraryModel") } {
+    (switch loc=42:9 subject=(member ty="M.LibraryModel.State" loc=42:22 ref=@"M.LibraryModel.state" base=(var ty="M.LibraryModel" loc=42:16 ref=@"model"))
+      (clause loc=43:9 pat=(case ty="M.LibraryModel.State" ref=@"M.LibraryModel.State.empty") do= {
+        (return loc=43:22 (string ty="Swift.String" loc=43:29 text="nothing yet" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+      })
+      (clause loc=44:9 pat=(case ty="M.LibraryModel.State" ref=@"M.LibraryModel.State.loaded(_:)" (var ty="Swift.Int" let @"count")) do= {
+        (return loc=44:34 (call ty="Swift.String" loc=44:41 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=44:42 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=44:42 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=44:41 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=44:43 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=44:43 ref=@"$interpolation") func="(Swift.Int) -> ()" (var ty="Swift.Int" loc=44:44 ref=@"count")))
+          (expr (call ty="()" loc=44:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=44:50 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=44:50 text=" volumes" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+        }))))
+      })
+      (clause loc=45:9 pat=(case ty="M.LibraryModel.State" ref=@"M.LibraryModel.State.failed(_:)" (var ty="Swift.String" let @"reason")) do= {
+        (return loc=45:35 (call ty="Swift.String" loc=45:42 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+          (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation~2") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+          (expr (call ty="()" loc=45:43 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=45:43 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=45:42 text="failed: " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (expr (call ty="()" loc=45:52 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=45:52 ref=@"$interpolation~2") func="(Swift.String) -> ()" (var ty="Swift.String" loc=45:53 ref=@"reason")))
+          (expr (call ty="()" loc=45:60 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=45:60 ref=@"$interpolation~2") func="(Swift.String) -> ()" (string ty="Swift.String" loc=45:60 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+          (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation~2")))
+        }))))
+      }))
+  }) (closure ty="@noescape () -> @Sendable () -> ()" loc=47:17 number=0 auto iso="_Concurrency.MainActor" params={ } { (return (closure ty="@Sendable () -> ()" loc=47:17 number=1 iso=none params={ } {
+    (return (call ty="()" loc=48:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=48:15 (convert ty="Any" loc=48:15 how=erase (string ty="Swift.String" loc=48:15 text="headline is stale" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))) (default_arg ty="Swift.String" loc=48:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=48:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+  })) })))
+}

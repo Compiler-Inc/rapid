@@ -1,0 +1,20 @@
+decls {
+struct Token { }
+protocol Source {
+    var current: Token { get set }
+    var next: Token { mutating get set }
+}
+var item: any Source
+func read() -> Token { }
+func advance() -> Token { }
+}
+body @"M.read()"#"() -> M.Token" {
+  (return (open ty="M.Token" hole=1 opened=1 value=(var ty="any M.Source" lvalue ref=@"M.item")
+    body=(load ty="M.Token" (member ty="M.Token" lvalue ref=@"M.Source.current" subs="<@opened(1, any M.Source)>" dispatch=witness conf="@opened(1, any M.Source): M.Source"
+      base=(placeholder ty="@opened(1, any M.Source)" lvalue hole=1)))))
+}
+body @"M.advance()"#"() -> M.Token" {
+  (return (open ty="M.Token" hole=1 opened=1 value=(var ty="any M.Source" lvalue ref=@"M.item")
+    body=(load ty="M.Token" (member ty="M.Token" lvalue ref=@"M.Source.next" subs="<@opened(1, any M.Source)>" dispatch=witness conf="@opened(1, any M.Source): M.Source"
+      base=(placeholder ty="@opened(1, any M.Source)" lvalue hole=1)))))
+}

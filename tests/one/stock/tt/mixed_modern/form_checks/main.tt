@@ -1,0 +1,64 @@
+decls {
+struct Form {
+    var name: String
+    var age: Int
+    var agreed: Bool
+    var email: String?
+}
+
+struct Check {
+    let label: String
+    let passes: (Form) -> Bool
+}
+
+func longer(_ path: KeyPath<Form, String>, than count: Int, _ label: String) -> Check { }
+
+func present<Value>(_ path: KeyPath<Form, Value?>, _ label: String) -> Check { }
+
+func holds(_ path: KeyPath<Form, Bool>, _ label: String) -> Check { }
+}
+
+decls {
+@resultBuilder
+enum CheckBuilder {
+    static func buildExpression(_ check: Check) -> [Check] { }
+    static func buildBlock(_ parts: [Check]...) -> [Check] { }
+    static func buildOptional(_ part: [Check]?) -> [Check] { }
+    static func buildArray(_ parts: [[Check]]) -> [Check] { }
+}
+
+@dynamicMemberLookup
+struct Reviewed {
+    let form: Form
+    let problems: [String]
+
+    subscript<Value>(dynamicMember path: KeyPath<Form, Value>) -> Value { get { } }
+}
+
+struct Validator {
+    private let checks: [Check]
+
+    init(@CheckBuilder _ checks: () -> [Check]) { }
+
+    func callAsFunction(_ form: Form) -> Reviewed { }
+}
+
+func signUp(strict: Bool, ages: [Int]) -> Validator { }
+}
+
+decls {
+let forms: Swift.Array<M.Form> = [
+    Form(name: "al", age: 15, agreed: false),
+    Form(name: "beatrix", age: 47, agreed: true, email: "b@example.org"),
+]
+}
+
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var loc=1:1 pat=(var ty="Swift.Array<M.Form>" let @"M.forms") init=(array ty="Swift.Array<M.Form>" loc=1:13 (call ty="M.Form" loc=2:5 ref=@"M.Form.init(name:age:agreed:email:)"#"(Swift.String, Swift.Int, Swift.Bool, Swift.Optional<Swift.String>) -> M.Form" allocating base=(type ty="M.Form.Type" loc=2:5) func="(Swift.String, Swift.Int, Swift.Bool, Swift.Optional<Swift.String>) -> M.Form" (string ty="Swift.String" loc=2:16 text="al" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=2:27 text="15" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=2:39 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (default_arg ty="Swift.Optional<Swift.String>" loc=2:9 func=@"M.Form.init(name:age:agreed:email:)"#"(Swift.String, Swift.Int, Swift.Bool, Swift.Optional<Swift.String>) -> M.Form" param=3)) (call ty="M.Form" loc=3:5 ref=@"M.Form.init(name:age:agreed:email:)"#"(Swift.String, Swift.Int, Swift.Bool, Swift.Optional<Swift.String>) -> M.Form" allocating base=(type ty="M.Form.Type" loc=3:5) func="(Swift.String, Swift.Int, Swift.Bool, Swift.Optional<Swift.String>) -> M.Form" (string ty="Swift.String" loc=3:16 text="beatrix" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer") (int ty="Swift.Int" loc=3:32 text="47" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (bool ty="Swift.Bool" loc=3:44 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=3:57 text="b@example.org" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))))
+  (for_in loc=5:1 pat=(var ty="M.Form" let @"form") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Form>>" loc=5:13 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Form>>" base=(var ty="Swift.Array<M.Form>" loc=5:13 ref=@"M.forms") func="() -> Swift.IndexingIterator<Swift.Array<M.Form>>") hole=1 next=(call ty="Swift.Optional<M.Form>" loc=5:1 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Form>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Form>>" lvalue loc=5:1 hole=1) func="() -> Swift.Optional<M.Form>") do= {
+    (for_in loc=6:5 pat=(var ty="Swift.Bool" let @"strict") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Bool>>" loc=6:19 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Bool>>" base=(array ty="Swift.Array<Swift.Bool>" loc=6:19 (bool ty="Swift.Bool" loc=6:20 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1") (bool ty="Swift.Bool" loc=6:26 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")) func="() -> Swift.IndexingIterator<Swift.Array<Swift.Bool>>") hole=2 next=(call ty="Swift.Optional<Swift.Bool>" loc=6:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Bool>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Bool>>" lvalue loc=6:5 hole=2) func="() -> Swift.Optional<Swift.Bool>") do= {
+      (let_var loc=7:9 pat=(var ty="M.Reviewed" let @"reviewed") init=(call ty="M.Reviewed" loc=7:66 ref=@"M.Validator.callAsFunction(_:)"#"(M.Form) -> M.Reviewed" base=(call ty="M.Validator" loc=7:24 ref=@"M.signUp(strict:ages:)"#"(Swift.Bool, Swift.Array<Swift.Int>) -> M.Validator" func="(Swift.Bool, Swift.Array<Swift.Int>) -> M.Validator" (var ty="Swift.Bool" loc=7:39 ref=@"strict") (array ty="Swift.Array<Swift.Int>" loc=7:53 (int ty="Swift.Int" loc=7:54 text="12" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=7:58 text="17" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" loc=7:62 text="60" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) func="(M.Form) -> M.Reviewed" (var ty="M.Form" loc=7:67 ref=@"form")))
+      (expr (call ty="()" loc=8:9 ref=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" func="((Any)..., Swift.String, Swift.String) -> ()" variadic=(array ty="Swift.Array<Any>" loc=8:15 (convert ty="Any" loc=8:23 how=erase (subscript ty="Swift.String" loc=8:23 ref=@"M.Reviewed.subscript(dynamicMember:)"#"(Swift.KeyPath<M.Form, $0_0>) -> $0_0" subs="<Swift.String>" base=(var ty="M.Reviewed" loc=8:15 ref=@"reviewed") func="(Swift.KeyPath<M.Form, Swift.String>) -> Swift.String" (keypath ty="Swift.KeyPath<M.Form, Swift.String>" loc=8:23 root="M.Form" value="Swift.String" (stored ty="Swift.String" ref=@"M.Form.name")))) (convert ty="Any" loc=8:38 how=erase (subscript ty="Swift.Int" loc=8:38 ref=@"M.Reviewed.subscript(dynamicMember:)"#"(Swift.KeyPath<M.Form, $0_0>) -> $0_0" subs="<Swift.Int>" base=(var ty="M.Reviewed" loc=8:30 ref=@"reviewed") func="(Swift.KeyPath<M.Form, Swift.Int>) -> Swift.Int" (keypath ty="Swift.KeyPath<M.Form, Swift.Int>" loc=8:38 root="M.Form" value="Swift.Int" (stored ty="Swift.Int" ref=@"M.Form.age")))) (convert ty="Any" loc=8:52 how=erase (subscript ty="Swift.Bool" loc=8:52 ref=@"M.Reviewed.subscript(dynamicMember:)"#"(Swift.KeyPath<M.Form, $0_0>) -> $0_0" subs="<Swift.Bool>" base=(var ty="M.Reviewed" loc=8:44 ref=@"reviewed") func="(Swift.KeyPath<M.Form, Swift.Bool>) -> Swift.Bool" (keypath ty="Swift.KeyPath<M.Form, Swift.Bool>" loc=8:52 root="M.Form" value="Swift.Bool" (stored ty="Swift.Bool" ref=@"M.Form.agreed")))) (convert ty="Any" loc=8:75 how=erase (member ty="Swift.Int" loc=8:75 ref=@"Swift.String.count" base=(subscript ty="Swift.String" loc=8:69 ref=@"M.Reviewed.subscript(dynamicMember:)"#"(Swift.KeyPath<M.Form, $0_0>) -> $0_0" subs="<Swift.String>" base=(var ty="M.Reviewed" loc=8:61 ref=@"reviewed") func="(Swift.KeyPath<M.Form, Swift.String>) -> Swift.String" (keypath ty="Swift.KeyPath<M.Form, Swift.String>" loc=8:69 root="M.Form" value="Swift.String" (stored ty="Swift.String" ref=@"M.Form.name"))))) (convert ty="Any" loc=8:91 how=erase (member ty="Swift.Array<Swift.String>" loc=8:91 ref=@"M.Reviewed.problems" base=(var ty="M.Reviewed" loc=8:82 ref=@"reviewed")))) (default_arg ty="Swift.String" loc=8:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=1) (default_arg ty="Swift.String" loc=8:14 func=@"Swift.print(_:separator:terminator:)"#"((Any)..., Swift.String, Swift.String) -> ()" param=2)))
+    })
+  })
+}

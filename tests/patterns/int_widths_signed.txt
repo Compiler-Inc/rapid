@@ -1,0 +1,27 @@
+//=== Main
+//--- a.swift
+struct S { var a: Int8; var b: Int16; var c: Int32; var d: Int64 }
+//--- b.swift
+func sign(_ s: S) -> [Int] {
+    var r: [Int] = []
+    switch s.a { case -128: r.append(1); case 127: r.append(2); case ..<0: r.append(3); default: r.append(4) }
+    switch s.b { case -32768: r.append(1); case 32767: r.append(2); case ..<0: r.append(3); default: r.append(4) }
+    switch s.c { case -2147483648: r.append(1); case 2147483647: r.append(2); case ..<0: r.append(3); default: r.append(4) }
+    switch s.d { case -9223372036854775808: r.append(1); case 9223372036854775807: r.append(2); case ..<0: r.append(3); default: r.append(4) }
+    return r
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(sign(S(a: .min, b: .min, c: .min, d: .min)))
+        print(sign(S(a: .max, b: .max, c: .max, d: .max)))
+        print(sign(S(a: -1, b: -1, c: -1, d: -1)))
+        print(sign(S(a: 1, b: 1, c: 1, d: 1)))
+    }
+}
+//=== expect
+[1, 1, 1, 1]
+[2, 2, 2, 2]
+[3, 3, 3, 3]
+[4, 4, 4, 4]

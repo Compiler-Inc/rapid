@@ -1,0 +1,35 @@
+decls {
+func middle(_ values: [Int]) -> ArraySlice<Int> { }
+
+func sum(_ slice: ArraySlice<Int>) -> Int { }
+
+func halves(_ values: [Int]) -> (ArraySlice<Int>, ArraySlice<Int>) { }
+}
+
+decls {
+func largest(_ slice: ArraySlice<Int>) -> Int { }
+
+func bounds(_ values: [Int]) -> String { }
+
+func replaced(_ values: [Int]) -> [Int] { }
+}
+
+decls {
+let values: Swift.Array<Swift.Int> = [12, 45, -7, 88, 23, 9]
+let (left, right) = halves(values)
+}
+
+body @"M.middle(_:)"#"(Swift.Array<Swift.Int>) -> Swift.ArraySlice<Swift.Int>" {
+  (return loc=2:5 (subscript ty="Swift.ArraySlice<Swift.Int>" loc=2:18 ref=@"Swift.Array.subscript(_:)"#"(Swift.Range<Swift.Int>) -> Swift.ArraySlice<$0_0>" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=2:12 ref=@"values") func="(Swift.Range<Swift.Int>) -> Swift.ArraySlice<Swift.Int>" (call ty="Swift.Range<Swift.Int>" loc=2:20 ref=@"Swift.Comparable...<(_:_:)"#"($0_0, $0_0) -> Swift.Range<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=2:20) func="(Swift.Int, Swift.Int) -> Swift.Range<Swift.Int>" (int ty="Swift.Int" loc=2:19 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=2:37 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=2:37) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=2:31 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=2:24 ref=@"values")) (int ty="Swift.Int" loc=2:39 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}
+body @"M.sum(_:)"#"(Swift.ArraySlice<Swift.Int>) -> Swift.Int" {
+  (let_var loc=6:5 pat=(var ty="Swift.Int" var @"total") init=(int ty="Swift.Int" loc=6:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))
+  (for_in loc=7:5 pat=(var ty="Swift.Int" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.ArraySlice<Swift.Int>>" loc=7:18 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.ArraySlice<Swift.Int>>" base=(var ty="Swift.ArraySlice<Swift.Int>" loc=7:18 ref=@"slice") func="() -> Swift.IndexingIterator<Swift.ArraySlice<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=7:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.ArraySlice<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.ArraySlice<Swift.Int>>" lvalue loc=7:5 hole=1) func="() -> Swift.Optional<Swift.Int>") do= {
+    (expr (call ty="()" loc=7:32 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=7:32) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=7:26 (var ty="Swift.Int" lvalue loc=7:26 ref=@"total")) (var ty="Swift.Int" loc=7:35 ref=@"value")))
+  })
+  (return loc=8:5 (load ty="Swift.Int" loc=8:12 (var ty="Swift.Int" lvalue loc=8:12 ref=@"total")))
+}
+body @"M.halves(_:)"#"(Swift.Array<Swift.Int>) -> (Swift.ArraySlice<Swift.Int>, Swift.ArraySlice<Swift.Int>)" {
+  (let_var loc=12:5 pat=(var ty="Swift.Int" let @"split") init=(call ty="Swift.Int" loc=12:30 ref=@"Swift.Int./(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=12:30) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=12:24 ref=@"Swift.Array.count" subs="<Swift.Int>" base=(var ty="Swift.Array<Swift.Int>" loc=12:17 ref=@"values")) (int ty="Swift.Int" loc=12:32 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (return loc=13:5 (tuple ty="(Swift.ArraySlice<Swift.Int>, Swift.ArraySlice<Swift.Int>)" loc=13:12 (subscript ty="Swift.ArraySlice<Swift.Int>" loc=13:19 ref=@"Swift.MutableCollection.subscript(_:)"#"($1_0) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.Array<Swift.Int>, Swift.PartialRangeUpTo<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=13:13 ref=@"values") func="(Swift.PartialRangeUpTo<Swift.Int>) -> Swift.ArraySlice<Swift.Int>" (call ty="Swift.PartialRangeUpTo<Swift.Int>" loc=13:20 ref=@"Swift.Comparable...<(_:)"#"($0_0) -> Swift.PartialRangeUpTo<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=13:20) func="(Swift.Int) -> Swift.PartialRangeUpTo<Swift.Int>" (var ty="Swift.Int" loc=13:23 ref=@"split"))) (subscript ty="Swift.ArraySlice<Swift.Int>" loc=13:37 ref=@"Swift.MutableCollection.subscript(_:)"#"($1_0) -> $0_0.[Swift.Collection]SubSequence" subs="<Swift.Array<Swift.Int>, Swift.PartialRangeFrom<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=13:31 ref=@"values") func="(Swift.PartialRangeFrom<Swift.Int>) -> Swift.ArraySlice<Swift.Int>" (call ty="Swift.PartialRangeFrom<Swift.Int>" loc=13:43 ref=@"Swift.Comparable....(_:)"#"($0_0) -> Swift.PartialRangeFrom<$0_0>" subs="<Swift.Int>" base=(type ty="Swift.Int.Type" loc=13:43) func="(Swift.Int) -> Swift.PartialRangeFrom<Swift.Int>" (var ty="Swift.Int" loc=13:38 ref=@"split")))))
+}

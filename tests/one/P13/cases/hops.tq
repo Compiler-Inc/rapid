@@ -1,0 +1,69 @@
+in @"M.Counter.init(_:)"
+body @"M.Counter.init(_:)"
+expr 3 "self" type="M.Counter" (ref @"self" direct)
+expr 3 "self.value = x" type="()"
+expr 3 "self.value" type="Swift.Int" lvalue (ref @"M.Counter.value" expr of="M.Counter" direct)
+expr 3 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.Counter.up(_:)"
+body @"M.Counter.up(_:)"
+expr 4 "x" type="Swift.Int" keeps (ref @"x" direct)
+// on its own actor nothing hops
+in @"M.Counter.own()"
+body @"M.Counter.own()"
+expr 5 "self" type="M.Counter" (ref @"self" direct)
+expr 5 "self" nth=2 type="M.Counter" (ref @"self" direct)
+expr 5 "self.value" type="Swift.Int" lvalue (ref @"M.Counter.value" expr of="M.Counter" direct)
+expr 5 "self.up(self.value)" type="Swift.Int" (call (ref @"M.Counter.up(_:)" expr of="M.Counter" direct) func="(Swift.Int) -> Swift.Int")
+in @"M.onMain(_:)"
+body @"M.onMain(_:)"
+expr 8 "x" type="Swift.Int" keeps (ref @"x" direct)
+in @"M.calls(_:_:)"
+body @"M.calls(_:_:)"
+expr 9 "c" type="M.Counter" keeps (ref @"c" direct)
+expr 9 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 9 "await c.up(x)" type="Swift.Int"
+expr 9 "c.up(x)" type="Swift.Int" (call (ref @"M.Counter.up(_:)" expr of="M.Counter" direct) func="(Swift.Int) -> Swift.Int") (hop to=self suspends)
+in @"M.reads(_:)"
+body @"M.reads(_:)"
+expr 10 "c" type="M.Counter" keeps (ref @"c" direct)
+expr 10 "await c.value" type="Swift.Int"
+expr 10 "c.value" type="Swift.Int" lvalue (ref @"M.Counter.value" expr of="M.Counter" direct) (hop to=self suspends)
+// the actor is a value that has to be read first
+in @"M.deep(_:)"
+body @"M.deep(_:)"
+expr 11 "h" type="M.Holder" keeps (ref @"h" direct)
+expr 11 "await h.counter.value" type="Swift.Int"
+expr 11 "h.counter" type="M.Counter" (ref @"M.Holder.counter" expr of="M.Holder" direct)
+expr 11 "h.counter.value" type="Swift.Int" lvalue (ref @"M.Counter.value" expr of="M.Counter" direct) (hop to=self suspends)
+in @"M.toMain(_:)"
+body @"M.toMain(_:)"
+expr 12 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 12 "await onMain(x)" type="Swift.Int"
+expr 12 "onMain(x)" type="Swift.Int" (call (ref @"M.onMain(_:)" direct) func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int") (hop to="_Concurrency.MainActor" suspends)
+in @"M.home(_:)"
+body @"M.home(_:)"
+expr 13 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 13 "onMain(x)" type="Swift.Int" (call (ref @"M.onMain(_:)" direct) func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int")
+in @"M.waits(_:)"
+body @"M.waits(_:)"
+let 15 "a" type="Swift.Int" async_thrown=none
+pattern 15 "a" type="Swift.Int" var=@"a" let
+expr 15 "c" type="M.Counter" keeps (ref @"c" direct)
+expr 15 "c.value" type="Swift.Int" lvalue (ref @"M.Counter.value" expr of="M.Counter" direct) (hop to=self suspends)
+expr 16 "await a" type="Swift.Int"
+expr 16 "a" type="Swift.Int" (ref @"a" direct) (hop suspends)
+// next(isolation:) stays on the actor
+in @"M.ticks(_:)"
+body @"M.ticks(_:)"
+expr 19 "t" type="_Concurrency.Ticks" keeps (ref @"t" direct)
+for 19 (for_in sequence="_Concurrency.Ticks: _Concurrency.AsyncSequence" type="_Concurrency.Ticks" iterator="_Concurrency.TickIterator"
+  element="Swift.Int" make=@"_Concurrency.AsyncSequence.makeAsyncIterator()" next=@"_Concurrency.AsyncIteratorProtocol.next(isolation:)" async iso="_Concurrency.MainActor")
+pattern 19 "n" type="Swift.Int" var=@"n" let
+expr 19 "n" type="Swift.Int" keeps (ref @"n" direct)
+expr 19 "onMain(n)" type="Swift.Int" (call (ref @"M.onMain(_:)" direct) func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int")
+// the verifier finds a hop that the answers leave out
+in @"M.untold(_:)"
+body @"M.untold(_:)"
+expr 21 "x" type="Swift.Int" keeps (ref @"x" direct)
+expr 21 "await onMain(x)" type="Swift.Int"
+expr 21 "onMain(x)" type="Swift.Int" (call (ref @"M.onMain(_:)" direct) func="@_Concurrency.MainActor (Swift.Int) -> Swift.Int")

@@ -1,0 +1,46 @@
+decls {
+@resultBuilder
+enum ListBuilder {
+    static func buildBlock(_ parts: String...) -> [String] { }
+}
+
+func list(_ title: String, @ListBuilder _ content: () -> [String]) -> String { }
+}
+
+decls {
+struct Menu {
+    var guests: Int
+    var special: String
+
+    @ListBuilder
+    var dishes: [String] { get { } }
+
+    @ListBuilder
+    func drinks(cold: Bool) -> [String] { }
+}
+
+func fullMenu(_ menu: Menu) -> String { }
+}
+
+decls {
+let menu: M.Menu = Menu(guests: 14, special: "pie")
+}
+
+body @"M.ListBuilder.buildBlock(_:)"#"(Swift.String...) -> Swift.Array<Swift.String>" {
+  (return loc=4:9 (var ty="Swift.Array<Swift.String>" loc=4:16 ref=@"parts"))
+}
+body @"M.list(_:_:)"#"(Swift.String, @noescape () -> Swift.Array<Swift.String>) -> Swift.String" {
+  (let_var loc=9:5 pat=(var ty="Swift.String" var @"text") init=(call ty="Swift.String" loc=9:22 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=9:22) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (var ty="Swift.String" loc=9:16 ref=@"title") (string ty="Swift.String" loc=9:24 text=":" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+  (for_in loc=10:5 pat=(tuple ty="(offset: Swift.Int, element: Swift.String)" (var ty="Swift.Int" let @"index") (var ty="Swift.String" let @"part")) iterator=(call ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" loc=10:26 ref=@"Swift.EnumeratedSequence.makeIterator()"#"() -> Swift.EnumeratedSequence.Iterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.EnumeratedSequence<Swift.Array<Swift.String>>" loc=10:36 ref=@"Swift.Sequence.enumerated()"#"() -> Swift.EnumeratedSequence<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.Array<Swift.String>" loc=10:26 value=(var ty="@noescape () -> Swift.Array<Swift.String>" loc=10:26 ref=@"content") func="@noescape () -> Swift.Array<Swift.String>") func="() -> Swift.EnumeratedSequence<Swift.Array<Swift.String>>") func="() -> Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<(offset: Swift.Int, element: Swift.String)>" loc=10:5 ref=@"Swift.EnumeratedSequence.Iterator.next()"#"() -> Swift.Optional<(offset: Swift.Int, element: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" lvalue loc=10:5 hole=1) func="() -> Swift.Optional<(offset: Swift.Int, element: Swift.String)>") do= {
+    (expr (call ty="()" loc=11:14 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=11:14) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=11:9 (var ty="Swift.String" lvalue loc=11:9 ref=@"text")) (call ty="Swift.String" loc=11:17 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+      (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+      (expr (call ty="()" loc=11:18 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:18 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:17 text=" " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=11:20 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Int>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:20 ref=@"$interpolation") func="(Swift.Int) -> ()" (call ty="Swift.Int" loc=11:27 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=11:21 ref=@"index") (int ty="Swift.Int" loc=11:29 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))))
+      (expr (call ty="()" loc=11:31 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:31 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:31 text="." conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (expr (call ty="()" loc=11:33 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.String>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:33 ref=@"$interpolation") func="(Swift.String) -> ()" (var ty="Swift.String" loc=11:34 ref=@"part")))
+      (expr (call ty="()" loc=11:39 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=11:39 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=11:39 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+      (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+    })))))
+  })
+  (return loc=13:5 (load ty="Swift.String" loc=13:12 (var ty="Swift.String" lvalue loc=13:12 ref=@"text")))
+}

@@ -1,0 +1,42 @@
+decls {
+func present(_ values: [Int?]) -> [Int] { }
+
+func tapSum(_ events: [Event]) -> (Int, Int) { }
+
+func onDiagonal(_ points: [(Int, Int)]) -> Int { }
+
+func report(_ events: [Event]) -> String { }
+}
+
+decls {
+enum Event {
+    case tap(x: Int, y: Int)
+    case key(Character)
+    case wait(Double)
+}
+
+func typed(_ events: [Event]) -> String { }
+
+func waited(_ events: [Event]) -> Double { }
+}
+
+decls {
+let events: [Event] = [
+    .tap(x: 3, y: -4), .key("h"), .wait(1.5), .key("i"), .tap(x: 20, y: 50), .wait(-9), .wait(0.25), .key("!"),
+]
+}
+
+body @"M.typed(_:)"#"(Swift.Array<M.Event>) -> Swift.String" {
+  (let_var loc=8:5 pat=(var ty="Swift.String" var @"text") init=(string ty="Swift.String" loc=8:16 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  (for_in loc=9:5 pat=(case ty="M.Event" ref=@"M.Event.key(_:)" (var ty="Swift.Character" let @"character")) iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Event>>" loc=9:37 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Event>>" base=(var ty="Swift.Array<M.Event>" loc=9:37 ref=@"events") func="() -> Swift.IndexingIterator<Swift.Array<M.Event>>") hole=1 next=(call ty="Swift.Optional<M.Event>" loc=9:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Event>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Event>>" lvalue loc=9:5 hole=1) func="() -> Swift.Optional<M.Event>") do= {
+    (expr (call ty="()" loc=10:14 ref=@"Swift.String.append(_:)"#"(Swift.Character) -> ()" base=(var ty="Swift.String" lvalue loc=10:9 ref=@"text") func="(Swift.Character) -> ()" (var ty="Swift.Character" loc=10:21 ref=@"character")))
+  })
+  (return loc=12:5 (load ty="Swift.String" loc=12:12 (var ty="Swift.String" lvalue loc=12:12 ref=@"text")))
+}
+body @"M.waited(_:)"#"(Swift.Array<M.Event>) -> Swift.Double" {
+  (let_var loc=16:5 pat=(var ty="Swift.Double" var @"total") init=(float ty="Swift.Double" loc=16:17 text="0.0" conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64"))
+  (for_in loc=17:5 pat=(case ty="M.Event" ref=@"M.Event.wait(_:)" (var ty="Swift.Double" let @"seconds")) iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Event>>" loc=17:36 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Event>>" base=(var ty="Swift.Array<M.Event>" loc=17:36 ref=@"events") func="() -> Swift.IndexingIterator<Swift.Array<M.Event>>") hole=1 next=(call ty="Swift.Optional<M.Event>" loc=17:5 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Event>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Event>>" lvalue loc=17:5 hole=1) func="() -> Swift.Optional<M.Event>") where=(call ty="Swift.Bool" loc=17:57 ref=@"Swift.Comparable.>(_:_:)"#"(borrowing $0_0, borrowing $0_0) -> Swift.Bool" subs="<Swift.Double>" dispatch=witness conf="Swift.Double: Swift.Comparable" base=(type ty="Swift.Double.Type" loc=17:57) func="(borrowing Swift.Double, borrowing Swift.Double) -> Swift.Bool" (var ty="Swift.Double" loc=17:49 ref=@"seconds") (int ty="Swift.Double" loc=17:59 text="0" conf="Swift.Double: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Double.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Double" raw="Builtin.IntLiteral")) do= {
+    (expr (call ty="()" loc=18:15 ref=@"Swift.Double.+=(_:_:)"#"(inout Swift.Double, Swift.Double) -> ()" base=(type ty="Swift.Double.Type" loc=18:15) func="@Sendable (inout Swift.Double, Swift.Double) -> ()" (inout ty="Swift.Double" loc=18:9 (var ty="Swift.Double" lvalue loc=18:9 ref=@"total")) (var ty="Swift.Double" loc=18:18 ref=@"seconds")))
+  })
+  (return loc=20:5 (load ty="Swift.Double" loc=20:12 (var ty="Swift.Double" lvalue loc=20:12 ref=@"total")))
+}

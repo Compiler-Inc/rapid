@@ -1,0 +1,44 @@
+decls {
+func joined(_ a: Int, _ b: Int, _ c: Int) -> Int { }
+
+func joinedPlus(_ a: Int, _ b: Int, _ c: Int) -> Int { }
+
+func tower(_ a: Int, _ b: Int, _ c: Int) -> Int { }
+
+func polynomial(_ x: Int) -> Int { }
+}
+
+decls {
+precedencegroup JoinPrecedence {
+    higherThan: AdditionPrecedence
+    associativity: left
+}
+
+precedencegroup PowerPrecedence {
+    higherThan: MultiplicationPrecedence
+    associativity: right
+}
+
+infix operator <+> : JoinPrecedence
+infix operator ** : PowerPrecedence
+
+func <+> (left: Int, right: Int) -> Int { }
+
+func ** (base: Int, exponent: Int) -> Int { }
+}
+
+decls {
+}
+
+body @"M.joined(_:_:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> Swift.Int" {
+  (return loc=2:5 (call ty="Swift.Int" loc=2:20 ref=@"M.<+>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=2:14 ref=@"M.<+>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=2:12 ref=@"a") (var ty="Swift.Int" loc=2:18 ref=@"b")) (var ty="Swift.Int" loc=2:24 ref=@"c")))
+}
+body @"M.joinedPlus(_:_:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> Swift.Int" {
+  (return loc=6:5 (call ty="Swift.Int" loc=6:20 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=6:20) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=6:14 ref=@"M.<+>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=6:12 ref=@"a") (var ty="Swift.Int" loc=6:18 ref=@"b")) (call ty="Swift.Int" loc=6:24 ref=@"M.<+>(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=6:22 ref=@"c") (var ty="Swift.Int" loc=6:28 ref=@"a"))))
+}
+body @"M.tower(_:_:_:)"#"(Swift.Int, Swift.Int, Swift.Int) -> Swift.Int" {
+  (return loc=10:5 (call ty="Swift.Int" loc=10:14 ref=@"M.**(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:12 ref=@"a") (call ty="Swift.Int" loc=10:19 ref=@"M.**(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=10:17 ref=@"b") (var ty="Swift.Int" loc=10:22 ref=@"c"))))
+}
+body @"M.polynomial(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return loc=14:5 (call ty="Swift.Int" loc=14:31 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=14:23 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:23) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (call ty="Swift.Int" loc=14:14 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:14) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=14:12 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (call ty="Swift.Int" loc=14:18 ref=@"M.**(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:16 ref=@"x") (int ty="Swift.Int" loc=14:21 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (call ty="Swift.Int" loc=14:27 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:27) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (int ty="Swift.Int" loc=14:25 text="4" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (var ty="Swift.Int" loc=14:29 ref=@"x"))) (int ty="Swift.Int" loc=14:33 text="7" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

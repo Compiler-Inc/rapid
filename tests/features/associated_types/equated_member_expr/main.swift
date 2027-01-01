@@ -1,0 +1,5 @@
+let root = Expr.leaf("x")
+print(ConcreteText().encode(root))
+print(ConcreteText().label(root))
+print(ConcretePrimary().encode(root))
+print(ConcreteOwn().describe(root))

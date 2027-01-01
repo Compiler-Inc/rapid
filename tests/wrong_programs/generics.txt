@@ -1,0 +1,122 @@
+=== gen_constraint
+protocol P {}
+func g<T: P>(_ t: T) {}
+func f() { g(1) }
+--- a.swift:3 type_does_not_conform_decl_owner
+=== gen_constraint_type
+protocol P {}
+struct S<T: P> {}
+func f(_ s: S<Int>) {}
+--- a.swift:3 type_does_not_conform
+=== gen_constraint_stored
+protocol P {}
+struct S<T: P> {}
+struct U { var s: S<Int>? }
+--- a.swift:3 type_does_not_conform
+=== gen_constraint_class
+class A {}
+func g<T: A>(_ t: T) {}
+func f() { g(1) }
+--- a.swift:3 types_not_inherited_decl
+=== gen_same_type_args
+func g<T>(_ a: T, _ b: T) {}
+func f() { g(1, "x") }
+--- a.swift:2 conflicting_arguments_for_generic_parameter
+=== gen_infer
+func g<T>() -> T? { nil }
+func f() { _ = g() }
+--- a.swift:2 unbound_generic_parameter
+=== gen_infer_type
+struct S<T> {}
+func f() { _ = S() }
+--- a.swift:2 unbound_generic_parameter
+=== gen_unused_param
+func g<T>() {}
+--- a.swift:1 unreferenced_generic_parameter
+=== gen_where_unmet
+func g<T: Sequence>(_ t: T) where T.Element == Int {}
+func f() { g(["x"]) }
+--- a.swift:2 cannot_convert_array_element
+=== gen_extension_where
+struct S<T> { var t: T }
+extension S where T == Int { func m() {} }
+func f(_ s: S<String>) { s.m() }
+--- a.swift:3 types_not_equal_in_decl_ref
+=== gen_extension_conf
+extension Array where Element: Equatable { func dup() {} }
+struct N {}
+func f(_ s: [N]) { s.dup() }
+--- a.swift:3 type_does_not_conform_in_decl_ref
+=== gen_return_t
+func g<T>(_ a: T) -> T { 1 }
+--- a.swift:1 cannot_convert_to_return_type
+=== gen_t_operator
+func g<T>(_ a: T, _ b: T) -> Bool { a == b }
+--- a.swift:1 cannot_apply_binop_to_same_args
+=== gen_t_compare
+func g<T: Equatable>(_ a: T, _ b: T) -> Bool { a < b }
+--- a.swift:1 cannot_apply_binop_to_same_args
+=== gen_assoc_missing
+protocol P { associatedtype A }
+func g<T: P>(_ a: T.B) {}
+--- a.swift:2 invalid_member_type
+=== gen_assoc_mismatch
+protocol P { associatedtype A; func m() -> A }
+func g<T: P>(_ t: T) -> Int { t.m() }
+--- a.swift:2 cannot_convert_to_return_type
+=== gen_where_unknown
+func g<T>(_ t: T) where U: Equatable {}
+--- a.swift:1 cannot_find_type_in_scope
+=== gen_conflict
+protocol P { associatedtype A }
+func g<T: P>(_ t: T) where T.A == Int, T.A == String {}
+--- a.swift:2 requirement_conflict
+=== gen_bound_nonprotocol
+struct S {}
+func g<T: S>(_ t: T) {}
+--- a.swift:2 requires_conformance_nonprotocol
+=== gen_explicit_spec
+func g<T>(_ t: T) {}
+func f() { g<Int>(1) }
+---6 a.swift:2 cannot_explicitly_specialize_function
+=== gen_nested_static_stored
+struct S<T> { static var x = 1 }
+---6 a.swift:1 shared_mutable_state_decl
+---5 a.swift:1 unimplemented_static_var
+=== gen_shadow
+struct S<T> { func m<T>(_ t: T) {} }
+let q: Int = "x"
+---6 a.swift:1 shadowed_generic_param
+--- a.swift:2 cannot_convert_initializer_value
+=== gen_invariant
+class A {}; class B: A {}
+struct Box<T> { var t: T }
+func f(_ b: Box<B>) -> Box<A> { b }
+--- a.swift:3 cannot_convert_to_return_type
+=== gen_any_vs_generic
+protocol P { init() }
+func g<T: P>(_ t: T.Type) {}
+func f(_ x: any P.Type) { let y: any P = x; _ = y }
+--- a.swift:3 cannot_convert_initializer_value_protocol
+=== gen_existential_self
+protocol P { func eq(_ o: Self) -> Bool }
+func f(_ a: any P, _ b: any P) -> Bool { a.eq(b) }
+--- a.swift:2 could_not_use_member_on_existential
+=== gen_any_missing_assoc
+protocol P { associatedtype A }
+func f(_ a: P) {}
+=== gen_pack
+func g<each T>(_ t: repeat each T) {}
+struct S<each T, each U> {}
+--- a.swift:2 more_than_one_pack_in_type
+=== gen_pack_noeach
+func g<each T>(_ t: each T) {}
+--- a.swift:1 pack_reference_must_be_in_expansion
+=== gen_primary
+protocol P<A> { associatedtype A }
+func f(_ a: any P<Int, Int>) {}
+--- a.swift:2 parameterized_protocol_type_argument_count_mismatch
+=== gen_primary_none
+protocol P { associatedtype A }
+func f(_ a: any P<Int>) {}
+--- a.swift:2 protocol_does_not_have_primary_assoc_type

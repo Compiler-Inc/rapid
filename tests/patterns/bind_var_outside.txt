@@ -1,0 +1,25 @@
+//=== Main
+//--- a.swift
+enum Range2 { case span(lo: Int, hi: Int), none }
+//--- b.swift
+func widen(_ r: Range2, by n: Int) -> (Int, Int) {
+    switch r {
+    case var .span(lo, hi):
+        lo -= n
+        hi += n
+        return (lo, hi)
+    case .none:
+        return (0, 0)
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(widen(.span(lo: 3, hi: 5), by: 2))
+        print(widen(Range2.none, by: 2))
+    }
+}
+//=== expect
+(1, 7)
+(0, 0)

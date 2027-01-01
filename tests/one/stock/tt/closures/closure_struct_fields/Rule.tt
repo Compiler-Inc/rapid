@@ -1,0 +1,42 @@
+decls {
+struct Rule {
+    let name: String
+    var weight: Int8
+    var test: (Int, String) -> Bool
+    var score: Double
+    var onMatch: (() -> String)?
+}
+
+struct Formatter {
+    var open: Swift.String = "<"
+    var body: (Double) -> String = { "\($0)" }
+    var close: Swift.String = ">"
+
+    func callAll(_ values: [Double]) -> String { }
+}
+}
+
+decls {
+func evaluate(_ rules: [Rule], number: Int, word: String) -> [String] { }
+
+func standardRules(limit: Int) -> [Rule] { }
+
+func rounded(_ formatter: Formatter) -> Formatter { }
+}
+
+decls {
+let rules: Swift.Array<M.Rule> = standardRules(limit: 4)
+var custom: M.Rule = rules[0]
+let plain: M.Formatter = Formatter()
+}
+
+body @"M.Formatter.callAll(_:)"#"(Swift.Array<Swift.Double>) -> Swift.String" {
+  (let_var loc=15:9 pat=(var ty="Swift.String" var @"text") init=(member ty="Swift.String" loc=15:20 ref=@"M.Formatter.open" base=(var ty="M.Formatter" loc=15:20 ref=@"self")))
+  (for_in loc=16:9 pat=(var ty="Swift.Double" let @"value") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" loc=16:22 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Double>>" base=(var ty="Swift.Array<Swift.Double>" loc=16:22 ref=@"values") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Double>>") hole=1 next=(call ty="Swift.Optional<Swift.Double>" loc=16:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Double>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Double>>" lvalue loc=16:9 hole=1) func="() -> Swift.Optional<Swift.Double>") do= {
+    (expr (call ty="()" loc=17:18 ref=@"Swift.String.+=(_:_:)"#"(inout Swift.String, Swift.String) -> ()" base=(type ty="Swift.String.Type" loc=17:18) func="@Sendable (inout Swift.String, Swift.String) -> ()" (inout ty="Swift.String" loc=17:13 (var ty="Swift.String" lvalue loc=17:13 ref=@"text")) (call ty="Swift.String" loc=17:33 ref=@"Swift.String.+(_:_:)"#"(Swift.String, Swift.String) -> Swift.String" base=(type ty="Swift.String.Type" loc=17:33) func="@Sendable (Swift.String, Swift.String) -> Swift.String" (call ty="Swift.String" loc=17:21 value=(member ty="(Swift.Double) -> Swift.String" loc=17:21 ref=@"M.Formatter.body" base=(var ty="M.Formatter" loc=17:21 ref=@"self")) func="(Swift.Double) -> Swift.String" (var ty="Swift.Double" loc=17:26 ref=@"value")) (member ty="Swift.String" loc=17:35 ref=@"M.Formatter.close" base=(var ty="M.Formatter" loc=17:35 ref=@"self")))))
+  })
+  (return loc=19:9 (load ty="Swift.String" loc=19:16 (var ty="Swift.String" lvalue loc=19:16 ref=@"text")))
+}
+body @"M.Formatter.init()"#"() -> M.Formatter" {
+  (return)
+}

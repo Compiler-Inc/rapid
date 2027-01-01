@@ -1,0 +1,28 @@
+// What the shared code cannot do yet for library bodies; see the notes in REVIEW_BUILDERS.md of 28 Dec 2026. Not run by test_library.
+decls {
+  class C {}
+  func coalesce(_ a: C?, _ b: C) -> C
+  func mapped(_ a: Int?, _ f: (Int) throws -> C) throws -> C?
+}
+body @"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" {
+  (switch subject=(consume ty="Swift.Optional<$0_0>" (var ty="Swift.Optional<$0_0>" lvalue ref=@"optional"))
+    (clause pat=(case ty="Swift.Optional<$0_0>" ref=@"Swift.Optional.some" (var ty="$0_0" let @"value")) do={ (return (var ty="$0_0" ref=@"value")) })
+    (clause pat=(case ty="Swift.Optional<$0_0>" ref=@"Swift.Optional.none") do={
+      (return (try ty="$0_0" (call ty="$0_0" value=(var ty="@noescape () throws -> $0_0" ref=@"defaultValue") func="@noescape () throws -> $0_0" throws))) }))
+}
+body @"Swift.Optional.map(_:)" {
+  (switch subject=(var ty="Swift.Optional<$0_0>" ref=@"self")
+    (clause pat=(case ty="Swift.Optional<$0_0>" ref=@"Swift.Optional.some" (var ty="$0_0" let @"y")) do={
+      (return (case ty="Swift.Optional<$1_1>" ref=@"Swift.Optional.some" subs="<$1_1>" func="($1_1) -> Swift.Optional<$1_1>"
+         (try ty="$1_1" (call ty="$1_1" value=(var ty="@noescape ($0_0) throws($1_0) -> $1_1" ref=@"transform") func="@noescape ($0_0) throws($1_0) -> $1_1" throws (var ty="$0_0" ref=@"y"))))) })
+    (clause pat=(case ty="Swift.Optional<$0_0>" ref=@"Swift.Optional.none") do={ (return (nil ty="Swift.Optional<$1_1>")) }))
+}
+body @"M.coalesce(_:_:)" {
+  (return (call ty="M.C" ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<M.C>" func="(consuming Swift.Optional<M.C>, @autoclosure @noescape () throws -> M.C) throws -> M.C"
+     (var ty="Swift.Optional<M.C>" ref=@"a")
+     (closure ty="@noescape () throws -> M.C" number=0 auto captures={(value var=@"b" ty="M.C")} { (return (var ty="M.C" ref=@"b")) })))
+}
+body @"M.mapped(_:_:)" {
+  (return (try ty="Swift.Optional<M.C>" (call ty="Swift.Optional<M.C>" ref=@"Swift.Optional.map(_:)" subs="<Swift.Int, any Swift.Error, M.C>" base=(var ty="Swift.Optional<Swift.Int>" ref=@"a") func="(@noescape (Swift.Int) throws -> M.C) throws -> Swift.Optional<M.C>" throws
+     (var ty="@noescape (Swift.Int) throws -> M.C" ref=@"f"))))
+}

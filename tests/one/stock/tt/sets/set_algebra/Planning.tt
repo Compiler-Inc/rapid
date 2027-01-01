@@ -1,0 +1,59 @@
+decls {
+func missing(_ workers: [Worker]) -> [String] { }
+
+func onlyOne(_ a: Worker, _ b: Worker) -> [String] { }
+
+func relation(_ a: Set<Int>, _ b: Set<Int>) -> String { }
+}
+
+decls {
+enum Skill: String, CaseIterable {
+    case paint, weld, drive, cook
+}
+
+struct Worker {
+    let name: String
+    let skills: Set<Skill>
+}
+
+func shared(_ a: Worker, _ b: Worker) -> Set<Skill> { }
+
+func together(_ workers: [Worker]) -> Set<Skill> { }
+
+func sortedNames(_ skills: Set<Skill>) -> [String] { }
+}
+
+decls {
+let ana: M.Worker = Worker(name: "Ana", skills: [.paint, .weld])
+let raj: M.Worker = Worker(name: "Raj", skills: [.weld, .drive])
+let new: M.Worker = Worker(name: "New", skills: [])
+}
+
+body @"M.missing(_:)"#"(Swift.Array<M.Worker>) -> Swift.Array<Swift.String>" {
+  (let_var loc=2:5 pat=(var ty="Swift.Set<M.Skill>" let @"needed") init=(call ty="Swift.Set<M.Skill>" loc=2:18 ref=@"Swift.Set.init(_:)"#"(consuming $1_0) -> Swift.Set<$0_0>" subs="<M.Skill, Swift.Array<M.Skill>>" allocating base=(type ty="Swift.Set<M.Skill>.Type" loc=2:18) func="(consuming Swift.Array<M.Skill>) -> Swift.Set<M.Skill>" (var ty="Swift.Array<M.Skill>" loc=2:28 ref=@"M.Skill.allCases" base=(type ty="M.Skill.Type" loc=2:22))))
+  (return loc=3:5 (call ty="Swift.Array<Swift.String>" loc=3:12 ref=@"M.sortedNames(_:)"#"(Swift.Set<M.Skill>) -> Swift.Array<Swift.String>" func="(Swift.Set<M.Skill>) -> Swift.Array<Swift.String>" (call ty="Swift.Set<M.Skill>" loc=3:31 ref=@"Swift.Set.subtracting(_:)"#"(Swift.Set<$0_0>) -> Swift.Set<$0_0>" subs="<M.Skill>" base=(var ty="Swift.Set<M.Skill>" loc=3:24 ref=@"needed") func="(Swift.Set<M.Skill>) -> Swift.Set<M.Skill>" (call ty="Swift.Set<M.Skill>" loc=3:43 ref=@"M.together(_:)"#"(Swift.Array<M.Worker>) -> Swift.Set<M.Skill>" func="(Swift.Array<M.Worker>) -> Swift.Set<M.Skill>" (var ty="Swift.Array<M.Worker>" loc=3:52 ref=@"workers")))))
+}
+body @"M.onlyOne(_:_:)"#"(M.Worker, M.Worker) -> Swift.Array<Swift.String>" {
+  (return loc=7:5 (call ty="Swift.Array<Swift.String>" loc=7:12 ref=@"M.sortedNames(_:)"#"(Swift.Set<M.Skill>) -> Swift.Array<Swift.String>" func="(Swift.Set<M.Skill>) -> Swift.Array<Swift.String>" (call ty="Swift.Set<M.Skill>" loc=7:33 ref=@"Swift.Set.symmetricDifference(_:)"#"(consuming $1_0) -> Swift.Set<$0_0>" subs="<M.Skill, Swift.Set<M.Skill>>" base=(member ty="Swift.Set<M.Skill>" loc=7:26 ref=@"M.Worker.skills" base=(var ty="M.Worker" loc=7:24 ref=@"a")) func="(consuming Swift.Set<M.Skill>) -> Swift.Set<M.Skill>" (member ty="Swift.Set<M.Skill>" loc=7:55 ref=@"M.Worker.skills" base=(var ty="M.Worker" loc=7:53 ref=@"b")))))
+}
+body @"M.relation(_:_:)"#"(Swift.Set<Swift.Int>, Swift.Set<Swift.Int>) -> Swift.String" {
+  (if loc=11:5 cond=(call ty="Swift.Bool" loc=11:10 ref=@"Swift.Set.==(_:_:)"#"(Swift.Set<$0_0>, Swift.Set<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(type ty="Swift.Set<Swift.Int>.Type" loc=11:10) func="(Swift.Set<Swift.Int>, Swift.Set<Swift.Int>) -> Swift.Bool" (var ty="Swift.Set<Swift.Int>" loc=11:8 ref=@"a") (var ty="Swift.Set<Swift.Int>" loc=11:13 ref=@"b")) then= {
+    (return loc=11:17 (string ty="Swift.String" loc=11:24 text="equal" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (if loc=12:5 cond=(call ty="Swift.Bool" loc=12:10 ref=@"Swift.Set.isSubset(of:)"#"(Swift.Set<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" loc=12:8 ref=@"a") func="(Swift.Set<Swift.Int>) -> Swift.Bool" (var ty="Swift.Set<Swift.Int>" loc=12:23 ref=@"b")) then= {
+    (return loc=12:28 (string ty="Swift.String" loc=12:35 text="inside" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (if loc=13:5 cond=(call ty="Swift.Bool" loc=13:10 ref=@"Swift.Set.isSuperset(of:)"#"(Swift.Set<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" loc=13:8 ref=@"a") func="(Swift.Set<Swift.Int>) -> Swift.Bool" (var ty="Swift.Set<Swift.Int>" loc=13:25 ref=@"b")) then= {
+    (return loc=13:30 (string ty="Swift.String" loc=13:37 text="around" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (if loc=14:5 cond=(call ty="Swift.Bool" loc=14:10 ref=@"Swift.Set.isDisjoint(with:)"#"(Swift.Set<$0_0>) -> Swift.Bool" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" loc=14:8 ref=@"a") func="(Swift.Set<Swift.Int>) -> Swift.Bool" (var ty="Swift.Set<Swift.Int>" loc=14:27 ref=@"b")) then= {
+    (return loc=14:32 (string ty="Swift.String" loc=14:39 text="apart" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))
+  })
+  (return loc=15:5 (call ty="Swift.String" loc=15:12 ref=@"Swift.String.init(stringInterpolation:)"#"(Swift.DefaultStringInterpolation) -> Swift.String" allocating base=(type ty="Swift.String.Type") func="(Swift.DefaultStringInterpolation) -> Swift.String" (stmt ty="Swift.DefaultStringInterpolation" (do do={
+    (let_var pat=(var ty="Swift.DefaultStringInterpolation" var @"$interpolation") init=(call ty="Swift.DefaultStringInterpolation" ref=@"Swift.DefaultStringInterpolation.init(literalCapacity:interpolationCount:)"#"(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" allocating base=(type ty="Swift.DefaultStringInterpolation.Type") func="(Swift.Int, Swift.Int) -> Swift.DefaultStringInterpolation" (int ty="Swift.Int" text="8" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral") (int ty="Swift.Int" text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+    (expr (call ty="()" loc=15:13 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:13 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:12 text="overlap " conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (expr (call ty="()" loc=15:22 ref=@"Swift.DefaultStringInterpolation.appendInterpolation(_:)"#"($0_0) -> ()" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:22 ref=@"$interpolation") func="(Swift.Array<Swift.Int>) -> ()" (call ty="Swift.Array<Swift.Int>" loc=15:41 ref=@"Swift.Sequence.sorted()"#"() -> Swift.Array<$0_0.[Swift.Sequence]Element>" subs="<Swift.Set<Swift.Int>>" base=(call ty="Swift.Set<Swift.Int>" loc=15:25 ref=@"Swift.Set.intersection(_:)"#"(Swift.Set<$0_0>) -> Swift.Set<$0_0>" subs="<Swift.Int>" base=(var ty="Swift.Set<Swift.Int>" loc=15:23 ref=@"a") func="(Swift.Set<Swift.Int>) -> Swift.Set<Swift.Int>" (var ty="Swift.Set<Swift.Int>" loc=15:38 ref=@"b")) func="() -> Swift.Array<Swift.Int>")))
+    (expr (call ty="()" loc=15:50 ref=@"Swift.DefaultStringInterpolation.appendLiteral(_:)"#"(Swift.String) -> ()" base=(var ty="Swift.DefaultStringInterpolation" lvalue loc=15:50 ref=@"$interpolation") func="(Swift.String) -> ()" (string ty="Swift.String" loc=15:50 text="" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+    (yield_value (load ty="Swift.DefaultStringInterpolation" (var ty="Swift.DefaultStringInterpolation" lvalue ref=@"$interpolation")))
+  }))))
+}

@@ -1,0 +1,50 @@
+decls {
+final class Sensor {
+    let code: Int8
+    var reading: Double
+    var name: String
+    var enabled: Bool
+    var lastError: String?
+    var retries: Int
+    let channel: UInt16
+
+    init(code: Int8, name: String, channel: UInt16) { }
+
+    func record(_ value: Double) { }
+
+    func fail(_ message: String) { }
+}
+}
+
+decls {
+func makeSensor(named name: String) -> Sensor { }
+
+func line(for sensor: Sensor) -> String { }
+
+func calibrate(_ sensor: Sensor, offset: Double) { }
+}
+
+decls {
+let sensor: M.Sensor = Sensor(code: 101, name: "roof", channel: 77)
+let other: M.Sensor = makeSensor(named: "")
+}
+
+body @"M.Sensor.init(code:name:channel:)"#"(Swift.Int8, Swift.String, Swift.UInt16) -> M.Sensor" {
+  (expr (assign ty="()" loc=11:19 (member ty="Swift.Int8" lvalue loc=11:14 ref=@"M.Sensor.code" direct base=(var ty="M.Sensor" loc=11:9 ref=@"self")) (var ty="Swift.Int8" loc=11:21 ref=@"code")))
+  (expr (assign ty="()" loc=12:22 (member ty="Swift.Double" lvalue loc=12:14 ref=@"M.Sensor.reading" direct base=(var ty="M.Sensor" loc=12:9 ref=@"self")) (float ty="Swift.Double" loc=12:24 text="1.5" negative conf="Swift.Double: Swift._ExpressibleByBuiltinFloatLiteral" init=@"Swift.Double.init(_builtinFloatLiteral:)"#"(Builtin.FPIEEE64) -> Swift.Double" raw="Builtin.FPIEEE64")))
+  (expr (assign ty="()" loc=13:19 (member ty="Swift.String" lvalue loc=13:14 ref=@"M.Sensor.name" direct base=(var ty="M.Sensor" loc=13:9 ref=@"self")) (var ty="Swift.String" loc=13:21 ref=@"name")))
+  (expr (assign ty="()" loc=14:22 (member ty="Swift.Bool" lvalue loc=14:14 ref=@"M.Sensor.enabled" direct base=(var ty="M.Sensor" loc=14:9 ref=@"self")) (bool ty="Swift.Bool" loc=14:24 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+  (expr (assign ty="()" loc=15:24 (member ty="Swift.Optional<Swift.String>" lvalue loc=15:14 ref=@"M.Sensor.lastError" direct base=(var ty="M.Sensor" loc=15:9 ref=@"self")) (nil ty="Swift.Optional<Swift.String>" loc=15:26)))
+  (expr (assign ty="()" loc=16:22 (member ty="Swift.Int" lvalue loc=16:14 ref=@"M.Sensor.retries" direct base=(var ty="M.Sensor" loc=16:9 ref=@"self")) (int ty="Swift.Int" loc=16:24 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (assign ty="()" loc=17:22 (member ty="Swift.UInt16" lvalue loc=17:14 ref=@"M.Sensor.channel" direct base=(var ty="M.Sensor" loc=17:9 ref=@"self")) (var ty="Swift.UInt16" loc=17:24 ref=@"channel")))
+  (return)
+}
+body @"M.Sensor.record(_:)"#"(Swift.Double) -> ()" {
+  (expr (assign ty="()" loc=21:17 (member ty="Swift.Double" lvalue loc=21:9 ref=@"M.Sensor.reading" base=(var ty="M.Sensor" loc=21:9 ref=@"self")) (var ty="Swift.Double" loc=21:19 ref=@"value")))
+  (expr (call ty="()" loc=22:17 ref=@"Swift.Int.+=(_:_:)"#"(inout Swift.Int, Swift.Int) -> ()" base=(type ty="Swift.Int.Type" loc=22:17) func="@Sendable (inout Swift.Int, Swift.Int) -> ()" (inout ty="Swift.Int" loc=22:9 (member ty="Swift.Int" lvalue loc=22:9 ref=@"M.Sensor.retries" base=(var ty="M.Sensor" loc=22:9 ref=@"self"))) (int ty="Swift.Int" loc=22:20 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.Sensor.fail(_:)"#"(Swift.String) -> ()" {
+  (expr (assign ty="()" loc=26:19 (member ty="Swift.Optional<Swift.String>" lvalue loc=26:9 ref=@"M.Sensor.lastError" base=(var ty="M.Sensor" loc=26:9 ref=@"self")) (convert ty="Swift.Optional<Swift.String>" how=wrap (var ty="Swift.String" loc=26:21 ref=@"message"))))
+  (expr (assign ty="()" loc=27:17 (member ty="Swift.Bool" lvalue loc=27:9 ref=@"M.Sensor.enabled" base=(var ty="M.Sensor" loc=27:9 ref=@"self")) (bool ty="Swift.Bool" loc=27:19 text="false" conf="Swift.Bool: Swift._ExpressibleByBuiltinBooleanLiteral" init=@"Swift.Bool.init(_builtinBooleanLiteral:)"#"(Builtin.Int1) -> Swift.Bool" raw="Builtin.Int1")))
+}
+body @"M.Sensor.deinit" { }

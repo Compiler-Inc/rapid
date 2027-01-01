@@ -1,0 +1,22 @@
+//=== Main
+//--- a.swift
+struct Unit {}
+enum Z { case u(Unit), v(()), n(Int8), w }
+//--- b.swift
+func t(_ z: Z) -> String {
+    switch z {
+    case .u: return "unit"
+    case .v: return "void"
+    case .n(let n): return "n\(n)"
+    case .w: return "w"
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        print(t(.u(Unit())), t(.v(())), t(.n(-128)), t(.n(127)), t(.w))
+    }
+}
+//=== expect
+unit void n-128 n127 w

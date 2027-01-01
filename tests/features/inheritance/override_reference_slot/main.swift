@@ -1,0 +1,5 @@
+let x = Item(9)
+let c = Child()
+fromParent(Parent<Item>(), x)
+fromParent(c, x)
+fromChild(c, x)

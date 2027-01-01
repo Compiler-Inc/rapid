@@ -1,0 +1,51 @@
+decls {
+import Foundation
+
+struct Invoice {
+    var lines: [(quantity: Int, price: Decimal)]
+    var taxPercent: Decimal
+
+    var subtotal: Decimal { get { } }
+
+    var total: Money { get { } }
+}
+
+func price(_ text: String) -> Decimal { }
+}
+
+decls {
+import Foundation
+
+struct Money: Equatable, Comparable {
+    var amount: Decimal
+    var currency: String
+
+    static func < (left: Money, right: Money) -> Bool { }
+
+    static func + (left: Money, right: Money) -> Money { }
+
+    func rounded(_ places: Int, _ mode: Decimal.RoundingMode = .bankers) -> Money { }
+
+    var text: String { get { } }
+}
+}
+
+decls {
+import Foundation
+
+let invoice: M.Invoice = Invoice(lines: [(3, price("19.99")), (12, price("0.335")), (-1, price("5"))], taxPercent: price("7.5"))
+let half: M.Money = Money(amount: price("2.125"), currency: "USD")
+}
+
+body @"M.Invoice.subtotal.get" {
+  (return loc=8:9 (call ty="__C.NSDecimal" loc=8:22 ref=@"Swift.Sequence.reduce(_:_:)"#"($1_0, @noescape ($1_0, $0_0.[Swift.Sequence]Element) throws -> $1_0) throws -> $1_0" subs="<Swift.Array<(quantity: Swift.Int, price: __C.NSDecimal)>, __C.NSDecimal>" base=(member ty="Swift.Array<(quantity: Swift.Int, price: __C.NSDecimal)>" loc=8:16 ref=@"M.Invoice.lines" base=(var ty="M.Invoice" loc=8:16 ref=@"self")) func="(__C.NSDecimal, @noescape (__C.NSDecimal, (quantity: Swift.Int, price: __C.NSDecimal)) throws -> __C.NSDecimal) throws -> __C.NSDecimal" (int ty="__C.NSDecimal" loc=8:37 text="0" conf="__C.NSDecimal: Swift.ExpressibleByIntegerLiteral" init=@"Foundation.(__C.NSDecimal).init(integerLiteral:)"#"(Swift.Int) -> __C.NSDecimal" raw="Swift.Int") (convert ty="@noescape (__C.NSDecimal, (quantity: Swift.Int, price: __C.NSDecimal)) throws -> __C.NSDecimal" loc=8:41 how=func (closure ty="@noescape (__C.NSDecimal, (quantity: Swift.Int, price: __C.NSDecimal)) -> __C.NSDecimal" loc=8:41 number=0 iso=none params={ (param @"$0" ty="__C.NSDecimal") (param @"$1" ty="(quantity: Swift.Int, price: __C.NSDecimal)") } {
+    (return (call ty="__C.NSDecimal" loc=8:46 ref=@"Foundation.(__C.NSDecimal).+(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=8:46) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (var ty="__C.NSDecimal" loc=8:43 ref=@"$0") (call ty="__C.NSDecimal" loc=8:69 ref=@"Foundation.(__C.NSDecimal).*(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=8:69) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (call ty="__C.NSDecimal" loc=8:48 ref=@"Foundation.(__C.NSDecimal).init(_:)"#"(Swift.Int) -> __C.NSDecimal" allocating base=(type ty="__C.NSDecimal.Type" loc=8:48) func="(Swift.Int) -> __C.NSDecimal" (elem ty="Swift.Int" loc=8:59 index=0 (var ty="(quantity: Swift.Int, price: __C.NSDecimal)" loc=8:56 ref=@"$1"))) (elem ty="__C.NSDecimal" loc=8:74 index=1 (var ty="(quantity: Swift.Int, price: __C.NSDecimal)" loc=8:71 ref=@"$1")))))
+  }))))
+}
+body @"M.Invoice.total.get" {
+  (let_var loc=12:9 pat=(var ty="__C.NSDecimal" let @"tax") init=(call ty="__C.NSDecimal" loc=12:41 ref=@"Foundation.(__C.NSDecimal)./(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=12:41) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (call ty="__C.NSDecimal" loc=12:28 ref=@"Foundation.(__C.NSDecimal).*(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=12:28) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (member ty="__C.NSDecimal" loc=12:19 ref=@"M.Invoice.subtotal" base=(var ty="M.Invoice" loc=12:19 ref=@"self")) (member ty="__C.NSDecimal" loc=12:30 ref=@"M.Invoice.taxPercent" base=(var ty="M.Invoice" loc=12:30 ref=@"self"))) (int ty="__C.NSDecimal" loc=12:43 text="100" conf="__C.NSDecimal: Swift.ExpressibleByIntegerLiteral" init=@"Foundation.(__C.NSDecimal).init(integerLiteral:)"#"(Swift.Int) -> __C.NSDecimal" raw="Swift.Int")))
+  (return loc=13:9 (call ty="M.Money" loc=13:16 ref=@"M.Money.init(amount:currency:)"#"(__C.NSDecimal, Swift.String) -> M.Money" allocating base=(type ty="M.Money.Type" loc=13:16) func="(__C.NSDecimal, Swift.String) -> M.Money" (call ty="__C.NSDecimal" loc=13:39 ref=@"Foundation.(__C.NSDecimal).+(_:_:)"#"(__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" base=(type ty="__C.NSDecimal.Type" loc=13:39) func="@Sendable (__C.NSDecimal, __C.NSDecimal) -> __C.NSDecimal" (member ty="__C.NSDecimal" loc=13:30 ref=@"M.Invoice.subtotal" base=(var ty="M.Invoice" loc=13:30 ref=@"self")) (var ty="__C.NSDecimal" loc=13:41 ref=@"tax")) (string ty="Swift.String" loc=13:56 text="EUR" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))
+}
+body @"M.price(_:)"#"(Swift.String) -> __C.NSDecimal" {
+  (return loc=18:5 (call ty="__C.NSDecimal" loc=18:77 ref=@"Swift.??(_:_:)"#"(consuming Swift.Optional<$0_0>, @autoclosure @noescape () throws -> $0_0) throws -> $0_0" subs="<__C.NSDecimal>" func="(consuming Swift.Optional<__C.NSDecimal>, @autoclosure @noescape () throws -> __C.NSDecimal) throws -> __C.NSDecimal" (call ty="Swift.Optional<__C.NSDecimal>" loc=18:12 ref=@"Foundation.(__C.NSDecimal).init(string:locale:)"#"(borrowing Swift.String, borrowing Swift.Optional<Foundation.Locale>) -> Swift.Optional<__C.NSDecimal>" allocating base=(type ty="__C.NSDecimal.Type" loc=18:12) func="(borrowing Swift.String, borrowing Swift.Optional<Foundation.Locale>) -> Swift.Optional<__C.NSDecimal>" (var ty="Swift.String" loc=18:28 ref=@"text") (convert ty="Swift.Optional<Foundation.Locale>" how=wrap (call ty="Foundation.Locale" loc=18:42 ref=@"Foundation.Locale.init(identifier:)"#"(Swift.String) -> Foundation.Locale" allocating base=(type ty="Foundation.Locale.Type" loc=18:42) func="(Swift.String) -> Foundation.Locale" (string ty="Swift.String" loc=18:61 text="en_US_POSIX" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer")))) (closure ty="@noescape () throws -> __C.NSDecimal" loc=18:80 number=0 auto iso=none params={ } { (return (int ty="__C.NSDecimal" loc=18:80 text="1" negative conf="__C.NSDecimal: Swift.ExpressibleByIntegerLiteral" init=@"Foundation.(__C.NSDecimal).init(integerLiteral:)"#"(Swift.Int) -> __C.NSDecimal" raw="Swift.Int")) })))
+}

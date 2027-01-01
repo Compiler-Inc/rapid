@@ -1,0 +1,48 @@
+decls {
+import Foundation
+
+struct LinkReader {
+    let url: URL
+
+    init?(_ text: String) { }
+
+    func value(of name: String) -> String? { }
+
+    var parts: [String] { get { } }
+
+    func sibling(_ name: String) -> URL { }
+}
+}
+
+decls {
+import Foundation
+
+struct Route {
+    var path: String
+    var query: [(name: String, value: String?)] = []
+    var port: Int?
+
+    func url(host: String) -> URL? { }
+}
+}
+
+decls {
+import Foundation
+
+let route: M.Route = Route(path: "/v2/find me", query: [("q", "red & blue"), ("page", "3"), ("flag", nil)], port: 8443)
+let url: Swift.Optional<Foundation.URL> = route.url(host: "api.example.com")
+}
+
+body @"M.Route.url(host:)"#"(Swift.String) -> Swift.Optional<Foundation.URL>" {
+  (let_var loc=9:9 pat=(var ty="Foundation.URLComponents" var @"components") init=(call ty="Foundation.URLComponents" loc=9:26 ref=@"Foundation.URLComponents.init()"#"() -> Foundation.URLComponents" allocating base=(type ty="Foundation.URLComponents.Type" loc=9:26) func="() -> Foundation.URLComponents"))
+  (expr (assign ty="()" loc=10:27 (member ty="Swift.Optional<Swift.String>" lvalue loc=10:20 ref=@"Foundation.URLComponents.scheme" base=(var ty="Foundation.URLComponents" lvalue loc=10:9 ref=@"components")) (convert ty="Swift.Optional<Swift.String>" how=wrap (string ty="Swift.String" loc=10:29 text="https" conf="Swift.String: Swift._ExpressibleByBuiltinStringLiteral" init=@"Swift.String.init(_builtinStringLiteral:utf8CodeUnitCount:isASCII:)"#"(Builtin.RawPointer, Builtin.Word, Builtin.Int1) -> Swift.String" raw="Builtin.RawPointer"))))
+  (expr (assign ty="()" loc=11:25 (member ty="Swift.Optional<Swift.String>" lvalue loc=11:20 ref=@"Foundation.URLComponents.host" base=(var ty="Foundation.URLComponents" lvalue loc=11:9 ref=@"components")) (convert ty="Swift.Optional<Swift.String>" how=wrap (var ty="Swift.String" loc=11:27 ref=@"host"))))
+  (expr (assign ty="()" loc=12:25 (member ty="Swift.Optional<Swift.Int>" lvalue loc=12:20 ref=@"Foundation.URLComponents.port" base=(var ty="Foundation.URLComponents" lvalue loc=12:9 ref=@"components")) (member ty="Swift.Optional<Swift.Int>" loc=12:27 ref=@"M.Route.port" base=(var ty="M.Route" loc=12:27 ref=@"self"))))
+  (expr (assign ty="()" loc=13:25 (member ty="Swift.String" lvalue loc=13:20 ref=@"Foundation.URLComponents.path" base=(var ty="Foundation.URLComponents" lvalue loc=13:9 ref=@"components")) (member ty="Swift.String" loc=13:27 ref=@"M.Route.path" base=(var ty="M.Route" loc=13:27 ref=@"self"))))
+  (if loc=14:9 cond=(call ty="Swift.Bool" loc=14:12 ref=@"Swift.Bool.!(_:)"#"(Swift.Bool) -> Swift.Bool" base=(type ty="Swift.Bool.Type" loc=14:12) func="@Sendable (Swift.Bool) -> Swift.Bool" (member ty="Swift.Bool" loc=14:19 ref=@"Swift.Collection.isEmpty" subs="<Swift.Array<(name: Swift.String, value: Swift.Optional<Swift.String>)>>" base=(member ty="Swift.Array<(name: Swift.String, value: Swift.Optional<Swift.String>)>" loc=14:13 ref=@"M.Route.query" base=(var ty="M.Route" loc=14:13 ref=@"self")))) then= {
+    (expr (assign ty="()" loc=15:35 (member ty="Swift.Optional<Swift.Array<Foundation.URLQueryItem>>" lvalue loc=15:24 ref=@"Foundation.URLComponents.queryItems" base=(var ty="Foundation.URLComponents" lvalue loc=15:13 ref=@"components")) (convert ty="Swift.Optional<Swift.Array<Foundation.URLQueryItem>>" how=wrap (call ty="Swift.Array<Foundation.URLQueryItem>" loc=15:43 ref=@"Swift.Collection.map(_:)"#"(@noescape ($0_0.[Swift.Sequence]Element) throws($1_1) -> $1_0) throws($1_1) -> Swift.Array<$1_0>" subs="<Swift.Array<(name: Swift.String, value: Swift.Optional<Swift.String>)>, Foundation.URLQueryItem, Swift.Never>" base=(member ty="Swift.Array<(name: Swift.String, value: Swift.Optional<Swift.String>)>" loc=15:37 ref=@"M.Route.query" base=(var ty="M.Route" loc=15:37 ref=@"self")) func="(@noescape ((name: Swift.String, value: Swift.Optional<Swift.String>)) -> Foundation.URLQueryItem) -> Swift.Array<Foundation.URLQueryItem>" (closure ty="@noescape ((name: Swift.String, value: Swift.Optional<Swift.String>)) -> Foundation.URLQueryItem" loc=15:47 number=0 iso=none params={ (param @"$0" ty="(name: Swift.String, value: Swift.Optional<Swift.String>)") } {
+      (return (call ty="Foundation.URLQueryItem" loc=15:49 ref=@"Foundation.URLQueryItem.init(name:value:)"#"(borrowing Swift.String, borrowing Swift.Optional<Swift.String>) -> Foundation.URLQueryItem" allocating base=(type ty="Foundation.URLQueryItem.Type" loc=15:49) func="(borrowing Swift.String, borrowing Swift.Optional<Swift.String>) -> Foundation.URLQueryItem" (elem ty="Swift.String" loc=15:71 index=0 (var ty="(name: Swift.String, value: Swift.Optional<Swift.String>)" loc=15:68 ref=@"$0")) (elem ty="Swift.Optional<Swift.String>" loc=15:87 index=1 (var ty="(name: Swift.String, value: Swift.Optional<Swift.String>)" loc=15:84 ref=@"$0"))))
+    })))))
+  })
+  (return loc=17:9 (member ty="Swift.Optional<Foundation.URL>" loc=17:27 ref=@"Foundation.URLComponents.url" base=(load ty="Foundation.URLComponents" loc=17:16 (var ty="Foundation.URLComponents" lvalue loc=17:16 ref=@"components"))))
+}

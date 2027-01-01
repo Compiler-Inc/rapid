@@ -1,0 +1,47 @@
+//=== Main
+//--- a.swift
+enum Cmd { case move(Int), turn(left: Bool), pen(Bool), rep(Int, [Cmd]) }
+enum Heading: Int { case n, e, s, w }
+//--- b.swift
+struct Turtle {
+    var x = 0, y = 0, h = Heading.n, down = false, drawn = 0
+    mutating func run(_ cs: [Cmd], limit: inout Int) -> Bool {
+        for c in cs {
+            guard limit > 0 else { return false }
+            limit -= 1
+            switch c {
+            case .move(let d):
+                if down { drawn += abs(d) }
+                switch h {
+                case .n: y += d
+                case .s: y -= d
+                case .e: x += d
+                case .w: x -= d
+                }
+            case .turn(let left):
+                guard case let next? = Heading(rawValue: (h.rawValue + (left ? 3 : 1)) % 4) else { return false }
+                h = next
+            case .pen(down): continue
+            case .pen(let p): down = p
+            case .rep(let n, let body):
+                for _ in 0..<n { if !run(body, limit: &limit) { return false } }
+            }
+        }
+        return true
+    }
+}
+//--- drv.swift
+@main
+struct Drv {
+    static func main() {
+        var t = Turtle()
+        var limit = 100
+        let square: [Cmd] = [.pen(true), .rep(4, [.move(5), .turn(left: false)]), .pen(true), .pen(false), .move(-3)]
+        print(t.run(square, limit: &limit), t.x, t.y, t.h.rawValue, t.drawn, limit)
+        limit = 7
+        print(t.run([.turn(left: true), .rep(9, [.move(1), .pen(true)])], limit: &limit), t.x, t.y, t.h.rawValue, t.drawn, limit)
+    }
+}
+//=== expect
+true 0 -3 0 20 87
+false -3 -3 3 22 0

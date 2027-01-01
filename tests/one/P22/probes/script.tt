@@ -1,0 +1,25 @@
+// script.swift
+decls {
+  let count: Int
+  var total: Int
+  func twice(_ n: Int) -> Int
+  struct Oops: Error {}
+  func risky() throws
+}
+types { @"M.Oops"  }
+body @"M.twice(_:)"#"(Swift.Int) -> Swift.Int" {
+  (return (call ty="Swift.Int" ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int"
+    base=(type ty="Swift.Int.Type") func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" ref=@"n") (var ty="Swift.Int" ref=@"n")))
+}
+body @"M.risky()"#"() throws -> ()" {
+  (throw (convert ty="any Swift.Error" how=error confs={"M.Oops: Swift.Error"}
+    (call ty="M.Oops" ref=@"M.Oops.init()"#"() -> M.Oops" allocating base=(type ty="M.Oops.Type") func="() -> M.Oops")))
+}
+global top_level pat=(var ty="Swift.Int" let @"M.count") { }
+global top_level pat=(var ty="Swift.Int" var @"M.total") { }
+main type="() throws -> ()" iso="_Concurrency.MainActor" {
+  (let_var pat=(var ty="Swift.Int" let @"M.count") init=(int ty="Swift.Int" text="3" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+  (let_var pat=(var ty="Swift.Int" var @"M.total") init=(int ty="Swift.Int" text="0" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" allocating raw="Builtin.IntLiteral"))
+  (expr (assign ty="()" (var ty="Swift.Int" lvalue ref=@"M.total") (call ty="Swift.Int" ref=@"M.twice(_:)"#"(Swift.Int) -> Swift.Int" func="(Swift.Int) -> Swift.Int" (load ty="Swift.Int" (var ty="Swift.Int" lvalue ref=@"M.count")))))
+  (expr (try ty="()" (call ty="()" ref=@"M.risky()"#"() throws -> ()" func="() throws -> ()" throws)))
+}

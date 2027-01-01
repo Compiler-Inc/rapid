@@ -1,0 +1,110 @@
+types { @"M.E" @"M.F" }
+main type="() throws -> ()" iso="_Concurrency.MainActor" { }
+body @"M.pick(_:_:_:_:)"#"(Swift.Bool, Swift.Bool, Swift.Int, Swift.Int) -> Swift.Int" loc=1:6 end=5:1 {
+  (if loc=2:5 cond=(var ty="Swift.Bool" loc=2:8 ref=@"a") then={
+    (return loc=2:12 (var ty="Swift.Int" loc=2:19 ref=@"x"))
+  } else={
+    (if loc=2:28 cond=(var ty="Swift.Bool" loc=2:31 ref=@"b") then={
+      (return loc=2:35 (var ty="Swift.Int" loc=2:42 ref=@"y"))
+    })
+  })
+  (guard loc=3:5 cond=(var ty="Swift.Bool" loc=3:11 ref=@"a") else={
+    (return loc=3:20 (var ty="Swift.Int" loc=3:27 ref=@"y"))
+  })
+  (return loc=4:5 (var ty="Swift.Int" loc=4:12 ref=@"x"))
+}
+body @"M.loops(_:_:)"#"(Swift.Bool, Swift.Bool) -> ()" loc=6:6 end=14:1 {
+  (while loc=7:12 id=1 cond=(var ty="Swift.Bool" loc=7:18 ref=@"a") do={
+    (repeat loc=8:9 id=2 cond=(var ty="Swift.Bool" loc=12:17 ref=@"b") do={
+      (if loc=9:13 cond=(var ty="Swift.Bool" loc=9:16 ref=@"b") then={
+        (continue loc=9:20 to=1)
+      })
+      (if loc=10:13 cond=(var ty="Swift.Bool" loc=10:16 ref=@"a") then={
+        (break loc=10:20 to=2)
+      })
+      (break loc=11:13 to=1)
+    })
+  })
+}
+body @"M.sum(_:_:)"#"(Swift.Array<Swift.Int>, Swift.Int) -> Swift.Int" loc=15:6 end=21:1 {
+  (let_var loc=16:9 pat=(var ty="Swift.Int" loc=16:9 var @"total") init=(var ty="Swift.Int" loc=16:17 ref=@"skip"))
+  (for_in loc=17:5 pat=(var ty="Swift.Int" loc=17:9 let @"n") iterator=(call ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" loc=17:14 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<Swift.Int>>" base=(var ty="Swift.Array<Swift.Int>" loc=17:14 ref=@"list") func="() -> Swift.IndexingIterator<Swift.Array<Swift.Int>>") hole=1 next=(call ty="Swift.Optional<Swift.Int>" loc=17:14 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<Swift.Int>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<Swift.Int>>" lvalue loc=17:14 hole=1) func="() -> Swift.Optional<Swift.Int>") where=(call ty="Swift.Bool" loc=17:27 ref=@"Swift.Int.==(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Bool" base=(type ty="Swift.Int.Type" loc=17:27) func="(Swift.Int, Swift.Int) -> Swift.Bool" (var ty="Swift.Int" loc=17:25 ref=@"n") (var ty="Swift.Int" loc=17:30 ref=@"skip")) do={
+    (expr loc=18:9 (assign ty="()" loc=18:15 (var ty="Swift.Int" lvalue loc=18:9 ref=@"total") (call ty="Swift.Int" loc=18:23 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=18:23) func="(Swift.Int, Swift.Int) -> Swift.Int" (load ty="Swift.Int" loc=18:17 (var ty="Swift.Int" lvalue loc=18:17 ref=@"total")) (var ty="Swift.Int" loc=18:25 ref=@"n"))))
+  })
+  (return loc=20:5 (load ty="Swift.Int" loc=20:12 (var ty="Swift.Int" lvalue loc=20:12 ref=@"total")))
+}
+body @"M.binding(_:_:)"#"(Swift.Optional<Swift.Int>, Swift.Optional<Swift.Int>) -> Swift.Optional<Swift.Int>" loc=22:6 end=28:1 {
+  (if loc=23:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=23:8 (var ty="Swift.Int" loc=23:12 let @"a~2")) (var ty="Swift.Optional<Swift.Int>" loc=23:12 ref=@"a")) cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=23:15 (var ty="Swift.Int" loc=23:19 let @"c")) (var ty="Swift.Optional<Swift.Int>" loc=23:23 ref=@"b")) then={
+    (return loc=23:27 (convert ty="Swift.Optional<Swift.Int>" loc=23:36 how=wrap (call ty="Swift.Int" loc=23:36 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=23:36) func="(Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=23:34 ref=@"a~2") (var ty="Swift.Int" loc=23:38 ref=@"c"))))
+  })
+  (while loc=24:5 cond=(match pat=(some ty="Swift.Optional<Swift.Int>" loc=24:11 (var ty="Swift.Int" loc=24:15 let @"d")) (var ty="Swift.Optional<Swift.Int>" loc=24:19 ref=@"a")) do={
+    (return loc=24:23 (convert ty="Swift.Optional<Swift.Int>" loc=24:30 how=wrap (var ty="Swift.Int" loc=24:30 ref=@"d")))
+  })
+  (let_var loc=25:9 pat=(var ty="Swift.Optional<Swift.Int>" loc=25:9 var @"later") init=(nil ty="Swift.Optional<Swift.Int>" loc=25:9 text=""))
+  (expr loc=26:5 (assign ty="()" loc=26:11 (var ty="Swift.Optional<Swift.Int>" lvalue loc=26:5 ref=@"later") (var ty="Swift.Optional<Swift.Int>" loc=26:11 ref=@"a")))
+  (return loc=27:5 (load ty="Swift.Optional<Swift.Int>" loc=27:12 (var ty="Swift.Optional<Swift.Int>" lvalue loc=27:12 ref=@"later")))
+}
+body @"M.value(_:_:_:)"#"(Swift.Bool, Swift.Int, Swift.Int) -> Swift.Optional<Swift.Int>" loc=29:6 end=32:1 {
+  (let_var loc=30:9 pat=(var ty="Swift.Int" loc=30:9 let @"v") init=(stmt ty="Swift.Int" loc=30:13 (if loc=30:13 cond=(var ty="Swift.Bool" loc=30:16 ref=@"a") then={
+    (yield_value loc=30:22 (var ty="Swift.Int" loc=30:20 ref=@"x"))
+  } else={
+    (yield_value loc=30:33 (var ty="Swift.Int" loc=30:31 ref=@"y"))
+  })))
+  (return loc=31:5 (convert ty="Swift.Optional<Swift.Int>" loc=31:12 how=wrap (var ty="Swift.Int" loc=31:12 ref=@"v")))
+}
+body @"M.keep(_:)"#"(any Swift.Error) -> ()" loc=34:6 end=34:28 { }
+body @"M.risky(_:)"#"(Swift.Int) throws -> Swift.Int" loc=35:6 end=35:47 {
+  (return loc=35:38 (var ty="Swift.Int" loc=35:45 ref=@"x"))
+}
+body @"M.catches(_:)"#"(Swift.Int) -> Swift.Int" loc=36:6 end=38:1 {
+  (do loc=36:33 thrown="any Swift.Error" exhaustive do={ }
+    (clause loc=36:39 pat=(var ty="any Swift.Error" loc=36:39 let @"error") do={ }))
+  (do loc=37:5 thrown="any Swift.Error" exhaustive do={
+    (return loc=37:10 (try ty="Swift.Int" loc=37:17 (call ty="Swift.Int" loc=37:21 ref=@"M.risky(_:)"#"(Swift.Int) throws -> Swift.Int" func="(Swift.Int) throws -> Swift.Int" throws (var ty="Swift.Int" loc=37:27 ref=@"x"))))
+  }
+    (clause loc=37:32 pat=(var ty="any Swift.Error" loc=37:32 let @"error~2") do={
+      (expr loc=37:40 (call ty="()" loc=37:40 ref=@"M.keep(_:)"#"(any Swift.Error) -> ()" func="(any Swift.Error) -> ()" (var ty="any Swift.Error" loc=37:45 ref=@"error~2")))
+      (return loc=37:53 (var ty="Swift.Int" loc=37:60 ref=@"x"))
+    }))
+}
+body @"M.plain(_:)"#"(Swift.Int) -> Swift.Int" loc=39:6 end=41:1 {
+  (do loc=40:5 thrown="any Swift.Error" exhaustive do={
+    (return loc=40:10 (try ty="Swift.Int" loc=40:17 (call ty="Swift.Int" loc=40:21 ref=@"M.risky(_:)"#"(Swift.Int) throws -> Swift.Int" func="(Swift.Int) throws -> Swift.Int" throws (var ty="Swift.Int" loc=40:27 ref=@"x"))))
+  }
+    (clause loc=40:32 pat=(var ty="any Swift.Error" loc=40:32 let @"error") do={
+      (return loc=40:40 (var ty="Swift.Int" loc=40:47 ref=@"x"))
+    }))
+}
+body @"M.hands(_:)"#"(M.E) throws -> ()" loc=42:6 end=42:37 {
+  (throw loc=42:29 (convert ty="any Swift.Error" loc=42:35 how=erase confs={ "M.E: Swift.Error" } (var ty="M.E" loc=42:35 ref=@"e")))
+}
+body @"M.defers(_:_:)"#"(Swift.Int, M.E) -> Swift.Int" loc=43:6 end=43:68 {
+  (defer loc=43:40 {
+    (expr loc=43:48 (call ty="()" loc=43:48 ref=@"M.keep(_:)"#"(any Swift.Error) -> ()" func="(any Swift.Error) -> ()" (convert ty="any Swift.Error" loc=43:53 how=erase confs={ "M.E: Swift.Error" } (var ty="M.E" loc=43:53 ref=@"e"))))
+  })
+  (return loc=43:59 (var ty="Swift.Int" loc=43:66 ref=@"x"))
+}
+body @"M.F.init(_:_:)"#"(Swift.Int, Swift.Bool) -> Swift.Optional<M.F>" loc=46:5 end=49:5 {
+  (if loc=47:9 cond=(var ty="Swift.Bool" loc=47:12 ref=@"a") then={
+    (return loc=47:16 (nil ty="Swift.Optional<M.F>" loc=47:23 text=""))
+  })
+  (expr loc=48:9 (assign ty="()" loc=48:16 (member ty="Swift.Int" lvalue loc=48:14 ref=@"M.F.n" direct base=(var ty="M.F" lvalue loc=48:9 ref=@"self")) (var ty="Swift.Int" loc=48:16 ref=@"x")))
+}
+body @"M.system(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" refused="" loc=51:6 end=56:1 {
+  (if loc=52:5 cond=(available ty="Swift.Bool" loc=52:8 version="27.1.0") then={
+    (return loc=52:44 (var ty="Swift.Int" loc=52:51 ref=@"x"))
+  })
+  (if loc=53:5 cond=(available ty="Swift.Bool" loc=53:8 version="28.0.0" negated) then={
+    (return loc=53:31 (var ty="Swift.Int" loc=53:38 ref=@"x"))
+  })
+  (return loc=55:5 (var ty="Swift.Int" loc=55:12 ref=@"y"))
+}
+body @"M.implicit(_:)"#"(Swift.Int) -> Swift.Optional<Swift.Int>" loc=57:6 end=57:37 {
+  (return loc=57:37 (convert ty="Swift.Optional<Swift.Int>" loc=57:35 how=wrap (var ty="Swift.Int" loc=57:35 ref=@"x")))
+}
+body @"M.dropped(_:)"#"(M.E) -> ()" loc=58:6 end=58:32 {
+  (expr loc=58:24 (call ty="()" loc=58:24 ref=@"M.keep(_:)"#"(any Swift.Error) -> ()" func="(any Swift.Error) -> ()" (convert ty="any Swift.Error" loc=58:29 how=erase confs={ "M.E: Swift.Error" } (var ty="M.E" loc=58:29 ref=@"e"))))
+}
+body @"M.lost(_:)"#"(Swift.Bool) -> ()" refused="" loc=59:6 end=59:53 { }
+refused 54:8 availability: an availability condition is not understood
+refused 59:34 control: a jump has no statement to go to

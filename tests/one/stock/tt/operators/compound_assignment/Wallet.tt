@@ -1,0 +1,44 @@
+decls {
+struct Money {
+    var cents: Int
+    var edits: Int8 = 0
+
+    static func += (left: inout Money, right: Money) { }
+
+    static func -= (left: inout Money, right: Int) { }
+
+    static func *= (left: inout Money, factor: Int) { }
+}
+}
+
+decls {
+struct Wallet {
+    var main: Money
+    var pockets: [Money]
+    var owner: String
+
+    mutating func collect() { }
+}
+
+func fee(_ money: inout Money, _ amount: Int) { }
+}
+
+decls {
+var wallet: M.Wallet = Wallet(
+    main: Money(cents: 100),
+    pockets: [Money(cents: 20), Money(cents: -3), Money(cents: 7, edits: 4)],
+    owner: "kim"
+)
+}
+
+body @"M.Wallet.collect()"#"() -> ()" {
+  (for_in loc=7:9 pat=(var ty="M.Money" let @"pocket") iterator=(call ty="Swift.IndexingIterator<Swift.Array<M.Money>>" loc=7:23 ref=@"Swift.Collection.makeIterator()"#"() -> Swift.IndexingIterator<$0_0>" subs="<Swift.Array<M.Money>>" base=(load ty="Swift.Array<M.Money>" loc=7:23 (member ty="Swift.Array<M.Money>" lvalue loc=7:23 ref=@"M.Wallet.pockets" base=(var ty="M.Wallet" lvalue loc=7:23 ref=@"self"))) func="() -> Swift.IndexingIterator<Swift.Array<M.Money>>") hole=1 next=(call ty="Swift.Optional<M.Money>" loc=7:9 ref=@"Swift.IndexingIterator.next()"#"() -> Swift.Optional<$0_0.[Swift.Sequence]Element>" subs="<Swift.Array<M.Money>>" base=(placeholder ty="Swift.IndexingIterator<Swift.Array<M.Money>>" lvalue loc=7:9 hole=1) func="() -> Swift.Optional<M.Money>") do= {
+    (expr (call ty="()" loc=8:18 ref=@"M.Money.+=(_:_:)"#"(inout M.Money, M.Money) -> ()" base=(type ty="M.Money.Type" loc=8:18) func="@Sendable (inout M.Money, M.Money) -> ()" (inout ty="M.Money" loc=8:13 (member ty="M.Money" lvalue loc=8:13 ref=@"M.Wallet.main" base=(var ty="M.Wallet" lvalue loc=8:13 ref=@"self"))) (var ty="M.Money" loc=8:21 ref=@"pocket")))
+  })
+  (expr (call ty="()" loc=10:20 ref=@"M.Money.-=(_:_:)"#"(inout M.Money, Swift.Int) -> ()" base=(type ty="M.Money.Type" loc=10:20) func="@Sendable (inout M.Money, Swift.Int) -> ()" (inout ty="M.Money" loc=10:9 (subscript ty="M.Money" lvalue loc=10:16 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Money>" base=(member ty="Swift.Array<M.Money>" lvalue loc=10:9 ref=@"M.Wallet.pockets" base=(var ty="M.Wallet" lvalue loc=10:9 ref=@"self")) func="(Swift.Int) -> M.Money" (int ty="Swift.Int" loc=10:17 text="0" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral"))) (int ty="Swift.Int" loc=10:23 text="5" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  (expr (call ty="()" loc=11:36 ref=@"M.Money.*=(_:_:)"#"(inout M.Money, Swift.Int) -> ()" base=(type ty="M.Money.Type" loc=11:36) func="@Sendable (inout M.Money, Swift.Int) -> ()" (inout ty="M.Money" loc=11:9 (subscript ty="M.Money" lvalue loc=11:16 ref=@"Swift.Array.subscript(_:)"#"(Swift.Int) -> $0_0" subs="<M.Money>" base=(member ty="Swift.Array<M.Money>" lvalue loc=11:9 ref=@"M.Wallet.pockets" base=(var ty="M.Wallet" lvalue loc=11:9 ref=@"self")) func="(Swift.Int) -> M.Money" (call ty="Swift.Int" loc=11:31 ref=@"Swift.Int.-(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=11:31) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=11:25 ref=@"Swift.Array.count" subs="<M.Money>" base=(load ty="Swift.Array<M.Money>" loc=11:17 (member ty="Swift.Array<M.Money>" lvalue loc=11:17 ref=@"M.Wallet.pockets" base=(var ty="M.Wallet" lvalue loc=11:17 ref=@"self")))) (int ty="Swift.Int" loc=11:33 text="1" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))) (int ty="Swift.Int" loc=11:39 text="3" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}
+body @"M.fee(_:_:)"#"(inout M.Money, Swift.Int) -> ()" {
+  (expr (call ty="()" loc=16:11 ref=@"M.Money.-=(_:_:)"#"(inout M.Money, Swift.Int) -> ()" base=(type ty="M.Money.Type" loc=16:11) func="@Sendable (inout M.Money, Swift.Int) -> ()" (inout ty="M.Money" loc=16:5 (var ty="M.Money" lvalue loc=16:5 ref=@"money")) (var ty="Swift.Int" loc=16:14 ref=@"amount")))
+  (expr (call ty="()" loc=17:11 ref=@"M.Money.*=(_:_:)"#"(inout M.Money, Swift.Int) -> ()" base=(type ty="M.Money.Type" loc=17:11) func="@Sendable (inout M.Money, Swift.Int) -> ()" (inout ty="M.Money" loc=17:5 (var ty="M.Money" lvalue loc=17:5 ref=@"money")) (int ty="Swift.Int" loc=17:14 text="2" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+}

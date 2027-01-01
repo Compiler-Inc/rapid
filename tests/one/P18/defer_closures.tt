@@ -1,0 +1,19 @@
+decls {
+class K { var n: Swift.Int = 0; func hit() { }; func other() { } }
+func later(_ f: @escaping () -> ()) { }
+func d1(_ k: K) { }
+}
+
+body @"M.K.hit()"#"() -> ()" { }
+body @"M.K.other()"#"() -> ()" { }
+body @"M.later(_:)"#"(() -> ()) -> ()" { }
+body @"M.d1(_:)"#"(M.K) -> ()" {
+  (defer loc=3:19 {
+    (expr (call ty="()" ref=@"M.later(_:)"#"(() -> ()) -> ()" func="(() -> ()) -> ()" (closure ty="() -> ()" number=0 iso=none params={ } captures={ (value var=@"k" ty="M.K") } {
+      (return (call ty="()" ref=@"M.K.hit()"#"() -> ()" dispatch=class base=(var ty="M.K" ref=@"k") func="() -> ()"))
+    })))
+  })
+  (expr (call ty="()" ref=@"M.later(_:)"#"(() -> ()) -> ()" func="(() -> ()) -> ()" (closure ty="() -> ()" number=0 iso=none params={ } captures={ (value var=@"k" ty="M.K") } {
+    (return (call ty="()" ref=@"M.K.other()"#"() -> ()" dispatch=class base=(var ty="M.K" ref=@"k") func="() -> ()"))
+  })))
+}

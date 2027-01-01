@@ -1,0 +1,10 @@
+var matrix = Matrix([[1, 2, 3], [4, 5, 6]])
+let flipped = transposed(matrix)
+print(flipped.rows)
+print(product(matrix, flipped).rows)
+print(product(flipped, matrix).rows)
+print(neighbours(matrix, 0, 0), neighbours(matrix, 1, 1), neighbours(matrix, 1, 2))
+let before = matrix
+bump(&matrix)
+print(matrix.rows, before.rows)
+print(Matrix(rows: 2, columns: 0, filledWith: 3).rows, Matrix([]).columnCount)

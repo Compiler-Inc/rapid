@@ -1,0 +1,58 @@
+// Tuples: made, taken apart, and converted element by element.
+decls {
+  class C {}
+  class D: C {}
+  func make() throws -> C
+  func pair(_ c: C, _ n: Int) -> (C, Int)
+  func memory<T>(_ t: T, _ c: C) -> (T, C)
+  func throwing(_ c: C) throws -> (C, C)
+  func nested(_ c: C, _ n: Int) -> (C, (Int, ()))
+  func first(_ t: (C, Int)) -> C
+  func second<T>(_ t: (T, C)) -> C
+  func ofCall(_ c: C) -> Int
+  func ofMemory<T>(_ t: T, _ c: C) -> T
+  func upcast(_ t: (D, Int)) -> (C, Int)
+  func label(_ t: (D, Int)) -> (c: D, n: Int)
+  func erase(_ t: (D, Int)) -> (Any, Int?)
+}
+body @"M.pair(_:_:)" { (return (tuple ty="(M.C, Swift.Int)" (var ty="M.C" ref=@"c") (var ty="Swift.Int" ref=@"n"))) }
+body @"M.memory(_:_:)" { (return (tuple ty="($0_0, M.C)" (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c"))) }
+body @"M.throwing(_:)" {
+  (return (tuple ty="(M.C, M.C)" (var ty="M.C" ref=@"c")
+                 (try ty="M.C" (call ty="M.C" ref=@"M.make()" func="() throws -> M.C" throws))))
+}
+body @"M.nested(_:_:)" {
+  (return (tuple ty="(M.C, (Swift.Int, ()))" (var ty="M.C" ref=@"c")
+                 (tuple ty="(Swift.Int, ())" (var ty="Swift.Int" ref=@"n") (tuple ty="()"))))
+}
+body @"M.first(_:)" { (return (elem ty="M.C" index=0 (var ty="(M.C, Swift.Int)" ref=@"t"))) }
+body @"M.second(_:)" { (return (elem ty="M.C" index=1 (var ty="($0_0, M.C)" ref=@"t"))) }
+body @"M.ofCall(_:)" {
+  (return (elem ty="Swift.Int" index=1
+    (call ty="(M.C, Swift.Int)" ref=@"M.pair(_:_:)" func="(M.C, Swift.Int) -> (M.C, Swift.Int)" (var ty="M.C" ref=@"c")
+      (int ty="Swift.Int" text="1" conf="Swift.Int: Swift.ExpressibleByIntegerLiteral"
+           init=@"Swift.Int.init(integerLiteral:)"#"(Swift.Int) -> Swift.Int" raw="Swift.Int"))))
+}
+body @"M.ofMemory(_:_:)" {
+  (return (elem ty="$0_0" index=0
+    (call ty="($0_0, M.C)" ref=@"M.memory(_:_:)" subs="<$0_0>" func="($0_0, M.C) -> ($0_0, M.C)"
+          (var ty="$0_0" ref=@"t") (var ty="M.C" ref=@"c"))))
+}
+body @"M.upcast(_:)" {
+  (return (convert ty="(M.C, Swift.Int)" how=tuple hole=1
+    elems={(convert ty="M.C" how=upcast (elem ty="M.D" index=0 (placeholder ty="(M.D, Swift.Int)" hole=1)))
+           (elem ty="Swift.Int" index=1 (placeholder ty="(M.D, Swift.Int)" hole=1))}
+    (var ty="(M.D, Swift.Int)" ref=@"t")))
+}
+body @"M.label(_:)" {
+  (return (convert ty="(c: M.D, n: Swift.Int)" how=tuple hole=1
+    elems={(elem ty="M.D" index=0 (placeholder ty="(M.D, Swift.Int)" hole=1))
+           (elem ty="Swift.Int" index=1 (placeholder ty="(M.D, Swift.Int)" hole=1))}
+    (var ty="(M.D, Swift.Int)" ref=@"t")))
+}
+body @"M.erase(_:)" {
+  (return (convert ty="(Any, Swift.Optional<Swift.Int>)" how=tuple hole=1
+    elems={(convert ty="Any" how=erase (elem ty="M.D" index=0 (placeholder ty="(M.D, Swift.Int)" hole=1)))
+           (convert ty="Swift.Optional<Swift.Int>" how=wrap (elem ty="Swift.Int" index=1 (placeholder ty="(M.D, Swift.Int)" hole=1)))}
+    (var ty="(M.D, Swift.Int)" ref=@"t")))
+}

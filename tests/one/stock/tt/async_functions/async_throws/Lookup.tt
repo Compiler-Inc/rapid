@@ -1,0 +1,36 @@
+decls {
+enum LookupError: Error {
+    case missing(name: String, code: Int)
+    case closed
+}
+
+struct Directory {
+    var open: Bool
+    let names: [String]
+
+    func position(of name: String) async throws -> Int { }
+}
+}
+
+decls {
+func positions(of names: [String], in directory: Directory) async throws -> [Int] { }
+
+func outcome(of names: [String], in directory: Directory) async -> String { }
+
+func firstPosition(of name: String, in directory: Directory) async -> Int? { }
+}
+
+decls {
+let directory: M.Directory = Directory(open: true, names: ["ann", "bert", "cleo"])
+}
+
+body @"M.Directory.position(of:)"#"(Swift.String) async throws -> Swift.Int" {
+  (guard loc=11:9 cond=(member ty="Swift.Bool" loc=11:15 ref=@"M.Directory.open" base=(var ty="M.Directory" loc=11:15 ref=@"self")) else= {
+    (throw loc=11:27 (convert ty="any Swift.Error" loc=11:45 how=erase confs={ "M.LookupError: Swift.Error" } (case ty="M.LookupError" loc=11:45 ref=@"M.LookupError.closed" func="() -> M.LookupError")))
+  })
+  (expr (await ty="()" loc=12:9 (call ty="()" loc=12:20 ref=@"_Concurrency.Task.yield()"#"() async -> ()" subs="<Swift.Never, Swift.Never>" base=(type ty="_Concurrency.Task<Swift.Never, Swift.Never>.Type" loc=12:15) func="() async -> ()" async)))
+  (for_in loc=13:9 pat=(tuple ty="(offset: Swift.Int, element: Swift.String)" (var ty="Swift.Int" let @"index") (var ty="Swift.String" let @"candidate")) iterator=(call ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" loc=13:35 ref=@"Swift.EnumeratedSequence.makeIterator()"#"() -> Swift.EnumeratedSequence.Iterator<$0_0>" subs="<Swift.Array<Swift.String>>" base=(call ty="Swift.EnumeratedSequence<Swift.Array<Swift.String>>" loc=13:41 ref=@"Swift.Sequence.enumerated()"#"() -> Swift.EnumeratedSequence<$0_0>" subs="<Swift.Array<Swift.String>>" base=(member ty="Swift.Array<Swift.String>" loc=13:35 ref=@"M.Directory.names" base=(var ty="M.Directory" loc=13:35 ref=@"self")) func="() -> Swift.EnumeratedSequence<Swift.Array<Swift.String>>") func="() -> Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>") hole=1 next=(call ty="Swift.Optional<(offset: Swift.Int, element: Swift.String)>" loc=13:9 ref=@"Swift.EnumeratedSequence.Iterator.next()"#"() -> Swift.Optional<(offset: Swift.Int, element: $0_0.[Swift.Sequence]Element)>" subs="<Swift.Array<Swift.String>>" base=(placeholder ty="Swift.EnumeratedSequence.Iterator<Swift.Array<Swift.String>>" lvalue loc=13:9 hole=1) func="() -> Swift.Optional<(offset: Swift.Int, element: Swift.String)>") where=(call ty="Swift.Bool" loc=13:70 ref=@"Swift.String.==(_:_:)"#"(Swift.String, Swift.String) -> Swift.Bool" base=(type ty="Swift.String.Type" loc=13:70) func="@Sendable (Swift.String, Swift.String) -> Swift.Bool" (var ty="Swift.String" loc=13:60 ref=@"candidate") (var ty="Swift.String" loc=13:73 ref=@"name")) do= {
+    (return loc=14:13 (call ty="Swift.Int" loc=14:26 ref=@"Swift.Int.+(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=14:26) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (var ty="Swift.Int" loc=14:20 ref=@"index") (int ty="Swift.Int" loc=14:28 text="10" conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))
+  })
+  (throw loc=16:9 (convert ty="any Swift.Error" loc=16:27 how=erase confs={ "M.LookupError: Swift.Error" } (case ty="M.LookupError" loc=16:27 ref=@"M.LookupError.missing(name:code:)" func="(Swift.String, Swift.Int) -> M.LookupError" (var ty="Swift.String" loc=16:41 ref=@"name") (call ty="Swift.Int" loc=16:65 ref=@"Swift.Int.*(_:_:)"#"(Swift.Int, Swift.Int) -> Swift.Int" base=(type ty="Swift.Int.Type" loc=16:65) func="@Sendable (Swift.Int, Swift.Int) -> Swift.Int" (member ty="Swift.Int" loc=16:59 ref=@"Swift.Array.count" subs="<Swift.String>" base=(member ty="Swift.Array<Swift.String>" loc=16:53 ref=@"M.Directory.names" base=(var ty="M.Directory" loc=16:53 ref=@"self"))) (int ty="Swift.Int" loc=16:67 text="3" negative conf="Swift.Int: Swift._ExpressibleByBuiltinIntegerLiteral" init=@"Swift.Int.init(_builtinIntegerLiteral:)"#"(Builtin.IntLiteral) -> Swift.Int" raw="Builtin.IntLiteral")))))
+}
