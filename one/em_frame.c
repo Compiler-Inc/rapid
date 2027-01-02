@@ -4,6 +4,7 @@
 #include "em_closure.h"
 #include "em_regalloc.h"
 #include "em_value.h"
+#include "ir_pass.h"
 
 #undef em_ok
 bool em_ok(const EmFn *e) { return em_ok_inline(e); }
@@ -54,6 +55,41 @@ EmMem em_home(EmFn *e, const IrValue *v) {
 
 static bool valid_align(uint32_t n) { return n && n <= 16 && !(n & (n - 1)); }
 
+/* The complete indirect result can occupy the tuple that immediately
+ * consumes it. Check every field, including offsets and padding, before
+ * sharing any homes. */
+static const AbiResults *joined_result(EmFn *e, const IrInst *i) {
+    if (!i || i->op != IR_APPLY_OP || i->result_count < 2 || e->frame != EM_SYNC ||
+        e->plan->fast_tail || e->plan->dynamic_sp || e->plan->base != 29 ||
+        !e->em || e->em->debug || e->em->dbg || !e->cx->options ||
+        e->cx->options->optimize != ONE_LEVEL_SPEED) return NULL;
+    const IrInst *tuple = i->next;
+    if (!tuple || tuple->op != IR_TUPLE_OP || tuple->result_count != 1 ||
+        tuple->operand_count != i->result_count) return NULL;
+    const IrValue *v = tuple->results[0];
+    const EmHome *h = &e->homes[v->id];
+    if (v->is_addr || v == e->f->self_from || h->kind != EM_HOME_SLOT ||
+        !h->offset || (h->offset & EM_BUFFER) || em_reg_of(e, v) || em_fp_reg_of(e, v)) return NULL;
+    const AbiCall *c = em_call_plan(e, i);
+    if (!c || c->is_async || c->is_c || c->resume || c->may_throw) return NULL;
+    const AbiResults *r = &c->results;
+    if (!r->indirect || !r->slots || r->count != i->result_count ||
+        r->size != h->size || r->align > h->align)
+        return NULL;
+    for (uint32_t k = 0; k < r->count; ++k) {
+        const IrValue *part = i->results[k];
+        const EmHome *d = &e->homes[part->id];
+        uint32_t off;
+        if (part != tuple->operands[k] || part->uses != 1 || part->is_addr || part == e->f->self_from ||
+            em_reg_of(e, part) || em_fp_reg_of(e, part) || d->kind != EM_HOME_SLOT ||
+            !d->size || d->size != r->slots[k].size || !d->offset || (d->offset & EM_BUFFER) ||
+            !tl_field_offset(e->cx, v->ty, NULL, k, e->f->generics, &off) ||
+            off != r->slots[k].offset || off >= h->offset || (uint64_t)off + d->size > h->size)
+            return NULL;
+    }
+    return r;
+}
+
 EmMem em_scratch(EmFn *e, uint32_t size, uint32_t align) {
     EmMem start = em_slot(e, e->plan->scratch_offset);
     uint64_t at = ((uint64_t)e->state->scratch_used + align - 1) & -(uint64_t)align;
@@ -62,6 +98,19 @@ EmMem em_scratch(EmFn *e, uint32_t size, uint32_t align) {
         return start;
     }
     e->state->scratch_used = (uint32_t)at + size;
+    /* A multi-result call reserves its return buffer first. Keep the
+     * reservation so all later argument temporaries stay disjoint. */
+    const IrInst *i = e->state->inst;
+    if (!at && i && i->op == IR_APPLY_OP && i->result_count > 1) {
+        const AbiResults *r = joined_result(e, i);
+        if (r && r->size == size && r->align == align) {
+            const IrValue *v = i->next->results[0];
+            uint32_t base = e->homes[v->id].offset;
+            for (uint32_t k = 0; k < r->count; ++k)
+                if (e->homes[i->results[k]->id].offset != base - r->slots[k].offset) return start;
+            return em_home(e, v);
+        }
+    }
     return em_at(start, (uint32_t)at);
 }
 
@@ -151,6 +200,7 @@ typedef struct EmMetaList {
 
 typedef struct RaWork RaWork;
 extern RaWork *em_regalloc_prepare(EmFn *e);
+extern bool em_readonly_copy(EmFn *e, const Ty *t);
 extern void em_place_aggregates(EmFn *e, const uint32_t *groups);
 extern void em_regalloc_allocate(EmFn *e, EmPlan *p, uint32_t holds,
                                  uint32_t *gp, uint32_t *fp, RaWork *work);
@@ -992,6 +1042,7 @@ static bool inst_may_shift_sp_dynamically(const IrInst *i) {
 static int local_projection(IrOp op) {
     switch (op) {
     case IR_BEGIN_ACCESS_OP: case IR_INDEX_ADDR_OP: case IR_UNCHECKED_ADDR_CAST_OP:
+    case IR_ADDRESS_TO_POINTER_OP: case IR_POINTER_TO_ADDRESS_OP:
     case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
     case IR_INIT_ENUM_DATA_ADDR_OP: case IR_ENUM_DATA_ADDR_OP:
     case IR_TAKE_ENUM_DATA_ADDR_OP:
@@ -1005,6 +1056,8 @@ static int local_projection(IrOp op) {
 
 static bool scoped_use(const IrInst *i, uint32_t k) {
     switch (i->op) {
+    case IR_ADDRESS_TO_POINTER_OP:
+        return false;
     case IR_STORE_OP:
         return k == 1;
     case IR_COPY_ADDR_OP:
@@ -1052,12 +1105,145 @@ static const IrValue *initialized_parent(EmFn *e, const IrInst *alloc) {
     return NULL;
 }
 
+/* A nested copy with independent ownership can use the source bytes
+ * until it is popped. Check every path, including uses of field addresses
+ * formed before the copy. The copy and destroy still adjust references. */
+static bool readonly_scope(const IrInst *init, const IrValue *src, const IrValue *dst,
+                           uint32_t *budget) {
+    const IrBlock *queue[32] = {init->block};
+    unsigned end = 1;
+    for (unsigned j = 0; j < end; ++j) {
+        const IrBlock *bb = queue[j];
+        const IrInst *i = j ? bb->first : init->next;
+        for (; i; i = i->next) {
+            if (!*budget) return false;
+            --*budget;
+            if (i->op == (dst->is_addr ? IR_DEALLOC_STACK_OP : IR_DESTROY_VALUE_OP) &&
+                i->operand_count == 1 && i->operands[0] == dst) break;
+            for (uint32_t k = 0; k < i->operand_count; ++k) {
+                const IrValue *v = i->operands[k];
+                if (v == dst && !dst->is_addr) return false;
+                if (!v->is_addr) continue;
+                for (unsigned n = 0; v->def; ++n) {
+                    int idx = local_projection(v->def->op);
+                    if (idx < 0) break;
+                    if (n >= 32 || (uint32_t)idx >= v->def->operand_count) return false;
+                    v = v->def->operands[idx];
+                }
+                if (v != src && v != dst) continue;
+                if (k) return false;
+                switch (i->op) {
+                case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
+                case IR_LOAD_BORROW_OP: case IR_DEBUG_VALUE_OP: case IR_FIX_LIFETIME_OP:
+                    break;
+                case IR_LOAD_OP: case IR_COPY_ADDR_OP:
+                    if (i->at.flags & IR_F_TAKE) return false;
+                    break;
+                case IR_DESTROY_ADDR_OP:
+                    if (i->operands[0] != dst) return false;
+                    break;
+                default: return false;
+                }
+            }
+        }
+        if (i) continue;
+        if (!bb->last || (bb->last->at.succ_count ? !bb->last->at.succs :
+                          bb->last->op != IR_UNREACHABLE_OP)) return false;
+        for (uint32_t k = 0; k < bb->last->at.succ_count; ++k) {
+            const IrBlock *to = bb->last->at.succs[k].block;
+            if (!to || to == init->block) return false;
+            unsigned l = 0;
+            while (l < end && queue[l] != to) ++l;
+            if (l < end) continue;
+            if (end == sizeof queue / sizeof queue[0]) return false;
+            queue[end++] = to;
+        }
+    }
+    return true;
+}
+
+static const IrValue *snapshot_source(EmFn *e, const IrInst *alloc, const uint32_t *groups,
+                                       const bool *passed, uint32_t *budget) {
+    const IrValue *dst = alloc->results[0];
+    const IrInst *init = alloc->next;
+    if (!init || init->operand_count != 2 || init->operands[1] != dst ||
+        !(init->at.flags & IR_F_INIT) || (init->at.flags & (IR_F_ASSIGN | IR_F_TAKE))) return NULL;
+    const IrValue *src = init->operands[0];
+    if (init->op == IR_STORE_OP) {
+        const IrInst *p = alloc->prev;
+        while (p && p->op == IR_ALLOC_STACK_OP) p = p->prev;
+        if (!p || p != src->def || src->uses != 1 || p->op != IR_LOAD_OP ||
+            !(p->at.flags & IR_F_COPY) || p->operand_count != 1) return NULL;
+        src = p->operands[0];
+    } else if (init->op != IR_COPY_ADDR_OP) return NULL;
+    if (src == dst || src->ty != dst->ty || !src->def || src->def->op != IR_ALLOC_STACK_OP ||
+        !groups[src->id] || passed[src->id] || e->homes[src->id].size != e->homes[dst->id].size ||
+        e->homes[src->id].align < e->homes[dst->id].align || !em_readonly_copy(e, src->ty) ||
+        !readonly_scope(init, src, dst, budget)) return NULL;
+    return src;
+}
+
+/* A loaded copy with a single borrow followed by destruction needs
+ * independent ownership but no separate bytes while the source is fixed. */
+static void share_load(EmFn *e, const IrInst *i, uint32_t *group, const bool *passed, uint32_t *budget) {
+    const IrValue *v = i->results[0], *base = i->operands[0];
+    const EmHome *h = e->homes + base->id, *d = e->homes + v->id;
+    if (!group[base->id] || passed[base->id] || v->uses != 2 || v->own != IR_OWNED ||
+        v->ty != base->ty || h->size <= 8 || h->size > 64 || h->size != d->size ||
+        h->align < d->align || d->kind != EM_HOME_SLOT || (d->offset & EM_BUFFER) ||
+        !d->offset || em_reg_of(e, v) || em_fp_reg_of(e, v)) return;
+    const IrInst *use = i->next;
+    if (use && use->op == IR_FUNCTION_REF_OP) use = use->next;
+    if (!use) return;
+    if (use->op == IR_APPLY_OP && use->operand_count == 2 && use->operands[1] == v) {
+        if (!use->operands[0]->def || use->operands[0]->def->op != IR_FUNCTION_REF_OP) return;
+        const AbiCall *c = em_call_plan(e, use);
+        const IrSlotTy *p = c && c->applied ? ir_arg_slot(c->applied, 0) : NULL;
+        if (!p || p->conv != IR_IN_GUARANTEED) return;
+    } else if (use->op != IR_BEGIN_BORROW_OP || use->operand_count != 1 || use->operands[0] != v) return;
+    if (em_readonly_copy(e, base->ty) && readonly_scope(use, base, v, budget))
+        group[v->id] = group[base->id];
+}
+
+/* A single incoming edge needs no snapshot of a fixed aggregate
+ * taken just before it. Give the load the parameter as its result so
+ * its home stays live through all uses, including in nested loops. */
+static void transfer_take(EmFn *e, IrBlock *bb, uint32_t **transfer) {
+    if (bb->params.count != 1 || bb->preds.count != 1) return;
+    IrBlock *from = bb->preds.items[0];
+    IrInst *br = from->last;
+    if (bb == from || !br || br->op != IR_BR_OP || br->operand_count != 1 ||
+        br->at.succ_count != 1 || br->at.succs[0].block != bb ||
+        br->at.succs[0].first || br->at.succs[0].count != 1) return;
+    IrValue *v = br->operands[0], *arg = bb->params.items[0];
+    IrInst *load = v->def, *pop = br->prev;
+    if (v->uses != 1 || v->ty != arg->ty || v->own != IR_OWNED || arg->own != IR_OWNED ||
+        v->is_addr || arg->is_addr || arg == e->f->self_from || v == e->f->self_from ||
+        !load || load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TAKE) ||
+        (load->at.flags & IR_F_COPY) || load->operand_count != 1 || load->result_count != 1 ||
+        !pop || pop->op != IR_DEALLOC_STACK_OP || pop->prev != load ||
+        pop->operand_count != 1 || pop->operands[0] != load->operands[0]) return;
+    const IrValue *src = load->operands[0];
+    if (!src->def || src->def->op != IR_ALLOC_STACK_OP || src->ty != arg->ty) return;
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    if (!t || !t->is.known || !t->fixed || !t->takable || t->is.address_only ||
+        t->addressable || t->size <= 8 || t->size > 64) return;
+    if (!*transfer) *transfer = ONE_NEW_N(e->cx->scratch, uint32_t, e->f->value_count);
+    uint32_t *dest = *transfer + src->id;
+    *dest = *dest ? UINT32_MAX : arg->id + 1;
+    arg->def = load;
+    arg->block = from;
+    load->results = bb->params.items;
+    v->uses = 0;
+    bb->params.count = br->operand_count = br->at.succs[0].count = 0;
+}
+
 /* Track the actual allocation stack at every edge. A use interval ending
  * at the last direct reference would miss live fields and borrowed data.
  * The top must agree at joins, including backedges. Each immutable parent
  * link names the stack as it was before that allocation. IDs use a bias
  * of one, leaving zero for the empty stack and unshared homes. */
-static uint32_t *local_slot_groups(EmFn *e) {
+static uint32_t *local_slot_groups(EmFn *e, const uint32_t *transfer) {
     const IrFunc *f = e->f;
     if (e->plan->fast_tail || e->em->debug || !f->blocks.count || !f->value_count ||
         !f->block_count || f->blocks.items[0]->id >= f->block_count ||
@@ -1078,10 +1264,13 @@ static uint32_t *local_slot_groups(EmFn *e) {
     }
     if (!count) return NULL;
     bool *passed = ONE_NEW_N(a, bool, f->value_count);
+    bool *whole = ONE_NEW_N(a, bool, f->value_count);
     for (uint32_t b = 0; b < f->blocks.count; ++b) {
         for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
             for (uint32_t k = 0; k < i->operand_count; ++k) {
                 const IrValue *v = i->operands[k];
+                if (i->op == IR_LOAD_OP && !k && group[v->id] && (i->at.flags & IR_F_TRIVIAL))
+                    whole[v->id] = true;
                 if (!v->is_addr || scoped_use(i, k)) continue;
                 for (unsigned depth = 0; v->def; ++depth) {
                     int p = local_projection(v->def->op);
@@ -1089,6 +1278,13 @@ static uint32_t *local_slot_groups(EmFn *e) {
                     if (depth >= 32 || (uint32_t)p >= v->def->operand_count) return NULL;
                     v = v->def->operands[p];
                 }
+                /* An immediate cast back to an address keeps the root
+                 * visible to every remaining use. Allow this only for
+                 * a dedicated slot taken at the end of its lifetime. */
+                if (transfer && transfer[v->id] && transfer[v->id] != UINT32_MAX && !k &&
+                    i->op == IR_ADDRESS_TO_POINTER_OP && i->result_count == 1 &&
+                    i->results[0]->uses == 1 && i->next && i->next->op == IR_POINTER_TO_ADDRESS_OP &&
+                    i->next->operand_count == 1 && i->next->operands[0] == i->results[0]) continue;
                 /* Keep call arguments separate so one indirect use never
                  * hides a purely local slot from later store elimination. */
                 if ((i->op == IR_APPLY_OP || i->op == IR_TRY_APPLY_OP || i->op == IR_BEGIN_APPLY_OP) &&
@@ -1106,11 +1302,15 @@ static uint32_t *local_slot_groups(EmFn *e) {
     const IrBlock **queue = ONE_NEW_N(a, const IrBlock *, f->block_count);
     queue[0] = f->blocks.items[0];
     in[queue[0]->id] = 0;
-    uint32_t tail = 1, nslots = 0;
+    /* Bound all copy-scope walks together, even in deeply nested code. */
+    uint32_t tail = 1, nslots = 0, budget = 8192;
     for (uint32_t b = 0; b < tail; ++b) {
         const IrBlock *bb = queue[b];
         uint32_t top = in[bb->id];
         for (const IrInst *i = bb->first; i; i = i->next) {
+            if (budget && i->op == IR_LOAD_OP && i->result_count == 1 && i->operand_count == 1 &&
+                (i->at.flags & IR_F_COPY) && e->cx->options->optimize == ONE_LEVEL_SPEED)
+                share_load(e, i, group, passed, &budget);
             if (i->op == IR_DEALLOC_STACK_OP && i->operand_count) {
                 uint32_t v = i->operands[0]->id;
                 if (!group[v]) continue;
@@ -1120,8 +1320,24 @@ static uint32_t *local_slot_groups(EmFn *e) {
                 uint32_t v = i->results[0]->id;
                 if (!group[v]) continue;
                 const EmHome *h = e->homes + v;
-                const IrValue *dst = !passed[v] && h->size > 8 && h->size <= 64 &&
-                    e->cx->options->optimize == ONE_LEVEL_SPEED ? initialized_parent(e, i) : NULL;
+                /* A single final take can keep this dedicated local
+                 * past the pop. Never assign it to another allocation. */
+                if (transfer && transfer[v] && transfer[v] != UINT32_MAX) {
+                    const EmHome *d = &e->homes[transfer[v] - 1];
+                    if (d->kind == EM_HOME_SLOT && d->offset && !(d->offset & EM_BUFFER) &&
+                        h->size == d->size && h->align >= d->align) {
+                        group[transfer[v] - 1] = group[v];
+                        parent[v] = top;
+                        top = v + 1;
+                        continue;
+                    }
+                }
+                const IrValue *dst = NULL;
+                if (!passed[v] && h->size > 8 && h->size <= 64 &&
+                    e->cx->options->optimize == ONE_LEVEL_SPEED) {
+                    dst = initialized_parent(e, i);
+                    if (!dst && budget) dst = snapshot_source(e, i, group, passed, &budget);
+                }
                 if (dst) {
                     group[v] = group[dst->id] ? group[dst->id] : dst->id + 1;
                     parent[v] = top;
@@ -1133,7 +1349,10 @@ static uint32_t *local_slot_groups(EmFn *e) {
                 for (; j < nslots; ++j) {
                     uint32_t id = slots[j];
                     const EmHome *other = e->homes + id;
+                    /* A call filling a projected aggregate need not keep
+                     * unrelated fields from a full-width reader live. */
                     if (busy[id] == v + 1 || passed[id] != passed[v] ||
+                        (passed[v] && h->size >= 32 && whole[id] != whole[v]) ||
                         h->size != other->size || h->align != other->align) continue;
                     group[v] = id + 1;
                     break;
@@ -1155,6 +1374,30 @@ static uint32_t *local_slot_groups(EmFn *e) {
             } else if (in[to->id] != top) return NULL;
         }
     }
+    /* A dedicated allocation has no later local occupying its bytes.
+     * When a bitwise take immediately retires it, keep those bytes for
+     * the resulting value and its borrows. Shared slots must still be
+     * available at the end of the allocation's original lifetime. */
+    if (e->cx->options->optimize == ONE_LEVEL_SPEED) {
+        for (uint32_t b = 0; b < f->blocks.count; ++b) {
+            for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+                if (i->op != IR_LOAD_OP || i->operand_count != 1 || i->result_count != 1 ||
+                    !(i->at.flags & IR_F_TAKE) || (i->at.flags & IR_F_COPY) ||
+                    !i->next || i->next->op != IR_DEALLOC_STACK_OP || i->next->operand_count != 1) continue;
+                const IrValue *addr = i->operands[0], *v = i->results[0];
+                if (i->next->operands[0] != addr || group[addr->id] || v->own != IR_OWNED ||
+                    v->is_addr || v->ty != addr->ty || !addr->def || addr->def->op != IR_ALLOC_STACK_OP ||
+                    em_reg_of(e, v) || em_fp_reg_of(e, v)) continue;
+                const EmHome *h = &e->homes[addr->id], *d = &e->homes[v->id];
+                if (h->kind != EM_HOME_FRAME_ADDR || d->kind != EM_HOME_SLOT ||
+                    !h->offset || !d->offset || ((h->offset | d->offset) & EM_BUFFER) ||
+                    h->size <= 8 || h->size != d->size || h->align < d->align) continue;
+                const TlInfo *t = tl_info(e->cx, v->ty, f->generics);
+                if (t && t->fixed && t->is.known && t->takable && !t->addressable && !t->is.address_only)
+                    group[v->id] = addr->id + 1;
+            }
+        }
+    }
     return group;
 }
 
@@ -1169,6 +1412,15 @@ static uint32_t *borrow_groups(EmFn *e, uint32_t *group) {
     bool *other = ONE_NEW_N(a, bool, f->value_count);
     for (uint32_t b = 0; b < f->blocks.count; ++b) {
         for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            if (i->op == IR_APPLY_OP && joined_result(e, i)) {
+                /* Pin the entire tuple before compaction so it cannot
+                 * overlap any input still in use during the call. */
+                if (!group) group = ONE_NEW_N(a, uint32_t, f->value_count);
+                uint32_t id = i->next->results[0]->id;
+                group[id] = id + 1;
+                for (uint32_t k = 0; k < i->result_count; ++k)
+                    group[i->results[k]->id] = id + 1;
+            }
             bool field = i->op == IR_STRUCT_EXTRACT_OP || i->op == IR_TUPLE_EXTRACT_OP;
             if ((i->op == IR_BEGIN_BORROW_OP || i->op == IR_LOAD_BORROW_OP || field) &&
                 i->operand_count == 1 && i->result_count == 1) {
@@ -1222,6 +1474,16 @@ static void locate_local_fields(EmFn *e) {
     const IrFunc *f = e->f;
     for (uint32_t b = 0; b < f->blocks.count; ++b) {
         for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            if (i->op == IR_APPLY_OP && i->result_count > 1) {
+                const AbiResults *r = joined_result(e, i);
+                if (!r) continue;
+                uint32_t base = e->homes[i->next->results[0]->id].offset;
+                /* The group shares the base only if compaction succeeded. */
+                if (e->homes[i->results[0]->id].offset != base) continue;
+                for (uint32_t k = 0; k < r->count; ++k)
+                    e->homes[i->results[k]->id].offset = base - r->slots[k].offset;
+                continue;
+            }
             if (i->op != IR_STRUCT_ELEMENT_ADDR_OP && i->op != IR_TUPLE_ELEMENT_ADDR_OP) continue;
             const IrValue *base = i->operands[0], *v = i->results[0];
             const EmHome *h = &e->homes[base->id];
@@ -1237,10 +1499,33 @@ static void locate_local_fields(EmFn *e) {
     }
 }
 
+/* After placement, a sole aggregate edge argument may be in the exact
+ * home of its destination. Mark this as an identity move on the private
+ * emission copy only. The producer still has its original logical use.
+ * Never skip a snapshot of an address or a parallel transfer. */
+static void coalesced_edges(EmFn *e) {
+    for (uint32_t b = 0; b < e->f->blocks.count; ++b) {
+        IrInst *br = e->f->blocks.items[b]->last;
+        if (!br || br->op != IR_BR_OP || br->operand_count != 1 || br->at.succ_count != 1) continue;
+        const IrSucc *edge = br->at.succs;
+        if (edge->first || edge->count != 1 || edge->block->params.count != 1) continue;
+        IrValue *v = br->operands[0], *arg = edge->block->params.items[0];
+        const EmHome *h = e->homes + v->id, *d = e->homes + arg->id;
+        if (v->is_addr || arg->is_addr || v->ty != arg->ty || v->own != IR_NONE || arg->own != IR_NONE ||
+            h->kind != EM_HOME_SLOT || d->kind != EM_HOME_SLOT || !h->offset || (h->offset & EM_BUFFER) ||
+            h->size <= 8 || h->size != d->size || h->offset != d->offset) continue;
+        br->operands[0] = arg;
+    }
+}
 bool em_plan(EmFn *e, EmPlan *p) {
     RaWork *work = em_regalloc_prepare(e);
     IrFunc *f = e->f;
     Arena *a = e->cx->scratch;
+    uint32_t *transfer = NULL;
+    if (work) {
+        for (uint32_t b = 1; b < f->blocks.count; ++b)
+            transfer_take(e, f->blocks.items[b], &transfer);
+    }
     e->homes = ONE_NEW_N(a, EmHome, f->value_count);
     e->labels = ONE_NEW_N(a, int, f->block_count);
     bool coro = e->frame == EM_CORO, async = e->frame == EM_ASYNC;
@@ -1408,13 +1693,16 @@ bool em_plan(EmFn *e, EmPlan *p) {
             m_sizes[k] = meta.items[k].size;
             m_aligns[k] = meta.items[k].align;
         }
-        const uint32_t *groups = borrow_groups(e, local_slot_groups(e));
+        const uint32_t *groups = borrow_groups(e, local_slot_groups(e, transfer));
         if (!em_regalloc_compact_frame(e, p, m_slots, m_sizes, m_aligns, meta.count, work, groups)) {
             if (!reserve(p, p->scratch_bytes, 16, &p->scratch_offset)) goto too_large;
         }
         if (!p->fast_tail && e->cx->options->optimize == ONE_LEVEL_SPEED) {
             locate_local_fields(e);
-            if (!e->em->debug) em_place_aggregates(e, groups);
+            if (!e->em->debug) {
+                em_place_aggregates(e, groups);
+                if (work) coalesced_edges(e);
+            }
         }
     } else {
         if (!reserve(p, p->scratch_bytes, 16, &p->scratch_offset)) goto too_large;
