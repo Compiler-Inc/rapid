@@ -6903,13 +6903,17 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
     uint32_t *jump_at = ONE_NEW_N(scratch, uint32_t, nw);
     index_jumps(jump_at, base_pc, nw, jumps, *jump_count);
     for (uint32_t b = 0; b < nblks; ++b) {
-        /* Skip layout if any block contains an `adr` whose offset leaves the block. */
+        /* Skip layout if any block contains an `adr` whose offset leaves the block
+         * or an unregistered conditional branch whose target leaves the block
+         * (e.g. a relaxed `tbz/tbnz/cbz/cbnz/b.cond .+8; b L_true` skip). */
         for (uint32_t p = blks[b].start_w; p < blks[b].end_w; ++p) {
             if (is_adr(code[p])) {
                 int64_t off = adr_offset(code[p]);
                 if (off != 12 || p + 3u > blks[b].end_w || !is_br(code[p + 2u]))
                     return true;
                 blks[b].has_jt = true;
+            } else if (is_cond_branch(code[p]) && !jump_at[p]) {
+                return true;
             }
         }
         /* Analyze last non-NOP instruction for terminators. */
@@ -7340,8 +7344,12 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
             uint32_t last_w = b_end - 1u;
             uint32_t *words = (uint32_t *)(sec->data + base_pc);
             if (is_b(words[last_w]) && jump_at[last_w]) {
+                uint32_t prev_w = last_w;
+                while (prev_w > new_blk_start[b] && is_nop(words[prev_w - 1u])) prev_w--;
+                bool skip_guard = (prev_w > new_blk_start[b] &&
+                                   is_cond_branch(words[prev_w - 1u]) && !jump_at[prev_w - 1u]);
                 uint32_t ji = jump_at[last_w] - 1u;
-                if (jumps[ji].label < target_count && targets[jumps[ji].label].placed &&
+                if (!skip_guard && jumps[ji].label < target_count && targets[jumps[ji].label].placed &&
                     targets[jumps[ji].label].pc == base_pc + new_blk_start[next_b] * 4u) {
                     words[last_w] = NOP_WORD;
                     jumps[ji].label = UINT32_MAX;
