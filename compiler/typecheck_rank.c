@@ -166,6 +166,17 @@ static bool signature_passes(TcContext *ctx, const TcSpecCand *a, const TcSpecCa
     bool passed = parameters_pass(ctx, a, b, &own, &open, &fewer);
     if (fits && passed && (a->ref.kind == TC_REF_PROPERTY || a->ref.kind == TC_REF_VAR ||
                            (a->is_wanted && b->is_wanted && a->ret_type && b->ret_type))) {
+        /* Passing a projected input such as R.Element need not bind R.
+         * If only the result can supply it, using the competing result
+         * here would erase R's protocol bounds before compare_bounds. */
+        if (!fewer && a->is_wanted && a->gen_param_count == b->gen_param_count && rules && rules->count) {
+            for (uint32_t i = 0; i < b->gen_param_count; ++i) {
+                TcType *t = tc_subst_lookup(&open, b->gen_params[i].id);
+                if (!t || tc_resolve(ctx, t)->kind != TC_TY_VAR) continue;
+                if (result_bounds_only(ctx, b, rules, &open)) return false;
+                break;
+            }
+        }
         int32_t cost = 0;
         passed = tc_assignable(ctx, tc_body_type(ctx, tc_subst(ctx, a->ret_type, &own, 0)),
                                tc_body_type(ctx, tc_subst(ctx, b->ret_type, &open, 0)), &cost);

@@ -1494,7 +1494,10 @@ bool tc_check_files(TcContext *ctx, const SourceFile *const *files, size_t count
                             tc_record_pattern_type(ctx, pb->pattern, sym->type);
                             tc_check_reference_ownership(ctx, d->mods, pb->type, sym->type, d->loc);
                             if (pb->init) {
-                                TcType *it = tc_check_binding_value(ctx, pb, sym->type);
+                                /* An inferred global already has a type for other uses. Feeding it
+                                 * back as a written context can select a different overload. */
+                                TcType *hint = pb->type || pb->storage_of ? sym->type : NULL;
+                                TcType *it = tc_check_binding_value(ctx, pb, hint);
                                 int32_t c = 0;
                                 if (!tc_assignable(ctx, it, sym->type, &c)) {
                                     tc_diag_emit(ctx, TC_DIAG_ERROR, pb->init->loc,

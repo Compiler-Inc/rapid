@@ -1778,8 +1778,38 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
     bool reset = false;
     for (uint32_t i = 0; i < nw; ++i) {
         uint32_t w = code[i];
-        if (is_br_target[i] || has_reloc[i]) reset = true;
-        if (has_reloc[i] || is_nop(w) || is_cond_branch(w)) continue;
+        if (is_br_target[i]) reset = true;
+        if (has_reloc[i]) {
+            /* Safe relocated single-GPR defs (adrp, add imm, 64-bit non-SP ldr)
+             * cannot modify stack memory, branch, or touch sp. Invalidate only rd
+             * so live stack-slot forwarding survives across global/GOT loads. */
+            if (!reset) {
+                bool is_adrp_r = (w & 0x9f000000u) == 0x90000000u;
+                bool is_add_r = (w & 0xff800000u) == 0x91000000u && bits(w, 9, 5) != 31u;
+                bool is_ldr_r = (w & 0xffc00000u) == 0xf9400000u && bits(w, 9, 5) != 31u;
+                uint32_t rd = bits(w, 4, 0);
+                if ((is_adrp_r || is_add_r || is_ldr_r) && rd < 31u && rd != 29u) {
+                    for (uint32_t s = 0; s < MAX_SLOTS; ++s) {
+                        if (slots[s].valid && slots[s].src_reg == rd && slots[s].vid == 0u)
+                            slots[s].valid = false;
+                        if (slots[s].valid && slots[s].src_valid && slots[s].src_base == rd)
+                            slots[s].src_valid = false;
+                    }
+                    for (uint32_t r = 0; r < 31u; ++r) {
+                        if (reg_src[r].valid && reg_src[r].base == rd) reg_src[r].valid = false;
+                    }
+                    ptrs[rd].valid = false;
+                    cvalid[rd] = false;
+                    reg_vid[rd] = 0u;
+                    reg_src[rd].valid = false;
+                    zext8_mask &= ~(1u << rd);
+                    continue;
+                }
+            }
+            reset = true;
+            continue;
+        }
+        if (is_nop(w) || is_cond_branch(w)) continue;
         if (is_bl(w) || is_br(w) || is_b(w) || is_ret(w) || is_brk(w) ||
             (w & 0xfffffc1fu) == 0xd63f0000u) {
             reset = true;
@@ -2133,6 +2163,93 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
                     reg_src[rt] = (sz == 8u) ? fsrc : (RegSrc){0};
                     continue;
                 }
+                /* Sub-word extraction forwarding: narrow load strictly inside a wider
+                 * tracked store (e.g. `strh w17, [sp,#x]; ldrb w3, [sp,#x+1]`) avoids
+                 * partial-store STLF replay stalls via 1-cycle ubfx/mov. */
+                if (sz < 8u && eff_size == sz) {
+                    uint32_t sub_sr = 32u, sub_ssz = 0u, sub_boff = 0u;
+                    for (uint32_t s = 0; s < MAX_SLOTS; ++s) {
+                        if (!slots[s].valid || slots[s].base_sp != eff_base_sp) continue;
+                        if (slots[s].size <= sz || (slots[s].size != 2u && slots[s].size != 4u && slots[s].size != 8u))
+                            continue;
+                        if (eff_off < slots[s].off || eff_off + (int64_t)sz > slots[s].off + (int64_t)slots[s].size)
+                            continue;
+                        uint32_t cand_sr = 32u;
+                        uint32_t cvid = slots[s].vid;
+                        if (slots[s].src_reg == 31u) {
+                            cand_sr = 31u;
+                        } else if (slots[s].src_reg < 31u &&
+                                   (cvid == 0u || reg_vid[slots[s].src_reg] == cvid)) {
+                            cand_sr = slots[s].src_reg;
+                        } else if (cvid != 0u) {
+                            for (uint32_t r = 0; r < 31u; ++r) {
+                                if (r == 29u) continue;
+                                if (reg_vid[r] == cvid) { cand_sr = r; break; }
+                            }
+                        }
+                        if (cand_sr <= 31u) {
+                            sub_sr = cand_sr;
+                            sub_ssz = slots[s].size;
+                            sub_boff = (uint32_t)(eff_off - slots[s].off) * 8u;
+                            break;
+                        }
+                    }
+                    if (sub_sr <= 31u) {
+                        /* If a narrow load into sub_sr at byte 0 immediately precedes a narrow load
+                         * into a different register from a higher byte of the same slot (e.g.
+                         * `strh w17, [sp,#x]; ldrb w17, [sp,#x]; ldrb w3, [sp,#x+1]`), swap them
+                         * so the higher byte is extracted before sub_sr is truncated. */
+                        if (sub_sr == rt && sub_boff == 0u && i + 1u < nw &&
+                            !is_br_target[i + 1u] && !has_reloc[i + 1u]) {
+                            uint32_t wn = code[i + 1u];
+                            if ((wn & 0x3fc00000u) == 0x39400000u) {
+                                uint32_t nsz = 1u << bits(wn, 31, 30);
+                                uint32_t nrt = bits(wn, 4, 0), nrn = bits(wn, 9, 5);
+                                if (nsz < 8u && nrt < 31u && nrt != rt && nrn == 31u && !dynamic_sp) {
+                                    int64_t noff = (int64_t)bits(wn, 21, 10) * (int64_t)nsz;
+                                    if (noff >= eff_off + (int64_t)sz && noff + (int64_t)nsz <= eff_off + 8) {
+                                        code[i] = wn;
+                                        code[i + 1u] = w;
+                                        i--;
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                        uint32_t bw = sz * 8u;
+                        if (sub_sr == 31u) {
+                            code[i] = 0x52800000u | rt;
+                        } else if (sub_boff == 0u && sz == 1u && (zext8_mask & (1u << sub_sr))) {
+                            code[i] = (sub_sr == rt) ? NOP_WORD : (0x2a0003e0u | (sub_sr << 16) | rt);
+                        } else if (sub_boff == 0u && sz == 4u) {
+                            code[i] = 0x2a0003e0u | (sub_sr << 16) | rt;
+                        } else if (sub_boff + bw <= 32u && sub_ssz <= 8u) {
+                            code[i] = 0x53000000u | (sub_boff << 16) | ((sub_boff + bw - 1u) << 10) |
+                                      (sub_sr << 5) | rt;
+                        } else {
+                            code[i] = 0xd3400000u | (sub_boff << 16) | ((sub_boff + bw - 1u) << 10) |
+                                      (sub_sr << 5) | rt;
+                        }
+                        if (code[i] != NOP_WORD) {
+                            cvalid[rt] = false;
+                            ptrs[rt].valid = false;
+                            reg_vid[rt] = 0u;
+                            reg_src[rt].valid = false;
+                            if (sz == 1u || sub_sr == 31u) zext8_mask |= 1u << rt;
+                            else zext8_mask &= ~(1u << rt);
+                            for (uint32_t s = 0; s < MAX_SLOTS; ++s) {
+                                if (slots[s].valid && slots[s].src_reg == rt && slots[s].vid == 0u)
+                                    slots[s].valid = false;
+                                if (slots[s].valid && slots[s].src_valid && slots[s].src_base == rt)
+                                    slots[s].src_valid = false;
+                            }
+                            for (uint32_t r = 0; r < 31u; ++r) {
+                                if (reg_src[r].valid && reg_src[r].base == rt) reg_src[r].valid = false;
+                            }
+                        }
+                        continue;
+                    }
+                }
                 if (!forwarded) {
                     for (uint32_t s = 0; s < MAX_FP_SLOTS; ++s) {
                         if (fp_slots[s].valid && fp_slots[s].base_sp == eff_base_sp &&
@@ -2224,11 +2341,48 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
             }
         }
 
-        /* Non-frame 64-bit GPR unsigned-offset load: record reg_src for home-copy source forwarding. */
+        /* Non-frame 64-bit GPR unsigned-offset load: reuse matching live reg_src
+         * (eliminates duplicate loads like `ldr x20, [x1]; ldr x0, [x1]`) and
+         * record reg_src for home-copy source forwarding. */
         if ((w & 0xffc00000u) == 0xf9400000u && !eff_known) {
             uint32_t rt = bits(w, 4, 0), rn = bits(w, 9, 5);
             int64_t off = (int64_t)bits(w, 21, 10) * 8;
             if (rt < 31u && rt != 29u && rn < 29u && rn != 18u && !ptrs[rn].valid) {
+                uint32_t dup_r = 32u;
+                for (uint32_t r = 0; r < 31u; ++r) {
+                    if (r == 29u || r == 18u) continue;
+                    if (reg_src[r].valid && reg_src[r].base == rn &&
+                        reg_src[r].off == off && reg_src[r].size == 8u) {
+                        dup_r = r;
+                        break;
+                    }
+                }
+                if (dup_r < 31u) {
+                    if (dup_r == rt) {
+                        code[i] = NOP_WORD;
+                        continue;
+                    }
+                    code[i] = 0xaa0003e0u | (dup_r << 16) | rt;
+                    for (uint32_t s = 0; s < MAX_SLOTS; ++s) {
+                        if (slots[s].valid && slots[s].src_reg == rt && slots[s].vid == 0u)
+                            slots[s].valid = false;
+                        if (slots[s].valid && slots[s].src_valid && slots[s].src_base == rt)
+                            slots[s].src_valid = false;
+                    }
+                    for (uint32_t r = 0; r < 31u; ++r) {
+                        if (r != rt && reg_src[r].valid && reg_src[r].base == rt)
+                            reg_src[r].valid = false;
+                    }
+                    reg_src[rt] = (dup_r != rt && reg_src[dup_r].base != rt)
+                        ? reg_src[dup_r] : (RegSrc){0};
+                    reg_vid[rt] = reg_vid[dup_r];
+                    ptrs[rt].valid = false;
+                    cvalid[rt] = cvalid[dup_r];
+                    cval[rt] = cval[dup_r];
+                    if (zext8_mask & (1u << dup_r)) zext8_mask |= 1u << rt;
+                    else zext8_mask &= ~(1u << rt);
+                    continue;
+                }
                 if (rt != rn) {
                     reg_src[rt] = (RegSrc){true, rn, off, 8u};
                 } else {
@@ -2620,7 +2774,9 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
             uint32_t mrd = 0, mrn = 0;
             bool is_m = is_mov_reg(w, &m64, &mrd, &mrn) && m64 && mrd < 31u;
             uint32_t mvid = is_m ? (mrn == 31u ? 1u : reg_vid[mrn]) : 0u;
-            RegSrc msrc = (is_m && mrn < 31u) ? reg_src[mrn] : (RegSrc){0};
+            RegSrc msrc = (is_m && mrn < 31u && reg_src[mrn].valid &&
+                           !(d.gpr_write & (UINT64_C(1) << reg_src[mrn].base)))
+                ? reg_src[mrn] : (RegSrc){0};
             for (uint32_t s = 0; s < MAX_SLOTS; ++s) {
                 if (!slots[s].valid) continue;
                 if (slots[s].src_reg < 31u && (d.gpr_write & (UINT64_C(1) << slots[s].src_reg))) {
@@ -2923,14 +3079,28 @@ static void pass_fold_const_imm(uint32_t *code, uint32_t nw,
     cval[31] = 0u;
 
     for (uint32_t i = 0; i < nw; ++i) {
-        if (is_br_target[i] || has_reloc[i]) {
+        uint32_t w = code[i];
+        if (is_br_target[i]) {
             memset(cvalid, 0, sizeof(cvalid));
             fp_zero_mask = 0u;
             cvalid[31] = true;
             cval[31] = 0u;
-            if (has_reloc[i]) continue;
         }
-        uint32_t w = code[i];
+        if (has_reloc[i]) {
+            bool is_adrp_r = (w & 0x9f000000u) == 0x90000000u;
+            bool is_add_r = (w & 0xff800000u) == 0x91000000u && bits(w, 9, 5) != 31u;
+            bool is_ldr_r = (w & 0xffc00000u) == 0xf9400000u && bits(w, 9, 5) != 31u;
+            uint32_t rd = bits(w, 4, 0);
+            if ((is_adrp_r || is_add_r || is_ldr_r) && rd < 31u && rd != 29u) {
+                cvalid[rd] = false;
+                continue;
+            }
+            memset(cvalid, 0, sizeof(cvalid));
+            fp_zero_mask = 0u;
+            cvalid[31] = true;
+            cval[31] = 0u;
+            continue;
+        }
         if (is_nop(w)) continue;
         if (is_bl(w) || is_br(w) || is_b(w) || is_ret(w) || is_brk(w) ||
             (w & 0xfffffc1fu) == 0xd63f0000u) {
@@ -3287,6 +3457,18 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
             uint32_t rd = bits(w, 4, 0), rm = bits(w, 20, 16);
             /* Preserve `mov x29, x29`: ObjC autorelease-elision handshake marker. */
             if (rd < 31u && rd == rm && w != 0xaa1d03fdu) code[i] = NOP_WORD;
+        } else if ((w & 0x3f800000u) == 0x11000000u) {
+            /* Cancel adjacent inverse non-flag-setting `add r, r, #k; sub r, r, #k` (or vice versa). */
+            uint32_t rd = bits(w, 4, 0), rn = bits(w, 9, 5);
+            if (rd < 31u && rd == rn) {
+                uint32_t j = i + 1u;
+                while (j < nw && is_nop(code[j]) && !is_br_target[j]) j++;
+                if (j < nw && !is_br_target[j] && !has_reloc[j] && (w ^ code[j]) == 0x40000000u) {
+                    code[i] = NOP_WORD;
+                    code[j] = NOP_WORD;
+                    i = j;
+                }
+            }
         }
     }
     /* 1.0a Fold `add/sub xT, sp, #imm; ...; ldr/str [xT, #off2]` -> `ldr/str [sp, #imm+off2]`. */
@@ -3302,11 +3484,22 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
     {
         uint32_t z1_mask = (1u << 31); /* xzr/wzr is always 0 */
         for (uint32_t i = 0; i < nw; ++i) {
-            if (is_br_target[i] || has_reloc[i]) {
-                z1_mask = (1u << 31);
-                if (has_reloc[i]) continue;
-            }
             uint32_t w = code[i];
+            if (is_br_target[i]) {
+                z1_mask = (1u << 31);
+            }
+            if (has_reloc[i]) {
+                bool is_adrp_r = (w & 0x9f000000u) == 0x90000000u;
+                bool is_add_r = (w & 0xff800000u) == 0x91000000u && bits(w, 9, 5) != 31u;
+                bool is_ldr_r = (w & 0xffc00000u) == 0xf9400000u && bits(w, 9, 5) != 31u;
+                uint32_t rd = bits(w, 4, 0);
+                if ((is_adrp_r || is_add_r || is_ldr_r) && rd < 31u && rd != 29u) {
+                    z1_mask &= ~(1u << rd);
+                    continue;
+                }
+                z1_mask = (1u << 31);
+                continue;
+            }
             if (is_nop(w)) continue;
             if (is_b(w) || is_bl(w) || is_br(w) || is_ret(w) || is_brk(w) ||
                 (w & 0xfffffc1fu) == 0xd63f0000u) {
@@ -12217,7 +12410,8 @@ static bool slot_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_i
                           uint32_t idx, int64_t off, uint32_t sz,
                           const EmLabelTarget *targets, uint32_t target_count,
                           const EmJumpEntry *jumps, uint32_t jump_count,
-                          bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
+                          bool dynamic_sp, const FrameSlots *frame,
+                          VisitBlock *visited, uint32_t *steps_left) {
     uint32_t p = idx;
     while (p < end_idx) {
         if (test_and_set_visited(visited, p)) return true;
@@ -12263,7 +12457,7 @@ static bool slot_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_i
             if (tidx >= end_idx) return false;
             if (!slot_dead_dfs(code, base_pc, end_idx, tidx, off, sz,
                                targets, target_count, jumps, jump_count,
-                               dynamic_sp, visited, steps_left))
+                               dynamic_sp, frame, visited, steps_left))
                 return false;
             p++;
             continue;
@@ -12271,7 +12465,19 @@ static bool slot_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_i
         if (is_br(w)) return false;
         InsnDesc d = describe_insn(w, dynamic_sp);
         if (d.writes_sp) return false;
-        if (d.reads_sp && !d.mem_load && !d.mem_store) return false;
+        if (d.reads_sp && !d.mem_load && !d.mem_store) {
+            if (frame && (w & 0xff800000u) == 0x91000000u && bits(w, 9, 5) == 31u) {
+                int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
+                if (imm >= 0 && imm < (int64_t)frame->size) {
+                    FrameSpan sp = frame->forward[imm];
+                    if (sp.hi && ((int64_t)sp.hi <= off || off + (int64_t)sz <= (int64_t)sp.lo)) {
+                        p++;
+                        continue;
+                    }
+                }
+            }
+            return false;
+        }
         if (d.mem_load) {
             /* Strictly-home non-address-taken frame slots cannot be read by non-SP loads. */
             if (d.reads_sp && !d.mem_known) return false;
@@ -12292,14 +12498,14 @@ static bool slot_dead_from(const uint32_t *code, uint32_t base_pc, uint32_t nw,
                            uint32_t idx, int64_t off, uint32_t sz,
                            const EmLabelTarget *targets, uint32_t target_count,
                            const EmJumpEntry *jumps, uint32_t jump_count,
-                           bool dynamic_sp) {
+                           bool dynamic_sp, const FrameSlots *frame) {
     if (idx >= nw || nw > 8192u) return false;
     VisitBlock visited[2];
     reset_visits(visited, nw);
     uint32_t steps = 512u;
     return slot_dead_dfs(code, base_pc, nw, idx, off, sz,
                          targets, target_count, jumps, jump_count,
-                         dynamic_sp, visited, &steps);
+                         dynamic_sp, frame, visited, &steps);
 }
 
 static bool rewrite_ldst_base_reg(uint32_t *w_io, uint32_t old_r, uint32_t new_r) {
@@ -12323,6 +12529,1054 @@ static bool is_add_imm64_nonsp(uint32_t w, uint32_t *rd_out, uint32_t *rn_out, u
     if (rn_out) *rn_out = rn;
     if (imm_out) *imm_out = bits(w, 21, 10);
     return true;
+}
+
+/* Promote pure intra-loop temporary frame slots (written before read on all
+ * paths from the loop header and dead at every loop exit) into unused
+ * caller-saved GPRs. Eliminates Optional<T>/tuple round-trip stack traffic
+ * across inner-loop diamonds with zero preheader loads or exit stores. */
+static bool loop_slot_def_before_use(const uint32_t *code, uint32_t base_pc,
+                                     uint32_t s, uint32_t e_idx, uint32_t p,
+                                     int64_t off, uint32_t sz,
+                                     const EmLabelTarget *targets, uint32_t target_count,
+                                     const EmJumpEntry *jumps, uint32_t jump_count,
+                                     bool *vis, uint32_t *steps_left) {
+    while (p >= s && p <= e_idx) {
+        if (*steps_left == 0u) return false;
+        (*steps_left)--;
+        if (vis[p - s]) return true;
+        vis[p - s] = true;
+        uint32_t w = code[p];
+        if ((w & 0x3f800000u) == 0x39000000u && bits(w, 9, 5) == 31u) {
+            uint32_t opc = bits(w, 23, 22);
+            uint32_t wsz = 1u << bits(w, 31, 30);
+            int64_t woff = (int64_t)bits(w, 21, 10) * (int64_t)wsz;
+            if (woff == off && wsz == sz) {
+                if (opc == 0u) return true;  /* defined before read on this path */
+                if (opc == 1u) return false; /* read before defined */
+            }
+        }
+        if (is_b(w)) {
+            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
+            if (ji < 0) return false;
+            uint32_t l = jumps[ji].label;
+            if (l >= target_count || !targets[l].placed) return false;
+            if (targets[l].pc < base_pc) return true;
+            p = (targets[l].pc - base_pc) / 4u;
+            continue;
+        }
+        if (is_cond_branch(w)) {
+            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
+            if (ji < 0) return false;
+            uint32_t l = jumps[ji].label;
+            if (l >= target_count || !targets[l].placed) return false;
+            if (targets[l].pc >= base_pc) {
+                uint32_t tidx = (targets[l].pc - base_pc) / 4u;
+                if (!loop_slot_def_before_use(code, base_pc, s, e_idx, tidx, off, sz,
+                                              targets, target_count, jumps, jump_count,
+                                              vis, steps_left))
+                    return false;
+            }
+            p++;
+            continue;
+        }
+        p++;
+    }
+    return true;
+}
+
+static void pass_promote_loop_temps(const EmFn *e, uint32_t *code, uint32_t base_pc, uint32_t nw,
+                                    const bool *is_br_target, const bool *has_reloc,
+                                    const EmLabelTarget *targets, uint32_t target_count,
+                                    const EmJumpEntry *jumps, uint32_t jump_count,
+                                    bool dynamic_sp, const FrameSlots *frame, uint32_t pro_len) {
+    if (dynamic_sp || !frame->size || e->plan->base != 29) return;
+    /* Build exact emitted-code escape mask (including EM_HOME_FRAME_ADDR slots
+     * whose address is never actually taken in the function or its prologue). */
+    const uint8_t *home_mask = NULL, *old_unsafe = NULL;
+    uint32_t fb = 0u;
+    if (!build_stlf_home_masks(e, code, nw, frame, &home_mask, &old_unsafe, &fb))
+        return;
+    (void)home_mask; (void)old_unsafe;
+    uint16_t *escapes = NULL;
+    for (int32_t p = -(int32_t)pro_len; p < (int32_t)nw; ++p) {
+        uint32_t w = code[p];
+        if (w == 0x910003bfu) continue;
+        if (p < 0) {
+            InsnDesc dp = describe_insn(w, false);
+            if (dp.reads_sp && !dp.mem_load && !dp.mem_store) return;
+            continue;
+        }
+        if ((w & 0xff800000u) != 0x91000000u && (w & 0xff800000u) != 0xd1000000u) continue;
+        if (bits(w, 9, 5) != 31u) continue;
+        int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
+        if ((w & 0xff800000u) == 0xd1000000u) imm = -imm;
+        if (imm < 0 || imm >= (int64_t)fb) return;
+        FrameSpan span = frame->forward[imm];
+        if (span.hi) expose_bytes(frame, &escapes, span.lo, span.hi);
+        else expose_bytes(frame, &escapes, (uint32_t)imm, fb);
+    }
+    const uint8_t *code_unsafe = escape_mask(frame, escapes, frame->reserved);
+    static const uint32_t pool[] = {
+        9u, 10u, 11u, 12u, 13u, 14u, 15u, 16u, 17u,
+        1u, 2u, 3u, 4u, 5u, 6u, 7u, 0u, 8u
+    };
+    enum { MAX_LOOP_LEN = 200u, MAX_EXITS = 16u, MAX_SLOTS = 24u };
+    for (uint32_t e_idx = 0; e_idx < nw; ++e_idx) {
+        uint32_t we = code[e_idx];
+        if (!is_b(we) && !is_cond_branch(we)) continue;
+        int bji = find_jump_at(jumps, jump_count, base_pc + e_idx * 4u);
+        if (bji < 0) continue;
+        uint32_t blbl = jumps[bji].label;
+        if (blbl >= target_count || !targets[blbl].placed) continue;
+        if (targets[blbl].pc < base_pc) continue;
+        uint32_t s = (targets[blbl].pc - base_pc) / 4u;
+        if (s >= e_idx || !is_br_target[s]) continue;
+        if (e_idx - s + 1u > MAX_LOOP_LEN) continue;
+
+        /* Expand loop_end to the fixed-point extent of branches targeting inside (s .. loop_end]
+         * so loops whose if/else arms were laid out after the back-edge (e.g.
+         * `b header; ...; b merge_in_loop`) are captured as one single-entry region. */
+        uint32_t loop_end = e_idx;
+        uint32_t s_pc = base_pc + s * 4u, e_pc = base_pc + loop_end * 4u;
+        bool ok = true;
+        bool expanded = true;
+        while (expanded && ok) {
+            expanded = false;
+            for (uint32_t j = 0; j < jump_count; ++j) {
+                uint32_t jl = jumps[j].label;
+                if (jl >= target_count || !targets[jl].placed) continue;
+                uint32_t dst = targets[jl].pc;
+                if (dst <= s_pc || dst > e_pc) continue;
+                uint32_t src = jumps[j].at;
+                if (src >= s_pc && src <= e_pc) continue;
+                if (src < s_pc || src >= base_pc + nw * 4u) { ok = false; break; }
+                uint32_t src_idx = (src - base_pc) / 4u;
+                if (src_idx - s + 1u > MAX_LOOP_LEN) { ok = false; break; }
+                if (src_idx > loop_end) {
+                    loop_end = src_idx;
+                    e_pc = base_pc + loop_end * 4u;
+                    expanded = true;
+                }
+            }
+        }
+        uint32_t len = loop_end - s + 1u;
+        if (!ok || len < 4u || len > MAX_LOOP_LEN) continue;
+
+        /* Validate zero calls/barriers/sp-writes and collect exits + used GPRs. */
+        uint64_t used_gpr = (UINT64_C(1) << 18) | (UINT64_C(1) << 29) |
+                            (UINT64_C(1) << 30) | (UINT64_C(1) << 31);
+        uint32_t exits[MAX_EXITS];
+        uint32_t n_exits = 0u;
+        typedef struct LoopSlot {
+            int64_t off;
+            uint32_t sz;
+            uint32_t n_st, n_ld;
+            bool ok;
+            uint32_t reg;
+        } LoopSlot;
+        LoopSlot ls[MAX_SLOTS];
+        uint32_t n_ls = 0u;
+        for (uint32_t p = s; p <= loop_end && ok; ++p) {
+            uint32_t wp = code[p];
+            if (is_nop(wp)) continue;
+            if (has_reloc[p]) {
+                bool is_adrp_r = (wp & 0x9f000000u) == 0x90000000u;
+                bool is_add_r = (wp & 0xff800000u) == 0x91000000u && bits(wp, 9, 5) != 31u;
+                bool is_ldr_r = (wp & 0xffc00000u) == 0xf9400000u && bits(wp, 9, 5) != 31u;
+                if (!is_adrp_r && !is_add_r && !is_ldr_r) { ok = false; break; }
+                used_gpr |= UINT64_C(1) << bits(wp, 4, 0);
+                if (!is_adrp_r) used_gpr |= UINT64_C(1) << bits(wp, 9, 5);
+                continue;
+            }
+            if (is_bl(wp) || is_br(wp) || is_ret(wp) || is_brk(wp) ||
+                (wp & 0xfffffc1fu) == 0xd63f0000u) { ok = false; break; }
+            if (is_b(wp) || is_cond_branch(wp)) {
+                int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
+                if (ji < 0) { ok = false; break; }
+                uint32_t l = jumps[ji].label;
+                if (l >= target_count || !targets[l].placed) { ok = false; break; }
+                if (targets[l].pc < s_pc || targets[l].pc > e_pc) {
+                    if (targets[l].pc < base_pc || n_exits >= MAX_EXITS) { ok = false; break; }
+                    uint32_t tidx = (targets[l].pc - base_pc) / 4u;
+                    bool dup = false;
+                    for (uint32_t k = 0; k < n_exits; ++k) if (exits[k] == tidx) { dup = true; break; }
+                    if (!dup) exits[n_exits++] = tidx;
+                }
+                if (is_cond_branch(wp) && p == loop_end) {
+                    if (loop_end + 1u >= nw || n_exits >= MAX_EXITS) { ok = false; break; }
+                    exits[n_exits++] = loop_end + 1u;
+                }
+                InsnDesc db = describe_insn(wp, false);
+                used_gpr |= db.gpr_read | db.gpr_write;
+                continue;
+            }
+            InsnDesc d = describe_insn(wp, false);
+            if (d.barrier || d.writes_sp) { ok = false; break; }
+            if ((d.mem_load || d.mem_store) && !d.mem_known && d.reads_sp) { ok = false; break; }
+            used_gpr |= d.gpr_read | d.gpr_write;
+            if ((wp & 0x3f800000u) == 0x39000000u && bits(wp, 9, 5) == 31u &&
+                bits(wp, 23, 22) <= 1u) {
+                uint32_t opc = bits(wp, 23, 22);
+                uint32_t sz = 1u << bits(wp, 31, 30);
+                int64_t off = (int64_t)bits(wp, 21, 10) * (int64_t)sz;
+                uint32_t rt = bits(wp, 4, 0);
+                uint32_t idx = n_ls;
+                for (uint32_t k = 0; k < n_ls; ++k) {
+                    if (ls[k].off == off && ls[k].sz == sz) { idx = k; break; }
+                }
+                if (idx == n_ls && n_ls < MAX_SLOTS) {
+                    bool safe = off >= 0 && off + (int64_t)sz <= (int64_t)fb &&
+                                off < (int64_t)(fb - e->plan->save_bytes);
+                    for (uint32_t b = 0; safe && b < sz; ++b) {
+                        if (code_unsafe[(uint32_t)off + b]) safe = false;
+                    }
+                    ls[n_ls++] = (LoopSlot){off, sz, 0u, 0u, safe, 32u};
+                }
+                if (idx < n_ls) {
+                    if (opc == 0u) ls[idx].n_st++;
+                    else { ls[idx].n_ld++; if (rt >= 31u) ls[idx].ok = false; }
+                }
+            }
+        }
+        if (!ok || !n_ls || !n_exits) continue;
+
+        /* Reject any candidate slot that overlaps a different frame access in the loop. */
+        for (uint32_t p = s; p <= loop_end; ++p) {
+            uint32_t wp = code[p];
+            if (is_nop(wp) || has_reloc[p]) continue;
+            InsnDesc d = describe_insn(wp, false);
+            if (!(d.mem_load || d.mem_store) || !d.mem_known || !d.mem_base_sp) continue;
+            bool is_exact_uimm = (wp & 0x3f800000u) == 0x39000000u && bits(wp, 9, 5) == 31u &&
+                                 bits(wp, 23, 22) <= 1u;
+            for (uint32_t k = 0; k < n_ls; ++k) {
+                if (!ls[k].ok) continue;
+                if (d.mem_off < ls[k].off + (int64_t)ls[k].sz &&
+                    ls[k].off < d.mem_off + (int64_t)d.mem_size) {
+                    if (!is_exact_uimm || d.mem_off != ls[k].off || d.mem_size != ls[k].sz)
+                        ls[k].ok = false;
+                }
+            }
+        }
+
+        /* Find free caller-saved regs dead at every exit. */
+        uint32_t free_regs[MAX_SLOTS];
+        uint32_t n_free = 0u;
+        for (size_t pi = 0; pi < sizeof(pool) / sizeof(pool[0]) && n_free < n_ls; ++pi) {
+            uint32_t r = pool[pi];
+            if (used_gpr & (UINT64_C(1) << r)) continue;
+            bool dead_all = true;
+            for (uint32_t ex = 0; ex < n_exits; ++ex) {
+                if (exits[ex] >= nw || !reg_dead_from(code, base_pc, nw, exits[ex], r, is_br_target,
+                                                      targets, target_count, jumps, jump_count, false, 0)) {
+                    dead_all = false;
+                    break;
+                }
+            }
+            if (dead_all) free_regs[n_free++] = r;
+        }
+        if (!n_free) continue;
+
+        /* Assign regs to pure intra-loop temps (def-before-use from s & dead at every exit). */
+        uint32_t next_free = 0u;
+        bool any = false;
+        for (uint32_t k = 0; k < n_ls && next_free < n_free; ++k) {
+            if (!ls[k].ok || !ls[k].n_st || !ls[k].n_ld) continue;
+            bool vis[MAX_LOOP_LEN];
+            memset(vis, 0, len * sizeof(bool));
+            uint32_t steps = 512u;
+            if (!loop_slot_def_before_use(code, base_pc, s, loop_end, s, ls[k].off, ls[k].sz,
+                                          targets, target_count, jumps, jump_count, vis, &steps))
+                continue;
+            bool dead_out = true;
+            for (uint32_t ex = 0; ex < n_exits; ++ex) {
+                if (exits[ex] >= nw || !slot_dead_from(code, base_pc, nw, exits[ex], ls[k].off, ls[k].sz,
+                                                       targets, target_count, jumps, jump_count, false, frame)) {
+                    dead_out = false;
+                    break;
+                }
+            }
+            if (!dead_out) continue;
+            ls[k].reg = free_regs[next_free++];
+            any = true;
+        }
+        if (!any) continue;
+
+        for (uint32_t p = s; p <= loop_end; ++p) {
+            uint32_t wp = code[p];
+            if ((wp & 0x3f800000u) != 0x39000000u || bits(wp, 9, 5) != 31u) continue;
+            uint32_t opc = bits(wp, 23, 22);
+            if (opc > 1u) continue;
+            uint32_t sz = 1u << bits(wp, 31, 30);
+            int64_t off = (int64_t)bits(wp, 21, 10) * (int64_t)sz;
+            uint32_t rt = bits(wp, 4, 0);
+            for (uint32_t k = 0; k < n_ls; ++k) {
+                if (ls[k].reg >= 31u || ls[k].off != off || ls[k].sz != sz) continue;
+                uint32_t r = ls[k].reg;
+                if (opc == 0u) {
+                    if (rt == 31u) {
+                        code[p] = (sz == 8u ? 0xd2800000u : 0x52800000u) | r;
+                    } else if (sz == 8u) {
+                        code[p] = 0xaa0003e0u | (rt << 16) | r;
+                    } else if (sz == 4u) {
+                        code[p] = 0x2a0003e0u | (rt << 16) | r;
+                    } else if (sz == 2u) {
+                        code[p] = 0x53003c00u | (rt << 5) | r;
+                    } else {
+                        code[p] = 0x53001c00u | (rt << 5) | r;
+                    }
+                } else {
+                    code[p] = (sz == 8u ? 0xaa0003e0u : 0x2a0003e0u) | (r << 16) | rt;
+                }
+                break;
+            }
+        }
+    }
+}
+
+/* Promote live-in/live-out loop-carried private frame slots into free caller-saved
+ * GPRs by inserting preheader loads right before the single fallthrough entry and
+ * exit stores at the unique non-trap exit target. Eliminates Optional<T> / Bool /
+ * Int stack traffic carried across zero-call, zero-unknown-store natural loops. */
+static bool pass_promote_loop_carried_slots(EmFn *e, MeSec **sec_p, uint32_t base_pc,
+                                            uint32_t *end_pc_p,
+                                            const bool *is_br_target, const bool *has_reloc,
+                                            EmLabelTarget *targets, uint32_t target_count,
+                                            EmJumpEntry *jumps, uint32_t jump_count,
+                                            bool dynamic_sp, const FrameSlots *frame,
+                                            uint32_t pro_len, Arena *scratch, bool *changed_out) {
+    *changed_out = false;
+    if (dynamic_sp || !frame->size || e->plan->base != 29) return true;
+    MeSec *sec = *sec_p;
+    uint32_t end_pc = *end_pc_p;
+    uint32_t nw = (end_pc - base_pc) / 4u;
+    if (nw < 8u || nw > 8192u) return true;
+    uint32_t *code = (uint32_t *)(sec->data + base_pc);
+    const uint8_t *home_mask = NULL, *old_unsafe = NULL;
+    uint32_t fb = 0u;
+    if (!build_stlf_home_masks(e, code, nw, frame, &home_mask, &old_unsafe, &fb))
+        return true;
+    (void)home_mask; (void)old_unsafe;
+    for (int32_t p = -(int32_t)pro_len; p < 0; ++p) {
+        InsnDesc dp = describe_insn(code[p], false);
+        if (dp.reads_sp && !dp.mem_load && !dp.mem_store) return true;
+    }
+
+    static const uint32_t pool[] = {
+        9u, 10u, 11u, 12u, 13u, 14u, 15u, 16u, 17u,
+        0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u
+    };
+    enum { MAX_LOOP_LEN = 200u, MAX_SLOTS = 24u, MAX_PROMOTE = 8u };
+
+    for (uint32_t back_idx = 0; back_idx < nw; ++back_idx) {
+        uint32_t wb = code[back_idx];
+        if (!is_b(wb) && !is_cond_branch(wb)) continue;
+        int bji = find_jump_at(jumps, jump_count, base_pc + back_idx * 4u);
+        if (bji < 0) continue;
+        uint32_t blbl = jumps[bji].label;
+        if (blbl >= target_count || !targets[blbl].placed || targets[blbl].pc < base_pc) continue;
+        uint32_t hdr = (targets[blbl].pc - base_pc) / 4u;
+        if (hdr == 0u || hdr >= back_idx || !is_br_target[hdr]) continue;
+        if (back_idx - hdr + 1u > MAX_LOOP_LEN) continue;
+        /* Header must be entered strictly by fallthrough from hdr - 1 (and not an inline skip). */
+        uint32_t prev_w = code[hdr - 1u];
+        if (is_b(prev_w) || is_br(prev_w) || is_ret(prev_w) || is_brk(prev_w)) continue;
+        if (is_cond_branch(prev_w) &&
+            find_jump_at(jumps, jump_count, base_pc + (hdr - 1u) * 4u) < 0)
+            continue;
+
+        /* Fixed-point expand loop_end to include arms laid out after back_idx. */
+        uint32_t loop_end = back_idx;
+        uint32_t hdr_pc = base_pc + hdr * 4u, end_lpc = base_pc + loop_end * 4u;
+        bool ok = true, expanded = true;
+        while (expanded && ok) {
+            expanded = false;
+            for (uint32_t j = 0; j < jump_count; ++j) {
+                uint32_t jl = jumps[j].label;
+                if (jl >= target_count || !targets[jl].placed) continue;
+                uint32_t dst = targets[jl].pc;
+                if (dst <= hdr_pc || dst > end_lpc) continue;
+                uint32_t src = jumps[j].at;
+                if (src >= hdr_pc && src <= end_lpc) continue;
+                if (src < hdr_pc || src >= base_pc + nw * 4u) { ok = false; break; }
+                uint32_t src_idx = (src - base_pc) / 4u;
+                if (src_idx - hdr + 1u > MAX_LOOP_LEN) { ok = false; break; }
+                if (src_idx > loop_end) {
+                    loop_end = src_idx;
+                    end_lpc = base_pc + loop_end * 4u;
+                    expanded = true;
+                }
+            }
+        }
+        if (!ok || loop_end - hdr + 1u < 4u || loop_end - hdr + 1u > MAX_LOOP_LEN) continue;
+        /* No external branch may target the loop header itself. */
+        for (uint32_t j = 0; j < jump_count; ++j) {
+            if (jumps[j].at >= hdr_pc && jumps[j].at <= end_lpc) continue;
+            uint32_t jl = jumps[j].label;
+            if (jl < target_count && targets[jl].placed && targets[jl].pc == hdr_pc) {
+                ok = false;
+                break;
+            }
+        }
+        if (!ok) continue;
+
+        /* Require zero calls/barriers/sp-writes/unknown-stores and exactly one non-trap exit. */
+        uint64_t used_gpr = (UINT64_C(1) << 18) | (UINT64_C(1) << 29) |
+                            (UINT64_C(1) << 30) | (UINT64_C(1) << 31);
+        uint32_t exit_tgt = UINT32_MAX;
+        bool exit_is_fallthrough = false;
+        bool has_unknown_ld = false;
+        uint8_t alias_bytes[4096];
+        bool track_alias = fb <= sizeof(alias_bytes);
+        if (track_alias) memset(alias_bytes, 0, fb);
+        int64_t sp_ptr_off[32];
+        bool sp_ptr_valid[32];
+        bool sp_ptr_dirty[32];
+        bool sp_ptr_dom[32];
+        memset(sp_ptr_valid, 0, sizeof(sp_ptr_valid));
+        memset(sp_ptr_dirty, 0, sizeof(sp_ptr_dirty));
+        memset(sp_ptr_dom, 0, sizeof(sp_ptr_dom));
+        bool in_hdr_prefix = true;
+        /* Pre-scan which regs can ever be written with a non-(sp+imm) value inside the loop;
+         * a reg whose ONLY writes inside the loop copy a single sp+imm keeps sp_ptr_valid
+         * across internal merge blocks. */
+        uint8_t sp_ptr_writes[32];
+        memset(sp_ptr_writes, 0, sizeof(sp_ptr_writes));
+        for (uint32_t p = hdr; p <= loop_end; ++p) {
+            uint32_t wp = code[p];
+            if (is_nop(wp) || is_b(wp) || is_cond_branch(wp) || is_bl(wp) || is_br(wp) || is_ret(wp) || is_brk(wp))
+                continue;
+            if (has_reloc[p]) {
+                uint32_t rd = bits(wp, 4, 0);
+                if (rd < 32u) {
+                    if (sp_ptr_writes[rd] < 255u) sp_ptr_writes[rd]++;
+                    sp_ptr_dirty[rd] = true;
+                }
+                continue;
+            }
+            InsnDesc dp = describe_insn(wp, false);
+            bool m64 = false;
+            bool is_m64 = is_mov_reg(wp, &m64, NULL, NULL) && m64;
+            for (uint64_t wr = dp.gpr_write; wr; wr &= wr - 1) {
+                uint32_t r = (uint32_t)__builtin_ctzll(wr);
+                if (r < 32u) {
+                    if (sp_ptr_writes[r] < 255u) sp_ptr_writes[r]++;
+                    if (!((wp & 0xff800000u) == 0x91000000u && bits(wp, 9, 5) == 31u) && !is_m64)
+                        sp_ptr_dirty[r] = true;
+                }
+            }
+        }
+        /* Also record proven sp+imm indirect GPR loads so we can canonicalize them to [sp, #eff]. */
+        typedef struct SpLoadFix { uint32_t idx; uint32_t word; } SpLoadFix;
+        SpLoadFix sp_fixes[32];
+        uint32_t n_sp_fixes = 0u;
+        typedef struct CarriedSlot {
+            int64_t off;
+            uint32_t sz;
+            uint32_t n_st, n_ld;
+            bool ok;
+            bool live_out;
+            uint32_t reg;
+        } CarriedSlot;
+        CarriedSlot cs[MAX_SLOTS];
+        uint32_t n_cs = 0u;
+
+        for (uint32_t p = hdr; p <= loop_end && ok; ++p) {
+            uint32_t wp = code[p];
+            if (is_nop(wp)) continue;
+            if (has_reloc[p]) {
+                bool is_adrp_r = (wp & 0x9f000000u) == 0x90000000u;
+                bool is_add_r = (wp & 0xff800000u) == 0x91000000u && bits(wp, 9, 5) != 31u;
+                bool is_ldr_r = (wp & 0xffc00000u) == 0xf9400000u && bits(wp, 9, 5) != 31u;
+                if (!is_adrp_r && !is_add_r && !is_ldr_r) { ok = false; break; }
+                uint32_t rd = bits(wp, 4, 0);
+                used_gpr |= UINT64_C(1) << rd;
+                if (!is_adrp_r) used_gpr |= UINT64_C(1) << bits(wp, 9, 5);
+                if (rd < 32u) sp_ptr_valid[rd] = false;
+                continue;
+            }
+            if (is_bl(wp) || is_br(wp) || is_ret(wp) || is_brk(wp) ||
+                (wp & 0xfffffc1fu) == 0xd63f0000u) { ok = false; break; }
+            if (is_b(wp) || is_cond_branch(wp)) {
+                int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
+                if (ji < 0) { ok = false; break; }
+                uint32_t l = jumps[ji].label;
+                if (l >= target_count || !targets[l].placed) { ok = false; break; }
+                if (targets[l].pc < hdr_pc || targets[l].pc > end_lpc) {
+                    if (targets[l].pc < base_pc) { ok = false; break; }
+                    uint32_t tidx = (targets[l].pc - base_pc) / 4u;
+                    if (tidx >= nw) { ok = false; break; }
+                    if (!is_brk(code[tidx])) {
+                        if (exit_tgt != UINT32_MAX && exit_tgt != tidx) { ok = false; break; }
+                        exit_tgt = tidx;
+                        exit_is_fallthrough = false;
+                    }
+                }
+                if (is_cond_branch(wp) && p == loop_end) {
+                    if (loop_end + 1u >= nw) { ok = false; break; }
+                    uint32_t ft = loop_end + 1u;
+                    if (!is_brk(code[ft])) {
+                        if (exit_tgt != UINT32_MAX && exit_tgt != ft) { ok = false; break; }
+                        exit_tgt = ft;
+                        exit_is_fallthrough = true;
+                    }
+                }
+                /* Conservative: clear tracked sp_ptr_valid across branches with unknown joins. */
+                InsnDesc db = describe_insn(wp, false);
+                used_gpr |= db.gpr_read | db.gpr_write;
+                if (is_b(wp) || (p + 1u <= loop_end && is_br_target[p + 1u])) {
+                    for (uint32_t r = 0; r < 32u; ++r) {
+                        if (!sp_ptr_dom[r] || sp_ptr_dirty[r] || sp_ptr_writes[r] != 1u)
+                            sp_ptr_valid[r] = false;
+                    }
+                }
+                if (is_b(wp) || (targets[l].pc > base_pc + p * 4u && targets[l].pc <= end_lpc))
+                    in_hdr_prefix = false;
+                continue;
+            }
+            if (is_br_target[p] && p != hdr) {
+                in_hdr_prefix = false;
+                for (uint32_t r = 0; r < 32u; ++r) {
+                    if (!sp_ptr_dom[r] || sp_ptr_dirty[r] || sp_ptr_writes[r] != 1u)
+                        sp_ptr_valid[r] = false;
+                }
+            }
+            InsnDesc d = describe_insn(wp, false);
+            if (d.barrier || d.writes_sp) { ok = false; break; }
+            used_gpr |= d.gpr_read | d.gpr_write;
+
+            /* Track simple `add xD, sp, #imm` and `mov xD, xS` for disjoint load aliasing. */
+            if ((wp & 0xff800000u) == 0x91000000u && bits(wp, 9, 5) == 31u) {
+                uint32_t rd = bits(wp, 4, 0);
+                int64_t imm = (int64_t)bits(wp, 21, 10) << (bits(wp, 22, 22) ? 12 : 0);
+                if (rd < 31u && imm >= 0 && imm < (int64_t)fb) {
+                    sp_ptr_valid[rd] = true;
+                    sp_ptr_off[rd] = imm;
+                    sp_ptr_dom[rd] = in_hdr_prefix;
+                }
+                if (track_alias && imm >= 0 && imm < (int64_t)fb) {
+                    FrameSpan sp = frame->forward[imm];
+                    uint32_t hi = sp.hi ? sp.hi : fb;
+                    for (uint32_t b = sp.hi ? sp.lo : (uint32_t)imm; b < hi; ++b)
+                        alias_bytes[b] = 1u;
+                }
+                continue;
+            }
+            bool m64 = false;
+            uint32_t mrd = 0u, mrn = 0u;
+            if (is_mov_reg(wp, &m64, &mrd, &mrn) && m64 && mrd < 31u) {
+                sp_ptr_valid[mrd] = (mrn < 31u) && sp_ptr_valid[mrn];
+                sp_ptr_off[mrd] = (mrn < 31u) ? sp_ptr_off[mrn] : 0;
+                sp_ptr_dom[mrd] = in_hdr_prefix && (mrn < 31u) && sp_ptr_valid[mrn];
+                continue;
+            }
+
+            if (d.mem_store && !d.mem_known) { ok = false; break; }
+            if (d.mem_load && !d.mem_known) {
+                uint32_t rn = bits(wp, 9, 5);
+                if ((wp & 0x3fc00000u) == 0x39400000u && rn < 31u && sp_ptr_valid[rn] && track_alias) {
+                    uint32_t sz = 1u << bits(wp, 31, 30);
+                    int64_t eff = sp_ptr_off[rn] + (int64_t)bits(wp, 21, 10) * (int64_t)sz;
+                    if (eff >= 0 && eff + (int64_t)sz <= (int64_t)fb) {
+                        for (uint32_t b = 0; b < sz; ++b) alias_bytes[(uint32_t)eff + b] = 1u;
+                        if (eff % (int64_t)sz == 0 && (uint64_t)(eff / (int64_t)sz) <= 4095u && n_sp_fixes < 32u) {
+                            uint32_t sz_bits = bits(wp, 31, 30);
+                            uint32_t imm12 = (uint32_t)(eff / (int64_t)sz);
+                            uint32_t rt = bits(wp, 4, 0);
+                            sp_fixes[n_sp_fixes++] = (SpLoadFix){p, (sz_bits << 30) | 0x394003e0u | (imm12 << 10) | rt};
+                        }
+                    } else {
+                        has_unknown_ld = true;
+                    }
+                } else if (d.reads_sp) {
+                    ok = false;
+                    break;
+                } else {
+                    has_unknown_ld = true;
+                }
+            }
+
+            for (uint64_t wr = d.gpr_write; wr; wr &= wr - 1) {
+                uint32_t r = (uint32_t)__builtin_ctzll(wr);
+                if (r < 32u) sp_ptr_valid[r] = false;
+            }
+
+            if ((wp & 0x3f800000u) == 0x39000000u && bits(wp, 9, 5) == 31u &&
+                bits(wp, 23, 22) <= 1u) {
+                uint32_t opc = bits(wp, 23, 22);
+                uint32_t sz = 1u << bits(wp, 31, 30);
+                int64_t off = (int64_t)bits(wp, 21, 10) * (int64_t)sz;
+                uint32_t rt = bits(wp, 4, 0);
+                uint32_t idx = n_cs;
+                for (uint32_t k = 0; k < n_cs; ++k) {
+                    if (cs[k].off == off && cs[k].sz == sz) { idx = k; break; }
+                }
+                if (idx == n_cs && n_cs < MAX_SLOTS) {
+                    bool safe = off >= 0 && off + (int64_t)sz <= (int64_t)fb &&
+                                off < (int64_t)(fb - e->plan->save_bytes) &&
+                                !has_unknown_ld && track_alias;
+                    for (uint32_t b = 0; safe && b < sz; ++b) {
+                        uint32_t bo = (uint32_t)off + b;
+                        if (frame->reserved[bo] || alias_bytes[bo]) safe = false;
+                    }
+                    cs[n_cs++] = (CarriedSlot){off, sz, 0u, 0u, safe, false, 32u};
+                }
+                if (idx < n_cs) {
+                    if (opc == 0u) cs[idx].n_st++;
+                    else { cs[idx].n_ld++; if (rt >= 31u) cs[idx].ok = false; }
+                }
+            }
+        }
+        if (!ok || !n_cs || exit_tgt == UINT32_MAX || exit_tgt == hdr) continue;
+        if (has_unknown_ld) continue;
+
+        /* Ensure any address taken inside the loop didn't happen after we recorded cs[k]. */
+        for (uint32_t k = 0; k < n_cs; ++k) {
+            if (!cs[k].ok) continue;
+            for (uint32_t b = 0; b < cs[k].sz; ++b) {
+                uint32_t bo = (uint32_t)cs[k].off + b;
+                if (frame->reserved[bo] || alias_bytes[bo]) { cs[k].ok = false; break; }
+            }
+        }
+
+        /* Reject any candidate overlapping a non-exact frame access inside the loop. */
+        for (uint32_t p = hdr; p <= loop_end; ++p) {
+            uint32_t wp = code[p];
+            if (is_nop(wp) || has_reloc[p]) continue;
+            InsnDesc d = describe_insn(wp, false);
+            if (!(d.mem_load || d.mem_store) || !d.mem_known || !d.mem_base_sp) continue;
+            bool is_exact = (wp & 0x3f800000u) == 0x39000000u && bits(wp, 9, 5) == 31u &&
+                            bits(wp, 23, 22) <= 1u;
+            for (uint32_t k = 0; k < n_cs; ++k) {
+                if (!cs[k].ok) continue;
+                if (d.mem_off < cs[k].off + (int64_t)cs[k].sz &&
+                    cs[k].off < d.mem_off + (int64_t)d.mem_size) {
+                    if (!is_exact || d.mem_off != cs[k].off || d.mem_size != cs[k].sz)
+                        cs[k].ok = false;
+                }
+            }
+        }
+
+        /* Verify exit_tgt is entered ONLY by loop exit(s) (so exit stores run cleanly). */
+        bool exit_ok = true;
+        if (exit_is_fallthrough) {
+            for (uint32_t j = 0; j < jump_count; ++j) {
+                uint32_t jl = jumps[j].label;
+                if (jl < target_count && targets[jl].placed &&
+                    targets[jl].pc == base_pc + exit_tgt * 4u) {
+                    if (jumps[j].at < hdr_pc || jumps[j].at > end_lpc) {
+                        exit_ok = false;
+                        break;
+                    }
+                }
+            }
+        } else {
+            if (exit_tgt == 0u) {
+                exit_ok = false;
+            } else {
+                uint32_t epw = code[exit_tgt - 1u];
+                if (!is_b(epw) && !is_br(epw) && !is_ret(epw) && !is_brk(epw))
+                    exit_ok = false;
+            }
+            uint32_t hits = 0u;
+            for (uint32_t j = 0; j < jump_count && exit_ok; ++j) {
+                uint32_t jl = jumps[j].label;
+                if (jl < target_count && targets[jl].placed &&
+                    targets[jl].pc == base_pc + exit_tgt * 4u) {
+                    if (jumps[j].at < hdr_pc || jumps[j].at > end_lpc) {
+                        exit_ok = false;
+                        break;
+                    }
+                    hits++;
+                }
+            }
+            if (!hits) exit_ok = false;
+        }
+        if (!exit_ok) continue;
+
+        /* Also disallow hdr falling directly inside [exit_tgt..exit_tgt] (sanity). */
+        if (exit_tgt > hdr && exit_tgt <= loop_end) continue;
+
+        /* Collect free caller-saved regs dead at exit_tgt. */
+        uint32_t free_regs[MAX_PROMOTE];
+        uint32_t n_free = 0u;
+        for (size_t pi = 0; pi < sizeof(pool) / sizeof(pool[0]) && n_free < MAX_PROMOTE; ++pi) {
+            uint32_t r = pool[pi];
+            if (used_gpr & (UINT64_C(1) << r)) continue;
+            if (!reg_dead_from(code, base_pc, nw, exit_tgt, r, is_br_target,
+                               targets, target_count, jumps, jump_count, false, 0))
+                continue;
+            free_regs[n_free++] = r;
+        }
+        /* Supplement with unused callee-saved regs saved in the prologue. */
+        for (uint32_t r = 19u; r <= 28u && n_free < MAX_PROMOTE; ++r) {
+            if (r == 20u || r == 21u) continue;
+            if (used_gpr & (UINT64_C(1) << r)) continue;
+            if (!is_free_callee_saved_in_fn(e, code, nw, hdr, loop_end, r, false)) continue;
+            free_regs[n_free++] = r;
+        }
+        if (!n_free) continue;
+
+        /* Pick up to n_free eligible loop-carried slots (sorted by total accesses descending). */
+        uint32_t n_prom = 0u;
+        uint32_t n_exit_st = 0u;
+        uint32_t prom_idx[MAX_PROMOTE];
+        while (n_prom < n_free) {
+            uint32_t best = MAX_SLOTS, best_cnt = 0u;
+            for (uint32_t k = 0; k < n_cs; ++k) {
+                if (!cs[k].ok || cs[k].reg < 31u || !cs[k].n_ld || !cs[k].n_st) continue;
+                uint32_t cnt = cs[k].n_ld + cs[k].n_st;
+                if (cnt > best_cnt) { best = k; best_cnt = cnt; }
+            }
+            if (best == MAX_SLOTS) break;
+            cs[best].reg = free_regs[n_prom];
+            cs[best].live_out = !slot_dead_from(code, base_pc, nw, exit_tgt, cs[best].off, cs[best].sz,
+                                                targets, target_count, jumps, jump_count, false, frame);
+            if (cs[best].live_out) n_exit_st++;
+            prom_idx[n_prom++] = best;
+        }
+        if (!n_prom) continue;
+
+        /* Canonicalize proven sp+imm indirect GPR loads to direct [sp, #eff] accesses. */
+        for (uint32_t fi = 0; fi < n_sp_fixes; ++fi)
+            code[sp_fixes[fi].idx] = sp_fixes[fi].word;
+
+        /* Rewrite accesses inside [hdr .. loop_end]. */
+        for (uint32_t p = hdr; p <= loop_end; ++p) {
+            uint32_t wp = code[p];
+            if ((wp & 0x3f800000u) != 0x39000000u || bits(wp, 9, 5) != 31u) continue;
+            uint32_t opc = bits(wp, 23, 22);
+            if (opc > 1u) continue;
+            uint32_t sz = 1u << bits(wp, 31, 30);
+            int64_t off = (int64_t)bits(wp, 21, 10) * (int64_t)sz;
+            uint32_t rt = bits(wp, 4, 0);
+            for (uint32_t m = 0; m < n_prom; ++m) {
+                CarriedSlot *c = &cs[prom_idx[m]];
+                if (c->off != off || c->sz != sz) continue;
+                uint32_t r = c->reg;
+                if (opc == 0u) {
+                    if (rt == 31u) code[p] = (sz == 8u ? 0xd2800000u : 0x52800000u) | r;
+                    else if (sz == 8u) code[p] = 0xaa0003e0u | (rt << 16) | r;
+                    else if (sz == 4u) code[p] = 0x2a0003e0u | (rt << 16) | r;
+                    else if (sz == 2u) code[p] = 0x53003c00u | (rt << 5) | r;
+                    else code[p] = 0x53001c00u | (rt << 5) | r;
+                } else {
+                    code[p] = (sz == 8u ? 0xaa0003e0u : 0x2a0003e0u) | (r << 16) | rt;
+                }
+                break;
+            }
+        }
+
+        /* Insert n_prom preheader loads before hdr and n_exit_st exit stores at exit_tgt. */
+        uint32_t new_nw = nw + n_prom + n_exit_st;
+        uint32_t *old_to_new = ONE_NEW_N(scratch, uint32_t, nw + 1u);
+        uint32_t *new_code = ONE_NEW_N(scratch, uint32_t, new_nw);
+        uint32_t cur = 0u;
+        uint32_t hdr_new = 0u, exit_new = 0u;
+        for (uint32_t p = 0; p < nw; ++p) {
+            if (p == exit_tgt && n_exit_st) {
+                exit_new = cur;
+                for (uint32_t m = 0; m < n_prom; ++m) {
+                    CarriedSlot *c = &cs[prom_idx[m]];
+                    if (!c->live_out) continue;
+                    uint32_t sz_bits = c->sz == 8u ? 3u : (c->sz == 4u ? 2u : (c->sz == 2u ? 1u : 0u));
+                    uint32_t imm12 = (uint32_t)(c->off / (int64_t)c->sz);
+                    new_code[cur++] = (sz_bits << 30) | 0x390003e0u | (imm12 << 10) | c->reg;
+                }
+            }
+            if (p == hdr) {
+                old_to_new[p] = cur;
+                for (uint32_t m = 0; m < n_prom; ++m) {
+                    CarriedSlot *c = &cs[prom_idx[m]];
+                    uint32_t sz_bits = c->sz == 8u ? 3u : (c->sz == 4u ? 2u : (c->sz == 2u ? 1u : 0u));
+                    uint32_t imm12 = (uint32_t)(c->off / (int64_t)c->sz);
+                    new_code[cur++] = (sz_bits << 30) | 0x394003e0u | (imm12 << 10) | c->reg;
+                }
+                hdr_new = cur;
+                new_code[cur++] = code[p];
+                continue;
+            }
+            old_to_new[p] = cur;
+            new_code[cur++] = code[p];
+        }
+        old_to_new[nw] = cur;
+        for (uint32_t k = 0; k < n_prom + n_exit_st; ++k)
+            me_emit_u32(e->em->me, e->em->cg->secs.text, NOP_WORD);
+        sec = me_section(e->em->me, e->em->cg->secs.text);
+        if (!sec || !me_ok(e->em->me)) return false;
+        *sec_p = sec;
+        memcpy(sec->data + base_pc, new_code, (size_t)new_nw * 4u);
+        *end_pc_p = base_pc + new_nw * 4u;
+        for (uint32_t i = 0; i < target_count; ++i) {
+            if (!targets[i].placed || targets[i].pc < base_pc || targets[i].pc > end_pc) continue;
+            uint32_t old_i = (targets[i].pc - base_pc) / 4u;
+            if (old_i == hdr) targets[i].pc = base_pc + hdr_new * 4u;
+            else if (old_i == exit_tgt && n_exit_st) targets[i].pc = base_pc + exit_new * 4u;
+            else targets[i].pc = base_pc + old_to_new[old_i] * 4u;
+        }
+        for (uint32_t i = 0; i < jump_count; ++i) {
+            if (jumps[i].at < base_pc || jumps[i].at >= end_pc) continue;
+            uint32_t idx = (jumps[i].at - base_pc) / 4u;
+            if (idx == hdr) jumps[i].at = base_pc + hdr_new * 4u;
+            else jumps[i].at = base_pc + old_to_new[idx] * 4u;
+        }
+        for (size_t r = 0; r < sec->nrels; ++r) {
+            uint32_t addr = (uint32_t)sec->rels[r].r_address;
+            if (addr < base_pc || addr >= end_pc) continue;
+            uint32_t idx = (addr - base_pc) / 4u;
+            if (idx == hdr) sec->rels[r].r_address = (int32_t)(base_pc + hdr_new * 4u);
+            else sec->rels[r].r_address = (int32_t)(base_pc + old_to_new[idx] * 4u);
+        }
+        *changed_out = true;
+        return true;
+    }
+    return true;
+}
+
+/* Straight-line GPR copy propagation, byte-truncation folding, and dead-copy cleanup.
+ * Propagates register copies, u8 zero-extension facts, and small constants inside each
+ * basic block, retargets stores and cbz/cbnz/tbz/tbnz operands directly to their source
+ * register, and removes pure copy/const defs that are overwritten or dead on exit. */
+static void pass_copy_prop_dead_moves(uint32_t *code, uint32_t base_pc, uint32_t nw,
+                                      const bool *is_label, const bool *has_reloc,
+                                      const EmLabelTarget *targets, uint32_t target_count,
+                                      const EmJumpEntry *jumps, uint32_t jump_count,
+                                      bool dynamic_sp) {
+    for (int iter = 0; iter < 3; ++iter) {
+        bool changed = false;
+        uint32_t i = 0u;
+        while (i < nw) {
+            while (i < nw && (is_nop(code[i]) || has_reloc[i] || is_any_branch_or_term(code[i]) || is_adr(code[i])))
+                i++;
+            uint32_t start = i;
+            if (start >= nw) break;
+            bool copy_valid[32], copy_64[32], const_valid[32], u8_valid[32];
+            uint32_t copy_src[32];
+            uint64_t cval[32];
+            memset(copy_valid, 0, sizeof(copy_valid));
+            memset(copy_64, 0, sizeof(copy_64));
+            memset(const_valid, 0, sizeof(const_valid));
+            memset(u8_valid, 0, sizeof(u8_valid));
+            memset(copy_src, 0, sizeof(copy_src));
+            memset(cval, 0, sizeof(cval));
+            const_valid[31] = true;
+            u8_valid[31] = true;
+            cval[31] = 0u;
+
+            uint32_t end = start;
+            while (end < nw) {
+                if (end != start && is_label[end]) break;
+                uint32_t w = code[end];
+                if (is_nop(w)) { end++; continue; }
+                if (has_reloc[end] || is_adr(w)) break;
+                if (is_bl(w) || is_br(w) || is_ret(w) || is_brk(w) || is_b(w) ||
+                    (w & 0xfffffc1fu) == 0xd63f0000u)
+                    break;
+
+                bool is_cbz = (w & 0x7e000000u) == 0x34000000u;
+                bool is_tbz = (w & 0x7e000000u) == 0x36000000u;
+                if (is_cbz) {
+                    uint32_t sf = bits(w, 31, 31);
+                    uint32_t rt = bits(w, 4, 0);
+                    if (rt < 31u && copy_valid[rt]) {
+                        uint32_t src = copy_src[rt];
+                        if (sf && !copy_64[rt]) {
+                            code[end] = (w & ~0x8000001fu) | src;
+                            changed = true;
+                        } else {
+                            code[end] = (w & ~0x1fu) | src;
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
+                if (is_tbz) {
+                    uint32_t bidx = (bits(w, 31, 31) << 5) | bits(w, 23, 19);
+                    uint32_t rt = bits(w, 4, 0);
+                    if (rt < 31u && copy_valid[rt] && (copy_64[rt] || bidx < 32u)) {
+                        code[end] = (w & ~0x1fu) | copy_src[rt];
+                        changed = true;
+                    }
+                    break;
+                }
+                if (is_cond_branch(w)) break;
+
+                /* Unsigned-offset GPR store: retarget value operand rt. */
+                if ((w & 0x3fc00000u) == 0x39000000u) {
+                    uint32_t sz = 1u << bits(w, 31, 30);
+                    uint32_t rt = bits(w, 4, 0);
+                    if (rt < 31u) {
+                        if (const_valid[rt] && cval[rt] == 0u) {
+                            code[end] = (w & ~0x1fu) | 31u;
+                            changed = true;
+                        } else if (copy_valid[rt] && (sz == 8u ? copy_64[rt] : true)) {
+                            code[end] = (w & ~0x1fu) | copy_src[rt];
+                            changed = true;
+                        }
+                    }
+                    end++;
+                    continue;
+                }
+
+                /* mov xD/wD, xS/wS */
+                bool m64 = false;
+                uint32_t mrd = 0u, mrn = 0u;
+                if (is_mov_reg(w, &m64, &mrd, &mrn) && mrd < 31u) {
+                    bool src_cv = mrn < 31u && copy_valid[mrn] && (m64 ? copy_64[mrn] : true);
+                    uint32_t src_reg = src_cv ? copy_src[mrn] : mrn;
+                    bool src_kv = const_valid[mrn];
+                    uint64_t src_k = m64 ? cval[mrn] : (uint32_t)cval[mrn];
+                    bool src_u8 = u8_valid[mrn];
+                    if (src_kv && src_k <= 0xffffu) {
+                        code[end] = (m64 ? 0xd2800000u : 0x52800000u) | ((uint32_t)src_k << 5) | mrd;
+                        changed = true;
+                    } else if (src_reg == mrd && (m64 || copy_valid[mrd] || u8_valid[mrd])) {
+                        if (m64) { code[end] = NOP_WORD; changed = true; }
+                    } else if (src_cv && src_reg != mrn && src_reg < 31u) {
+                        code[end] = (m64 ? 0xaa0003e0u : 0x2a0003e0u) | (src_reg << 16) | mrd;
+                        changed = true;
+                    }
+                    /* Invalidate rd and any aliases pointing to rd before writing new state. */
+                    copy_valid[mrd] = false; const_valid[mrd] = false; u8_valid[mrd] = false;
+                    for (uint32_t k = 0; k < 31u; ++k) {
+                        if (copy_valid[k] && copy_src[k] == mrd) copy_valid[k] = false;
+                    }
+                    if (src_kv) {
+                        const_valid[mrd] = true;
+                        cval[mrd] = src_k;
+                        u8_valid[mrd] = src_k <= 0xffu;
+                    } else if (src_reg < 31u && src_reg != mrd) {
+                        copy_valid[mrd] = true;
+                        copy_64[mrd] = m64;
+                        copy_src[mrd] = src_reg;
+                        u8_valid[mrd] = src_u8;
+                    }
+                    end++;
+                    continue;
+                }
+
+                /* uxtb wD, wS  or  and wD, wS, #0xff */
+                if ((w & 0xfffffc00u) == 0x53001c00u || (w & 0xfffffc00u) == 0x12001c00u) {
+                    uint32_t rd = bits(w, 4, 0);
+                    uint32_t rn = bits(w, 9, 5);
+                    if (rd < 31u) {
+                        bool src_kv = const_valid[rn];
+                        uint64_t src_k = cval[rn] & 0xffu;
+                        bool src_u8 = u8_valid[rn];
+                        bool src_cv = rn < 31u && copy_valid[rn];
+                        uint32_t src_reg = src_cv ? copy_src[rn] : rn;
+                        if (src_kv) {
+                            code[end] = 0x52800000u | ((uint32_t)src_k << 5) | rd;
+                            changed = true;
+                        } else if (src_u8 && src_reg < 31u) {
+                            if (src_reg == rd) code[end] = NOP_WORD;
+                            else code[end] = 0x2a0003e0u | (src_reg << 16) | rd;
+                            changed = true;
+                        } else if (src_cv && src_reg != rn && src_reg < 31u) {
+                            code[end] = (w & ~0x3e0u) | (src_reg << 5);
+                            changed = true;
+                        }
+                        copy_valid[rd] = false; const_valid[rd] = false; u8_valid[rd] = false;
+                        for (uint32_t k = 0; k < 31u; ++k) {
+                            if (copy_valid[k] && copy_src[k] == rd) copy_valid[k] = false;
+                        }
+                        if (src_kv) {
+                            const_valid[rd] = true;
+                            cval[rd] = src_k;
+                            u8_valid[rd] = true;
+                        } else {
+                            u8_valid[rd] = true;
+                            if (src_u8 && src_reg < 31u && src_reg != rd) {
+                                copy_valid[rd] = true;
+                                copy_64[rd] = false;
+                                copy_src[rd] = src_reg;
+                            }
+                        }
+                        end++;
+                        continue;
+                    }
+                }
+
+                /* movz wD/xD, #imm16 (hw == 0) */
+                if ((w & 0x7fe00000u) == 0x52800000u) {
+                    uint32_t rd = bits(w, 4, 0);
+                    uint64_t imm = bits(w, 20, 5);
+                    if (rd < 31u) {
+                        copy_valid[rd] = false; const_valid[rd] = true; cval[rd] = imm; u8_valid[rd] = imm <= 0xffu;
+                        for (uint32_t k = 0; k < 31u; ++k) {
+                            if (copy_valid[k] && copy_src[k] == rd) copy_valid[k] = false;
+                        }
+                        end++;
+                        continue;
+                    }
+                }
+
+                InsnDesc d = describe_insn(w, false);
+                if (d.barrier) break;
+                for (uint64_t wr = d.gpr_write; wr; wr &= wr - 1) {
+                    uint32_t r = (uint32_t)__builtin_ctzll(wr);
+                    if (r >= 31u) continue;
+                    copy_valid[r] = false;
+                    const_valid[r] = false;
+                    u8_valid[r] = false;
+                    for (uint32_t k = 0; k < 31u; ++k) {
+                        if (copy_valid[k] && copy_src[k] == r) copy_valid[k] = false;
+                    }
+                }
+                /* ldrb wD, ... produces a zero-extended u8 value. */
+                if ((w & 0xffc00000u) == 0x39400000u) {
+                    uint32_t rd = bits(w, 4, 0);
+                    if (rd < 31u) u8_valid[rd] = true;
+                }
+                end++;
+            }
+
+            /* Backward dead-copy elimination within [start .. end). */
+            uint64_t read_after = 0u, killed_after = 0u;
+            uint64_t dead_out_checked = 0u, dead_out_mask = 0u;
+            for (int32_t p = (int32_t)end - 1; p >= (int32_t)start; --p) {
+                uint32_t w = code[p];
+                if (is_nop(w)) continue;
+                bool m64 = false;
+                uint32_t rd = 32u, rn = 32u;
+                bool is_pure = false;
+                if (is_mov_reg(w, &m64, &rd, &rn) && rd < 31u) {
+                    is_pure = true;
+                } else if (((w & 0xfffffc00u) == 0x53001c00u || (w & 0xfffffc00u) == 0x12001c00u) &&
+                           bits(w, 4, 0) < 31u) {
+                    rd = bits(w, 4, 0);
+                    is_pure = true;
+                } else if ((w & 0x7fe00000u) == 0x52800000u && bits(w, 4, 0) < 31u) {
+                    rd = bits(w, 4, 0);
+                    is_pure = true;
+                }
+                if (is_pure) {
+                    uint64_t bit = UINT64_C(1) << rd;
+                    bool dead = ((killed_after & bit) && !(read_after & bit));
+                    if (!dead && !(read_after & bit) && end < nw) {
+                        if (!(dead_out_checked & bit)) {
+                            dead_out_checked |= bit;
+                            if (reg_dead_from(code, base_pc, nw, end, rd, is_label,
+                                              targets, target_count, jumps, jump_count,
+                                              dynamic_sp, 0))
+                                dead_out_mask |= bit;
+                        }
+                        if (dead_out_mask & bit) dead = true;
+                    }
+                    if (dead) {
+                        code[p] = NOP_WORD;
+                        changed = true;
+                        continue;
+                    }
+                }
+                InsnDesc d = describe_insn(w, false);
+                killed_after |= d.gpr_write;
+                read_after = (read_after & ~d.gpr_write) | d.gpr_read;
+            }
+            i = (end == start) ? (start + 1u) : end;
+        }
+        if (!changed) break;
+    }
 }
 
 static void pass_promote_local_slots(const EmFn *e, uint32_t *code, uint32_t base_pc, uint32_t nw,
@@ -12427,7 +13681,7 @@ static void pass_promote_local_slots(const EmFn *e, uint32_t *code, uint32_t bas
             if (!ls[k].ok || ls[k].n_st == 0u || ls[k].n_ld == 0u || ls[k].first_st >= ls[k].last_ld)
                 continue;
             if (!slot_dead_from(code, base_pc, nw, end, ls[k].off, ls[k].size,
-                                targets, target_count, jumps, jump_count, dynamic_sp))
+                                targets, target_count, jumps, jump_count, dynamic_sp, frame))
                 continue;
             uint32_t pick = 31u;
             for (size_t pi = 0; pi < sizeof(pool) / sizeof(pool[0]); ++pi) {
@@ -13265,7 +14519,7 @@ static void pass_post_layout_scalar_folds(const EmFn *e, uint32_t *code, uint32_
             uint32_t ld_rd = bits(code[ld_idx], 4, 0);
             bool drop_st = !crossed_cold &&
                            slot_dead_from(code, base_pc, nw, ld_idx + 1u, off, 4u,
-                                          targets, target_count, jumps, jump_count, dynamic_sp);
+                                          targets, target_count, jumps, jump_count, dynamic_sp, NULL);
             code[i - 1u] = (code[i - 1u] & ~0x1fu) | sr;
             code[i] = drop_st ? NOP_WORD : (0xb9000000u | (bits(wi, 21, 10) << 10) | (31u << 5) | sr);
             code[ld_idx] = 0x2a0003e0u | (sr << 16) | ld_rd;
@@ -13938,6 +15192,8 @@ bool em_sched_optimize(EmFn *e,
                 }
                 pass_post_layout_scalar_folds(e, pcode, base_pc, nw, pbr, prel,
                                               targets, target_count, jumps, *jump_count, dynamic_sp, &frame);
+                pass_promote_loop_temps(e, pcode, base_pc, nw, pbr, prel,
+                                        targets, target_count, jumps, *jump_count, dynamic_sp, &frame, pro_len);
                 pass_dse_frame_slots(e, pcode - pro_len, base_pc - pro_len * 4u, nw + pro_len,
                                      pbr - pro_len, prel - pro_len, targets, target_count,
                                      jumps, *jump_count, dynamic_sp, &frame, scratch);
@@ -13957,8 +15213,8 @@ bool em_sched_optimize(EmFn *e,
                     g_dead_sec = sec;
                     nw = (end_pc - base_pc) / 4u;
                     pcode = (uint32_t *)(sec->data + base_pc);
-                    pbr = ONE_NEW_N(scratch, bool, nw + 1u);
-                    prel = ONE_NEW_N(scratch, bool, nw + 1u);
+                    pbr = ONE_NEW_N(scratch, bool, pro_len + nw + 1u) + pro_len;
+                    prel = ONE_NEW_N(scratch, bool, pro_len + nw + 1u) + pro_len;
                     for (uint32_t i = 0; i < *jump_count; ++i) {
                         uint32_t l = jumps[i].label;
                         if (l >= target_count || !targets[l].placed) continue;
@@ -14028,6 +15284,94 @@ bool em_sched_optimize(EmFn *e,
                 }
                 pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, &frame, true,
                               pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
+                /* Split `ldrh wT, [sp, #off]; ubfx wH, wT, #8, #8; uxtb wT, wT` into
+                 * `ldrb wH, [sp, #off+1]; ldrb wT, [sp, #off]` when nearby stores write
+                 * those bytes with `strb` (avoids partial-STLF replay stalls and saves 1 ins). */
+                if (!dynamic_sp) {
+                    for (uint32_t sp_i = 0; sp_i + 2u < nw; ++sp_i) {
+                        if (prel[sp_i] || prel[sp_i + 1u] || prel[sp_i + 2u] ||
+                            pbr[sp_i + 1u] || pbr[sp_i + 2u])
+                            continue;
+                        uint32_t w0 = pcode[sp_i], w1 = pcode[sp_i + 1u], w2 = pcode[sp_i + 2u];
+                        if ((w0 & 0xffc003e0u) != 0x794003e0u) continue;
+                        uint32_t t = bits(w0, 4, 0);
+                        int64_t off = (int64_t)bits(w0, 21, 10) * 2;
+                        if (t >= 31u || off < 0 || off + 1 > 4095) continue;
+                        if ((w1 & 0xffffffe0u) != (0x53083c00u | (t << 5))) continue;
+                        uint32_t h = bits(w1, 4, 0);
+                        if (h >= 31u || h == t) continue;
+                        if (w2 != (0x53001c00u | (t << 5) | t) && w2 != (0x12001c00u | (t << 5) | t)) continue;
+                        uint32_t lo = sp_i > 128u ? sp_i - 128u : 0u;
+                        uint32_t hi = sp_i + 128u < nw ? sp_i + 128u : nw;
+                        bool byte_st = false, half_st = false;
+                        for (uint32_t q = lo; q < hi; ++q) {
+                            uint32_t wq = pcode[q];
+                            if ((wq & 0xffc003e0u) == 0x390003e0u) {
+                                int64_t qoff = (int64_t)bits(wq, 21, 10);
+                                if (qoff == off || qoff == off + 1) byte_st = true;
+                            } else if ((wq & 0xffc003e0u) == 0x790003e0u) {
+                                int64_t qoff = (int64_t)bits(wq, 21, 10) * 2;
+                                if (qoff == off) half_st = true;
+                            }
+                        }
+                        if (!byte_st || half_st) continue;
+                        pcode[sp_i] = 0x394003e0u | ((uint32_t)(off + 1) << 10) | h;
+                        pcode[sp_i + 1u] = 0x394003e0u | ((uint32_t)off << 10) | t;
+                        pcode[sp_i + 2u] = NOP_WORD;
+                    }
+                }
+                pass_copy_prop_dead_moves(pcode, base_pc, nw, pbr, prel,
+                                          targets, target_count, jumps, *jump_count, dynamic_sp);
+                bool any_lc_changed = false;
+                for (int lc_it = 0; lc_it < 4; ++lc_it) {
+                    bool lc_changed = false;
+                    if (!pass_promote_loop_carried_slots(e, &sec, base_pc, &end_pc, pbr, prel,
+                                                         targets, target_count, jumps, *jump_count,
+                                                         dynamic_sp, &frame, pro_len, scratch, &lc_changed)) {
+                        g_dead_fn = NULL;
+                        g_dead_sec = NULL;
+                        return false;
+                    }
+                    if (!lc_changed) break;
+                    any_lc_changed = true;
+                    g_dead_sec = sec;
+                    nw = (end_pc - base_pc) / 4u;
+                    pcode = (uint32_t *)(sec->data + base_pc);
+                    pbr = ONE_NEW_N(scratch, bool, pro_len + nw + 1u) + pro_len;
+                    prel = ONE_NEW_N(scratch, bool, pro_len + nw + 1u) + pro_len;
+                    for (uint32_t i = 0; i < *jump_count; ++i) {
+                        uint32_t l = jumps[i].label;
+                        if (l >= target_count || !targets[l].placed) continue;
+                        if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
+                        pbr[(targets[l].pc - base_pc) / 4u] = true;
+                    }
+                    for (size_t r = 0; r < sec->nrels; ++r) {
+                        uint32_t addr = (uint32_t)sec->rels[r].r_address;
+                        if (addr >= base_pc && addr < end_pc) prel[(addr - base_pc) / 4u] = true;
+                    }
+                }
+                if (any_lc_changed) {
+                    pass_copy_prop_dead_moves(pcode, base_pc, nw, pbr, prel,
+                                              targets, target_count, jumps, *jump_count, dynamic_sp);
+                    pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, &frame, true,
+                                  pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
+                    pass_fold_const_imm(pcode, nw, pbr, prel, dynamic_sp);
+                    pass_peephole_combine(pcode, base_pc, nw, pbr, prel,
+                                          targets, target_count, jumps, *jump_count, dynamic_sp);
+                    pass_copy_prop_dead_moves(pcode, base_pc, nw, pbr, prel,
+                                              targets, target_count, jumps, *jump_count, dynamic_sp);
+                    (void)pass_dead_scratch(e, sec, pcode, base_pc, nw, pbr, prel,
+                                            targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                    pass_promote_loop_temps(e, pcode, base_pc, nw, pbr, prel,
+                                            targets, target_count, jumps, *jump_count, dynamic_sp, &frame, pro_len);
+                    pass_dse_frame_slots(e, pcode - pro_len, base_pc - pro_len * 4u, nw + pro_len,
+                                         pbr - pro_len, prel - pro_len, targets, target_count,
+                                         jumps, *jump_count, dynamic_sp, &frame, scratch);
+                    pass_copy_prop_dead_moves(pcode, base_pc, nw, pbr, prel,
+                                              targets, target_count, jumps, *jump_count, dynamic_sp);
+                    (void)pass_dead_scratch(e, sec, pcode, base_pc, nw, pbr, prel,
+                                            targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                }
                 /* Pair the remaining adjacent argument stores only after
                  * forwarding and dead-store elimination have seen each word. */
                 if (pro_len > 1) pass_pair_ldst_window(pcode - pro_len, pro_len, pbr - pro_len,

@@ -1639,6 +1639,59 @@ static bool check_reinterpretation(const IrFunc *f, bool changed) {
            sc_test_count_bi(f, IR_BI_AND) == 1 && sc_test_count_bi(f, IR_BI_ADD) == 1;
 }
 
+static bool test_reference_bits(unsigned mode, TvScalarOptStats *stats) {
+    enum { BORROW, COPY, NESTED, DOMINATED, SIZE, OTHER_FIELD, OTHER_BASE, OTHER_SLOT, RELOAD, WRITE };
+    World *w = world_new();
+    const Dcl *a, *b, *field;
+    const Ty *raw = ty_builtin(w->cx, "BridgeObject");
+    const Ty *pair = tv_trivial_pair_struct(w, "RefPair", raw, &a, &b);
+    const Ty *holder = tv_ref_record(w, "RefHolder", pair, &field);
+    const Ty *ty = ty_tuple(w->cx, (TyElem[]){{.type = w->Obj}, {.type = holder}, {.type = holder}}, 3);
+    IrB builder = begin(w, "reference_bits", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN, .params = {slot(ty, IR_IN_GUARANTEED), slot(ty, IR_IN_GUARANTEED),
+                                       slot(ty, IR_INDIRECT_INOUT)},
+        .results = {slot(w->Int64, IR_OUT_TRIVIAL)}
+    }), NULL);
+    IrValue **p = builder.block->params.items, *bits[2];
+    for (unsigned k = 0; k < 2; ++k) {
+        IrValue *owner = p[k && mode == OTHER_BASE];
+        bool copy = k && mode != BORROW && mode < RELOAD;
+        if (copy) owner = irb_copy(&builder, owner);
+        IrValue *scope = mode >= RELOAD ? irb_load_borrow(&builder, p[2]) : irb_borrow(&builder, owner);
+        IrValue *value = mode == NESTED && k ? irb_borrow(&builder, scope) : scope;
+        IrValue *part = irb_elem(&builder, value, k && mode == OTHER_SLOT ? 2 : 1);
+        IrValue *ref = irb_field(&builder, irb_field(&builder, part, field), k && mode == OTHER_FIELD ? b : a);
+        bits[k] = irb_builtin(&builder, "castBitPatternFromBridgeObject", NULL, w->Int64, &ref, 1);
+        if (mode == NESTED && k) irb_end_borrow(&builder, value);
+        irb_end_borrow(&builder, scope);
+        if (copy) irb_destroy(&builder, owner);
+        if (!k && mode == WRITE) irb_store(&builder, irb_copy(&builder, p[1]), p[2], IR_F_ASSIGN);
+        if (!k && mode == DOMINATED) {
+            IrBlock *next = irb_block(&builder);
+            irb_br(&builder, next, NULL, 0);
+            irb_at(&builder, next);
+        }
+    }
+    IrValue *out = irb_builtin(&builder, "xor_Int64", NULL, w->Int64, bits, 2);
+    irb_return(&builder, out);
+    ir_preds(builder.f);
+    Arena arena;
+    arena_init(&arena, 16384);
+    bool changed = false;
+    bool ok = sc_test_run_pass(w, builder.f, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED,
+                               IR_SCALAR_GVN, &arena, &changed);
+    bool same = mode < OTHER_FIELD;
+    ok = ok && changed == same && sc_test_count_bi(builder.f, IR_BI_BRIDGE_BITS) == (same ? 1u : 2u) &&
+         (out->def->operands[0] == out->def->operands[1]) == same &&
+         sc_test_count_op(builder.f, IR_END_BORROW_OP) == 2u + (mode == NESTED) &&
+         sc_test_count_op(builder.f, IR_DESTROY_VALUE_OP) == (mode > BORROW && mode < RELOAD) &&
+         sc_test_count_op(builder.f, IR_STORE_OP) == (mode == WRITE);
+    if (!ok) fprintf(stderr, "FAIL reference bits %u\n", mode);
+    arena_free(&arena);
+    world_free(w);
+    return sc_record(ok, "reference_bits", stats, !same);
+}
+
 static bool test_unused_load(unsigned mode, TvScalarOptStats *stats) {
     enum { INOUT, GUARANTEED, CAPTURE, TUPLE, FIELD, NESTED, SIZE, STATIC, MODIFY, LIVE,
            INDEX, DYNAMIC, LOCAL, POINTER };
@@ -1908,6 +1961,7 @@ bool tv_run_scalar_opt_suite(TvScalarOptStats *stats) {
     }
     ok &= sc_validate_verify_only("repeated_bitcast", build_bdce_fp_bits, IR_SCALAR_INSTCOMBINE,
                                   check_reinterpretation, stats);
+    for (unsigned k = 0; k < 10; ++k) ok &= test_reference_bits(k, stats);
     for (unsigned k = 0; k < 14; ++k) ok &= test_unused_load(k, stats);
     for (unsigned k = 0; k < 13; ++k) ok &= test_vector_arguments(k, stats);
     ok &= test_vector_fused(stats);

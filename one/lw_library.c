@@ -239,6 +239,10 @@ static bool lower(IrModule *m, const Dcl *decl, TlEntry entry, uint32_t index, c
                           "the interface has no body for it");
     }
     if (decl->kind == DCL_ACCESSOR && decl->acc == DCL_MODIFY && (decl->flags & DCL_F_IMPLICIT)) return lw_library_modify(m, decl);
+    if (decl->kind == DCL_ACCESSOR && (decl->flags & DCL_F_IMPLICIT)) {
+        return one_refuse(m->cx, ONE_LOWER, ONE_WHY_UNKNOWN, ONE_CAP_CLIENT_BODIES, one_no_loc(),
+                          "an implicit accessor has no body in an interface");
+    }
     TtBody *body = library_tree(m->cx, decl);
     if (!body) return false;
     if (decl->kind == DCL_DEINIT) return lw_deinit(m, body, decl->parent);

@@ -116,9 +116,12 @@ bool ir_opt_text_index_query(OneCx *cx, const Dcl *owner, const Dcl *member) {
     if (sv_eq_cstr(owner->name, "Index") && dcl_is_known(cx, dcl_nominal(cx, owner), DCL_K_STRING))
         return sv_eq_cstr(member->name, "orderingValue") || sv_eq_cstr(member->name, "==") ||
                sv_eq_cstr(member->name, "<");
+    if (!sv_eq_cstr(member->name, "startIndex") && !sv_eq_cstr(member->name, "endIndex"))
+        return false;
+    if (cx->options->optimize == ONE_LEVEL_SPEED && dcl_is_known(cx, owner, DCL_K_SUBSTRING))
+        return true;
     return sv_eq_cstr(owner->name, "UTF8View") &&
-           dcl_is_known(cx, dcl_nominal(cx, owner), DCL_K_SUBSTRING) &&
-           (sv_eq_cstr(member->name, "startIndex") || sv_eq_cstr(member->name, "endIndex"));
+           dcl_is_known(cx, dcl_nominal(cx, owner), DCL_K_SUBSTRING);
 }
 
 /* An index query or step can implement a collection witness without

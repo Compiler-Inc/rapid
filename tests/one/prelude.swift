@@ -1337,6 +1337,10 @@ public protocol Sequence<Element> {
 }
 extension Sequence {
   @inlinable public var lazy: LazySequence<Self> { get }
+  @inlinable public __consuming func dropFirst(_ count: Int = 1) -> DropFirstSequence<Self>
+  @inlinable public __consuming func dropLast(_ count: Int = 1) -> [Self.Element]
+  @inlinable public __consuming func prefix(_ length: Int) -> PrefixSequence<Self>
+  @inlinable public __consuming func suffix(_ length: Int) -> [Self.Element]
   @inlinable public var underestimatedCount: Int { get }
   @_alwaysEmitIntoClient public func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E: Error
   @inlinable public __consuming func filter(_ isIncluded: (Self.Element) throws -> Bool) rethrows -> [Self.Element]
@@ -1455,6 +1459,14 @@ extension RangeReplaceableCollection {
 @frozen public struct AnyCollection<Element> {
   @_alwaysEmitIntoClient public func map<T, E>(_ transform: (Element) throws(E) -> T) throws(E) -> [T] where E: Error
 }
+@frozen public struct DropFirstSequence<Base> where Base: Sequence {}
+@frozen public struct PrefixSequence<Base> where Base: Sequence {}
+@frozen public struct AnySequence<Element> {
+  @inlinable public __consuming func dropFirst(_ count: Int = 1) -> AnySequence<Element>
+  @inlinable public __consuming func dropLast(_ count: Int = 1) -> [Element]
+  @inlinable public __consuming func prefix(_ length: Int = 1) -> AnySequence<Element>
+  @inlinable public __consuming func suffix(_ length: Int) -> [Element]
+}
 @frozen public struct UnfoldSequence<Element, State>: Sequence, IteratorProtocol {
   @inlinable public mutating func next() -> Element?
 }
@@ -1465,6 +1477,7 @@ public protocol LazySequenceProtocol: Sequence {
 }
 extension LazySequenceProtocol {
   @inlinable public func map<U>(_ transform: @escaping (Self.Element) -> U) -> LazyMapSequence<Self.Elements, U>
+  @inlinable public __consuming func filter(_ isIncluded: @escaping (Self.Elements.Element) -> Bool) -> LazyFilterSequence<Self.Elements>
 }
 @frozen public struct LazySequence<Base> where Base: Sequence {
   internal var _base: Base

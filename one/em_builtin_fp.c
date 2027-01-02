@@ -129,7 +129,101 @@ bool em_builtin_FMUL(EmFn *e, const IrInst *i) {
     return same_type_fast_fp(e, i, 0x1E200800u, false);
 }
 bool em_builtin_FDIV(EmFn *e, const IrInst *i) { return same_type_fast_fp(e, i, 0x1E201800u, false); }
-bool em_builtin_FADD(EmFn *e, const IrInst *i) { return same_type_fast_fp(e, i, 0x1E202800u, false); }
+/* Store adjacent sums and differences in pairs. Both lanes' sources
+ * must already be in registers. Using temporaries leaves the addends
+ * intact for subtraction, even when the allocated results reuse them. */
+static bool paired_sum_stores(EmFn *e, const IrInst *first) {
+    if (!e->state || !e->plan || e->em->debug || e->em->dbg || e->frame != EM_SYNC ||
+        first->result_count != 1 || first->results[0]->uses != 1) return false;
+    Bi b = bi_open(e, first);
+    BiType t;
+    if (!bi_operands_same(&b, 2, &t) || !t.fp || t.lanes != 1 || (t.bits != 32 && t.bits != 64))
+        return false;
+    unsigned size = t.bits / 8;
+    const Ty *ty = first->results[0]->ty;
+    const IrInst *p = first, *add[2], *extract = NULL, *last = NULL;
+    int reg[2][2], ptr[2];
+    for (unsigned k = 0; k < 2; ++k) {
+        const IrValue *out[2];
+        for (unsigned lane = 0; lane < 2; ++lane) {
+            /* A projected addend may be defined between the two sums.
+             * Its two uses must both belong to this group. */
+            if (!k && lane && p && p->op == IR_STRUCT_EXTRACT_OP) {
+                uint32_t width;
+                if (p->results[0]->uses != 2 || p->results[0]->ty != ty ||
+                    !em_is_scalar_fp_type(e, p->operands[0]->ty, &width) || width != size) return false;
+                extract = p;
+                p = p->next;
+            }
+            if (!p || p->op != IR_BUILTIN_OP || p->operand_count != 2 || p->result_count != 1 ||
+                p->results[0]->uses != 1 || p->results[0]->ty != ty ||
+                ir_find_builtin(p->at.text) != (k ? IR_BI_FSUB : IR_BI_FADD)) return false;
+            if (!k) add[lane] = p;
+            for (unsigned src = 0; src < 2; ++src) {
+                const IrValue *v = p->operands[src];
+                if (v != add[lane]->operands[src] || v->ty != ty) return false;
+                if (extract && v->def == extract) v = extract->operands[0];
+                reg[lane][src] = em_fp_reg_of(e, v);
+                if (reg[lane][src] < 3) return false;
+            }
+            out[lane] = p->results[0];
+            p = p->next;
+            if (p && p->op == IR_STRUCT_OP) {
+                uint32_t width;
+                if (p->operand_count != 1 || p->operands[0] != out[lane] ||
+                    p->results[0]->uses != 1 || !em_is_scalar_fp_type(e, p->results[0]->ty, &width) ||
+                    width != size) return false;
+                out[lane] = p->results[0];
+                p = p->next;
+            }
+        }
+        if (extract && extract->results[0] != add[1]->operands[0] &&
+            extract->results[0] != add[1]->operands[1]) return false;
+        const IrValue *record = NULL;
+        for (unsigned lane = 0; lane < 2; ++lane) {
+            if (p && p->op == IR_STRUCT_ELEMENT_ADDR_OP) {
+                if (p->results[0]->uses != 1 || !p->next || p->next->op != IR_STORE_OP ||
+                    p->next->operands[1] != p->results[0]) return false;
+                p = p->next;
+            }
+            if (!p || p->op != IR_STORE_OP || !(p->at.flags & IR_F_TRIVIAL) ||
+                p->operands[0] != out[lane]) return false;
+            const IrInst *addr = p->operands[1]->def;
+            if (!addr || addr->op != IR_STRUCT_ELEMENT_ADDR_OP || !addr->at.decl) return false;
+            if (!lane) record = addr->operands[0];
+            uint32_t off;
+            if (addr->operands[0] != record ||
+                !tl_field_offset(e->cx, record->ty, addr->at.decl, lane, e->f->generics, &off) ||
+                off != lane * size) return false;
+            last = p;
+            p = p->next;
+        }
+        /* A later direct use keeps the base register live across both
+         * stores even when the field addresses themselves were folded. */
+        if (!record->def || record->def->op != IR_POINTER_TO_ADDRESS_OP) return false;
+        const IrValue *raw = record->def->operands[0];
+        if (raw->def || raw->block != first->block || !(ptr[k] = em_reg_of(e, raw))) return false;
+        bool live = false;
+        unsigned budget = 24;
+        for (const IrInst *q = p; q && !live && budget--; q = q->next)
+            for (uint32_t j = 0; j < q->operand_count; ++j)
+                if (q->operands[j] == raw) live = true;
+        if (!live) return false;
+    }
+    uint32_t store = t.bits == 64 ? 0x6d000000u : 0x2d000000u;
+    for (unsigned k = 0; k < 2; ++k) {
+        uint32_t op = k ? 0x1e203800u : 0x1e202800u;
+        for (int j = 0; j < 2; ++j) f_rrr(&b, op, t, j, reg[j][0], reg[j][1]);
+        a_put(&b, store | (1u << 10) | a_rd(0, ptr[k]));
+    }
+    e->state->fused_through = last;
+    return true;
+}
+
+bool em_builtin_FADD(EmFn *e, const IrInst *i) {
+    if (paired_sum_stores(e, i)) return true;
+    return same_type_fast_fp(e, i, 0x1E202800u, false);
+}
 bool em_builtin_FSUB(EmFn *e, const IrInst *i) { return same_type_fast_fp(e, i, 0x1E203800u, false); }
 bool em_builtin_FP_ABS(EmFn *e, const IrInst *i) { return same_type_fast_fp(e, i, 0x1E20C000u, true); }
 static bool fp_is_safe_bridge_op(IrOp op) {
@@ -611,12 +705,100 @@ bool em_builtin_FP_DOT(EmFn *e, const IrInst *i) {
     return bi_done(&b);
 }
 
+/* Consecutive rows use consecutive windows into the same index stream.
+ * Keep the overlapping samples in registers. One new table load advances
+ * all the windows by one element, and every lane sums in source order.
+ * The caller proves index bounds and disjointness before entering. */
+static bool window_products(const Bi *b) {
+    const IrInst *i = b->i;
+    EmFn *e = b->e;
+    if (i->operand_count != 5 || i->result_count) return bi_wrong(b);
+    for (unsigned k = 0; k < 4; ++k) {
+        BiType p;
+        if (!bi_operand(b, k, &p) || !p.pointer || p.lanes != 1) return bi_wrong(b);
+    }
+    const Ty *state = i->operands[4]->ty;
+    if (!ty_is(state, TY_TUPLE) || state->as.tuple.count != 4) return bi_wrong(b);
+    const Ty *word = state->as.tuple.elems[0].type, *lane = state->as.tuple.elems[3].type;
+    StrView spec = bi_rest(b, "rapid_fp_matvec_windows_");
+    BiType t;
+    if (!ty_is(word, TY_BUILTIN) || !sv_eq_cstr(word->as.builtin, "Int64") ||
+        state->as.tuple.elems[1].type != word || state->as.tuple.elems[2].type != word ||
+        !ty_is(lane, TY_BUILTIN) || !bi_shape(lane->as.builtin, &t) || !t.fp || t.lanes != 1 ||
+        (t.bits != 32 && t.bits != 64) || spec.len < 2 || spec.ptr[1] != '_' ||
+        (spec.ptr[0] != 'l' && spec.ptr[0] != 'r') ||
+        !sv_eq(sv_make(spec.ptr + 2, spec.len - 2), lane->as.builtin)) return bi_wrong(b);
+    bool first = spec.ptr[0] == 'l';
+    unsigned width = t.bits / 8, shift = width == 8 ? 3 : 2, lanes = 16 / width;
+    /* Pointers to coefficients, indices, table and output. The state holds
+     * the row count, window length, byte stride and common initial sum. */
+    em_regcache_materialize_range(e, bi_at(b, i->operands[4], 0), 24 + width);
+    em_load_fp(e, 0, bi_at(b, i->operands[4], 24), width);
+    for (unsigned k = 0; k < 3; ++k) em_load(e, 13 + k, bi_at(b, i->operands[4], k * 8), 8);
+    for (unsigned k = 0; k < 4; ++k) em_get(e, 9 + k, i->operands[k]);
+
+    int tail = em_label(e), done = em_label(e);
+    a_cmp_imm(b, 14, 1);
+    em_jump_cond(e, A_LT, done);
+    a_put(b, 0x4e000400u | (width << 16) | a_rd(0, 0)); /* dup */
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        bool packed = !pass;
+        unsigned groups = packed ? 4 : 1, rows = packed ? groups * lanes : 1;
+        if (!packed) em_place(e, tail);
+        a_cmp_imm(b, 13, rows);
+        em_jump_cond(e, A_LT, packed ? tail : done);
+        int outer = em_label(e), inner = em_label(e);
+        em_place(e, outer);
+        for (unsigned j = 0; j < groups; ++j)
+            a_rrr(b, 0x4ea01c00u, 1 + j, 0, 0); /* seed */
+        /* Fill all but the first lane. It shifts out before the first product. */
+        for (unsigned j = 1; j < rows; ++j) {
+            a_put(b, em_a64_ldr_wb(3, false, 17, 10, 8, false));
+            a_put(b, em_a64_ldr_scaled(shift, false, 17, 11, 17, true));
+            unsigned imm = width * (2 * (j % lanes) + 1);
+            a_put(b, 0x4e001c00u | imm << 16 | a_rd(16 + j / lanes, 17));
+        }
+        a_mov(b, 16, 14);
+        em_place(e, inner);
+        a_put(b, em_a64_ldr_wb(3, false, 17, 10, 8, false));
+        if (packed) a_put(b, (width == 8 ? 0x4ddfcc00u : 0x4ddfc800u) | a_rd(6, 9)); /* ld1r */
+        else a_put(b, em_a64_ldr_wb(shift, true, 6, 9, width, false));
+        a_put(b, em_a64_ldr_scaled(shift, true, packed ? 16 + groups : 16, 11, 17, true));
+        if (packed)
+            for (unsigned j = 0; j < groups; ++j)
+                a_rrr(b, 0x6e000000u | (width << 11), 16 + j, 16 + j, 17 + j); /* ext */
+        uint32_t mul = fp_type(t.bits) | (packed ? 0x6e20dc00u : 0x1e200800u);
+        uint32_t add = fp_type(t.bits) | (packed ? 0x4e20d400u : 0x1e202800u);
+        for (unsigned j = 0; j < groups; ++j)
+            a_rrr(b, mul, 24 + j, first ? 16 + j : 6, first ? 6 : 16 + j);
+        for (unsigned j = 0; j < groups; ++j)
+            a_rrr(b, add, 1 + j, 1 + j, 24 + j);
+        a_put(b, 0xf1000400u | a_rd(16, 16));
+        em_jump_cond(e, A_NE, inner);
+        /* Leave the index cursor at the first entry of the next group. */
+        a_rrr(b, A_SUB | shift << 10, 9, 9, 14);
+        a_rrr(b, A_SUB | 3u << 10, 10, 10, 14);
+        a_add_imm(b, 10, 10, 8);
+        for (unsigned j = 0; j < rows; ++j) {
+            unsigned off = (j % lanes) * width;
+            uint32_t sel = (off >= 8 ? 1u << 30 : 0) | (width == 8 ? 1u << 10 : (off & 4) << 10);
+            a_put(b, 0x0d8f8000u | sel | a_rd(1 + j / lanes, 12)); /* st1 lane, post-index */
+        }
+        a_sub_imm(b, 13, 13, rows);
+        a_cmp_imm(b, 13, rows);
+        em_jump_cond(e, A_GE, outer);
+    }
+    em_place(e, done);
+    return bi_done(b);
+}
+
 /* Bit-exact IEEE-754 row-major matrix-vector multiply:
  *   (mat_ptr, vec_ptr, out_ptr, rows > 0, cols > 0) -> void
  * For each i in 0..<rows, stores strict left-to-right sum_{j=0..<cols}(mat[i*cols+j]*vec[j])
  * into out[i], with zero FMA contraction and zero reassociation. */
 bool em_builtin_FP_MATVEC(EmFn *e, const IrInst *i) {
     Bi b = bi_open(e, i);
+    if (sv_starts_with_cstr(i->at.text, "rapid_fp_matvec_windows_")) return window_products(&b);
     BiType p0, p1, p2, m_t, n_t;
     if (!bi_operand(&b, 0, &p0) || !bi_operand(&b, 1, &p1) || !bi_operand(&b, 2, &p2) ||
         !bi_operand(&b, 3, &m_t) || !bi_operand(&b, 4, &n_t)) {
@@ -649,6 +831,43 @@ bool em_builtin_FP_MATVEC(EmFn *e, const IrInst *i) {
     em_jump_zero(e, 13, true, false, loop);
     em_place(e, done);
     return bi_done(&b);
+}
+
+/* Zero groups denotes one scalar. The first scalar store can modify
+ * either input of the second update, so reload both after the store. */
+static void scaled_pair_step(const Bi *b, unsigned bits, const bool left[2],
+                             const bool sub[2], unsigned groups) {
+    unsigned span = groups ? groups : 1;
+    unsigned shift = groups ? 4 : bits == 64 ? 3 : 2;
+    uint32_t load = groups ? 0x3dc00000u : bits == 64 ? 0xfd400000u : 0xbd400000u;
+    uint32_t mul = fp_type(bits) | (groups ? 0x6e20dc00u : 0x1e200800u);
+    uint32_t add = fp_type(bits) | (groups ? 0x4e20d400u : 0x1e202800u);
+    if (groups == 2) {
+        a_put(b, em_a64_ldp_fp(128, 4, 5, 10, 0, EM_ADDR_OFFSET));
+        a_put(b, em_a64_ldp_fp(128, 2, 3, 9, 0, EM_ADDR_OFFSET));
+        a_put(b, em_a64_ldp_fp(128, 6, 7, 11, 32, EM_ADDR_POST));
+    } else {
+        a_put(b, load | a_rd(3, 10));
+        a_put(b, load | a_rd(2, 9));
+        if (groups) a_put(b, em_a64_ldr_wb(4, true, 4, 11, 16, false));
+    }
+    for (unsigned k = 0; k < 2; ++k) {
+        unsigned x = 2 + k * span;
+        if (k && !groups) {
+            a_put(b, em_a64_ldr_wb(shift, true, 4, 11, bits / 8, false));
+            a_put(b, load | a_rd(3, 10));
+        }
+        for (unsigned j = 0; j < span; ++j) {
+            unsigned y = x + span + j;
+            /* Only the right operand can select a single lane. */
+            if (groups && !left[k]) a_rrr(b, 0x4f809000u | fp_type(bits), 16+j, y, k);
+            else a_rrr(b, mul, 16+j, left[k] ? k : y, left[k] ? y : k);
+        }
+        uint32_t op = sub[k] ? add | (groups ? 0x00800000u : 0x00001000u) : add;
+        for (unsigned j = 0; j < span; ++j) a_rrr(b, op, x+j, x+j, 16+j);
+        if (groups == 2) a_put(b, em_a64_stp_fp(128, x, x+1, 9+k, 32, EM_ADDR_POST));
+        else a_put(b, em_a64_str_wb(shift, true, x, 9+k, 1u << shift, false));
+    }
 }
 
 /* Adjacent scaled updates, in program order:
@@ -690,51 +909,45 @@ static bool paired_affine_map(const Bi *b) {
         em_load_fp(e, k, bi_at(b, i->operands[4], k * width), width);
     for (unsigned k = 0; k < 4; ++k) em_get(e, 9 + k, i->operands[k]);
     int scalar = em_label(e), done = em_label(e);
-    a_cmp_imm(b, 12, lanes);
-    em_jump_cond(e, A_LT, scalar);
+    unsigned groups = e->cx->options && e->cx->options->optimize == ONE_LEVEL_SIZE ? 1 : 2;
+    unsigned bytes = groups * 16, batch = groups * lanes;
     for (int x = 9; x < 11; ++x) {
         for (int y = x + 1; y < 12; ++y) {
             a_rrr(b, A_SUB, 13, x, y);
-            a_add_imm(b, 13, 13, 15);
-            a_cmp_imm(b, 13, 31);
+            a_add_imm(b, 13, 13, bytes - 1);
+            a_cmp_imm(b, 13, bytes * 2 - 1);
             em_jump_cond(e, A_LO, scalar);
         }
     }
     for (int k = 0; k < 2; ++k)
-        a_put(b, 0x4e000400u | (width << 16) | a_rd(k, k)); /* dup lane zero */
-    for (unsigned pass = 0; pass < 2; ++pass) {
-        bool packed = pass == 0;
-        unsigned step = packed ? lanes : 1, log_size = packed ? 4 : width == 8 ? 3 : 2;
-        unsigned bytes = step * width;
-        uint32_t load = packed ? 0x3dc00000u : width == 8 ? 0xfd400000u : 0xbd400000u;
-        uint32_t mul = fp_type(t.bits) | (packed ? 0x6e20dc00u : 0x1e200800u);
-        uint32_t add = fp_type(t.bits) | (packed ? 0x4e20d400u : 0x1e202800u);
-        if (!packed) {
-            em_place(e, scalar);
-            a_cmp_imm(b, 12, 0);
-            em_jump_cond(e, A_LE, done);
-        }
-        int loop = em_label(e);
-        em_place(e, loop);
-        a_put(b, load | a_rd(3, 10));
-        a_put(b, load | a_rd(2, 9));
-        if (packed) a_put(b, em_a64_ldr_wb(log_size, true, 4, 11, bytes, false));
-        for (int k = 0; k < 2; ++k) {
-            /* In the scalar path the first store can change either input
-             * to the second update. Reload both after the store. */
-            if (k == 1 && !packed) {
-                a_put(b, em_a64_ldr_wb(log_size, true, 4, 11, bytes, false));
-                a_put(b, load | a_rd(3, 10));
-            }
-            a_rrr(b, mul, 5, left[k] ? k : 3+k, left[k] ? 3+k : k);
-            uint32_t op = sub[k] ? add | (packed ? 0x00800000u : 0x00001000u) : add;
-            a_rrr(b, op, 2+k, 2+k, 5);
-            a_put(b, em_a64_str_wb(log_size, true, 2+k, 9+k, bytes, false));
-        }
-        a_sub_imm(b, 12, 12, step);
-        a_cmp_imm(b, 12, step);
-        em_jump_cond(e, A_GE, loop);
+        if (left[k]) a_put(b, 0x4e000400u | (width << 16) | a_rd(k, k));
+
+    /* Subtract before each full read. On either short edge restore
+     * the remaining count, then consume at most one more vector. */
+    int bulk = em_label(e), rest = em_label(e);
+    uint32_t take = 0xf1000000u | (batch << 10) | a_rd(12, 12);
+    a_put(b, take);
+    em_jump_cond(e, A_LT, rest);
+    em_place(e, bulk);
+    scaled_pair_step(b, t.bits, left, sub, groups);
+    a_put(b, take);
+    em_jump_cond(e, A_GE, bulk);
+    em_place(e, rest);
+    a_add_imm(b, 12, 12, batch);
+    if (groups == 2) {
+        a_cmp_imm(b, 12, lanes);
+        em_jump_cond(e, A_LT, scalar);
+        scaled_pair_step(b, t.bits, left, sub, 1);
+        a_sub_imm(b, 12, 12, lanes);
     }
+    em_place(e, scalar);
+    a_cmp_imm(b, 12, 0);
+    em_jump_cond(e, A_LE, done);
+    int tail = em_label(e);
+    em_place(e, tail);
+    scaled_pair_step(b, t.bits, left, sub, 0);
+    a_put(b, 0xf1000400u | a_rd(12, 12));
+    em_jump_cond(e, A_GT, tail);
     em_place(e, done);
     return bi_done(b);
 }

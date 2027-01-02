@@ -3210,9 +3210,11 @@ static bool check_sched_peephole_layout(int *checks, int *planted_refused, int *
         sec = me_section(em->me, cg->secs.text);
         const uint32_t *out = (const uint32_t *)(sec->data + start);
         bool kept = out[2] == store;
-        if (out[0] != insns[0] || out[1] != save || kept != (mode != 0) ||
+        bool dropped = mode == 0 || mode == 1;
+        uint32_t expected_fwd = mode == 0 ? 0xaa0103e0u : 0x53187c20u; /* mov x0,x1 / ubfx w0,w1,#24,#8 */
+        if (out[0] != insns[0] || out[1] != save || kept != !dropped ||
             body.pc != start + (kept ? 12u : 8u) ||
-            (!mode && (sec->len != start + 16 || out[2] != 0xaa0103e0u || out[3] != insns[4]))) {
+            (dropped && (sec->len != start + 16 || out[2] != expected_fwd || out[3] != insns[4]))) {
             fprintf(stderr, "FAIL parameter store %u kept=%d body=%u\n", mode, kept, body.pc - start);
             ok = false;
         }

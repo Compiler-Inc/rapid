@@ -2678,6 +2678,11 @@ static bool sc_ic_try_bin(ScIC *ic, IrInst *i, IrBuiltin id) {
     if (id == IR_BI_SUB && ha && a == 0 && sc_is_neg_pattern(op1, &inner)) {
         sc_ic_replace(ic, i, inner); return true;
     }
+    /* Two's-complement bitwise NOT: (-1) - x -> x ^ (-1) so codegen folds bic/orn/eon. */
+    if (id == IR_BI_SUB && ha && a == mask && !hb) {
+        IrValue *nv = sc_emit_bin_name(ic->f, i, "xor", res->ty, op1, op0);
+        if (nv) { sc_ic_replace(ic, i, nv); return true; }
+    }
     if (id == IR_BI_ADD && sc_is_neg_pattern(op1, &inner)) {
         IrValue *nv = sc_emit_bin_name(ic->f, i, "sub", res->ty, op0, inner);
         if (nv) { sc_ic_replace(ic, i, nv); return true; }
@@ -3613,6 +3618,7 @@ static bool sc_gvn_eligible(const IrInst *i, bool has_load_borrow, bool *is_load
         return i->operand_count == 0;
     case IR_BUILTIN_OP: {
         IrBuiltin id = ir_find_builtin(i->at.text);
+        if (id == IR_BI_BRIDGE_BITS) return i->operand_count == 1;
         /* Trapping div/rem IS safe to GVN across dominance: if the dominating one
          * didn't trap, the dominated identical one cannot trap either! */
         return sc_is_pure_int_builtin(id) || sc_is_trapping_builtin(id) ||
@@ -3790,6 +3796,34 @@ static IrValue *sc_indexed_reload(IrFunc *f, IrInst *load, IrInst *last, IrInst 
     return NULL;
 }
 
+/* Copies and borrows preserve the bits of the references in an aggregate.
+ * Number only the resulting integer. Keep the original ownership scopes
+ * and stop at any memory read, even a second read of the same address. */
+typedef struct {
+    const IrValue *base;
+    const IrInst *path[12];
+    unsigned count;
+} ScRefPath;
+
+static void sc_ref_path(const IrValue *v, ScRefPath *p) {
+    p->count = 0;
+    for (unsigned k = 0; k < sizeof p->path / sizeof p->path[0] && v->def; ++k) {
+        const IrInst *i = v->def;
+        if (i->operand_count != 1 || v->is_addr || i->operands[0]->is_addr) break;
+        if (i->op == IR_STRUCT_EXTRACT_OP || i->op == IR_TUPLE_EXTRACT_OP)
+            p->path[p->count++] = i;
+        else if ((i->op != IR_COPY_VALUE_OP && i->op != IR_BEGIN_BORROW_OP) ||
+                 i->operands[0]->ty != v->ty) break;
+        v = i->operands[0];
+    }
+    p->base = v;
+}
+
+static bool sc_ref_bits(const IrInst *i) {
+    return i->op == IR_BUILTIN_OP && i->operand_count == 1 &&
+           ir_find_builtin(i->at.text) == IR_BI_BRIDGE_BITS;
+}
+
 static uint64_t sc_gvn_hash(const IrInst *i, IrValue *const *vn, uint32_t vc,
                             uint32_t epoch, uint32_t *op0_out, uint32_t *op1_out) {
     uint64_t h = sc_mix64((uint64_t)i->op, (uint64_t)(uintptr_t)i->results[0]->ty);
@@ -3809,7 +3843,15 @@ static uint64_t sc_gvn_hash(const IrInst *i, IrValue *const *vn, uint32_t vc,
         h = sc_mix64(h, i->at.cases[k].is_default ? 1u : 0u);
     }
     uint32_t o0 = 0, o1 = 0;
-    if (i->operand_count == 2 && sc_gvn_commutes(i)) {
+    if (sc_ref_bits(i)) {
+        ScRefPath p;
+        sc_ref_path(i->operands[0], &p);
+        h = sc_mix64(h, p.base->id);
+        for (unsigned k = 0; k < p.count; ++k) {
+            h = sc_mix64(h, (uintptr_t)p.path[k]->at.decl);
+            h = sc_mix64(h, p.path[k]->at.index);
+        }
+    } else if (i->operand_count == 2 && sc_gvn_commutes(i)) {
         uint32_t a = sc_vn_lookup(i->operands[0], vn, vc)->id;
         uint32_t b = sc_vn_lookup(i->operands[1], vn, vc)->id;
         if (a > b) { uint32_t tmp = a; a = b; b = tmp; }
@@ -3844,6 +3886,17 @@ static bool sc_gvn_same(const ScGvnEntry *e, const IrInst *i, IrValue *const *vn
         if (a->at.cases[k].decl != i->at.cases[k].decl ||
             a->at.cases[k].number != i->at.cases[k].number ||
             a->at.cases[k].is_default != i->at.cases[k].is_default) return false;
+    }
+    if (sc_ref_bits(i)) {
+        ScRefPath x, y;
+        sc_ref_path(a->operands[0], &x);
+        sc_ref_path(i->operands[0], &y);
+        if (x.base != y.base || x.count != y.count) return false;
+        for (unsigned k = 0; k < x.count; ++k) {
+            const IrInst *l = x.path[k], *r = y.path[k];
+            if (l->op != r->op || l->at.decl != r->at.decl || l->at.index != r->at.index) return false;
+        }
+        return true;
     }
     if (i->operand_count == 2 && sc_gvn_commutes(i)) {
         return e->op0_id == o0 && e->op1_id == o1;

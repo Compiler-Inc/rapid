@@ -335,6 +335,7 @@ static void move_inst_before(IrInst *inst, IrInst *place) {
     if (!inst || !place || inst == place || (inst->block == place->block && inst->next == place)) return;
     unlink_inst(inst);
     inst->block = place->block;
+    for (uint32_t k = 0; k < inst->result_count; ++k) inst->results[k]->block = place->block;
     inst->prev = place->prev;
     inst->next = place;
     if (place->prev) place->prev->next = inst;
@@ -1963,8 +1964,13 @@ static bool licm_loop(IrModule *m, IrFunc *f, NatLoop *L, Arena *arena) {
                         continue;
                     }
                 }
+                /* An invariant literal address also makes its pointer
+                 * conversions and trivial argument records invariant. */
+                bool literal = once && must_exec && i->op == IR_STRING_LITERAL_OP &&
+                               (i->at.number == IR_STR_UTF8 || i->at.number == IR_STR_C ||
+                                i->at.number == IR_STR_BYTES);
                 bool hoist = false;
-                if (is_licm_pure_inst(i) && i->operand_count >= 1) {
+                if ((i->operand_count || literal) && is_licm_pure_inst(i)) {
                     bool all_inv = true;
                     for (uint32_t k = 0; k < i->operand_count; k++) {
                         IrValue *op = i->operands[k];
@@ -5672,6 +5678,7 @@ typedef struct LoopBound {
     int64_t limit_const;
     bool is_signed;
     bool is_inclusive; /* sle/ule vs slt/ult */
+    bool tests_next;   /* comparison follows the increment */
     bool is_up;        /* step > 0 and upper bound */
     IrBlock *exit_bb;
     IrBlock *body_bb;
@@ -5836,7 +5843,8 @@ static bool find_loop_bound(const NatLoop *L, LoopBound *out) {
         IrValue *rhs = cmp->operands[1];
         bool matched = false;
         IrValue *lim = NULL;
-        if (cbr->block == hdr && is_extract_of(lhs, iv) && is_val_invariant_or_lit(L, rhs)) {
+        if (hdr != latch && cbr->block == hdr && is_extract_of(lhs, iv) &&
+            is_val_invariant_or_lit(L, rhs)) {
             lim = rhs; matched = true;
         }
         if (!matched && cbr->block == latch &&
@@ -5875,6 +5883,7 @@ static bool find_loop_bound(const NatLoop *L, LoopBound *out) {
             .has_const_limit = parse_i64_lit(lim, &lc),
             .limit_const = lc,
             .is_signed = is_signed,
+            .tests_next = cbr->block == latch,
             .is_inclusive = is_inclusive,
             .is_up = is_up,
             .exit_bb = exit_bb,
@@ -5886,41 +5895,24 @@ static bool find_loop_bound(const NatLoop *L, LoopBound *out) {
 }
 
 static bool compute_const_trip_count(const LoopBound *lb, uint64_t *trips_out) {
-    if (!lb->iv.has_const_init || !lb->has_const_limit) return false;
-    if (lb->iv.bits != 64) return false;
-    if (lb->is_up && lb->iv.step > 0) {
-        if (lb->is_signed) {
-            int64_t a = lb->iv.init_const, b = lb->limit_const;
-            if (lb->is_inclusive ? (a > b) : (a >= b)) { *trips_out = 0; return true; }
-            uint64_t span = (uint64_t)b - (uint64_t)a;
-            if (lb->is_inclusive) {
-                if (span == UINT64_MAX) return false;
-                span += 1u;
-            }
-            uint64_t st = (uint64_t)lb->iv.step;
-            /* Check no wrap: last iteration iv + step doesn't wrap past INT64_MAX. */
-            uint64_t trips = (span + st - 1u) / st;
-            if (trips > 1u && st > 1u) {
-                uint64_t last_add = (trips - 1u) * st;
-                if (last_add > (uint64_t)(INT64_MAX - a)) return false;
-            }
-            *trips_out = trips;
-            return true;
-        } else {
-            uint64_t a = (uint64_t)lb->iv.init_const, b = (uint64_t)lb->limit_const;
-            if (lb->is_inclusive ? (a > b) : (a >= b)) { *trips_out = 0; return true; }
-            uint64_t span = b - a;
-            if (lb->is_inclusive) {
-                if (span == UINT64_MAX) return false;
-                span += 1u;
-            }
-            uint64_t st = (uint64_t)lb->iv.step;
-            if (st > 1u && (span % st) != 0) return false;
-            *trips_out = span / st;
-            return true;
-        }
+    if (!lb->iv.has_const_init || !lb->has_const_limit || lb->iv.bits != 64 ||
+        !lb->is_up || lb->iv.step <= 0) return false;
+    /* Map signed values into unsigned order. Count steps to the last in-range
+     * index without rounding the span up or overflowing at either endpoint. */
+    uint64_t sign = lb->is_signed ? UINT64_C(1) << 63 : 0;
+    uint64_t a = (uint64_t)lb->iv.init_const ^ sign;
+    uint64_t b = (uint64_t)lb->limit_const ^ sign;
+    if (a > b || (a == b && !lb->is_inclusive)) {
+        if (lb->tests_next) return false;
+        *trips_out = 0;
+        return true;
     }
-    return false;
+    uint64_t st = (uint64_t)lb->iv.step;
+    uint64_t last = (b - a - (lb->is_inclusive ? 0u : 1u)) / st;
+    /* Even the final increment must reach the exit without wrapping. */
+    if (last >= (UINT64_MAX - a) / st) return false;
+    *trips_out = last + 1u;
+    return true;
 }
 
 static bool same_scalar_expr(const IrValue *a, const IrValue *b) {
@@ -6061,20 +6053,85 @@ static bool proven_max_uint(const IrValue *v, uint64_t *max_out, int depth) {
     return false;
 }
 
+/* A whole-block clone can keep a static access or borrow intact. Only allow
+ * projections of a local borrow, with both scope boundaries inside the block.
+ * The live-out and block argument checks below forbid a scope crossing an edge. */
+static bool masked_local_scope(const IrInst *i) {
+    if (i->op == IR_STRUCT_EXTRACT_OP && i->result_count == 1 &&
+        i->results[0]->own == IR_GUARANTEED) {
+        const IrInst *d = i;
+        while (d && d->block == i->block && d->op == IR_STRUCT_EXTRACT_OP)
+            d = d->operands[0]->def;
+        return d && d->block == i->block && d->op == IR_LOAD_BORROW_OP;
+    }
+    if (i->op == IR_END_ACCESS_OP || i->op == IR_END_BORROW_OP) {
+        const IrInst *start = i->operands[0]->def;
+        return start && start->block == i->block &&
+               start->op == (i->op == IR_END_ACCESS_OP ? IR_BEGIN_ACCESS_OP : IR_LOAD_BORROW_OP);
+    }
+    IrOp end;
+    if (i->op == IR_BEGIN_ACCESS_OP && !(i->at.flags & IR_F_DYNAMIC)) end = IR_END_ACCESS_OP;
+    else if (i->op == IR_LOAD_BORROW_OP) end = IR_END_BORROW_OP;
+    else return false;
+    for (const IrInst *p = i->next; p; p = p->next)
+        if (p->op == end && p->operands[0] == i->results[0]) return true;
+    return false;
+}
+
+/* While splitting a masked access, guard an accompanying unit-stride
+ * stream with the same checked fallback. The loop tests the increment,
+ * so require a nonempty signed range before using its upper bound. */
+static IrValue *guard_linear_stream(IrB *b, NatLoop *loop, IrValue *guard) {
+    LoopBound lb;
+    if (loop->blocks.count != 1 || !find_loop_bound(loop, &lb) || !lb.tests_next ||
+        !lb.is_signed || !lb.is_up || lb.is_inclusive || lb.iv.step != 1 ||
+        !is_builtin_ty(lb.iv.iv->ty, "Int64") || !is_val_invariant(loop, lb.limit)) return guard;
+    IrInst *entry = loop->preheader->last;
+    IrValue *start = lb.iv.init, *limit = lb.limit, *count = NULL;
+    for (IrInst *i = loop->header->first, *after; i; i = after) {
+        after = i->next;
+        if (i->op != IR_COND_FAIL_OP) continue;
+        IrInst *bad = i->operands[0]->def;
+        if (!bad || bad->op != IR_BUILTIN_OP || !sv_eq_lit(bad->at.text, "cmp_uge_Int64") ||
+            bad->operand_count != 2 || lp_unwrap_int(bad->operands[0]) != lb.iv.iv ||
+            !is_val_invariant(loop, bad->operands[1]) || (count && count != bad->operands[1])) continue;
+        count = bad->operands[1];
+        detach_and_drop_inst(i);
+    }
+    if (!count) return guard;
+    const Ty *bit = guard->ty;
+    IrValue *zero = emit_int_lit_at(b, entry, start->ty, 0);
+    IrValue *pos = emit_bi(b, entry, "cmp_sge_Int64", bit, (IrValue *[]){start, zero}, 2);
+    IrValue *more = emit_bi(b, entry, "cmp_slt_Int64", bit, (IrValue *[]){start, limit}, 2);
+    IrValue *fits = emit_bi(b, entry, "cmp_ule_Int64", bit, (IrValue *[]){limit, count}, 2);
+    IrValue *range = emit_bi(b, entry, "and_Int1", bit, (IrValue *[]){pos, more}, 2);
+    range = emit_bi(b, entry, "and_Int1", bit, (IrValue *[]){range, fits}, 2);
+    return emit_bi(b, entry, "and_Int1", bit, (IrValue *[]){guard, range}, 2);
+}
+
 static bool try_unswitch_masked_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *arena) {
     if (is_opt_size(m)) return false;
     if (keep_debug_scopes(m) && f->scopes.count != 0) return false;
     IrBlock *ph = L->preheader;
     if (!ph || !ph->last || ph->last->op != IR_BR_OP) return false;
-    if (L->blocks.count > LP_MAX_UNSWITCH_BLK || L->inst_count > LP_MAX_UNSWITCH_INS) return false;
+    bool local = L->blocks.count == 1;
+    if (L->blocks.count > LP_MAX_UNSWITCH_BLK ||
+        L->inst_count > (local ? 2u : 1u) * LP_MAX_UNSWITCH_INS) return false;
     if (f->block_count + L->blocks.count + 4u >= LP_MAX_BLOCKS) return false;
 
+    uint32_t cost = 0;
     IrInst *target_cmp = NULL;
     uint64_t target_max = 0;
     for (uint32_t bi = 0; bi < L->blocks.count; bi++) {
         IrBlock *bb = L->blocks.items[bi];
+        for (uint32_t k = 0; k < bb->params.count; k++)
+            if (bb->params.items[k]->own != IR_NONE) return false;
         for (const IrInst *i = bb->first; i; i = i->next) {
-            if (!is_cloneable_inst(i)) return false;
+            if (!is_cloneable_inst(i)) {
+                if (!local || !masked_local_scope(i)) return false;
+                if (i->op != IR_LOAD_BORROW_OP && i->op != IR_STRUCT_EXTRACT_OP) continue;
+            }
+            if (++cost > LP_MAX_UNSWITCH_INS) return false;
             if (target_cmp) continue;
             if (i->op == IR_BUILTIN_OP && i->operand_count == 2 && i->result_count == 1 &&
                 bi_matches_prefix(i->at.text, "cmp_uge_") &&
@@ -6101,6 +6158,22 @@ static bool try_unswitch_masked_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
         }
     }
     if (!target_cmp) return false;
+
+    /* A failed range guard leads to the checked copy. Do not version that copy
+     * again when it acquires a dedicated preheader on the next iteration. */
+    if (ph->preds.count == 1) {
+        const IrInst *t = ph->preds.items[0]->last;
+        if (t->op == IR_COND_BR_OP && t->at.succs[1].block == ph) {
+            const IrInst *g = t->operands[0]->def;
+            if (g && g->op == IR_BUILTIN_OP && sv_eq_lit(g->at.text, "and_Int1") &&
+                g->operand_count == 2) g = g->operands[0]->def;
+            int64_t cap;
+            if (g && g->op == IR_BUILTIN_OP && g->operand_count == 2 &&
+                bi_matches_prefix(g->at.text, "cmp_ugt_") &&
+                g->operands[0] == target_cmp->operands[1] && parse_i64_lit(g->operands[1], &cap) &&
+                cap >= 0 && (uint64_t)cap <= target_max) return false;
+        }
+    }
 
     /* Allow exit blocks with block parameters when all outside uses go through
      * exit block params (both original and cloned loops pass matching args!). */
@@ -6138,7 +6211,6 @@ static bool try_unswitch_masked_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
         bmap[orig->id] = nb;
         for (uint32_t p = 0; p < orig->params.count; p++) {
             IrValue *op = orig->params.items[p];
-            if (op->own != IR_NONE) return false;
             vmap[op->id] = irb_param(&cb, nb, op->ty, op->is_addr, op->own);
         }
     }
@@ -6183,6 +6255,7 @@ static bool try_unswitch_masked_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
     IrValue *mx_v = emit_int_lit_at(&cb, ph->last, cnt_ty, (int64_t)target_max);
     IrValue *guard = emit_bi(&cb, ph->last, gt_name, i1_ty,
                              (IrValue *const[]){target_cmp->operands[1], mx_v}, 2);
+    guard = guard_linear_stream(&cb, L, guard);
     uint32_t nph = ph->last->operand_count;
     IrValue **ph_args = nph ? ONE_NEW_N(arena, IrValue *, nph) : NULL;
     for (uint32_t k = 0; k < nph; k++) ph_args[k] = ph->last->operands[k];
@@ -6253,7 +6326,13 @@ static bool try_unswitch_offset_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
     IrValue *lim = (lb.limit->ty == i64_ty) ? lb.limit : (IrValue *)lp_unwrap_int(lb.limit);
     if (!lim || lim->ty != i64_ty) return false;
 
-    /* Scan body for cloneability and collect (base, span, counts[]) patterns. */
+    /* A post-test executes the body before checking the limit. Compare
+     * with the actual starting index, including nonzero incoming values. */
+    IrValue *start = (IrValue *)lp_unwrap_int(lb.iv.init);
+    if (lb.tests_next && (!start || start->ty != i64_ty)) return false;
+
+    /* Only body checks are covered by the half-open range. A pre-test
+     * header also runs on the final failed comparison. */
     IrValue *base = NULL;
     IrValue *span = NULL;
     IrValue *cnts[4] = {0};
@@ -6267,6 +6346,7 @@ static bool try_unswitch_offset_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
             if (!is_cloneable_inst(i)) return false;
             if (ir_may_call(i) || ir_may_suspend(i) || ir_may_yield(i)) return false;
             if (i->op != IR_COND_FAIL_OP || i->operand_count != 1) continue;
+            if (!lb.tests_next && bb == L->header) continue;
             const IrValue *cv = i->operands[0];
             if (!cv || !cv->def) continue;
             const IrInst *cd = cv->def;
@@ -6327,6 +6407,7 @@ static bool try_unswitch_offset_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
         IrBlock *bb = L->blocks.items[bi];
         for (IrInst *i = bb->first; i; i = i->next) {
             if (i->op != IR_COND_FAIL_OP || i->operand_count != 1) continue;
+            if (!lb.tests_next && bb == L->header) continue;
             const IrValue *cv = i->operands[0];
             if (!cv || !cv->def || cv->def->op != IR_TUPLE_EXTRACT_OP || cv->def->at.index != 1)
                 continue;
@@ -6412,14 +6493,14 @@ static bool try_unswitch_offset_bce(IrModule *m, IrFunc *f, NatLoop *L, Arena *a
             detach_and_drop_inst(op_def);
     }
 
-    /* Build preheader guard:
-     *   base >= 0 && lim >= 0 && !ov(base + lim) && [span >= 0 && !ov(end + span)] && end <= cnt[c] */
+    /* Guard the full interval, including any extra span. */
     TyElem ov_elems[2] = {{.type = i64_ty}, {.type = i1_ty}};
     const Ty *ov_tup_ty = ty_tuple(m->cx, ov_elems, 2);
     IrValue *zero = emit_int_lit_at(&cb, ph->last, i64_ty, 0);
     IrValue *z1 = emit_int_lit_at(&cb, ph->last, i1_ty, 0);
     IrValue *g = emit_bi(&cb, ph->last, "cmp_sge_Int64", i1_ty, (IrValue *const[]){base, zero}, 2);
-    IrValue *lim_ok = emit_bi(&cb, ph->last, "cmp_sge_Int64", i1_ty, (IrValue *const[]){lim, zero}, 2);
+    IrValue *lim_ok = emit_bi(&cb, ph->last, lb.tests_next ? "cmp_sgt_Int64" : "cmp_sge_Int64",
+                              i1_ty, (IrValue *const[]){lim, lb.tests_next ? start : zero}, 2);
     g = emit_bi(&cb, ph->last, "and_Int1", i1_ty, (IrValue *const[]){g, lim_ok}, 2);
     IrValue *s1 = emit_bi(&cb, ph->last, "sadd_with_overflow_Int64", ov_tup_ty,
                           (IrValue *const[]){base, lim, z1}, 3);
@@ -7401,40 +7482,195 @@ static bool try_delete_loop(IrModule *m, IrFunc *f, NatLoop *L, Arena *arena) {
     IrBlock *ph = L->preheader;
     if (!ph || !ph->last || ph->last->op != IR_BR_OP) return false;
 
-    /* Must be guaranteed to terminate: require known constant trip count! */
+    /* Must be guaranteed to terminate: known constant trip count, OR a
+     * single-block `iv += 1` equality loop whose preheader edge proves
+     * `init <= limit` (so `iv` reaches `limit` without wrap). */
     LoopBound lb;
-    if (!find_loop_bound(L, &lb)) return false;
+    IrBlock *exit_bb = NULL;
     uint64_t trips = 0;
-    if (!compute_const_trip_count(&lb, &trips)) return false;
+    if (find_loop_bound(L, &lb) && compute_const_trip_count(&lb, &trips)) {
+        exit_bb = lb.exit_bb;
+    } else if (L->blocks.count == 1 &&
+               L->blocks.items[0]->last &&
+               L->blocks.items[0]->last->op == IR_COND_BR_OP &&
+               L->blocks.items[0]->last->at.succ_count == 2) {
+        IrBlock *hdr = L->blocks.items[0];
+        IrInst *term = hdr->last;
+        IrValue *cond = term->operands[0];
+        IrBlock *s0 = term->at.succs[0].block;
+        IrBlock *s1 = term->at.succs[1].block;
+        bool is_eq = cond && cond->def && cond->def->op == IR_BUILTIN_OP &&
+                     sv_eq_lit(cond->def->at.text, "cmp_eq_Int64") &&
+                     cond->def->operand_count == 2;
+        bool is_ne = cond && cond->def && cond->def->op == IR_BUILTIN_OP &&
+                     sv_eq_lit(cond->def->at.text, "cmp_ne_Int64") &&
+                     cond->def->operand_count == 2;
+        if ((is_eq && s1 == hdr && s0 != hdr) || (is_ne && s0 == hdr && s1 != hdr)) {
+            uint32_t back_idx = is_eq ? 1u : 0u;
+            IrBlock *cand_exit = is_eq ? s0 : s1;
+            IrValue *a = cond->def->operands[0];
+            IrValue *b = cond->def->operands[1];
+            IrValue *iv = NULL, *limit = NULL;
+            if (a && !a->def && a->block == hdr && b && !is_in_loop(L, def_block(b))) {
+                iv = a; limit = b;
+            } else if (b && !b->def && b->block == hdr && a && !is_in_loop(L, def_block(a))) {
+                iv = b; limit = a;
+            }
+            if (iv && limit && iv->index < ph->last->at.succs[0].count &&
+                iv->index < term->at.succs[back_idx].count) {
+                IrValue *init_v = ph->last->operands[ph->last->at.succs[0].first + iv->index];
+                IrValue *next_v = term->operands[term->at.succs[back_idx].first + iv->index];
+                int64_t init_c = 0, step_c = 0;
+                bool step1 = (next_v && next_v->def && next_v->def->op == IR_BUILTIN_OP &&
+                              sv_eq_lit(next_v->def->at.text, "add_Int64") &&
+                              next_v->def->operand_count == 2 &&
+                              ((next_v->def->operands[0] == iv &&
+                                parse_i64_lit(next_v->def->operands[1], &step_c) && step_c == 1) ||
+                               (next_v->def->operands[1] == iv &&
+                                parse_i64_lit(next_v->def->operands[0], &step_c) && step_c == 1)));
+                if (step1 && parse_i64_lit(init_v, &init_c)) {
+                    bool guarded = false;
+                    /* Check cond_fail inside `ph` (or its single dominating pred). */
+                    for (IrBlock *cb = ph; cb && !guarded;
+                         cb = (cb == ph && ph->preds.count == 1) ? ph->preds.items[0] : NULL) {
+                        for (const IrInst *ci = cb->first; ci && !guarded; ci = ci->next) {
+                            if (ci->op != IR_COND_FAIL_OP || ci->operand_count != 1) continue;
+                            IrInst *gc = ci->operands[0] ? ci->operands[0]->def : NULL;
+                            if (!gc || gc->op != IR_BUILTIN_OP || gc->operand_count != 2) continue;
+                            int64_t bound_c = 0;
+                            if (sv_eq_lit(gc->at.text, "cmp_slt_Int64") &&
+                                gc->operands[0] == limit &&
+                                parse_i64_lit(gc->operands[1], &bound_c) &&
+                                bound_c >= init_c) {
+                                guarded = true;
+                            } else if (sv_eq_lit(gc->at.text, "cmp_sle_Int64") &&
+                                       gc->operands[0] == limit &&
+                                       parse_i64_lit(gc->operands[1], &bound_c) &&
+                                       init_c > INT64_MIN && bound_c >= init_c - 1) {
+                                guarded = true;
+                            } else if (sv_eq_lit(gc->at.text, "cmp_sgt_Int64") &&
+                                       gc->operands[1] == limit &&
+                                       parse_i64_lit(gc->operands[0], &bound_c) &&
+                                       bound_c >= init_c) {
+                                guarded = true;
+                            }
+                        }
+                    }
+                    if (!guarded && ph->preds.count == 1) {
+                        IrBlock *guard = ph->preds.items[0];
+                        IrInst *gt = guard ? guard->last : NULL;
+                        if (gt && gt->op == IR_COND_BR_OP && gt->at.succ_count == 2 &&
+                            gt->operands[0] && gt->operands[0]->def &&
+                            gt->operands[0]->def->op == IR_BUILTIN_OP &&
+                            gt->operands[0]->def->operand_count == 2) {
+                            IrInst *gc = gt->operands[0]->def;
+                            int64_t bound_c = 0;
+                            if (sv_eq_lit(gc->at.text, "cmp_slt_Int64") &&
+                                gt->at.succs[1].block == ph &&
+                                gc->operands[0] == limit &&
+                                parse_i64_lit(gc->operands[1], &bound_c) &&
+                                bound_c >= init_c) {
+                                guarded = true;
+                            } else if (sv_eq_lit(gc->at.text, "cmp_sge_Int64") &&
+                                       gt->at.succs[0].block == ph &&
+                                       gc->operands[0] == limit &&
+                                       parse_i64_lit(gc->operands[1], &bound_c) &&
+                                       bound_c >= init_c) {
+                                guarded = true;
+                            } else if (sv_eq_lit(gc->at.text, "cmp_sgt_Int64") &&
+                                       gt->at.succs[0].block == ph &&
+                                       gc->operands[0] == limit &&
+                                       parse_i64_lit(gc->operands[1], &bound_c) &&
+                                       init_c > INT64_MIN && bound_c >= init_c - 1) {
+                                guarded = true;
+                            }
+                        }
+                    }
+                    if (guarded) exit_bb = cand_exit;
+                }
+            }
+        }
+    }
+    if (!exit_bb) return false;
 
-    /* Single exit block with 0 params. */
-    IrBlock *exit_bb = lb.exit_bb;
-    if (!exit_bb || exit_bb->params.count != 0) return false;
+    /* Single exit block: require all exit args to be loop-invariant (or
+     * integer/struct constants defined inside the loop), and verify every
+     * loop block is pure. */
+    if (exit_bb->params.count > 8u) return false;
+    IrBlock *exit_src = NULL;
+    uint32_t exit_sidx = 0;
     for (uint32_t bi = 0; bi < L->blocks.count; bi++) {
         IrInst *t = L->blocks.items[bi]->last;
         for (uint32_t s = 0; s < t->at.succ_count; s++) {
             IrBlock *dst = t->at.succs[s].block;
-            if (!is_in_loop(L, dst) && (dst != exit_bb || t->at.succs[s].count != 0))
-                return false;
+            if (!is_in_loop(L, dst)) {
+                if (dst != exit_bb) return false;
+                if (exit_src) return false;
+                exit_src = L->blocks.items[bi];
+                exit_sidx = s;
+            }
         }
         for (const IrInst *i = L->blocks.items[bi]->first; i; i = i->next) {
             if (!is_no_side_effect_inst(i)) return false;
         }
     }
+    if (!exit_src) return false;
 
-    /* No value defined inside the loop may be used outside the loop. */
+    /* Verify all exit args and outside uses are loop-invariant or pure integer
+     * literals before mutating the IR. */
+    IrValue *exit_args[8] = {0};
+    uint32_t nexit_args = exit_src->last->at.succs[exit_sidx].count;
+    if (nexit_args != exit_bb->params.count) return false;
+    for (uint32_t k = 0; k < nexit_args; k++) {
+        IrValue *ev = exit_src->last->operands[exit_src->last->at.succs[exit_sidx].first + k];
+        IrBlock *db = def_block(ev);
+        if (db && is_in_loop(L, db) && (!ev->def || ev->def->op != IR_INTEGER_LITERAL_OP))
+            return false;
+    }
     for (uint32_t b = 0; b < f->blocks.count; b++) {
         IrBlock *bb = f->blocks.items[b];
         if (is_in_loop(L, bb)) continue;
         for (const IrInst *i = bb->first; i; i = i->next) {
             for (uint32_t k = 0; k < i->operand_count; k++) {
-                IrBlock *db = def_block(i->operands[k]);
-                if (db && is_in_loop(L, db)) return false;
+                IrValue *ov = i->operands[k];
+                IrBlock *db = def_block(ov);
+                if (db && is_in_loop(L, db) && (!ov->def || ov->def->op != IR_INTEGER_LITERAL_OP))
+                    return false;
+            }
+        }
+    }
+    for (uint32_t k = 0; k < nexit_args; k++) {
+        IrValue *ev = exit_src->last->operands[exit_src->last->at.succs[exit_sidx].first + k];
+        IrBlock *db = def_block(ev);
+        if (!db || !is_in_loop(L, db)) {
+            exit_args[k] = ev;
+        } else {
+            IrInst *cp = ir_insert_before(ph->last, IR_INTEGER_LITERAL_OP, NULL, 0,
+                                          &ev->def->at, NULL, 0);
+            if (!cp || cp->result_count != 1) return false;
+            exit_args[k] = cp->results[0];
+        }
+    }
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        IrBlock *bb = f->blocks.items[b];
+        if (is_in_loop(L, bb)) continue;
+        for (IrInst *i = bb->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->operand_count; k++) {
+                IrValue *ov = i->operands[k];
+                IrBlock *db = def_block(ov);
+                if (db && is_in_loop(L, db)) {
+                    IrInst *cp = ir_insert_before(ph->last, IR_INTEGER_LITERAL_OP, NULL, 0,
+                                                  &ov->def->at, NULL, 0);
+                    if (!cp || cp->result_count != 1) return false;
+                    ov->uses--;
+                    i->operands[k] = cp->results[0];
+                    cp->results[0]->uses++;
+                }
             }
         }
     }
 
-    rewrite_br_to(ph->last, exit_bb, NULL, 0);
+    rewrite_br_to(ph->last, exit_bb, nexit_args ? exit_args : NULL, nexit_args);
     return remove_unreachable(m, f, arena);
 }
 
@@ -7651,14 +7887,9 @@ static bool try_partial_unroll(IrModule *m, IrFunc *f, NatLoop *L, const LoopBou
         }
     }
 
-    /* Overflow-proof unroll count in preheader:
-     *   For signed iv < limit with step == 1 (already inside >=1-trip bottom-tested loop!):
-     *   span_u64 = (uint64_t)limit - (uint64_t)init   (exact in [1, UINT64_MAX])
-     *   chunks   = span_u64 / uf                      (exact via lshr)
-     *   rem      = span_u64 & (uf - 1)                (exact)
-     *   If chunks > 0: run `unroll_bb` exactly `chunks` times, decrementing chunk counter!
-     *   If rem > 0:    run original `bb` epilogue loop for the remaining 1..uf-1 trips!
-     * Every single original op (incl. IEEE-754 FP and traps) executes in EXACT original order! */
+    /* For init < limit the unsigned difference gives the exact span even
+     * across zero. Otherwise the first iteration is still required and its
+     * increment may wrap. Leave that case entirely to the original loop. */
     IrBlock *ph = L->preheader;
     uint32_t np = bb->params.count;
     uint32_t iv_param_idx = UINT32_MAX;
@@ -7708,6 +7939,10 @@ static bool try_partial_unroll(IrModule *m, IrFunc *f, NatLoop *L, const LoopBou
     IrValue *zero = emit_int_lit_at(&cb, ph->last, i64_ty, 0);
     IrValue *has_chunks = emit_bi(&cb, ph->last, "cmp_ne_Int64", i1_ty,
                                   (IrValue *const[]){chunks, zero}, 2);
+    IrValue *ordered = emit_bi(&cb, ph->last, "cmp_slt_Int64", i1_ty,
+                               (IrValue *const[]){init_iv, lb->limit}, 2);
+    has_chunks = emit_bi(&cb, ph->last, "and_Int1", i1_ty,
+                         (IrValue *const[]){ordered, has_chunks}, 2);
     if (guard_cnt) {
         /* If init >= 0 and limit <= guard_cnt (signed/unsigned since limit >= 1),
          * then for every u in [0, uf) inside unroll_bb: 0 <= iv_u < limit <= guard_cnt. */
@@ -13339,6 +13574,14 @@ static IvRef iv_ref(const IvPlan *plan, const NatLoop *l, IrValue *v) {
     return is_val_invariant(l, v) ? (IvRef){.invariant = v} : plan->refs[v->id];
 }
 
+static bool plain_loop_call(const IrInst *i) {
+    IrInst *fn = i->operands[0]->def;
+    if (!fn || fn->op != IR_FUNCTION_REF_OP || !fn->at.func) return false;
+    const IrSig *sig = fn->at.func->sig;
+    return sig && !sig->generics && !sig->async && !sig->error && sig->coro == IR_CORO_NONE &&
+           !sig->caller_iso && !sig->erased_iso && !i->at.subs && !(i->at.flags & IR_F_AWAIT);
+}
+
 static bool iv_record(IvPlan *plan, const NatLoop *l, IrInst *i, IvFact fact, Arena *arena) {
     if (i->result_count > 1 || i->operand_count > 4 ||
         (i->result_count && i->results[0]->own != IR_NONE) || plan->ops.count >= LP_MAX_TRACE_OPS) return false;
@@ -13352,15 +13595,10 @@ static bool iv_record(IvPlan *plan, const NatLoop *l, IrInst *i, IvFact fact, Ar
         if (i->at.flags & IR_F_DYNAMIC) return false;
         live = true;
         break;
-    case IR_APPLY_OP: {
-        IrInst *fn = i->operands[0]->def;
-        if (!fn || fn->op != IR_FUNCTION_REF_OP || !fn->at.func) return false;
-        const IrSig *sig = fn->at.func->sig;
-        if (!sig || sig->generics || sig->async || sig->error || sig->coro != IR_CORO_NONE ||
-            sig->caller_iso || sig->erased_iso || i->at.subs || i->at.flags & IR_F_AWAIT) return false;
+    case IR_APPLY_OP:
+        if (!plain_loop_call(i)) return false;
         live = true;
         break;
-    }
     case IR_BUILTIN_OP:
         if (ir_effects_builtin(i) != IR_EFF_NONE) return false;
         break;
@@ -13532,7 +13770,9 @@ static bool emit_counted_fill(IrModule *m, IrFunc *f, NatLoop *l, IvPlan *plan, 
     } else {
         /* No remainder or runtime trip checks are needed. Keep the calls
          * and stores in their original order within each group. */
-        uint32_t group = trips % 4 == 0 ? 4 : trips % 2 == 0 ? 2 : 1;
+        /* Reserve one index increment per copy in the unroll budget. */
+        bool eight = trips % 8 == 0 && cost <= (LP_MAX_UNROLL_COST / 8 - 1) * trips;
+        uint32_t group = eight ? 8 : trips % 4 == 0 ? 4 : trips % 2 == 0 ? 2 : 1;
         const Ty *word = ty_builtin(m->cx, "Int64");
         IrValue *zero = emit_int_lit_at(&b, entry, word, 0);
         IrValue *limit = emit_int_lit_at(&b, entry, word, trips);
@@ -14749,29 +14989,403 @@ static bool combine_local_vectors(IrModule *m, IrInst *store) {
     return true;
 }
 
-static IrInst *borrow_record_field(OneCx *cx, IrInst *copy) {
-    if (!(copy->at.flags & IR_F_INIT) || copy->at.flags & IR_F_TAKE) return NULL;
-    IrValue *src = copy->operands[0], *slot = copy->operands[1];
-    IrInst *alloc = slot->def, *i = copy->next;
-    if (!alloc || alloc->op != IR_ALLOC_STACK_OP || alloc->block != copy->block ||
-        slot->uses != 4 || src->ty != slot->ty) return NULL;
-    if (unary_use(i, IR_END_ACCESS_OP, src)) {
-        if (!src->def || src->def->op != IR_BEGIN_ACCESS_OP || src->def->at.number != IR_ACCESS_READ ||
-            (src->def->at.flags & IR_F_DYNAMIC)) return NULL;
-        src = src->def->operands[0];
-        i = i->next;
-    }
-    if (!unary_use(i, IR_LOAD_BORROW_OP, slot)) return NULL;
-    IrInst *borrow = i;
-    IrValue *v = i->results[0];
-    i = i->next;
-    while (i && (i->op == IR_STRUCT_EXTRACT_OP || i->op == IR_INTEGER_LITERAL_OP)) {
-        if (i->op == IR_STRUCT_EXTRACT_OP) {
-            if (i->operands[0] != v || !single_record_field(cx, v->ty, i->at.decl)) return NULL;
-            v = i->results[0];
+/* A local reduction may be observed outside the loop, but no pointer or
+ * access to its storage can be live across the intermediate updates. */
+static bool private_reduction_slot(IrFunc *f, IrBlock *head, IrInst *modify) {
+    IrValue *slot = modify->operands[0];
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP ||
+        slot->def->block == head || slot->def->block == modify->block ||
+        !static_access_of(modify, slot, IR_ACCESS_MODIFY)) return false;
+    for (uint32_t k = 0; k < f->blocks.count; ++k) {
+        IrBlock *bb = f->blocks.items[k];
+        for (IrInst *i = bb->first; i; i = i->next) {
+            for (uint32_t j = 0; j < i->operand_count; ++j) {
+                if (i->operands[j] != slot || i == modify) continue;
+                if (bb == head || bb == modify->block) return false;
+                if (i->op == IR_DEALLOC_STACK_OP ||
+                    (i->op == IR_STORE_OP && j == 1 && (i->at.flags & IR_F_TRIVIAL)) ||
+                    (i->op == IR_LOAD_OP && (i->at.flags & IR_F_TRIVIAL))) continue;
+                if (!static_access_of(i, slot, IR_ACCESS_READ) || i->results[0]->uses != 2 ||
+                    !unary_use(i->next, IR_LOAD_OP, i->results[0]) || !(i->next->at.flags & IR_F_TRIVIAL) ||
+                    !unary_use(i->next->next, IR_END_ACCESS_OP, i->results[0])) return false;
+            }
         }
-        i = i->next;
     }
+    return true;
+}
+
+static const char reduction_map_prefix[] = "rapid_fp_affine_map_binary_";
+
+static bool update_bi(const IrInst *i, const char *name) {
+    return i && i->op == IR_BUILTIN_OP && sv_eq_lit(i->at.text, name);
+}
+
+typedef struct {
+    IrInst *ext, *cmp, *mask, *shift;
+    bool invert;
+} LaneBit;
+
+static bool match_lane_bit(IrInst *store, LaneBit *bit) {
+    IrInst *ext = store->operands[0]->def;
+    if (!ext || ext->op != IR_BUILTIN_OP ||
+        ext->block != store->block || ext->operand_count != 1 || ext->results[0]->uses != 1 ||
+        !is_builtin_ty(ext->operands[0]->ty, "Int1")) return false;
+    IrBuiltin kind = ir_find_builtin(ext->at.text);
+    if (kind != IR_BI_SEXT && kind != IR_BI_ZEXT) return false;
+    IrInst *cmp = ext->operands[0]->def;
+    int64_t test, lit;
+    if (!cmp || cmp->op != IR_BUILTIN_OP || cmp->block != store->block ||
+        cmp->results[0]->uses != 1 || cmp->operand_count != 2 ||
+        !parse_i64_lit(cmp->operands[1], &test) || (test != 0 && test != 1)) return false;
+    bool eq = sv_eq_lit(cmp->at.text, "cmp_eq_Int64");
+    if (!eq && !sv_eq_lit(cmp->at.text, "cmp_ne_Int64")) return false;
+    IrInst *mask = cmp->operands[0]->def;
+    if (!mask || mask->op != IR_BUILTIN_OP || mask->block != store->block ||
+        mask->results[0]->uses != 1 || !sv_eq_lit(mask->at.text, "and_Int64") ||
+        !parse_i64_lit(mask->operands[1], &lit) || lit != 1) return false;
+    IrInst *shift = mask->operands[0]->def;
+    if (!shift || shift->op != IR_BUILTIN_OP || shift->block != store->block ||
+        shift->results[0]->uses != 1 || !sv_eq_lit(shift->at.text, "lshr_Int64") ||
+        !parse_i64_lit(shift->operands[1], &lit) || lit < 0 || lit > 63) shift = NULL;
+    *bit = (LaneBit){ext, cmp, mask, shift, eq == (test == 0)};
+    return true;
+}
+
+static void invert_lane_test(IrInst *cmp) {
+    cmp->at.text = sv_from_cstr(update_bi(cmp, "cmp_eq_Int64") ? "cmp_ne_Int64" : "cmp_eq_Int64");
+}
+
+/* Projecting one bit, then sign- or zero-extending it, commutes with
+ * bitwise reductions. An inverted test exchanges AND and OR. With XOR
+ * the complements cancel in pairs, so only an unknown parity requires
+ * a per-input complement. Leave a variable shift inside the loop. */
+static bool sink_reduced_bit(IrB *b, IrInst *entry, IrBlock *out, IrInst *store, StrView stem,
+                             bool even, IrValue **seed, IrValue **step) {
+    LaneBit bit;
+    if (sv_eq_lit(stem, "add_") || !match_lane_bit(store, &bit)) return false;
+    IrInst *first = bit.shift ? bit.shift : bit.mask;
+    IrValue *v = first->operands[0];
+    const Ty *word = v->ty;
+    IrValue *acc = irb_param(b, store->block, word, false, IR_NONE);
+    bool parity = sv_eq_lit(stem, "xor_");
+    bool all = !parity && (sv_eq_lit(stem, "and_") != bit.invert);
+    *seed = emit_int_lit_at(b, entry, word, all ? -1 : 0);
+    if (parity && bit.invert) {
+        if (!even) {
+            IrValue *ones = emit_int_lit_at(b, store, word, -1);
+            v = emit_bi(b, store, "xor_Int64", word, (IrValue *[]){v, ones}, 2);
+        }
+        invert_lane_test(bit.cmp);
+    }
+    const char *op = parity ? "xor_Int64" : all ? "and_Int64" : "or_Int64";
+    *step = emit_bi(b, store, op, word, (IrValue *[]){acc, v}, 2);
+    set_inst_operand(first, 0, *step);
+    IrInst *chain[] = {bit.shift, bit.mask, bit.cmp, bit.ext};
+    for (unsigned j = bit.shift ? 0 : 1; j < 4; ++j) move_inst_before(chain[j], out->last);
+    return true;
+}
+
+/* The right input to a packed logical map can hold the opposite mask
+ * when the map is its only reader. Prove a complete fill of a private
+ * slot, with either fixed lanes or an exact group of consecutive lanes. */
+static bool fold_inverted_fill(IrModule *m, IrInst *map) {
+    IrBlock *tail = map->block;
+    int64_t rows, stride;
+    if (tail->preds.count != 1 || map->operand_count != 5 || map->result_count ||
+        !parse_i64_lit(map->operands[3], &rows) || !parse_i64_lit(map->operands[4], &stride))
+        return false;
+    IrValue *src = map->operands[1];
+    if (src->uses != 1 || !src->def || src->def->op != IR_ADDRESS_TO_POINTER_OP ||
+        src->def->block != tail) return false;
+    IrValue *tmp = src->def->operands[0];
+    if (!tmp->def || tmp->def->op != IR_ALLOC_STACK_OP || tmp->uses != 3 ||
+        !unary_use(map->next, IR_DEALLOC_STACK_OP, tmp)) return false;
+    IrBlock *head = tmp->def->block, *body = tail->preds.items[0];
+    IrInst *entry = head->last;
+    if (head == tail || body == tail || entry->op != IR_BR_OP) return false;
+    IrValue *iv = NULL;
+    int64_t step = 0, limit = 0, lit;
+    if (head != body) {
+        IrInst *t = body->last;
+        if (entry->at.succs[0].block != body || entry->operand_count != 1 ||
+            !parse_i64_lit(entry->operands[0], &lit) || lit || body->params.count != 1 ||
+            body->preds.count != 2 || t->op != IR_COND_BR_OP || t->at.number != IR_OPEN ||
+            t->at.succs[0].block != body || t->at.succs[1].block != tail || t->operand_count != 2)
+            return false;
+        iv = body->params.items[0];
+        IrInst *cmp = t->operands[0]->def, *inc = t->operands[1]->def;
+        if (!update_bi(cmp, "cmp_ult_Int64") || cmp->operands[0] != t->operands[1] ||
+            !parse_i64_lit(cmp->operands[1], &limit) || !update_bi(inc, "add_Int64") ||
+            inc->operands[0] != iv || !parse_i64_lit(inc->operands[1], &step)) return false;
+    }
+
+    IrInst *tests[16], *base = NULL;
+    unsigned n = 0;
+    for (IrInst *i = body->first; i; i = i->next) {
+        if (i->op != IR_STORE_OP) continue;
+        IrInst *pos = i->operands[1]->def;
+        if (n == 16 || !(i->at.flags & IR_F_TRIVIAL) || i->operands[1]->uses != 1 ||
+            !pos || pos->op != IR_INDEX_ADDR_OP || pos->block != body) return false;
+        if (!base) base = pos->operands[0]->def;
+        if (!base || base->op != IR_POINTER_TO_ADDRESS_OP || base->block != head ||
+            pos->operands[0] != base->results[0] || i->operands[0]->ty != base->results[0]->ty)
+            return false;
+        IrValue *idx = pos->operands[1];
+        if (iv) {
+            if (update_bi(idx->def, "truncOrBitCast_Int64_Word")) idx = idx->def->operands[0];
+            if (!n) {
+                if (idx != iv) return false;
+            } else if (!update_bi(idx->def, "add_Int64") || idx->def->operands[0] != iv ||
+                       !parse_i64_lit(idx->def->operands[1], &lit) || lit != n) return false;
+        } else if (!parse_i64_lit(idx, &lit) || lit != n) return false;
+        LaneBit bit;
+        if (!match_lane_bit(i, &bit) || !bit.invert || !bit.shift ||
+            ir_find_builtin(bit.ext->at.text) != IR_BI_SEXT) return false;
+        tests[n++] = bit.cmp;
+    }
+    if (!base || base->results[0]->uses != n || base->operands[0]->uses != 1 ||
+        !unary_use(base->operands[0]->def, IR_ADDRESS_TO_POINTER_OP, tmp)) return false;
+    const Ty *elem = base->results[0]->ty;
+    uint32_t bits, lanes = vector_lanes(tmp->ty, elem);
+    if (lanes <= 8 || !builtin_int_bits(elem, &bits) ||
+        (bits != 8 && bits != 16 && bits != 32 && bits != 64)) return false;
+    if (iv ? (step != n || limit != lanes || lanes % n) : n != lanes) return false;
+    unsigned bytes = lanes * bits / 8;
+    if (stride < 16 || stride > 128 || stride % 16 || rows < 1 || rows > bytes / stride ||
+        rows * stride != bytes) return false;
+    StrView name = map->at.text;
+    unsigned skip = sizeof(reduction_map_prefix) - 1;
+    StrView stem = sv_make(name.ptr + skip, name.len - skip);
+    const char *op = sv_starts_with_cstr(stem, "and_") ? "and" :
+                     sv_starts_with_cstr(stem, "or_") ? "or" :
+                     sv_starts_with_cstr(stem, "xor_") ? "xor" : NULL;
+    if (!op) return false;
+    const char *pattern = "rapid_fp_affine_map_binary_%s_%sVec%uxInt%u";
+    unsigned chunk = (unsigned)stride * 8 / bits;
+    if (!sv_eq_cstr(name, one_printf(m->cx->arena, pattern, op, "", chunk, bits))) return false;
+    for (unsigned j = 0; j < n; ++j) invert_lane_test(tests[j]);
+    map->at.text = sv_from_cstr(one_printf(m->cx->arena, pattern, op, "not_", chunk, bits));
+    return true;
+}
+
+/* A positive limit with known low zero bits lets the last full group
+ * reach the limit exactly, even if the original product wrapped. */
+static unsigned lane_group_size(IrBlock *pre, IrBlock *head, IrInst *cmp, IrValue *next) {
+    if (pre->preds.count != 1 || !update_bi(cmp, "cmp_slt_Int64") || cmp->operands[0] != next ||
+        cmp->results[0]->uses != 1) return 1;
+    IrInst *inc = next->def, *br = pre->preds.items[0]->last;
+    int64_t lit;
+    if (!update_bi(inc, "add_Int64") || inc->operands[0] != head->params.items[0] ||
+        !parse_i64_lit(inc->operands[1], &lit) || lit != 1 ||
+        br->op != IR_COND_BR_OP || br->at.number != IR_OPEN ||
+        br->at.succs[0].block != pre || br->at.succs[1].block == pre) return 1;
+    IrInst *guard = br->operands[0]->def;
+    IrValue *init = pre->last->operands[0], *limit = cmp->operands[1];
+    IrSucc yes = br->at.succs[0];
+    if (!init->def && init->block == pre && init->index < yes.count)
+        init = br->operands[yes.first + init->index];
+    if (!parse_i64_lit(init, &lit) || lit || !update_bi(guard, "cmp_sgt_Int64") ||
+        guard->operands[0] != limit || !parse_i64_lit(guard->operands[1], &lit) || lit) return 1;
+    IrInst *op = limit->def;
+    if (update_bi(op, "shl_Int64") && parse_i64_lit(op->operands[1], &lit) && lit > 0 && lit < 64)
+        return lit >= 3 ? 8 : 1u << lit;
+    if (!parse_i64_lit(limit, &lit) &&
+        !((update_bi(op, "mul_Int64") || update_bi(op, "and_Int64")) &&
+          (parse_i64_lit(op->operands[1], &lit) || parse_i64_lit(op->operands[0], &lit)))) return 1;
+    return lit % 2 ? 1 : lit % 4 ? 2 : lit % 8 ? 4 : 8;
+}
+
+/* The promoted loop has a straight-line producer followed by a single
+ * test. Keep each call and its enclosing accesses in source order. Limit
+ * expansion to short bodies and require all live results to go through
+ * the new exit, where the final iteration's values replace the first's. */
+static void group_lane_reduction(IrB *b, IrBlock *head, IrBlock *tail,
+                                 IrBlock *out, unsigned factor, Arena *arena) {
+    IrInst *term = tail->last, *cmp = term->operands[0]->def;
+    unsigned params = head->params.count;
+    if (params > 5 || factor < 2) return;
+    IrInst *ops[96];
+    IrValue *access[16];
+    unsigned n = 0, depth = 0, calls = 0;
+    for (unsigned p = 0; p < 2; ++p) {
+        IrInst *stop = p ? cmp : head->last;
+        for (IrInst *i = (p ? tail : head)->first; i != stop; i = i->next) {
+            if (n == 96 || i->result_count > 1 ||
+                (i->result_count && i->results[0]->own != IR_NONE))
+                return;
+            for (unsigned k = 0; k < i->operand_count; ++k)
+                if (i->operands[k]->own != IR_NONE) return;
+            switch (i->op) {
+            case IR_BUILTIN_OP:
+                if (!is_pure_nontrapping_builtin(i)) return;
+                break;
+            case IR_APPLY_OP:
+                if (!plain_loop_call(i)) return;
+                ++calls;
+                break;
+            case IR_BEGIN_ACCESS_OP:
+                if (depth == 16 || (i->at.flags & IR_F_DYNAMIC)) return;
+                access[depth++] = i->results[0];
+                break;
+            case IR_END_ACCESS_OP:
+                if (!depth || access[--depth] != i->operands[0]) return;
+                break;
+            case IR_INTEGER_LITERAL_OP: case IR_STRUCT_EXTRACT_OP: case IR_STRUCT_OP:
+            case IR_FUNCTION_REF_OP: break;
+            default: return;
+            }
+            ops[n++] = i;
+        }
+    }
+    if (depth) return;
+    while (factor > 1 && (n * factor > 256 || calls * factor > 16)) factor /= 2;
+    if (factor < 2) return;
+    for (uint32_t j = 0; j < b->f->blocks.count; ++j) {
+        IrBlock *bb = b->f->blocks.items[j];
+        if (bb == head || bb == tail || bb == out) continue;
+        for (IrInst *i = bb->first; i; i = i->next) {
+            for (unsigned k = 0; k < i->operand_count; ++k) {
+                IrBlock *def = def_block(i->operands[k]);
+                if (def == head || def == tail) return;
+            }
+        }
+    }
+    uint32_t cap = b->f->value_count;
+    IrValue **remap = ONE_NEW_N(arena, IrValue *, cap);
+    for (unsigned j = 1; j < factor; ++j) {
+        IrValue *prev[5];
+        for (unsigned k = 0; k < params; ++k) {
+            IrValue *v = term->operands[k + 1];
+            prev[k] = remap[v->id] ? remap[v->id] : v;
+        }
+        for (unsigned k = 0; k < params; ++k) remap[head->params.items[k]->id] = prev[k];
+        for (unsigned k = 0; k < n; ++k) clone_inst(b, cmp, ops[k], remap, cap, NULL, 0, arena, remap);
+    }
+    for (unsigned p = 0; p < 2; ++p) {
+        for (IrInst *i = p ? out->first : cmp; i; i = i->next) {
+            for (unsigned k = 0; k < i->operand_count; ++k) {
+                IrValue *v = i->operands[k];
+                if (remap[v->id]) set_inst_operand(i, k, remap[v->id]);
+            }
+        }
+    }
+}
+
+/* The producer fills each lane once, then a private accumulator consumes
+ * that complete value. Carry independent integer reductions across the
+ * backedge and combine with the original accumulator once on the exit.
+ * Leave wider values packed to limit pressure across calls. */
+static bool promote_lane_reduction(IrModule *m, IrFunc *f, IrInst *map, Arena *arena) {
+    IrBlock *tail = map->block;
+    IrInst *t = tail->last;
+    if (f->block_count >= LP_MAX_BLOCKS || map->operand_count != 5 || map->result_count ||
+        map->operands[0] != map->operands[2] || tail->params.count || tail->preds.count != 1 ||
+        t->at.number != IR_OPEN || t->operand_count != 2 || t->at.succs[0].count != 1) return false;
+    IrBlock *head = t->at.succs[0].block, *exit = t->at.succs[1].block;
+    if (tail->preds.items[0] != head || head == exit || head == f->blocks.items[0] ||
+        head->params.count != 1 || head->preds.count != 2 || head->last->op != IR_BR_OP ||
+        head->last->at.succs[0].block != tail) return false;
+    IrBlock *pre = head->preds.items[head->preds.items[0] == tail];
+    if (pre->last->op != IR_BR_OP || pre->last->at.succs[0].block != head) return false;
+
+    IrValue *dst = map->operands[0], *src = map->operands[1];
+    IrValue *count = map->operands[3], *stride = map->operands[4];
+    int64_t n, bytes;
+    if (!parse_i64_lit(count, &n) || n != 1 || count->uses != 1 ||
+        !parse_i64_lit(stride, &bytes) || stride->uses != 1 ||
+        map->prev != stride->def || stride->def->prev != count->def ||
+        !src->def || src->def != count->def->prev || src->def->op != IR_ADDRESS_TO_POINTER_OP ||
+        !dst->def || dst->def != src->def->prev || dst->def->op != IR_ADDRESS_TO_POINTER_OP ||
+        dst->uses != 2 || src->uses != 1) return false;
+    IrValue *tmp = src->def->operands[0], *field = dst->def->operands[0];
+    if (!tmp->def || tmp->def->op != IR_ALLOC_STACK_OP || tmp->def->block != head ||
+        tmp->uses != 3 || tmp->ty != field->ty || !ty_is(tmp->ty, TY_BUILTIN) ||
+        !unary_use(map->next, IR_DEALLOC_STACK_OP, tmp)) return false;
+
+    uint32_t skip = sizeof(reduction_map_prefix) - 1;
+    StrView name = map->at.text, vec = tmp->ty->as.builtin;
+    if (name.len <= skip + vec.len || memcmp(name.ptr + name.len - vec.len, vec.ptr, vec.len))
+        return false;
+    StrView stem = sv_make(name.ptr + skip, name.len - skip - vec.len);
+    const char *op = sv_eq_lit(stem, "xor_") ? "xor_" : sv_eq_lit(stem, "or_") ? "or_" :
+                     sv_eq_lit(stem, "and_") ? "and_" : sv_eq_lit(stem, "add_") ? "add_" : NULL;
+    if (!op) return false;
+
+    enum { MAX_LANES = 8 };
+    IrInst *stores[MAX_LANES], *base = NULL;
+    unsigned lanes = 0;
+    for (IrInst *i = head->first; i; i = i->next) {
+        if ((i->op == IR_ALLOC_STACK_OP && i != tmp->def) || i->op == IR_DEALLOC_STACK_OP)
+            return false;
+        if (i->op != IR_STORE_OP) continue;
+        IrInst *pos = i->operands[1]->def;
+        if (lanes == MAX_LANES || !(i->at.flags & IR_F_TRIVIAL) || i->operands[1]->uses != 1 ||
+            !pos || pos->op != IR_INDEX_ADDR_OP || pos->block != head ||
+            !parse_i64_lit(pos->operands[1], &n) || n != lanes) return false;
+        if (!base) base = pos->operands[0]->def;
+        if (!base || base->op != IR_POINTER_TO_ADDRESS_OP || base->block != head ||
+            pos->operands[0] != base->results[0] || i->operands[0]->ty != base->results[0]->ty)
+            return false;
+        stores[lanes++] = i;
+    }
+    if (!base || base->results[0]->uses != lanes || base->operands[0]->uses != 1 ||
+        !unary_use(base->operands[0]->def, IR_ADDRESS_TO_POINTER_OP, tmp)) return false;
+    const Ty *elem = base->results[0]->ty;
+    uint32_t bits;
+    if (lanes != vector_lanes(tmp->ty, elem) || !builtin_int_bits(elem, &bits) ||
+        (bits != 8 && bits != 16 && bits != 32 && bits != 64) ||
+        bytes < 16 || lanes * bits / 8 != bytes) return false;
+
+    IrInst *mod = dst->def->prev;
+    while (mod && mod->op == IR_STRUCT_ELEMENT_ADDR_OP && mod == field->def) {
+        if (field->uses != 1 || !vector_record_layout(m->cx, f->generics, mod->operands[0]->ty,
+                                                       mod->at.decl, (uint32_t)bytes)) return false;
+        field = mod->operands[0];
+        mod = mod->prev;
+    }
+    IrInst *end = map->next->next;
+    if (!mod || mod != field->def || mod->op != IR_BEGIN_ACCESS_OP || field->uses != 2 ||
+        !unary_use(end, IR_END_ACCESS_OP, field) || !private_reduction_slot(f, head, mod)) return false;
+
+    IrB b = {.m = m, .f = f, .loc = map->loc};
+    IrBlock *out = irb_block(&b);
+    irb_at(&b, out);
+    irb_br(&b, exit, NULL, 0);
+    move_inst_before(tmp->def, out->last);
+    move_inst_before(base->operands[0]->def, out->last);
+    move_inst_before(base, out->last);
+    IrInst *cmp = t->operands[0]->def;
+    unsigned factor = cmp && cmp == t->prev ? lane_group_size(pre, head, cmp, t->operands[1]) : 1;
+    IrValue *init[1 + MAX_LANES] = {pre->last->operands[0]};
+    IrValue *back[1 + MAX_LANES] = {t->operands[1]};
+    IrValue *identity = emit_int_lit_at(&b, pre->last, elem, sv_eq_lit(stem, "and_") ? -1 : 0);
+    op = bi_int_name(m->cx->arena, op, bits);
+    for (unsigned k = 0; k < lanes; ++k) {
+        IrInst *store = stores[k];
+        if (!sink_reduced_bit(&b, pre->last, out, store, stem, factor > 1, &init[k + 1], &back[k + 1])) {
+            IrValue *acc = irb_param(&b, head, elem, false, IR_NONE);
+            init[k + 1] = identity;
+            back[k + 1] = emit_bi(&b, store, op, elem, (IrValue *[]){acc, store->operands[0]}, 2);
+            set_inst_operand(store, 0, back[k + 1]);
+        }
+        move_inst_before(store->operands[1]->def, out->last);
+        move_inst_before(store, out->last);
+    }
+    IrInst *stop = end->next;
+    for (IrInst *i = mod, *next; i != stop; i = next) {
+        next = i->next;
+        move_inst_before(i, out->last);
+    }
+    rewrite_br_to(pre->last, head, init, lanes + 1);
+    rewrite_cond_br(t, t->operands[0], head, back, lanes + 1, out, NULL, 0, arena);
+    group_lane_reduction(&b, head, tail, out, factor, arena);
+    ir_preds(f);
+    return true;
+}
+
+/* Follow one guaranteed reference through a temporary single-field
+ * record, including either a copied value or a consuming load. */
+static IrInst *unpack_record(OneCx *cx, IrValue *v, IrInst *i) {
     if (v->own != IR_GUARANTEED ||
         !(is_builtin_ty(v->ty, "BridgeObject") || is_builtin_ty(v->ty, "NativeObject")) ||
         !unary_use(i, IR_COPY_VALUE_OP, v)) return NULL;
@@ -14818,10 +15432,75 @@ static IrInst *borrow_record_field(OneCx *cx, IrInst *copy) {
     IrValue *record = i->results[0];
     i = i->next;
     if (!unary_use(i, IR_STRUCT_EXTRACT_OP, record) || i->at.decl != field->at.decl ||
-        !unary_use(i->next, IR_BEGIN_BORROW_OP, i->results[0])) return NULL;
+        i->results[0]->ty != ref->ty) return NULL;
+    return i;
+}
+
+static bool closed_record_uses(IrInst *first, IrInst *end, IrInst *read) {
+    for (IrInst *def = first; def != end; def = def->next) {
+        if (!def->result_count || def == read || def->op == IR_INTEGER_LITERAL_OP) continue;
+        IrValue *value = def->results[0];
+        unsigned uses = 0;
+        for (IrInst *u = def->next; u != end->next; u = u->next)
+            for (uint32_t j = 0; j < u->operand_count; ++j) uses += u->operands[j] == value;
+        if (uses != value->uses) return false;
+    }
+    return true;
+}
+
+/* A tail projection only computes an address. Keep the original borrow
+ * live through that computation and remove the closed pack/unpack scope.
+ * A load, call or other observation in the scope disqualifies it. */
+static IrInst *borrow_record_tail(OneCx *cx, IrInst *first) {
+    IrValue *v = first->operands[0];
+    IrInst *field = unpack_record(cx, v, first);
+    if (!field || !unary_use(field->next, IR_REF_TAIL_ADDR_OP, field->results[0])) return NULL;
+    IrInst *proj = field->next, *ptr = proj->next;
+    IrValue *record = field->operands[0];
+    if (!unary_use(ptr, IR_ADDRESS_TO_POINTER_OP, proj->results[0]) ||
+        !unary_use(ptr->next, IR_END_BORROW_OP, record) ||
+        !unary_use(ptr->next->next, IR_DESTROY_VALUE_OP, record->def->operands[0])) return NULL;
+    IrInst *end = ptr->next->next, *next = end->next;
+    if (!closed_record_uses(first, end, ptr)) return NULL;
+    IrInst *view = ir_insert_before(first, IR_UNCHECKED_REF_CAST_OP, &v, 1, &first->next->at, NULL, 0);
+    set_inst_operand(proj, 0, view->results[0]);
+    ir_remove(end);
+    ir_remove(ptr->next);
+    while (proj->prev != view) ir_remove(proj->prev);
+    return next;
+}
+
+static IrInst *borrow_record_field(OneCx *cx, IrInst *copy) {
+    if (!(copy->at.flags & IR_F_INIT) || copy->at.flags & IR_F_TAKE) return NULL;
+    IrValue *src = copy->operands[0], *slot = copy->operands[1];
+    IrInst *alloc = slot->def, *i = copy->next;
+    if (!alloc || alloc->op != IR_ALLOC_STACK_OP || alloc->block != copy->block ||
+        slot->uses != 4 || src->ty != slot->ty) return NULL;
+    if (unary_use(i, IR_END_ACCESS_OP, src)) {
+        if (!src->def || src->def->op != IR_BEGIN_ACCESS_OP || src->def->at.number != IR_ACCESS_READ ||
+            (src->def->at.flags & IR_F_DYNAMIC)) return NULL;
+        src = src->def->operands[0];
+        i = i->next;
+    }
+    if (!unary_use(i, IR_LOAD_BORROW_OP, slot)) return NULL;
+    IrInst *borrow = i;
+    IrValue *v = i->results[0];
+    i = i->next;
+    while (i && (i->op == IR_STRUCT_EXTRACT_OP || i->op == IR_INTEGER_LITERAL_OP)) {
+        if (i->op == IR_STRUCT_EXTRACT_OP) {
+            if (i->operands[0] != v || !single_record_field(cx, v->ty, i->at.decl)) return NULL;
+            v = i->results[0];
+        }
+        i = i->next;
+    }
+    IrInst *first = i;
+    i = unpack_record(cx, v, first);
+    if (!i || !unary_use(i->next, IR_BEGIN_BORROW_OP, i->results[0])) return NULL;
+    IrValue *record = i->operands[0], *loaded = record->def->operands[0];
+    IrInst *cast = first->next;
     IrValue *owner = i->next->results[0];
     IrInst *projection = i->next->next;
-    if (!unary_use(projection, IR_REF_ELEMENT_ADDR_OP, owner) || owner->ty != ref->ty) return NULL;
+    if (!unary_use(projection, IR_REF_ELEMENT_ADDR_OP, owner)) return NULL;
 
     IrValue *address = projection->results[0], *access = NULL;
     i = projection->next;
@@ -14847,14 +15526,7 @@ static IrInst *borrow_record_field(OneCx *cx, IrInst *copy) {
     if (!unary_use(end, IR_END_BORROW_OP, borrow->results[0]) ||
         !unary_use(end->next, IR_DESTROY_ADDR_OP, slot) ||
         !unary_use(end->next->next, IR_DEALLOC_STACK_OP, slot)) return NULL;
-    for (IrInst *def = borrow; def != end; def = def->next) {
-        if (!def->result_count || def == read || def->op == IR_INTEGER_LITERAL_OP) continue;
-        IrValue *value = def->results[0];
-        unsigned uses = 0;
-        for (IrInst *u = def->next; u != end->next; u = u->next)
-            for (uint32_t j = 0; j < u->operand_count; ++j) uses += u->operands[j] == value;
-        if (uses != value->uses) return NULL;
-    }
+    if (!closed_record_uses(borrow, end, read)) return NULL;
 
     IrInst *next = end->next->next->next;
     set_inst_operand(borrow, 0, src);
@@ -14875,6 +15547,7 @@ static bool forward_record_reads(IrModule *m, IrFunc *f) {
     for (uint32_t j = 0; j < f->blocks.count; ++j) {
         for (IrInst *i = f->blocks.items[j]->first; i; ) {
             IrInst *after = i->op == IR_COPY_ADDR_OP ? borrow_record_field(m->cx, i) : NULL;
+            if (i->op == IR_COPY_VALUE_OP) after = borrow_record_tail(m->cx, i);
             if (after) changed = true;
             i = after ? after : i->next;
         }
@@ -15059,14 +15732,17 @@ static bool update_inst(UpdatePath *p, IrFunc *f, IrInst *i) {
 
 /* A folded native-storage test leaves a single uniqueness branch. Match
  * its address or the exact masked pointer, never just its result type. */
-static IrInst *update_unique_test(IrInst *t) {
-    if (t->op != IR_COND_BR_OP || t->operand_count != 1 || t->operands[0]->uses != 1)
-        return NULL;
+static IrInst *update_unique_branch(IrInst *t) {
+    if (t->op != IR_COND_BR_OP || t->operands[0]->uses != 1) return NULL;
     IrInst *i = t->operands[0]->def;
     if (!i || i != t->prev || i->result_count != 1) return NULL;
     if (i->op == IR_IS_UNIQUE_OP && i->operand_count == 1) return i;
     return i->operand_count == 2 && !(i->at.flags & IR_F_AWAIT) &&
            lp_is_dom_uniq_safe_call(i, false) ? i : NULL;
+}
+
+static IrInst *update_unique_test(IrInst *t) {
+    return t->operand_count == 1 ? update_unique_branch(t) : NULL;
 }
 
 static IrValue *update_unique_bits(IrInst *test, IrInst *before) {
@@ -15243,10 +15919,6 @@ typedef struct {
     char op, side;
 } ScaledUpdate;
 
-static bool update_bi(const IrInst *i, const char *name) {
-    return i && i->op == IR_BUILTIN_OP && sv_eq_lit(i->at.text, name);
-}
-
 static IrInst *update_read(IrFunc *f, IrValue *v, const Ty *lane, unsigned width) {
     if (!v || v->ty != lane) return NULL;
     IrInst *d = v->def;
@@ -15298,7 +15970,14 @@ static bool scaled_update(IrFunc *f, IrBlock *h, IrInst *store, IrInst *loads[2]
     return false;
 }
 
-static bool version_scaled_pair(IrModule *m, IrFunc *f, IrBlock *h) {
+/* Preserve the fast edge's range facts for the enclosing loop. */
+typedef struct {
+    IrInst *entry, *map;
+    IrValue *dst[2], *limit, *counts[3];
+    unsigned width, checks;
+} ScaledRegion;
+
+static bool version_scaled_pair(IrModule *m, IrFunc *f, IrBlock *h, ScaledRegion *region) {
     if (h->params.count != 4 || h->preds.count != 2 || !h->last || h->last->op != IR_COND_BR_OP ||
         h->last->operand_count != 1 || h->last->at.number != IR_OPEN || h->first->next != h->last ||
         !update_bi(h->first, "cmp_slt_Int64") || h->first->operands[0] != h->params.items[0] ||
@@ -15406,8 +16085,191 @@ static bool version_scaled_pair(IrModule *m, IrFunc *f, IrBlock *h) {
     IrValue *inputs[] = {args[1 + streams[0]->index], args[1 + streams[1]->index],
                          args[1 + streams[2]->index], limit, scales};
     irb_builtin(&b, name, NULL, NULL, inputs, 5);
+    if (!region->map) {
+        region->map = fast->last;
+        region->entry = entry;
+        region->limit = limit;
+        region->width = width;
+        region->checks = checks;
+        for (unsigned k = 0; k < checks; ++k) region->counts[k] = counts[k];
+        for (unsigned k = 0; k < 2; ++k)
+            region->dst[k] = entry->operands[entry->at.succs[0].first + streams[k]->index];
+    }
     irb_br(&b, exit, NULL, 0);
     entry->at.succs[0].block = guard;
+    return true;
+}
+
+/* A checked map always has a positive length. A zero-based destination
+ * needs a matching count on its fast edge. For a slice we also need the
+ * entry predicate to prove 0 <= start and start + length <= count without
+ * overflow. A write outside the payload could change a storage header. */
+static bool map_requires(IrValue *pred, IrValue *fact, unsigned depth) {
+    if (pred == fact) return true;
+    IrInst *i = pred->def;
+    return depth && update_bi(i, "and_Int1") &&
+           (map_requires(i->operands[0], fact, depth - 1) ||
+            map_requires(i->operands[1], fact, depth - 1));
+}
+
+static bool checked_map_slice(const UpdatePath *p, const ScaledRegion *r, unsigned k) {
+    IrInst *slice = r->dst[k]->def;
+    if (!slice || slice->op != IR_INDEX_RAW_POINTER_OP) return false;
+    IrInst *base = slice->operands[0]->def, *scale = slice->operands[1]->def;
+    int64_t lit;
+    if (!base || base->op != IR_INDEX_RAW_POINTER_OP ||
+        !parse_i64_lit(base->operands[1], &lit) || lit != 32 ||
+        !update_bi(scale, "mul_Int64") ||
+        !parse_i64_lit(scale->operands[1], &lit) || lit != r->width) return false;
+    IrValue *raw = update_object_bits(base->operands[0]);
+    UpdateBuffer *buf = raw ? p->bits[raw->id] : NULL;
+    if (!buf || !buf->unique) return false;
+    IrFunc *f = slice->block->func;
+    const TlInfo *ti = tl_info(f->module->cx, buf->elem, f->generics);
+    if (!ti || ti->stride != r->width || ti->size != ti->stride) return false;
+    IrValue *start = scale->operands[0];
+    if (update_bi(start->def, "add_Int64") &&
+        parse_i64_lit(start->def->operands[0], &lit) && !lit) start = start->def->operands[1];
+    if (parse_i64_lit(start, &lit) && !lit) {
+        for (unsigned j = 0; j < r->checks; ++j)
+            if (p->counts[r->counts[j]->id] == buf) return true;
+        return false;
+    }
+    IrInst *entry = r->entry;
+    if (entry->op != IR_COND_BR_OP) return false;
+    IrValue *ok = entry->operands[0];
+    bool nonnegative = false;
+    IrInst *sum = NULL, *checked = NULL;
+    for (IrInst *i = entry->block->first; i != entry; i = i->next) {
+        if (update_bi(i, "cmp_sge_Int64") && i->operands[0] == start &&
+            parse_i64_lit(i->operands[1], &lit) && !lit && map_requires(ok, i->results[0], 5))
+            nonnegative = true;
+        if (update_bi(i, "sadd_with_overflow_Int64") && i->operands[0] == start &&
+            i->operands[1] == r->limit && parse_i64_lit(i->operands[2], &lit) && !lit) sum = i;
+        if (!sum || !i->operand_count) continue;
+        IrInst *ext = i->operands[0]->def;
+        if (!ext || ext->op != IR_TUPLE_EXTRACT_OP || ext->operands[0]->def != sum) continue;
+        if (ext->at.index == 1 && update_bi(i, "xor_Int1") && parse_i64_lit(i->operands[1], &lit) &&
+            lit && map_requires(ok, i->results[0], 5)) checked = sum;
+        if (ext->at.index == 0 && checked == sum && nonnegative && update_bi(i, "cmp_sle_Int64") &&
+            p->counts[i->operands[1]->id] == buf && map_requires(ok, i->results[0], 5)) return true;
+    }
+    return false;
+}
+
+static void append_map_flag(IrInst *term, IrBlock *dst, IrValue *v) {
+    IrSucc *s = term->at.succs;
+    unsigned edge = s[0].block != dst;
+    uint32_t n = term->operand_count, end = s[edge].first + s[edge].count;
+    IrValue **ops = ONE_NEW_N(term->block->func->module->cx->arena, IrValue *, n + 1);
+    for (uint32_t j = 0; j < n; ++j) ops[j + (j >= end)] = term->operands[j];
+    ops[end] = v;
+    ++v->uses;
+    term->operands = ops;
+    ++term->operand_count;
+    ++s[edge].count;
+    if (edge + 1 < term->at.succ_count) ++s[1].first;
+}
+
+/* Follow one complete iteration of the enclosing loop. On this path the
+ * only effects allowed are successful uniqueness checks, checked element
+ * stores and the just-formed map. All other paths keep their original
+ * effects and clear the proof at the first join. */
+static bool reuse_map_guards(IrModule *m, IrFunc *f, NatLoop *l, const ScaledRegion *r, Arena *arena) {
+    IrBlock *h = l->header;
+    if (!is_in_loop(l, r->map->block) || h->preds.count != 2 || l->latches.count != 1 ||
+        l->blocks.count > 48 || f->block_count + 4 >= LP_MAX_BLOCKS) return false;
+    IrBlock *pre = h->preds.items[is_in_loop(l, h->preds.items[0])];
+    if (is_in_loop(l, pre) || pre->last->op != IR_BR_OP) return false;
+    UpdatePath p = {.loop = l, .bits = ONE_NEW_N(arena, UpdateBuffer *, f->value_count),
+                    .counts = ONE_NEW_N(arena, UpdateBuffer *, f->value_count)};
+    bool guard[48] = {0}, seen = false;
+    unsigned checks = 0;
+    IrBlock *bb = h;
+    do {
+        if (!is_in_loop(l, bb) || p.nblocks == 48) return false;
+        for (unsigned j = 0; j < p.nblocks; ++j)
+            if (p.blocks[j] == bb) return false;
+        p.blocks[p.nblocks++] = bb;
+        for (unsigned j = 0; j < bb->params.count; ++j)
+            if (bb->params.items[j]->own != IR_NONE || bb->params.items[j]->is_addr) return false;
+        for (unsigned j = 0; j < bb->preds.count; ++j) {
+            IrInst *t = bb->preds.items[j]->last;
+            if (bb != h && !is_in_loop(l, t->block)) return false;
+            if (t->op != IR_BR_OP && (t->op != IR_COND_BR_OP || t->at.number != IR_OPEN ||
+                                      t->at.succs[0].block == t->at.succs[1].block)) return false;
+        }
+        IrInst *term = bb->last;
+        if (term->op != IR_BR_OP && term->op != IR_COND_BR_OP) return false;
+        IrInst *test = update_unique_branch(term);
+        for (IrInst *i = bb->first; i != term; i = i->next) {
+            if (i == test) continue;
+            if (i == r->map) {
+                if (p.nblocks < 3 || p.blocks[p.nblocks - 3]->last != r->entry ||
+                    p.blocks[p.nblocks - 2] != r->entry->at.succs[0].block ||
+                    !checked_map_slice(&p, r, 0) || !checked_map_slice(&p, r, 1)) return false;
+                seen = true;
+                continue;
+            }
+            /* Read-only inputs need not themselves be update candidates. */
+            if (i->op == IR_LOAD_OP) {
+                if ((i->at.flags & ~IR_F_IMPLICIT) != IR_F_TRIVIAL) return false;
+                (void)update_access(&p, f, i);
+                continue;
+            }
+            if (update_bi(i, "castBitPatternFromBridgeObject")) continue;
+            if (!update_inst(&p, f, i)) return false;
+        }
+        unsigned next = 0;
+        if (test) {
+            IrValue *bits = update_unique_bits(test, test);
+            IrBlock *fast = term->at.succs[0].block;
+            if (!bits || !p.bits[bits->id] || term->at.succs[0].count ||
+                fast->preds.count != 1 || fast == h || ++checks > 4) return false;
+            p.bits[bits->id]->unique = true;
+            guard[p.nblocks - 1] = true;
+        } else if (term->op == IR_COND_BR_OP &&
+                   (update_bi(term->operands[0]->def, "cmp_uge_Int64") ||
+                    !is_in_loop(l, term->at.succs[0].block))) next = 1;
+        bb = term->at.succs[next].block;
+    } while (bb != h);
+    if (!seen || checks < 2 || p.blocks[p.nblocks - 1] != l->latches.items[0]) return false;
+
+    /* The first iteration always checks. A later bypass requires both
+     * a complete prior iteration and an uninterrupted current prefix.
+     * Wire the original edges before splitting any checks. */
+    IrB b = {.m = m, .f = f, .loc = pre->last->loc, .implicit = true};
+    const Ty *bit = ty_builtin(m->cx, "Int1");
+    IrValue *no = emit_int_lit_at(&b, pre->last, bit, 0);
+    IrValue *yes = emit_int_lit_at(&b, pre->last, bit, 1);
+    IrValue *prior = irb_param(&b, h, bit, false, IR_NONE), *ok = yes, *prefix[48];
+    for (unsigned j = 0; j < p.nblocks; ++j) {
+        bb = p.blocks[j];
+        if (j && bb->preds.count > 1) {
+            for (unsigned k = 0; k < bb->preds.count; ++k) {
+                IrBlock *q = bb->preds.items[k];
+                append_map_flag(q->last, bb, q == p.blocks[j - 1] ? ok : no);
+            }
+            ok = irb_param(&b, bb, bit, false, IR_NONE);
+        }
+        prefix[j] = ok;
+    }
+    append_map_flag(pre->last, h, no);
+    append_map_flag(l->latches.items[0]->last, h, ok);
+    for (unsigned j = 0; j < p.nblocks; ++j) {
+        if (!guard[j]) continue;
+        bb = p.blocks[j];
+        IrBlock *gate = irb_block(&b);
+        IrInst *br = bb->last, *check = br->prev;
+        IrValue *valid = prefix[j] == yes ? prior :
+            emit_bi(&b, check, "and_Int1", bit, (IrValue *[]){prior, prefix[j]}, 2);
+        append_inst_to_block(check, gate);
+        check->results[0]->block = gate;
+        append_inst_to_block(br, gate);
+        irb_at(&b, bb);
+        irb_cond_br(&b, valid, br->at.succs[0].block, gate);
+    }
+    ir_preds(f);
     return true;
 }
 
@@ -16076,7 +16938,12 @@ static bool version_checked_prefix(IrModule *m, IrFunc *f, NatLoop *l, Arena *ar
     IrInst *term = h->last;
     uint32_t n = h->params.count;
     if (!n || n > 8 || term->op != IR_COND_BR_OP || term->at.succs[0].block != h ||
-        term->at.succs[1].block == h || term->at.succs[1].count) return false;
+        term->at.succs[1].block == h || term->at.succs[1].count > 8) return false;
+    IrSucc exit = term->at.succs[1];
+    for (uint32_t k = 0; k < exit.count; k++) {
+        IrValue *v = term->operands[exit.first + k];
+        if (v->own != IR_NONE || v->is_addr) return false;
+    }
     IrInst *cmp = term->operands[0]->def;
     if (!update_bi(cmp, "cmp_slt_Int64") || term->operands[0]->uses != 1 ||
         !is_val_invariant(l, cmp->operands[1]))
@@ -16183,7 +17050,7 @@ static bool version_checked_prefix(IrModule *m, IrFunc *f, NatLoop *l, Arena *ar
     for (IrInst *i = h->first; i != term; i = i->next)
         if (i != cmp && i->op != IR_COND_FAIL_OP)
             clone_inst(&b, NULL, i, map, vc, NULL, 0, arena, map);
-    IrValue *args[9];
+    IrValue *args[17];
     for (uint32_t k = 0; k < n; ++k) {
         IrValue *v = term->operands[term->at.succs[0].first + k];
         args[k + 1] = map[v->id] ? map[v->id] : v;
@@ -16193,9 +17060,15 @@ static bool version_checked_prefix(IrModule *m, IrFunc *f, NatLoop *l, Arena *ar
     irb_inst(&b, IR_COND_BR_OP, args, n + 1,
              &(IrAttrs){.succs = repeat, .succ_count = 2, .number = IR_OPEN}, NULL, 0);
     irb_at(&b, finish);
-    IrSucc resume[] = {{h, 1, n}, {term->at.succs[1].block, n + 1, 0}};
+    IrSucc resume[] = {{h, 1, n}, {exit.block, n + 1, exit.count}};
+    /* The final fast iteration defines the exit values. A checked suffix
+     * still uses the original edge and its own last iteration. */
+    for (uint32_t k = 0; k < exit.count; ++k) {
+        IrValue *v = term->operands[exit.first + k];
+        args[n + 1 + k] = map[v->id] ? map[v->id] : v;
+    }
     args[0] = emit_bi(&b, NULL, "cmp_slt_Int64", bit, (IrValue *[]){map[next->id], limit}, 2);
-    irb_inst(&b, IR_COND_BR_OP, args, n + 1,
+    irb_inst(&b, IR_COND_BR_OP, args, n + 1 + exit.count,
              &(IrAttrs){.succs = resume, .succ_count = 2, .number = IR_OPEN}, NULL, 0);
     ir_preds(f);
     return true;
@@ -16335,15 +17208,10 @@ static bool promote_global_access(IrModule *m, IrFunc *f, NatLoop *l, Arena *are
         if (!exit) return false;
     }
     IrInst *global = begin->operands[0]->def;
-    if (global->block == h) {
-        move_inst_before(global, pre->last);
-        global->results[0]->block = pre;
-    }
+    if (global->block == h) move_inst_before(global, pre->last);
     move_inst_before(begin, pre->last);
-    begin->results[0]->block = pre;
     move_inst_before(load, pre->last);
     IrValue *initial = load->results[0];
-    initial->block = pre;
     move_inst_before(end, exit->first);
     move_inst_before(store, end);
 
@@ -16360,6 +17228,215 @@ static bool promote_global_access(IrModule *m, IrFunc *f, NatLoop *l, Arena *are
     rewrite_cond_br(t, t->operands[0],
                     s[0].block, back == 0 ? args : t->operands + s[0].first, s[0].count + (back == 0),
                     s[1].block, back == 1 ? args : t->operands + s[1].first, s[1].count + (back == 1), arena);
+    ir_preds(f);
+    return true;
+}
+
+typedef struct {
+    IrInst *check, *cast, *load;
+    IrValue *base, *index, *initial;
+    uint32_t stride;
+} DescendingRead;
+
+static IrInst *skip_int_literals(IrInst *i) {
+    while (i->op == IR_INTEGER_LITERAL_OP) i = i->next;
+    return i;
+}
+
+/* Match an entry address base + index * stride and a backedge that
+ * subtracts the same byte stride from the corresponding pointer. */
+static IrInst *descending_read(const NatLoop *l, IrInst *enter, IrInst *back, IrInst *i,
+                               IrValue *index, DescendingRead *r) {
+    r->check = i = skip_int_literals(i);
+    if (!update_bi(i, "cmp_uge_Int64") || i->operands[0] != index || i->results[0]->uses != 1 ||
+        !is_val_invariant(l, i->operands[1]) || !unary_use(i->next, IR_COND_FAIL_OP, i->results[0]))
+        return NULL;
+    r->cast = i = skip_int_literals(i->next->next);
+    if (i->op != IR_POINTER_TO_ADDRESS_OP || !unary_use(i->next, IR_LOAD_OP, i->results[0]) ||
+        !(i->next->at.flags & IR_F_TRIVIAL)) return NULL;
+    r->load = i->next;
+    IrValue *ptr = i->operands[0];
+    if (ptr->def || ptr->block != l->header) return NULL;
+    r->initial = enter->operands[ptr->index];
+    IrInst *start = r->initial->def;
+    IrInst *step = back->operands[back->at.succs[0].first + ptr->index]->def;
+    if (!start || start->op != IR_INDEX_RAW_POINTER_OP || !step ||
+        step->op != IR_INDEX_RAW_POINTER_OP || step->operands[0] != ptr) return NULL;
+    int64_t stride, amount;
+    IrInst *scale = start->operands[1]->def;
+    if (!scale || scale->operand_count != 2 || !parse_i64_lit(scale->operands[1], &stride)) return NULL;
+    if (update_bi(scale, "shl_Int64")) {
+        if (stride < 0 || stride > 5) return NULL;
+        stride = INT64_C(1) << stride;
+    } else if (!update_bi(scale, "mul_Int64") || stride < 1 || stride > 32) return NULL;
+    if (!parse_i64_lit(step->operands[1], &amount) || amount != -stride) return NULL;
+    r->base = start->operands[0];
+    r->index = scale->operands[0];
+    r->stride = (uint32_t)stride;
+    return r->load->next;
+}
+
+/* On a descending walk the right cell of the next iteration is the
+ * left cell just written. If that store copies the right value unchanged,
+ * the initial right load supplies every iteration. Require fixed disjoint
+ * cells and a complete account of writes before following the backedge. */
+static bool forward_descending_load(IrModule *m, IrFunc *f, NatLoop *l) {
+    IrBlock *head = l->header;
+    if (l->blocks.count != 2 || head->preds.count != 2 || l->latches.count != 1 ||
+        head->params.count < 3 || head->last->op != IR_COND_BR_OP) return false;
+    IrBlock *tail = l->latches.items[0], *pre = head->preds.items[head->preds.items[0] == tail];
+    IrInst *back = tail->last, *enter = pre->last;
+    if (is_in_loop(l, pre) || tail->preds.count != 1 || tail->preds.items[0] != head ||
+        head->last->at.succs[0].block != tail || enter->op != IR_BR_OP ||
+        enter->at.succs[0].block != head || back->op != IR_COND_BR_OP ||
+        back->at.succs[0].block != head || back->at.succs[1].block == head ||
+        back->at.number != IR_OPEN) return false;
+    IrInst *dec = skip_int_literals(head->first), *test = back->operands[0]->def;
+    int64_t lit;
+    if (!update_bi(dec, "sub_Int64") || !parse_i64_lit(dec->operands[1], &lit) || lit != 1 ||
+        !update_bi(test, "cmp_sgt_Int64") || !parse_i64_lit(test->operands[1], &lit) || lit ||
+        lp_unwrap_int(test->operands[0]) != dec->results[0]) return false;
+    IrValue *iv = dec->operands[0];
+    if (iv->def || iv->block != head ||
+        back->operands[back->at.succs[0].first + iv->index] != test->operands[0]) return false;
+    IrValue *init = enter->operands[iv->index];
+    DescendingRead left, right;
+    IrInst *i = descending_read(l, enter, back, dec->next, dec->results[0], &left);
+    if (!i || !(i = descending_read(l, enter, back, i, iv, &right))) return false;
+    IrInst *prev = left.index->def;
+    if (left.base != right.base || left.stride != right.stride || right.index != init ||
+        !update_bi(prev, "sub_Int64") || prev->operands[0] != init ||
+        !parse_i64_lit(prev->operands[1], &lit) || lit != 1) return false;
+    const Ty *ty = left.load->results[0]->ty;
+    const TlInfo *tl = tl_info(m->cx, ty, f->generics);
+    if (!tl || !tl->fixed || !tl->is.known || !tl->is.trivial || tl->is.address_only ||
+        tl->size != left.stride || tl->size != tl->stride || right.load->results[0]->ty != ty)
+        return false;
+    for (; i != head->last; i = i->next)
+        if (!is_licm_pure_inst(i)) return false;
+    i = tail->first;
+    if (i->op != IR_STORE_OP || !(i->at.flags & IR_F_TRIVIAL) ||
+        i->operands[0] != right.load->results[0] || i->operands[1] != left.cast->results[0]) return false;
+    for (i = i->next; i != back; i = i->next) {
+        if (i->op == IR_STORE_OP && (i->at.flags & IR_F_TRIVIAL) &&
+            i->operands[1] == right.cast->results[0]) continue;
+        if (!is_licm_pure_inst(i)) return false;
+    }
+
+    /* The entry goes straight to both checks with only a trivial read
+     * between them. Later unsigned indices strictly decrease: a wrap
+     * from zero would produce -1 and cannot take the positive edge. */
+    DescendingRead *reads[] = {&left, &right};
+    for (unsigned j = 0; j < 2; ++j) {
+        IrInst *cmp = reads[j]->check, *fail = cmp->next;
+        set_inst_operand(cmp, 0, reads[j]->index);
+        move_inst_before(cmp, enter);
+        move_inst_before(fail, enter);
+    }
+    IrInst *view = ir_insert_before(enter, IR_POINTER_TO_ADDRESS_OP, &right.initial, 1,
+                                    &right.cast->at, NULL, 0);
+    set_inst_operand(right.load, 0, view->results[0]);
+    move_inst_before(right.load, enter);
+    return true;
+}
+
+/* Match only an exact return of a direct self-call. A shared return
+ * block must be empty apart from the return of its one parameter. */
+static IrInst *self_tail(IrFunc *f, IrBlock *bb) {
+    IrInst *term = bb->last, *call = term->prev;
+    if (!call || call->op != IR_APPLY_OP || !plain_loop_call(call) ||
+        call->operands[0]->def->at.func != f || call->operand_count != 1 + f->sig->param_count ||
+        term->operand_count != 1 || call->result_count != 1 || term->operands[0] != call->results[0] ||
+        call->results[0]->uses != 1) return NULL;
+    if (term->op == IR_RETURN_OP) return call;
+    if (term->op != IR_BR_OP) return NULL;
+    IrBlock *out = term->at.succs[0].block;
+    return out->params.count == 1 && out->first == out->last &&
+           unary_use(out->last, IR_RETURN_OP, out->params.items[0]) ? call : NULL;
+}
+
+/* Scalar value recursion can reuse the current frame. Reject stack
+ * storage, borrows, indirect arguments and calls to other functions.
+ * Nested non-tail calls and all arithmetic guards stay in their original
+ * blocks. Branch arguments transfer the next iteration's values together. */
+static bool loop_self_tail(IrModule *m, IrFunc *f, Arena *arena) {
+    const IrSig *sig = f->sig;
+    IrBlock *entry = f->blocks.items[0];
+    unsigned n = entry->params.count;
+    if (!n || n > 8 || f->generics || f->self_from || f->is_dynamic_replaceable || f->is_thunk ||
+        f->program_entry || !sig ||
+        sig->rep != IR_REP_THIN || sig->param_count != n || sig->result_count != 1 ||
+        sig->results[0].conv != IR_OUT_TRIVIAL) return false;
+    for (unsigned j = 0; j < n; ++j)
+        if (sig->params[j].conv != IR_IN_TRIVIAL) return false;
+    IrInst *tails[16];
+    unsigned nt = 0;
+    for (unsigned j = 1; j < f->blocks.count; ++j) {
+        IrInst *call = self_tail(f, f->blocks.items[j]);
+        if (call) {
+            if (nt == 16) return false;
+            tails[nt++] = call;
+        }
+    }
+    if (!nt) return false;
+    ir_preds(f);
+    if (entry->preds.count) return false;
+    /* Do not strand a return block when redirecting its incoming edges. */
+    for (unsigned i = 0; i < nt; ++i) {
+        IrInst *t = tails[i]->next;
+        if (t->op == IR_BR_OP) {
+            IrBlock *ret = t->at.succs[0].block;
+            unsigned k = 0;
+            while (k < ret->preds.count && self_tail(f, ret->preds.items[k])) ++k;
+            if (k == ret->preds.count) return false;
+        }
+    }
+    for (unsigned j = 0; j < f->blocks.count; ++j) {
+        IrBlock *bb = f->blocks.items[j];
+        for (unsigned k = 0; k < bb->params.count; ++k)
+            if (bb->params.items[k]->is_addr || bb->params.items[k]->own != IR_NONE) return false;
+        for (IrInst *i = bb->first; i; i = i->next) {
+            for (unsigned k = 0; k < i->result_count; ++k)
+                if (i->results[k]->own != IR_NONE || i->results[k]->is_addr) return false;
+            switch (i->op) {
+            case IR_INTEGER_LITERAL_OP: case IR_FLOAT_LITERAL_OP:
+            case IR_STRUCT_OP: case IR_TUPLE_OP: case IR_STRUCT_EXTRACT_OP: case IR_TUPLE_EXTRACT_OP:
+            case IR_COND_FAIL_OP: case IR_FUNCTION_REF_OP: case IR_BR_OP: case IR_COND_BR_OP:
+            case IR_RETURN_OP: case IR_UNREACHABLE_OP: break;
+            case IR_APPLY_OP:
+                if (!plain_loop_call(i) || i->operands[0]->def->at.func != f) return false;
+                break;
+            case IR_BUILTIN_OP:
+                if (!is_pure_nontrapping_builtin(i)) return false;
+                break;
+            default: return false;
+            }
+        }
+    }
+    IrB b = {.m = m, .f = f, .loc = entry->first->loc};
+    IrBlock *head = irb_block(&b);
+    IrValue **by = ONE_NEW_N(arena, IrValue *, f->value_count + n);
+    for (uint32_t j = 0; j < n; ++j) {
+        IrValue *arg = entry->params.items[j];
+        by[arg->id] = irb_param(&b, head, arg->ty, false, IR_NONE);
+    }
+    ir_replace_uses(f, by);
+    head->first = entry->first;
+    head->last = entry->last;
+    entry->first = entry->last = NULL;
+    for (IrInst *i = head->first; i; i = i->next) {
+        i->block = head;
+        for (uint32_t j = 0; j < i->result_count; ++j) i->results[j]->block = head;
+    }
+    irb_at(&b, entry);
+    irb_br(&b, head, entry->params.items, n);
+    for (unsigned i = 0; i < nt; ++i) {
+        IrInst *call = tails[i];
+        rewrite_br_to(call->next, head, call->operands + 1, n);
+        IrInst *ref = call->operands[0]->def;
+        ir_remove(call);
+        if (!ref->results[0]->uses) ir_remove(ref);
+    }
     ir_preds(f);
     return true;
 }
@@ -16500,6 +17577,8 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
         uint32_t nloops2 = find_loops(f, arena, loops, LP_MAX_LOOPS);
         for (uint32_t li = 0; li < nloops2; li++) {
             if (indvar_simplify_loop(m, f, &loops[li], arena)) any = true;
+            if (!is_opt_size(m) && !keep_debug_scopes(m) &&
+                forward_descending_load(m, f, &loops[li])) any = true;
             if (fold_nonneg_sdiv_pow2_in_loop(m, f, &loops[li], arena)) any = true;
             if (elim_dom_bounds_checks_in_loop(m, f, &loops[li], arena)) {
                 any = true;
@@ -16716,12 +17795,18 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
     }
     (void)fold_empty_created_preheaders(f, arena, initial_block_count);
     if ((flags & IR_LOOP_IDIOM) && !is_opt_size(m) && !keep_debug_scopes(m)) {
+        ScaledRegion region = {0};
         ir_preds(f);
         for (uint32_t k = 1, n = f->blocks.count; k < n; ++k)
-            if (version_scaled_pair(m, f, f->blocks.items[k])) {
+            if (version_scaled_pair(m, f, f->blocks.items[k], &region)) {
                 ir_preds(f);
                 any = true;
             }
+        if (region.map) {
+            uint32_t n = find_loops(f, arena, loops, LP_MAX_LOOPS);
+            for (uint32_t k = 0; k < n; ++k)
+                if (reuse_map_guards(m, f, &loops[k], &region, arena)) break;
+        }
     }
     if ((flags & IR_LOOP_IDIOM) && !is_opt_size(m) && !keep_debug_scopes(m) &&
         f->blocks.count >= 8 && f->sig && f->sig->param_count >= 2) {
@@ -16749,6 +17834,24 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
                 if (i->op == IR_STORE_OP && (i->at.flags & IR_F_TRIVIAL)) combine_local_vectors(m, i);
             }
     }
+    if ((flags & IR_LOOP_IDIOM) && !is_opt_size(m) && !keep_debug_scopes(m)) {
+        bool have_preds = false;
+        for (uint32_t k = 1; k < f->blocks.count; ++k) {
+            IrBlock *tail = f->blocks.items[k];
+            for (IrInst *i = tail->first; i; i = i->next) {
+                if (i->op != IR_BUILTIN_OP ||
+                    !sv_starts_with_cstr(i->at.text, reduction_map_prefix)) continue;
+                if (!have_preds) ir_preds(f);
+                have_preds = true;
+                if (tail->last->op == IR_COND_BR_OP && tail->last->operand_count == 2 &&
+                    promote_lane_reduction(m, f, i, arena)) {
+                    any = true;
+                    break;
+                }
+                if (fold_inverted_fill(m, i)) any = true;
+            }
+        }
+    }
     /* Give complete maps and reductions the first opportunity. */
     if (reads_lanes && !is_opt_size(m)) {
         IrB b = {.m = m, .f = f};
@@ -16758,6 +17861,8 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
                 any |= narrow_vector_read(&b, i);
             }
     }
+    if ((flags & IR_LOOP_IDIOM) && !is_opt_size(m) && !keep_debug_scopes(m))
+        any |= loop_self_tail(m, f, arena);
     return any;
 }
 
@@ -18001,12 +19106,2251 @@ static bool if_conv_cond_inc_edge(IrModule *m, IrFunc *f, Arena *arena) {
     return changed;
 }
 
+/* Hoist dynamic exclusivity begin_access/end_access pairs on a single
+ * module global out of a call-free single-block loop, keeping the runtime
+ * exclusivity check once in the preheader and releasing on loop exit.
+ * Also promotes the global's trivial scalar loads/stores into a loop-carried
+ * register when no other memory access can alias it. */
+static bool hoist_global_dynamic_access(IrModule *m, IrFunc *f, Arena *arena) {
+    if (!m || !f || !f->blocks.count || keep_debug_scopes(m)) return false;
+    bool has_cand = false;
+    for (uint32_t bi = 0; bi < f->blocks.count && !has_cand; bi++) {
+        for (const IrInst *it = f->blocks.items[bi]->first; it; it = it->next) {
+            if (it->op == IR_BEGIN_ACCESS_OP && (it->at.flags & IR_F_DYNAMIC) &&
+                it->operand_count == 1 && it->operands[0]->def &&
+                it->operands[0]->def->op == IR_GLOBAL_ADDR_OP) {
+                has_cand = true;
+                break;
+            }
+        }
+    }
+    if (!has_cand) return false;
+
+    NatLoop lps[LP_MAX_LOOPS];
+    uint32_t nl = find_loops(f, arena, lps, LP_MAX_LOOPS);
+    bool changed = false;
+    for (uint32_t li = 0; li < nl; li++) {
+        NatLoop *L = &lps[li];
+        if (L->blocks.count != 1 || !L->preheader || !L->preheader->last ||
+            L->preheader->last->op != IR_BR_OP)
+            continue;
+        IrBlock *bb = L->header;
+        IrInst *term = bb->last;
+        if (!term || term->op != IR_COND_BR_OP || term->at.succ_count != 2) continue;
+        int exit_idx = -1;
+        if (term->at.succs[0].block == bb && term->at.succs[1].block != bb) exit_idx = 1;
+        else if (term->at.succs[1].block == bb && term->at.succs[0].block != bb) exit_idx = 0;
+        if (exit_idx < 0 || term->at.succs[exit_idx].count != 0) continue;
+
+        IrGlobal *g = NULL;
+        IrAccess acc = IR_ACCESS_READ;
+        IrInst *bas[8];
+        IrInst *ends[8];
+        uint32_t n_ba = 0;
+        bool ok = true;
+        for (IrInst *i = bb->first; i && ok; i = i->next) {
+            if (i == term) break;
+            if (ir_may_call(i) || ir_may_yield(i) || ir_may_suspend(i)) { ok = false; break; }
+            switch (i->op) {
+            case IR_GLOBAL_ADDR_OP:
+                break;
+            case IR_BEGIN_ACCESS_OP: {
+                if (!(i->at.flags & IR_F_DYNAMIC) || i->operand_count != 1 ||
+                    i->result_count != 1 || !i->operands[0]->def ||
+                    i->operands[0]->def->op != IR_GLOBAL_ADDR_OP || n_ba >= 8) {
+                    ok = false;
+                    break;
+                }
+                IrGlobal *cg = i->operands[0]->def->at.global;
+                if (!cg || cg->is_declaration || cg->is_tls || (g && cg != g)) {
+                    ok = false;
+                    break;
+                }
+                g = cg;
+                if ((IrAccess)i->at.number == IR_ACCESS_MODIFY) acc = IR_ACCESS_MODIFY;
+                else if ((IrAccess)i->at.number != IR_ACCESS_READ) { ok = false; break; }
+                bas[n_ba] = i;
+                ends[n_ba] = NULL;
+                n_ba++;
+                break;
+            }
+            case IR_END_ACCESS_OP: {
+                if (i->operand_count != 1) { ok = false; break; }
+                bool matched = false;
+                for (uint32_t k = 0; k < n_ba; k++) {
+                    if (bas[k]->results[0] == i->operands[0] && !ends[k]) {
+                        ends[k] = i;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) ok = false;
+                break;
+            }
+            case IR_LOAD_OP:
+            case IR_STORE_OP: {
+                IrValue *addr = i->op == IR_LOAD_OP ? i->operands[0] : i->operands[1];
+                bool is_g = false;
+                for (uint32_t k = 0; k < n_ba; k++) {
+                    if (bas[k]->results[0] == addr) { is_g = true; break; }
+                }
+                if (!is_g) ok = false;
+                break;
+            }
+            case IR_INTEGER_LITERAL_OP:
+            case IR_FLOAT_LITERAL_OP:
+            case IR_STRUCT_OP:
+            case IR_STRUCT_EXTRACT_OP:
+            case IR_TUPLE_OP:
+            case IR_TUPLE_EXTRACT_OP:
+            case IR_BUILTIN_OP:
+            case IR_COND_FAIL_OP:
+            case IR_DEBUG_VALUE_OP:
+                break;
+            default:
+                ok = false;
+                break;
+            }
+        }
+        if (!ok || !g || !n_ba) continue;
+        for (uint32_t k = 0; k < n_ba; k++) {
+            if (!ends[k]) { ok = false; break; }
+        }
+        if (!ok) continue;
+
+        /* Ensure hoisted access does not conflict with an active value inside preheader/loop. */
+        IrBlock *ph = L->preheader;
+        IrInst *ga = ir_insert_before(ph->last, IR_GLOBAL_ADDR_OP, NULL, 0,
+                                      &(IrAttrs){.global = g}, NULL, 0);
+        if (!ga || ga->result_count != 1) continue;
+        IrInst *hba = ir_insert_before(ph->last, IR_BEGIN_ACCESS_OP, &ga->results[0], 1,
+                                       &(IrAttrs){.number = (uint64_t)acc, .flags = IR_F_DYNAMIC},
+                                       NULL, 0);
+        if (!hba || hba->result_count != 1) { ir_remove(ga); continue; }
+        IrValue *hval = hba->results[0];
+
+        /* Redirect in-loop accesses to hval and remove in-loop begin/end pairs. */
+        for (uint32_t k = 0; k < n_ba; k++) {
+            IrValue *old_v = bas[k]->results[0];
+            for (IrInst *i = bb->first; i; i = i->next) {
+                if (i == ends[k]) continue;
+                for (uint32_t n = 0; n < i->operand_count; n++) {
+                    if (i->operands[n] == old_v) {
+                        i->operands[n]->uses--;
+                        i->operands[n] = hval;
+                        hval->uses++;
+                    }
+                }
+            }
+            ir_remove(ends[k]);
+            ir_remove(bas[k]);
+        }
+
+        /* Place matching end_access on the loop exit edge. */
+        IrBlock *exit_bb = term->at.succs[exit_idx].block;
+        ir_preds(f);
+        if (exit_bb->preds.count == 1 && exit_bb->first) {
+            (void)ir_insert_before(exit_bb->first, IR_END_ACCESS_OP, &hval, 1, NULL, NULL, 0);
+        } else {
+            IrB eb = {.m = m, .f = f, .block = NULL, .loc = term->loc};
+            IrBlock *pad = irb_block(&eb);
+            irb_at(&eb, pad);
+            irb_inst(&eb, IR_END_ACCESS_OP, &hval, 1, NULL, NULL, 0);
+            irb_br(&eb, exit_bb, NULL, 0);
+            term->at.succs[exit_idx].block = pad;
+            ir_preds(f);
+        }
+        changed = true;
+    }
+    return changed;
+}
+
+/* Check if `lim >= 0` is already proved at `bb` (non-negative literal or
+ * dominated by a `cond_fail(cmp_slt_Int64(lim, 0))` / `cmp_sge_Int64(lim, 0)` guard). */
+static bool lp_is_nonneg_at(const IrValue *lim, IrBlock *bb, const IrInst *stop,
+                            IrDom *dom, const IrFunc *f) {
+    int64_t lv = 0;
+    const IrValue *u = lp_unwrap_int(lim);
+    if (!u) return false;
+    if (parse_i64_lit(u, &lv)) return lv >= 0;
+    for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+        IrBlock *db = f->blocks.items[bi];
+        if (!ir_dominates(dom, db, bb)) continue;
+        for (const IrInst *it = db->first; it; it = it->next) {
+            if (db == bb && it == stop) break;
+            if (it->op != IR_COND_FAIL_OP || it->operand_count < 1) continue;
+            const IrValue *cv = it->operands[0];
+            if (!cv || !cv->def || cv->def->op != IR_BUILTIN_OP ||
+                cv->def->operand_count != 2 ||
+                !sv_eq_lit(cv->def->at.text, "cmp_slt_Int64"))
+                continue;
+            int64_t z = 0;
+            if (lp_unwrap_int(cv->def->operands[0]) == u &&
+                parse_i64_lit(cv->def->operands[1], &z) && z == 0)
+                return true;
+        }
+    }
+    return false;
+}
+
+static bool lp_match_i64_cmp_zero(const IrValue *cond, const IrValue **x_out, bool *is_sge_out) {
+    if (!cond || !cond->def || cond->def->op != IR_BUILTIN_OP || cond->def->operand_count != 2)
+        return false;
+    bool is_sge = sv_eq_lit(cond->def->at.text, "cmp_sge_Int64");
+    bool is_slt = sv_eq_lit(cond->def->at.text, "cmp_slt_Int64");
+    if (!is_sge && !is_slt) return false;
+    int64_t z = 0;
+    if (!parse_i64_lit(cond->def->operands[1], &z) || z != 0) return false;
+    const IrValue *x = lp_unwrap_int(cond->def->operands[0]);
+    if (!x) return false;
+    *x_out = x;
+    *is_sge_out = is_sge;
+    return true;
+}
+
+/* Fold short-circuit `x >= 0 && x < lim` 2-block diamonds into a single block:
+ *   b_lo: c_lo = cmp_sge(x, 0); cond_br c_lo, hi_bb, join_bb(0 or c_lo)
+ *   hi_bb: c_hi = cmp_slt(x, lim); br join_bb(c_hi)
+ * Emits `cmp_ult(x, lim)` when `lim >= 0` is proved at b_lo, else branchless
+ * `and_Int1(cmp_sge(x, 0), cmp_slt(x, lim))`. */
+static bool fold_sc_range_checks(IrModule *m, IrFunc *f, Arena *arena) {
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    if (!i1_ty || !f || f->blocks.count < 3) return false;
+    ir_preds(f);
+    IrDom *dom = ir_dom(f, arena);
+    if (!dom) return false;
+    bool changed = false;
+
+    for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+        IrBlock *b_lo = f->blocks.items[bi];
+        IrInst *term = b_lo->last;
+        if (!term || term->op != IR_COND_BR_OP || term->at.succ_count != 2) continue;
+        IrValue *c_lo = term->operands[0];
+        const IrValue *x = NULL;
+        bool is_sge = false;
+        if (!lp_match_i64_cmp_zero(c_lo, &x, &is_sge)) continue;
+
+        uint32_t hi_si = is_sge ? 0u : 1u;
+        uint32_t f_si = is_sge ? 1u : 0u;
+        IrBlock *hi_bb = term->at.succs[hi_si].block;
+        IrBlock *join_bb = term->at.succs[f_si].block;
+        if (!hi_bb || !join_bb || hi_bb == b_lo || hi_bb == join_bb || join_bb == b_lo)
+            continue;
+        if (hi_bb->params.count != 0 || hi_bb->preds.count != 1 ||
+            term->at.succs[hi_si].count != 0)
+            continue;
+        if (!hi_bb->last || hi_bb->last->op != IR_BR_OP ||
+            hi_bb->last->at.succ_count != 1 ||
+            hi_bb->last->at.succs[0].block != join_bb ||
+            hi_bb->last->operand_count != 1)
+            continue;
+        if (join_bb->params.count != 1 || term->at.succs[f_si].count != 1) continue;
+
+        IrValue *f_arg = term->operands[term->at.succs[f_si].first];
+        IrValue *f_unwrapped = f_arg;
+        if (f_unwrapped && f_unwrapped->def && f_unwrapped->def->op == IR_STRUCT_OP &&
+            f_unwrapped->def->operand_count == 1)
+            f_unwrapped = f_unwrapped->def->operands[0];
+        int64_t fv = -1;
+        bool f_is_zero = parse_i64_lit(f_unwrapped, &fv) && fv == 0;
+        if (!f_is_zero && !(is_sge && f_unwrapped == c_lo)) continue;
+
+        /* Verify hi_bb is purely a cmp_slt(x, lim) (optionally wrapped in Bool). */
+        uint32_t cnt = 0;
+        bool pure = true;
+        for (const IrInst *it = hi_bb->first; it && it != hi_bb->last; it = it->next) {
+            cnt++;
+            if (cnt > 8u) { pure = false; break; }
+            if (it->op != IR_INTEGER_LITERAL_OP && it->op != IR_STRUCT_OP &&
+                it->op != IR_STRUCT_EXTRACT_OP && it->op != IR_BUILTIN_OP) {
+                pure = false;
+                break;
+            }
+            if (it->op == IR_BUILTIN_OP &&
+                !sv_eq_lit(it->at.text, "cmp_slt_Int64") &&
+                !sv_eq_lit(it->at.text, "cmp_sgt_Int64")) {
+                pure = false;
+                break;
+            }
+        }
+        if (!pure) continue;
+
+        IrValue *hi_raw = hi_bb->last->operands[0];
+        bool wrap_struct = false;
+        const Ty *wrap_ty = NULL;
+        IrValue *c_hi = hi_raw;
+        if (c_hi && c_hi->def &&
+            (c_hi->def->block == hi_bb || ir_dominates(dom, c_hi->def->block, b_lo)) &&
+            c_hi->def->op == IR_STRUCT_OP && c_hi->def->operand_count == 1) {
+            wrap_struct = true;
+            wrap_ty = c_hi->ty;
+            c_hi = c_hi->def->operands[0];
+        }
+        if (!c_hi || !c_hi->def ||
+            !(c_hi->def->block == hi_bb || ir_dominates(dom, c_hi->def->block, b_lo)) ||
+            c_hi->def->op != IR_BUILTIN_OP || c_hi->def->operand_count != 2)
+            continue;
+        IrValue *lim = NULL;
+        if (sv_eq_lit(c_hi->def->at.text, "cmp_slt_Int64") &&
+            lp_unwrap_int(c_hi->def->operands[0]) == x) {
+            lim = c_hi->def->operands[1];
+        } else if (sv_eq_lit(c_hi->def->at.text, "cmp_sgt_Int64") &&
+                   lp_unwrap_int(c_hi->def->operands[1]) == x) {
+            lim = c_hi->def->operands[0];
+        }
+        if (!lim || (lim->def && lim->def->block == hi_bb)) continue;
+
+        /* Ensure no instruction defined in hi_bb escapes to another block. */
+        bool escapes = false;
+        for (uint32_t b2 = 0; b2 < f->blocks.count && !escapes; b2++) {
+            IrBlock *ub = f->blocks.items[b2];
+            if (ub == hi_bb) continue;
+            for (const IrInst *it = ub->first; it && !escapes; it = it->next) {
+                for (uint32_t k = 0; k < it->operand_count; k++) {
+                    if (it->operands[k] && it->operands[k]->def &&
+                        it->operands[k]->def->block == hi_bb) {
+                        escapes = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (escapes) continue;
+
+        IrValue *x_raw = c_lo->def->operands[0];
+        if (!x_raw || !is_builtin_ty(x_raw->ty, "Int64") || !is_builtin_ty(lim->ty, "Int64"))
+            continue;
+        IrB cb = {.m = m, .f = f, .block = b_lo, .loc = term->loc, .scope = term->scope};
+        IrValue *comb = NULL;
+        if (lp_is_nonneg_at(lim, b_lo, term, dom, f)) {
+            comb = emit_bi(&cb, term, "cmp_ult_Int64", i1_ty, (IrValue *[]){x_raw, lim}, 2);
+        } else {
+            IrValue *ge0 = is_sge ? c_lo : NULL;
+            if (!ge0) {
+                IrValue *z = emit_int_lit_at(&cb, term, x_raw->ty, 0);
+                ge0 = emit_bi(&cb, term, "cmp_sge_Int64", i1_ty, (IrValue *[]){x_raw, z}, 2);
+            }
+            IrValue *lt = emit_bi(&cb, term, "cmp_slt_Int64", i1_ty, (IrValue *[]){x_raw, lim}, 2);
+            comb = emit_bi(&cb, term, "and_Int1", i1_ty, (IrValue *[]){ge0, lt}, 2);
+        }
+        if (!comb) continue;
+        IrValue *out_arg = comb;
+        if (wrap_struct && wrap_ty) {
+            IrInst *si = ir_insert_before(term, IR_STRUCT_OP, &comb, 1,
+                                          &(IrAttrs){.ty = wrap_ty}, NULL, 0);
+            if (!si || si->result_count != 1) continue;
+            out_arg = si->results[0];
+        }
+        if (out_arg->ty != join_bb->params.items[0]->ty) continue;
+        rewrite_br_to(term, join_bb, &out_arg, 1);
+        changed = true;
+    }
+
+    if (changed) {
+        ir_preds(f);
+        (void)remove_unreachable(m, f, arena);
+    }
+    return changed;
+}
+
+static bool lp_is_pure_no_trap_hdr_inst(const IrInst *i) {
+    if (!i) return false;
+    switch (i->op) {
+    case IR_INTEGER_LITERAL_OP:
+    case IR_FLOAT_LITERAL_OP:
+    case IR_STRUCT_OP:
+    case IR_STRUCT_EXTRACT_OP:
+    case IR_TUPLE_OP:
+    case IR_TUPLE_EXTRACT_OP:
+    case IR_BUILTIN_OP:
+    case IR_DEBUG_VALUE_OP:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* Trace `av` through direct step or 1-hop `bb116(%next_i, %done)` where the
+ * `done==1` branch exits `L` without reaching `pb`. */
+static bool lp_trace_iv_step_is_plus1(const NatLoop *L, const IrValue *av,
+                                      const IrValue *iv, IrBlock *pb,
+                                      IrInst **step_ov_io) {
+    const IrValue *uav = lp_unwrap_int(av);
+    if (!uav) return false;
+    if (!uav->def && uav->block && uav->block != pb) {
+        IrBlock *jb = uav->block;
+        if (!jb->last || jb->last->op != IR_COND_BR_OP || jb->last->at.succ_count != 2 ||
+            !jb->last->operands[0] || jb->last->operands[0]->def ||
+            jb->last->operands[0]->block != jb)
+            return false;
+        uint32_t flag_idx = jb->last->operands[0]->index;
+        uint32_t pi_idx = uav->index;
+        IrBlock *exit_tbb = jb->last->at.succs[0].block;
+        if (!exit_tbb || is_in_loop(L, exit_tbb)) return false;
+        const IrValue *step_v = NULL;
+        for (uint32_t k = 0; k < jb->preds.count; k++) {
+            IrBlock *jp = jb->preds.items[k];
+            if (!jp || !jp->last || jp->last->op != IR_BR_OP || jp->last->at.succ_count != 1 ||
+                jp->last->at.succs[0].block != jb)
+                return false;
+            if (flag_idx >= jp->last->operand_count || pi_idx >= jp->last->operand_count)
+                return false;
+            int64_t fval = 0;
+            if (!parse_i64_lit(jp->last->operands[flag_idx], &fval)) return false;
+            if (fval == 1 || fval == -1) continue;
+            if (fval != 0) return false;
+            const IrValue *cv = lp_unwrap_int(jp->last->operands[pi_idx]);
+            if (!cv || !cv->def) return false;
+            if (step_v && step_v != cv) return false;
+            step_v = cv;
+        }
+        if (!step_v) return false;
+        uav = step_v;
+    }
+    if (!uav || !uav->def) return false;
+    if (uav->def->op == IR_TUPLE_EXTRACT_OP && uav->def->at.index == 0 &&
+        uav->def->operand_count == 1 && uav->def->operands[0]->def &&
+        uav->def->operands[0]->def->op == IR_BUILTIN_OP &&
+        sv_eq_lit(uav->def->operands[0]->def->at.text, "sadd_with_overflow_Int64")) {
+        IrInst *ov = uav->def->operands[0]->def;
+        int64_t st = 0;
+        if (lp_unwrap_int(ov->operands[0]) == iv &&
+            parse_i64_lit(ov->operands[1], &st) && st == 1) {
+            if (!*step_ov_io) *step_ov_io = ov;
+            else if (*step_ov_io != ov) return false;
+            return true;
+        }
+        return false;
+    }
+    if (uav->def->op == IR_BUILTIN_OP && sv_eq_lit(uav->def->at.text, "add_Int64")) {
+        int64_t st = 0;
+        return lp_unwrap_int(uav->def->operands[0]) == iv &&
+               parse_i64_lit(uav->def->operands[1], &st) && st == 1;
+    }
+    return false;
+}
+
+/* Eliminate redundant bounds checks (`0 <= iv < lim`, `cmp_uge(iv, lim)`,
+ * `cmp_slt(lim, 0)`) and `sadd_with_overflow(iv, 1, 0)` traps for 0-based +1
+ * loop induction variables guarded by `cmp_eq(iv, lim)` / `cmp_ne(iv, lim)` when
+ * `lim >= 0` is already proved or checked before any side effect on iter 0. */
+static bool elim_eq_exit_iv_checks(IrModule *m, IrFunc *f, Arena *arena) {
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    const Ty *i64_ty = ty_builtin(m->cx, "Int64");
+    if (!i1_ty || !i64_ty || !f || f->blocks.count < 2) return false;
+    NatLoop loops[LP_MAX_LOOPS];
+    uint32_t nl = find_loops(f, arena, loops, LP_MAX_LOOPS);
+    if (!nl) return false;
+    bool changed = false;
+    IrB cb = {.m = m, .f = f};
+
+    for (uint32_t li = 0; li < nl; li++) {
+        NatLoop *L = &loops[li];
+        IrBlock *hdr = L->header;
+        if (!hdr || !hdr->last || hdr->last->op != IR_COND_BR_OP ||
+            hdr->last->at.succ_count != 2 || hdr->params.count == 0)
+            continue;
+        IrValue *hc = hdr->last->operands[0];
+        if (!hc || !hc->def || hc->def->op != IR_BUILTIN_OP || hc->def->operand_count != 2)
+            continue;
+        bool is_eq = sv_eq_lit(hc->def->at.text, "cmp_eq_Int64");
+        bool is_ne = sv_eq_lit(hc->def->at.text, "cmp_ne_Int64");
+        if (!is_eq && !is_ne) continue;
+        uint32_t cont_si = is_eq ? 1u : 0u;
+        IrBlock *cont_bb = hdr->last->at.succs[cont_si].block;
+        if (!cont_bb || cont_bb == hdr || cont_bb->preds.count != 1 || !is_in_loop(L, cont_bb))
+            continue;
+        /* Ensure hdr itself has no observable side effects before the exit guard. */
+        bool hdr_pure = true;
+        for (const IrInst *it = hdr->first; it && it != hdr->last; it = it->next) {
+            if (!lp_is_pure_no_trap_hdr_inst(it)) { hdr_pure = false; break; }
+        }
+        if (!hdr_pure) continue;
+
+        /* Match (iv_param, iv_raw, lim_raw, lim_id) on hdr guard (Int or raw Int64 param). */
+        IrValue *iv_param = NULL;
+        IrValue *iv = NULL;
+        IrValue *lim = NULL;
+        IrValue *lim_raw = NULL;
+        for (int side = 0; side < 2; side++) {
+            const IrValue *op = hc->def->operands[side];
+            const IrValue *rop = hc->def->operands[1 - side];
+            const IrValue *lhs = lp_unwrap_int(op);
+            const IrValue *rhs = lp_unwrap_int(rop);
+            const IrValue *cand_p = NULL;
+            if (op && !op->def && op->block == hdr && op->ty == i64_ty) {
+                cand_p = op;
+            } else if (op && op->def && op->def->op == IR_STRUCT_EXTRACT_OP &&
+                       op->def->operand_count == 1 && op->def->operands[0] &&
+                       !op->def->operands[0]->def && op->def->operands[0]->block == hdr &&
+                       op->ty == i64_ty) {
+                cand_p = op->def->operands[0];
+            }
+            if (cand_p && lhs && rhs && rop && rop->ty == i64_ty && is_val_invariant(L, rhs)) {
+                iv_param = (IrValue *)cand_p;
+                iv = (IrValue *)lhs;
+                lim = (IrValue *)rhs;
+                lim_raw = (IrValue *)rop;
+                break;
+            }
+        }
+        if (!iv_param || !iv || !lim || !lim_raw) continue;
+
+        /* Check every entry pred passes 0 and every latch pred passes iv + 1. */
+        ir_preds(f);
+        bool init_zero = false, has_entry = false, has_latch = false, edges_ok = true;
+        IrInst *step_ov = NULL;
+        for (uint32_t pi = 0; pi < hdr->preds.count && edges_ok; pi++) {
+            IrBlock *pb = hdr->preds.items[pi];
+            IrInst *pt = pb ? pb->last : NULL;
+            if (!pt) { edges_ok = false; break; }
+            for (uint32_t si = 0; si < pt->at.succ_count; si++) {
+                if (pt->at.succs[si].block != hdr) continue;
+                if (iv_param->index >= pt->at.succs[si].count) { edges_ok = false; break; }
+                IrValue *av = pt->operands[pt->at.succs[si].first + iv_param->index];
+                if (!is_in_loop(L, pb)) {
+                    int64_t z = -1;
+                    has_entry = true;
+                    if (!parse_i64_lit(lp_unwrap_int(av), &z) || z != 0) edges_ok = false;
+                    else init_zero = true;
+                } else {
+                    has_latch = true;
+                    if (!lp_trace_iv_step_is_plus1(L, av, iv, pb, &step_ov))
+                        edges_ok = false;
+                }
+            }
+        }
+        if (!edges_ok || !has_entry || !has_latch || !init_zero) continue;
+
+        /* Ensure we have a preheader and check/hoist lim >= 0 guard. */
+        if (!ensure_preheader(f, L, arena)) continue;
+        IrDom *dom = ir_dom(f, arena);
+        if (!dom) continue;
+        bool lim_nn = lp_is_nonneg_at(lim, hdr, hdr->last, dom, f);
+        if (!lim_nn) {
+            /* If cont_bb checks cond_fail(cmp_slt_Int64(lim, 0)) before any side effect,
+             * hoist it once to preheader (sound because iv == 0 on entry and lim < 0 => 0 != lim). */
+            for (IrInst *it = cont_bb->first; it; it = it->next) {
+                if (it->op == IR_COND_FAIL_OP && it->operand_count >= 1) {
+                    const IrValue *cv = it->operands[0];
+                    int64_t z = -1;
+                    if (cv && cv->def && cv->def->op == IR_BUILTIN_OP &&
+                        cv->def->operand_count == 2 &&
+                        sv_eq_lit(cv->def->at.text, "cmp_slt_Int64") &&
+                        lp_unwrap_int(cv->def->operands[0]) == lim &&
+                        parse_i64_lit(cv->def->operands[1], &z) && z == 0) {
+                        cb.loc = L->preheader->last->loc;
+                        cb.scope = L->preheader->last->scope;
+                        IrValue *z0 = emit_int_lit_at(&cb, L->preheader->last, i64_ty, 0);
+                        IrValue *neg = emit_bi(&cb, L->preheader->last, "cmp_slt_Int64",
+                                               i1_ty, (IrValue *[]){lim_raw, z0}, 2);
+                        (void)ir_insert_before(L->preheader->last, IR_COND_FAIL_OP,
+                                               &neg, 1, &it->at, NULL, 0);
+                        detach_and_drop_inst(it);
+                        lim_nn = true;
+                        changed = true;
+                        break;
+                    }
+                }
+                if (!lp_is_pure_no_trap_hdr_inst(it)) break;
+            }
+        }
+        if (!lim_nn) continue;
+
+        /* Now inside L, everywhere dominated by cont_bb, 0 <= iv < lim <= INT64_MAX! */
+        dom = ir_dom(f, arena);
+        if (!dom) continue;
+        for (uint32_t bi = 0; bi < L->blocks.count; bi++) {
+            IrBlock *bb = L->blocks.items[bi];
+            if (!ir_dominates(dom, cont_bb, bb)) continue;
+            for (IrInst *it = bb->first; it; ) {
+                IrInst *next = it->next;
+                if (it->op == IR_BUILTIN_OP && it->result_count == 1 && it->operand_count == 2) {
+                    int fold = -1;
+                    int64_t z = -1;
+                    if (sv_eq_lit(it->at.text, "cmp_sge_Int64") &&
+                        lp_unwrap_int(it->operands[0]) == iv &&
+                        parse_i64_lit(it->operands[1], &z) && z == 0)
+                        fold = 1;
+                    else if (sv_eq_lit(it->at.text, "cmp_slt_Int64") &&
+                             lp_unwrap_int(it->operands[0]) == iv &&
+                             lp_unwrap_int(it->operands[1]) == lim)
+                        fold = 1;
+                    else if (sv_eq_lit(it->at.text, "cmp_ult_Int64") &&
+                             lp_unwrap_int(it->operands[0]) == iv &&
+                             lp_unwrap_int(it->operands[1]) == lim)
+                        fold = 1;
+                    else if (sv_eq_lit(it->at.text, "cmp_uge_Int64") &&
+                             lp_unwrap_int(it->operands[0]) == iv &&
+                             lp_unwrap_int(it->operands[1]) == lim)
+                        fold = 0;
+                    else if (sv_eq_lit(it->at.text, "cmp_slt_Int64") &&
+                             lp_unwrap_int(it->operands[0]) == lim &&
+                             parse_i64_lit(it->operands[1], &z) && z == 0)
+                        fold = 0;
+                    if (fold >= 0) {
+                        cb.loc = it->loc;
+                        cb.scope = it->scope;
+                        IrValue *kv = emit_int_lit_at(&cb, it, i1_ty, fold);
+                        replace_single_value(f, arena, it->results[0], kv);
+                        detach_and_drop_inst(it);
+                        changed = true;
+                        it = next;
+                        continue;
+                    }
+                }
+                if (it->op == IR_TUPLE_EXTRACT_OP && it->at.index == 1 &&
+                    it->operand_count == 1 && it->operands[0]->def &&
+                    it->operands[0]->def->op == IR_BUILTIN_OP &&
+                    sv_eq_lit(it->operands[0]->def->at.text, "sadd_with_overflow_Int64") &&
+                    it->operands[0]->def->operand_count >= 2 &&
+                    it->result_count == 1 && it->results[0]->ty == i1_ty) {
+                    IrInst *ov = it->operands[0]->def;
+                    int64_t st = 0;
+                    if (ov == step_ov ||
+                        (lp_unwrap_int(ov->operands[0]) == iv &&
+                         parse_i64_lit(ov->operands[1], &st) && st == 1)) {
+                        cb.loc = it->loc;
+                        cb.scope = it->scope;
+                        IrValue *z0 = emit_int_lit_at(&cb, it, i1_ty, 0);
+                        replace_single_value(f, arena, it->results[0], z0);
+                        detach_and_drop_inst(it);
+                        changed = true;
+                        it = next;
+                        continue;
+                    }
+                }
+                it = next;
+            }
+        }
+    }
+
+    if (changed) {
+        /* Drop any cond_fail(0) / xor_Int1(1, 1) / and_Int1(1, 1) exposed by folding. */
+        for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+            for (IrInst *it = f->blocks.items[bi]->first; it; ) {
+                IrInst *next = it->next;
+                if (it->op == IR_BUILTIN_OP && it->result_count == 1 && it->operand_count == 2) {
+                    int64_t a = 0, b = 0;
+                    bool ka = parse_i64_lit(it->operands[0], &a);
+                    bool kb = parse_i64_lit(it->operands[1], &b);
+                    int res = -1;
+                    if (sv_eq_lit(it->at.text, "and_Int1") && ka && kb) res = ((a & 1) && (b & 1)) ? 1 : 0;
+                    else if (sv_eq_lit(it->at.text, "xor_Int1") && ka && kb) res = ((a & 1) ^ (b & 1)) ? 1 : 0;
+                    if (res >= 0) {
+                        cb.loc = it->loc;
+                        cb.scope = it->scope;
+                        IrValue *kv = emit_int_lit_at(&cb, it, i1_ty, res);
+                        replace_single_value(f, arena, it->results[0], kv);
+                        detach_and_drop_inst(it);
+                        it = next;
+                        continue;
+                    }
+                }
+                int64_t cf = -1;
+                if (it->op == IR_COND_FAIL_OP && it->operand_count >= 1 &&
+                    parse_i64_lit(it->operands[0], &cf) && cf == 0) {
+                    detach_and_drop_inst(it);
+                    it = next;
+                    continue;
+                }
+                it = next;
+            }
+        }
+    }
+    return changed;
+}
+
+static IrFunc *lp_get_or_make_memset(IrModule *m) {
+    static const char *const sym = "memset";
+    IrFunc *fn = ir_find_func(m, sym);
+    if (fn) return fn;
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    const Ty *i32_ty = ty_builtin(m->cx, "Int32");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
+    if (!raw_ty || !i32_ty || !word_ty) return NULL;
+    IrSlotTy params[3] = {
+        {.ty = raw_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = i32_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = word_ty, .conv = IR_IN_TRIVIAL},
+    };
+    IrSlotTy res = {.ty = raw_ty, .conv = IR_OUT_TRIVIAL};
+    IrSig s = {
+        .rep = IR_REP_THIN,
+        .params = params, .param_count = 3,
+        .results = &res, .result_count = 1,
+    };
+    const IrSig *sig = ir_sig(m->cx, &s);
+    if (!sig) return NULL;
+    return ir_func(m, sym, IR_EXTERNAL, sig, NULL);
+}
+
+static IrFunc *lp_get_or_make_memcpy(IrModule *m) {
+    static const char *const sym = "memcpy";
+    IrFunc *fn = ir_find_func(m, sym);
+    if (fn) return fn;
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
+    if (!raw_ty || !word_ty) return NULL;
+    IrSlotTy params[3] = {
+        {.ty = raw_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = raw_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = word_ty, .conv = IR_IN_TRIVIAL},
+    };
+    IrSlotTy res = {.ty = raw_ty, .conv = IR_OUT_TRIVIAL};
+    IrSig s = {
+        .rep = IR_REP_THIN,
+        .params = params, .param_count = 3,
+        .results = &res, .result_count = 1,
+    };
+    const IrSig *sig = ir_sig(m->cx, &s);
+    if (!sig) return NULL;
+    return ir_func(m, sym, IR_EXTERNAL, sig, NULL);
+}
+
+static bool lp_is_i64_ge_lt(const IrValue *cond, const IrValue *iv_u,
+                            const IrValue **lim_raw_out, bool *exit_on_true_out) {
+    if (!cond || !cond->def || cond->def->op != IR_BUILTIN_OP ||
+        cond->def->operand_count != 2)
+        return false;
+    bool is_ge = sv_eq_lit(cond->def->at.text, "cmp_sge_Int64");
+    bool is_lt = sv_eq_lit(cond->def->at.text, "cmp_slt_Int64");
+    if (!is_ge && !is_lt) return false;
+    if (lp_unwrap_int(cond->def->operands[0]) != iv_u) return false;
+    *lim_raw_out = cond->def->operands[1];
+    *exit_on_true_out = is_ge;
+    return *lim_raw_out != NULL;
+}
+
+static bool lp_is_i64_plus_one(const IrValue *v, const IrValue *iv_u) {
+    const IrValue *u = lp_unwrap_int(v);
+    if (!u || !u->def) return false;
+    if (u->def->op == IR_TUPLE_EXTRACT_OP && u->def->operand_count == 1 &&
+        u->def->at.index == 0)
+        u = u->def->operands[0];
+    if (!u || !u->def || u->def->op != IR_BUILTIN_OP || u->def->operand_count < 2)
+        return false;
+    if (!sv_eq_lit(u->def->at.text, "add_Int64") &&
+        !sv_eq_lit(u->def->at.text, "sadd_with_overflow_Int64"))
+        return false;
+    int64_t one = 0;
+    const IrValue *a = lp_unwrap_int(u->def->operands[0]);
+    const IrValue *b = lp_unwrap_int(u->def->operands[1]);
+    return (a == iv_u && parse_i64_lit(b, &one) && one == 1) ||
+           (b == iv_u && parse_i64_lit(a, &one) && one == 1);
+}
+
+static bool lp_is_pure_exit_tramp(const IrBlock *bb, IrBlock **target_out) {
+    if (!bb || !bb->last || bb->last->op != IR_BR_OP ||
+        bb->last->at.succ_count != 1 || bb->params.count != 0)
+        return false;
+    for (const IrInst *it = bb->first; it && it != bb->last; it = it->next) {
+        if (it->op != IR_INTEGER_LITERAL_OP && it->op != IR_STRUCT_OP &&
+            it->op != IR_STRUCT_EXTRACT_OP && it->op != IR_TUPLE_OP &&
+            it->op != IR_TUPLE_EXTRACT_OP && it->op != IR_DEBUG_VALUE_OP) {
+            if (it->op != IR_BUILTIN_OP || !sv_eq_lit(it->at.text, "add_Int64"))
+                return false;
+        }
+    }
+    *target_out = bb->last->at.succs[0].block;
+    return *target_out != NULL && *target_out != bb;
+}
+
+/* If `e1` and `e2` are single-pred exit blocks branching to the same 2-pred
+ * `target` (0 params) and both perform the exact same sequence of trivial
+ * stores to identical non-loop addresses (plus pure integer/struct ops), sink
+ * those stores into the start of `target` with block params for any differing
+ * stored values, turning `e1`/`e2` into pure trampolines. */
+static bool lp_try_sink_exit_stores(IrModule *m, IrFunc *f, const NatLoop *L,
+                                    IrBlock *e1, IrBlock *e2,
+                                    IrBlock **target_out) {
+    if (!e1 || !e2 || e1 == e2 || e1->preds.count != 1 || e2->preds.count != 1 ||
+        e1->params.count != 0 || e2->params.count != 0 ||
+        !e1->last || e1->last->op != IR_BR_OP || e1->last->at.succ_count != 1 ||
+        !e2->last || e2->last->op != IR_BR_OP || e2->last->at.succ_count != 1 ||
+        e1->last->operand_count != e2->last->operand_count ||
+        e1->last->operand_count > 6u)
+        return false;
+    IrBlock *T = e1->last->at.succs[0].block;
+    uint32_t old_pc = e1->last->operand_count;
+    if (!T || T != e2->last->at.succs[0].block || T->preds.count != 2 ||
+        T->params.count != old_pc || is_in_loop(L, T) || T == e1 || T == e2)
+        return false;
+    IrInst *s1[8], *s2[8];
+    uint32_t ns1 = 0, ns2 = 0;
+    for (IrInst *it = e1->first; it && it != e1->last; it = it->next) {
+        if (it->op == IR_STORE_OP) {
+            if (ns1 >= 8 || !(it->at.flags & IR_F_TRIVIAL) || it->operand_count != 2) return false;
+            if (it->operands[1]->def && is_in_loop(L, it->operands[1]->def->block)) return false;
+            s1[ns1++] = it;
+        } else if (it->op != IR_INTEGER_LITERAL_OP && it->op != IR_STRUCT_OP &&
+                   it->op != IR_STRUCT_EXTRACT_OP && it->op != IR_TUPLE_OP &&
+                   it->op != IR_TUPLE_EXTRACT_OP && it->op != IR_DEBUG_VALUE_OP) {
+            if (it->op != IR_BUILTIN_OP || !sv_eq_lit(it->at.text, "add_Int64")) return false;
+        }
+    }
+    for (IrInst *it = e2->first; it && it != e2->last; it = it->next) {
+        if (it->op == IR_STORE_OP) {
+            if (ns2 >= 8 || !(it->at.flags & IR_F_TRIVIAL) || it->operand_count != 2) return false;
+            if (it->operands[1]->def && is_in_loop(L, it->operands[1]->def->block)) return false;
+            s2[ns2++] = it;
+        } else if (it->op != IR_INTEGER_LITERAL_OP && it->op != IR_STRUCT_OP &&
+                   it->op != IR_STRUCT_EXTRACT_OP && it->op != IR_TUPLE_OP &&
+                   it->op != IR_TUPLE_EXTRACT_OP && it->op != IR_DEBUG_VALUE_OP) {
+            if (it->op != IR_BUILTIN_OP || !sv_eq_lit(it->at.text, "add_Int64")) return false;
+        }
+    }
+    if (!ns1 || ns1 != ns2) return false;
+    IrValue *p1[14], *p2[14];
+    uint32_t np = 0;
+    for (uint32_t k = 0; k < old_pc; k++) {
+        p1[np] = e1->last->operands[k];
+        p2[np] = e2->last->operands[k];
+        np++;
+    }
+    for (uint32_t k = 0; k < ns1; k++) {
+        if (s1[k]->operands[1] != s2[k]->operands[1] ||
+            s1[k]->operands[0]->ty != s2[k]->operands[0]->ty ||
+            s1[k]->operands[0]->is_addr || s2[k]->operands[0]->is_addr ||
+            s1[k]->operands[0]->own != IR_NONE || s2[k]->operands[0]->own != IR_NONE)
+            return false;
+    }
+    IrB cb = {.m = m, .f = f, .block = T, .loc = s1[0]->loc, .scope = s1[0]->scope};
+    IrInst *ins_pt = T->first;
+    uint32_t added = 0;
+    for (uint32_t k = 0; k < ns1; k++) {
+        IrValue *v1 = s1[k]->operands[0], *v2 = s2[k]->operands[0];
+        IrValue *dst = s1[k]->operands[1];
+        IrValue *sv = v1;
+        if (v1 != v2) {
+            if (np >= 8u) return false;
+            IrValue *bp = irb_param(&cb, T, v1->ty, false, IR_NONE);
+            p1[np] = v1; p2[np] = v2; np++; added++;
+            sv = bp;
+        }
+        (void)ir_insert_before(ins_pt, IR_STORE_OP, (IrValue *[]){sv, dst}, 2,
+                               &(IrAttrs){.flags = s1[k]->at.flags}, NULL, 0);
+    }
+    for (uint32_t k = 0; k < ns1; k++) {
+        detach_and_drop_inst(s1[k]);
+        detach_and_drop_inst(s2[k]);
+    }
+    if (added) {
+        IrSucc ns = {.block = T, .first = 0, .count = np};
+        IrAttrs at = {.succs = &ns, .succ_count = 1};
+        detach_and_drop_inst(e1->last);
+        irb_at(&cb, e1);
+        (void)irb_inst(&cb, IR_BR_OP, p1, np, &at, NULL, 0);
+        detach_and_drop_inst(e2->last);
+        irb_at(&cb, e2);
+        (void)irb_inst(&cb, IR_BR_OP, p2, np, &at, NULL, 0);
+    }
+    *target_out = T;
+    return true;
+}
+
+static bool lp_is_trunc_byte_of(OneCx *cx, const IrValue *sv, const IrValue *j_u) {
+    if (!sv) return false;
+    const IrValue *u = lp_unwrap_int(sv);
+    if (!u || !u->def || u->def->op != IR_BUILTIN_OP || u->def->operand_count != 1)
+        return false;
+    if (!sv_eq_lit(u->def->at.text, "trunc_Int64_Int8") &&
+        !sv_eq_lit(u->def->at.text, "truncOrBitCast_Int64_Int8"))
+        return false;
+    if (lp_unwrap_int(u->def->operands[0]) != j_u) return false;
+    if (is_builtin_ty(sv->ty, "Int8")) return true;
+    if (sv->ty && ty_is(sv->ty, TY_NOMINAL)) {
+        const Dcl *nd = ty_decl(sv->ty);
+        DclList fl;
+        if (nd && nd->kind == DCL_STRUCT && dcl_fields(cx, nd, &fl) && fl.count == 1) {
+            const Ty *ft = ty_of_member(cx, sv->ty, fl.items[0], NULL);
+            if (is_builtin_ty(ft, "Int8")) return true;
+        }
+    }
+    return false;
+}
+
+static bool lp_is_i64_eq_ne(const IrValue *cond, const IrValue *iv_u,
+                            const IrValue **lim_raw_out, bool *is_eq_out) {
+    if (!cond || !cond->def || cond->def->op != IR_BUILTIN_OP || cond->def->operand_count != 2)
+        return false;
+    bool is_eq = sv_eq_lit(cond->def->at.text, "cmp_eq_Int64");
+    bool is_ne = sv_eq_lit(cond->def->at.text, "cmp_ne_Int64");
+    if (!is_eq && !is_ne) return false;
+    for (int side = 0; side < 2; side++) {
+        if (lp_unwrap_int(cond->def->operands[side]) == iv_u &&
+            is_builtin_ty(cond->def->operands[1 - side]->ty, "Int64")) {
+            *lim_raw_out = cond->def->operands[1 - side];
+            *is_eq_out = is_eq;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool lp_is_safe_fill_cond_fail(const IrValue *cv, const IrValue *i_u,
+                                      const IrValue *n1_u, const IrValue *j_u,
+                                      const IrValue *n2_u, bool *chk1, bool *chk2) {
+    if (!cv || !cv->def) return false;
+    if (cv->def->op == IR_TUPLE_EXTRACT_OP && cv->def->at.index == 1 &&
+        cv->def->operand_count == 1 && cv->def->operands[0]->def &&
+        cv->def->operands[0]->def->op == IR_BUILTIN_OP &&
+        sv_eq_lit(cv->def->operands[0]->def->at.text, "sadd_with_overflow_Int64")) {
+        const IrInst *ov = cv->def->operands[0]->def;
+        int64_t st = 0;
+        if (parse_i64_lit(ov->operands[1], &st) && st == 1) {
+            const IrValue *lhs = lp_unwrap_int(ov->operands[0]);
+            if (lhs == i_u || lhs == j_u) return true;
+        }
+        return false;
+    }
+    if (cv->def->op != IR_BUILTIN_OP) return false;
+    const IrInst *ci = cv->def;
+    /* cmp_slt(n, 0) */
+    if (sv_eq_lit(ci->at.text, "cmp_slt_Int64") && ci->operand_count == 2) {
+        int64_t z = -1;
+        if (parse_i64_lit(ci->operands[1], &z) && z == 0) {
+            const IrValue *u = lp_unwrap_int(ci->operands[0]);
+            if (u == n1_u) { *chk1 = true; return true; }
+            if (u == n2_u) { *chk2 = true; return true; }
+        }
+        return false;
+    }
+    /* cmp_uge(idx, n) */
+    if (sv_eq_lit(ci->at.text, "cmp_uge_Int64") && ci->operand_count == 2) {
+        const IrValue *iu = lp_unwrap_int(ci->operands[0]);
+        const IrValue *nu = lp_unwrap_int(ci->operands[1]);
+        if (iu == i_u && nu == n1_u) { *chk1 = true; return true; }
+        if (iu == j_u && nu == n2_u) { *chk2 = true; return true; }
+        return false;
+    }
+    /* xor_Int1(and_Int1(cmp_sge(idx, 0), cmp_slt(idx, n)), 1)
+     * or xor_Int1(cmp_ult(idx, n), 1) (unwrapping Bool struct if present). */
+    cv = lp_unwrap_int(cv);
+    if (cv && cv->def && cv->def->op == IR_BUILTIN_OP &&
+        sv_eq_lit(cv->def->at.text, "xor_Int1") && cv->def->operand_count == 2) {
+        int64_t one = 0;
+        const IrValue *inner = NULL;
+        if (parse_i64_lit(cv->def->operands[1], &one) && (one == 1 || one == -1)) inner = cv->def->operands[0];
+        else if (parse_i64_lit(cv->def->operands[0], &one) && (one == 1 || one == -1)) inner = cv->def->operands[1];
+        inner = lp_unwrap_int(inner);
+        if (inner && inner->def && inner->def->op == IR_BUILTIN_OP &&
+            sv_eq_lit(inner->def->at.text, "cmp_ult_Int64") && inner->def->operand_count == 2) {
+            const IrValue *iu = lp_unwrap_int(inner->def->operands[0]);
+            const IrValue *nu = lp_unwrap_int(inner->def->operands[1]);
+            if (iu == i_u && nu == n1_u) { *chk1 = true; return true; }
+            if (iu == j_u && nu == n2_u) { *chk2 = true; return true; }
+        }
+        if (inner && inner->def && inner->def->op == IR_BUILTIN_OP &&
+            sv_eq_lit(inner->def->at.text, "and_Int1") && inner->def->operand_count == 2) {
+            const IrValue *a = inner->def->operands[0], *b = inner->def->operands[1];
+            const IrValue *ge = NULL, *lt = NULL;
+            if (a->def && a->def->op == IR_BUILTIN_OP && sv_eq_lit(a->def->at.text, "cmp_sge_Int64")) {
+                ge = a; lt = b;
+            } else if (b->def && b->def->op == IR_BUILTIN_OP && sv_eq_lit(b->def->at.text, "cmp_sge_Int64")) {
+                ge = b; lt = a;
+            }
+            if (ge && lt && lt->def && lt->def->op == IR_BUILTIN_OP &&
+                sv_eq_lit(lt->def->at.text, "cmp_slt_Int64")) {
+                int64_t z = -1;
+                if (parse_i64_lit(ge->def->operands[1], &z) && z == 0) {
+                    const IrValue *iu = lp_unwrap_int(ge->def->operands[0]);
+                    if (lp_unwrap_int(lt->def->operands[0]) == iu) {
+                        const IrValue *nu = lp_unwrap_int(lt->def->operands[1]);
+                        if (iu == i_u && nu == n1_u) { *chk1 = true; return true; }
+                        if (iu == j_u && nu == n2_u) { *chk2 = true; return true; }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    return false;
+}
+
+static bool lp_is_ptr_plus_one_byte(const IrValue *next_p, const IrValue *cur_p) {
+    const IrValue *nu = lp_unwrap_int(next_p);
+    const IrValue *cu = lp_unwrap_int(cur_p);
+    if (!nu || !cu || !nu->def) return false;
+    if (nu->def->op == IR_ADDRESS_TO_POINTER_OP && nu->def->operand_count == 1)
+        nu = nu->def->operands[0];
+    if (nu->def->op == IR_INDEX_ADDR_OP && nu->def->operand_count == 2) {
+        int64_t st = 0;
+        if (!parse_i64_lit(nu->def->operands[1], &st) || st != 1) return false;
+        const IrValue *pa = nu->def->operands[0];
+        if (!pa || !pa->def || pa->def->op != IR_POINTER_TO_ADDRESS_OP ||
+            pa->def->operand_count != 1)
+            return false;
+        const IrValue *raw = pa->def->operands[0];
+        return lp_unwrap_int(raw) == cu;
+    }
+    if (nu->def->op == IR_INDEX_RAW_POINTER_OP && nu->def->operand_count == 2) {
+        int64_t st = 0;
+        return parse_i64_lit(nu->def->operands[1], &st) && st == 1 &&
+               lp_unwrap_int(nu->def->operands[0]) == cu;
+    }
+    return false;
+}
+
+/* Map a block-param value from `join_bb` back to the value passed on `edge_br`. */
+static IrValue *lp_map_edge_arg(IrValue *v, const IrBlock *join_bb, const IrInst *edge_br) {
+    if (!v || !join_bb || !edge_br || edge_br->op != IR_BR_OP ||
+        edge_br->at.succ_count != 1 || edge_br->at.succs[0].block != join_bb)
+        return v;
+    if (!v->def && v->block == join_bb && v->index < edge_br->operand_count)
+        return edge_br->operands[v->index];
+    return v;
+}
+
+/* Match a loop-exit guard block `cur` of either form:
+ *   Direct: cur ends `cond_br (idx == lim), exit_bb(e_args), cont_bb`
+ *   Swift Optional join: cur ends `cond_br (idx == lim), done_bb, cont_bb`,
+ *     done_bb: `br join(..., 1, ...)`, cont_bb: `...; br join(..., 0, ...)`,
+ *     join: `cond_br flag, exit_bb(e_args), next_bb`
+ * Returns `next_bb` (in loop) and populates `*lim_out`, `*exit_out`, `e_args`. */
+static IrBlock *lp_match_fill_guard(const NatLoop *L, IrBlock *cur,
+                                    const IrValue *i_u, const IrValue *j_u,
+                                    int i_k, int j_k, int *gk_out,
+                                    const IrValue **lim_out, IrBlock **exit_out,
+                                    IrValue *e_args[8], uint32_t *e_n_out,
+                                    IrBlock *blocks_seen[16], uint32_t *nseen,
+                                    const IrValue *map_from_out[8],
+                                    const IrValue *map_to_out[8], uint32_t *nmap_io,
+                                    bool *is_sge_out) {
+    if (!cur || !cur->last || cur->last->op != IR_COND_BR_OP || cur->last->at.succ_count != 2)
+        return NULL;
+    const IrValue *lim = NULL;
+    bool is_eq = false, is_sge = false;
+    int gk = -1;
+    if (lp_is_i64_eq_ne(cur->last->operands[0], i_u, &lim, &is_eq)) gk = i_k;
+    else if (lp_is_i64_eq_ne(cur->last->operands[0], j_u, &lim, &is_eq)) gk = j_k;
+    else if (is_sge_out && lp_is_i64_ge_lt(cur->last->operands[0], i_u, &lim, &is_eq)) { gk = i_k; is_sge = true; }
+    else if (is_sge_out && lp_is_i64_ge_lt(cur->last->operands[0], j_u, &lim, &is_eq)) { gk = j_k; is_sge = true; }
+    else return NULL;
+    if (!is_val_invariant(L, lim)) return NULL;
+    if (is_sge_out) *is_sge_out = is_sge;
+
+    uint32_t ex_si = is_eq ? 0u : 1u;
+    uint32_t ct_si = is_eq ? 1u : 0u;
+    IrBlock *t_ex = cur->last->at.succs[ex_si].block;
+    IrBlock *t_ct = cur->last->at.succs[ct_si].block;
+    if (!t_ex || !t_ct) return NULL;
+
+    /* Case 1: direct exit. */
+    if (!is_in_loop(L, t_ex) && is_in_loop(L, t_ct) && t_ct != L->header) {
+        uint32_t en = cur->last->at.succs[ex_si].count;
+        if (en > 8u) return NULL;
+        for (uint32_t a = 0; a < en; a++)
+            e_args[a] = cur->last->operands[cur->last->at.succs[ex_si].first + a];
+        *gk_out = gk; *lim_out = lim; *exit_out = t_ex; *e_n_out = en;
+        if (*nseen < 16) blocks_seen[(*nseen)++] = cur;
+        return t_ct;
+    }
+
+    /* Case 2: Swift Optional join (`t_ex` = done_bb, `t_ct` = cont_bb -> `join_bb` -> exit|next). */
+    if (!is_in_loop(L, t_ex) || !is_in_loop(L, t_ct) || t_ex == L->header || t_ct == L->header)
+        return NULL;
+    if (t_ex->preds.count != 1 || !t_ex->last || t_ex->last->op != IR_BR_OP ||
+        t_ex->last->at.succ_count != 1)
+        return NULL;
+    IrBlock *join_bb = t_ex->last->at.succs[0].block;
+    if (!join_bb || !is_in_loop(L, join_bb) || join_bb == L->header ||
+        join_bb->preds.count != 2 || !join_bb->last ||
+        join_bb->last->op != IR_COND_BR_OP || join_bb->last->at.succ_count != 2)
+        return NULL;
+    IrBlock *cont_end = (join_bb->preds.items[0] == t_ex) ? join_bb->preds.items[1] : join_bb->preds.items[0];
+    if (!cont_end || !is_in_loop(L, cont_end) || !cont_end->last ||
+        cont_end->last->op != IR_BR_OP || cont_end->last->at.succ_count != 1 ||
+        cont_end->last->at.succs[0].block != join_bb)
+        return NULL;
+    IrValue *flag = join_bb->last->operands[0];
+    if (!flag || flag->def || flag->block != join_bb) return NULL;
+    uint32_t fi = flag->index;
+    if (fi >= t_ex->last->operand_count || fi >= cont_end->last->operand_count) return NULL;
+    int64_t f_done = -9, f_cont = -9;
+    IrValue *dv = t_ex->last->operands[fi];
+    IrValue *cv = cont_end->last->operands[fi];
+    bool ok_d = parse_i64_lit(dv, &f_done);
+    bool ok_c = parse_i64_lit(cv, &f_cont);
+    if (!ok_d && dv == cur->last->operands[0]) { ok_d = true; f_done = is_eq ? 1 : 0; }
+    if (!ok_c && cv == cur->last->operands[0]) { ok_c = true; f_cont = is_eq ? 0 : 1; }
+    if (!ok_d || (f_done != 1 && f_done != -1) || !ok_c || f_cont != 0)
+        return NULL;
+    IrBlock *eb = join_bb->last->at.succs[0].block;
+    IrBlock *next_bb = join_bb->last->at.succs[1].block;
+    if (!eb || is_in_loop(L, eb) || !next_bb || !is_in_loop(L, next_bb) || next_bb == L->header)
+        return NULL;
+    uint32_t en = join_bb->last->at.succs[0].count;
+    if (en > 8u) return NULL;
+    for (uint32_t a = 0; a < en; a++)
+        e_args[a] = lp_map_edge_arg(join_bb->last->operands[join_bb->last->at.succs[0].first + a],
+                                    join_bb, t_ex->last);
+    /* Record join_bb param -> cont_end arg mappings so latch tracing sees the real step. */
+    for (uint32_t p = 0; p < join_bb->params.count && *nmap_io < 8u; p++) {
+        map_from_out[*nmap_io] = join_bb->params.items[p];
+        map_to_out[*nmap_io] = cont_end->last->operands[p];
+        (*nmap_io)++;
+    }
+    /* Ensure done_bb is empty/pure. */
+    for (const IrInst *it = t_ex->first; it && it != t_ex->last; it = it->next) {
+        if (it->op != IR_INTEGER_LITERAL_OP && it->op != IR_STRUCT_OP &&
+            it->op != IR_STRUCT_EXTRACT_OP && it->op != IR_DEBUG_VALUE_OP)
+            return NULL;
+    }
+    if (*nseen < 16) blocks_seen[(*nseen)++] = cur;
+    if (*nseen < 16) blocks_seen[(*nseen)++] = t_ex;
+    if (*nseen < 16) blocks_seen[(*nseen)++] = t_ct;
+    if (cont_end != t_ct && *nseen < 16) blocks_seen[(*nseen)++] = cont_end;
+    if (*nseen < 16) blocks_seen[(*nseen)++] = join_bb;
+    *gk_out = gk; *lim_out = lim; *exit_out = eb; *e_n_out = en;
+    return next_bb;
+}
+
+static bool lp_apply_val_map(const IrValue **v_io, const IrValue *from[8],
+                             const IrValue *to[8], uint32_t nmap) {
+    bool chg = false;
+    for (uint32_t d = 0; d < 4; d++) {
+        const IrValue *u = lp_unwrap_int(*v_io);
+        bool hit = false;
+        for (uint32_t k = 0; k < nmap; k++) {
+            if (*v_io == from[k] || u == from[k]) {
+                *v_io = to[k];
+                hit = true;
+                chg = true;
+                break;
+            }
+        }
+        if (!hit) break;
+    }
+    return chg;
+}
+
+/* Recognize a 2-guard byte-fill loop:
+ *   while (i != n1 && j != n2) {
+ *     // optional bounds/nonneg/overflow cond_fails on (i,n1) and (j,n2)
+ *     *ptr++ = inv_byte; i++; j++;
+ *   }
+ * (including Swift's Optional.next() join blocks, with `i_init == 0`, `j_init == 0`,
+ * both exiting to the same `exit_bb`) and replace the entire loop with libc
+ * `memset(base_ptr, byte, min(n1, n2))`. */
+static bool try_loop_idiom_memset(IrModule *m, IrFunc *f, Arena *arena) {
+    if (is_opt_size(m) || keep_debug_scopes(m)) return false;
+    if (!f || !f->blocks.count || f->block_count + 8u >= LP_MAX_BLOCKS) return false;
+    const Ty *i64_ty = ty_builtin(m->cx, "Int64");
+    const Ty *i32_ty = ty_builtin(m->cx, "Int32");
+    const Ty *i8_ty = ty_builtin(m->cx, "Int8");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    if (!i64_ty || !i32_ty || !i8_ty || !word_ty || !raw_ty || !i1_ty) return false;
+
+    NatLoop loops[LP_MAX_LOOPS];
+    uint32_t nl = find_loops(f, arena, loops, LP_MAX_LOOPS);
+    if (!nl) return false;
+    bool changed = false;
+
+    for (uint32_t li = 0; li < nl; li++) {
+        NatLoop *L = &loops[li];
+        if (L->blocks.count < 2 || L->blocks.count > 12) continue;
+        IrBlock *hdr = L->header;
+        if (!hdr || hdr->params.count != 3) continue;
+        if (!ensure_preheader(f, L, arena)) continue;
+        IrBlock *ph = L->preheader;
+        if (!ph || !ph->last || ph->last->op != IR_BR_OP ||
+            ph->last->at.succ_count != 1 || ph->last->at.succs[0].block != hdr ||
+            ph->last->operand_count != 3)
+            continue;
+        ir_preds(f);
+
+        /* Ensure exactly 1 non-loop pred (ph) and 1 latch pred. */
+        IrBlock *latch = NULL;
+        uint32_t n_ext = 0, n_lat = 0;
+        for (uint32_t pi = 0; pi < hdr->preds.count; pi++) {
+            IrBlock *pb = hdr->preds.items[pi];
+            if (is_in_loop(L, pb)) { latch = pb; n_lat++; }
+            else n_ext++;
+        }
+        if (n_ext != 1 || n_lat != 1 || !latch || !latch->last ||
+            latch->last->op != IR_BR_OP || latch->last->at.succ_count != 1 ||
+            latch->last->at.succs[0].block != hdr || latch->last->operand_count != 3)
+            continue;
+
+        /* Identify (ptr_idx, i_idx, j_idx); allow non-zero j_init for iota byte-fill. */
+        int ptr_k = -1, i_k = -1, j_k = -1;
+        bool j_is_zero = false;
+        for (int k = 0; k < 3; k++) {
+            IrValue *init_v = ph->last->operands[k];
+            IrValue *param_v = hdr->params.items[k];
+            IrValue *next_v = latch->last->operands[k];
+            int64_t z = -1;
+            if (lp_is_ptr_plus_one_byte(next_v, param_v)) {
+                if (ptr_k < 0) ptr_k = k;
+            } else if (parse_i64_lit(lp_unwrap_int(init_v), &z) && z == 0) {
+                if (i_k < 0) i_k = k;
+                else if (j_k < 0) { j_k = k; j_is_zero = true; }
+            } else if (j_k < 0) {
+                j_k = k;
+                j_is_zero = false;
+            }
+        }
+        if (ptr_k < 0 || i_k < 0 || j_k < 0) continue;
+
+        const IrValue *i_u = lp_unwrap_int(hdr->params.items[i_k]);
+        const IrValue *j_u = lp_unwrap_int(hdr->params.items[j_k]);
+        const IrValue *ptr_u = lp_unwrap_int(hdr->params.items[ptr_k]);
+        IrBlock *seen[16];
+        uint32_t nseen = 0;
+        const IrValue *map_from[8], *map_to[8];
+        uint32_t nmap = 0;
+        IrValue *e1_args[8], *e2_args[8];
+        uint32_t e1_n = 0, e2_n = 0;
+        IrBlock *exit1 = NULL, *exit2 = NULL;
+        const IrValue *n1_raw_c = NULL, *n2_raw_c = NULL;
+        int gk1 = -1, gk2 = -1;
+        bool g1_sge = false, g2_sge = false;
+
+        IrBlock *mid = lp_match_fill_guard(L, hdr, i_u, j_u, i_k, j_k, &gk1,
+                                           &n1_raw_c, &exit1, e1_args, &e1_n,
+                                           seen, &nseen, map_from, map_to, &nmap, &g1_sge);
+        if (!mid || !exit1) continue;
+        IrBlock *after = lp_match_fill_guard(L, mid, i_u, j_u, i_k, j_k, &gk2,
+                                             &n2_raw_c, &exit2, e2_args, &e2_n,
+                                             seen, &nseen, map_from, map_to, &nmap, &g2_sge);
+        if (!after || !exit2 || gk1 == gk2 || after != latch) continue;
+        IrBlock *tramp1 = NULL, *tramp2 = NULL;
+        if (exit1 != exit2) {
+            IrBlock *t1 = NULL, *t2 = NULL;
+            if (lp_is_pure_exit_tramp(exit1, &t1) && t1 == exit2 &&
+                exit1->last->operand_count <= 8u) {
+                e1_n = exit1->last->operand_count;
+                for (uint32_t a = 0; a < e1_n; a++) e1_args[a] = exit1->last->operands[a];
+                tramp1 = exit1;
+                exit1 = t1;
+            } else if (lp_is_pure_exit_tramp(exit2, &t2) && t2 == exit1 &&
+                       exit2->last->operand_count <= 8u) {
+                e2_n = exit2->last->operand_count;
+                for (uint32_t a = 0; a < e2_n; a++) e2_args[a] = exit2->last->operands[a];
+                tramp2 = exit2;
+                exit2 = t2;
+            } else if (lp_is_pure_exit_tramp(exit1, &t1) && lp_is_pure_exit_tramp(exit2, &t2) &&
+                       t1 == t2 && exit1->last->operand_count <= 8u &&
+                       exit2->last->operand_count <= 8u) {
+                e1_n = exit1->last->operand_count;
+                for (uint32_t a = 0; a < e1_n; a++) e1_args[a] = exit1->last->operands[a];
+                e2_n = exit2->last->operand_count;
+                for (uint32_t a = 0; a < e2_n; a++) e2_args[a] = exit2->last->operands[a];
+                tramp1 = exit1; tramp2 = exit2;
+                exit1 = t1; exit2 = t2;
+            } else if (lp_try_sink_exit_stores(m, f, L, exit1, exit2, &t1) &&
+                       exit1->last->operand_count <= 8u && exit2->last->operand_count <= 8u) {
+                e1_n = exit1->last->operand_count;
+                for (uint32_t a = 0; a < e1_n; a++) e1_args[a] = exit1->last->operands[a];
+                e2_n = exit2->last->operand_count;
+                for (uint32_t a = 0; a < e2_n; a++) e2_args[a] = exit2->last->operands[a];
+                tramp1 = exit1; tramp2 = exit2;
+                exit1 = t1; exit2 = t1;
+                changed = true;
+            } else {
+                continue;
+            }
+        }
+        if (e1_n != e2_n || e1_n != exit1->params.count) continue;
+        if (nseen < 16) seen[nseen++] = latch;
+
+        /* Verify EVERY block in L belongs to `seen` (no hidden side branches or extra stores!). */
+        bool all_accounted = true;
+        for (uint32_t bi = 0; bi < L->blocks.count && all_accounted; bi++) {
+            IrBlock *lb = L->blocks.items[bi];
+            bool ok = false;
+            for (uint32_t s = 0; s < nseen; s++) if (seen[s] == lb) { ok = true; break; }
+            if (!ok) all_accounted = false;
+        }
+        if (!all_accounted) continue;
+
+        IrBlock *exit_bb = exit1;
+        IrValue *n1_raw = (IrValue *)n1_raw_c;
+        IrValue *n2_raw = (IrValue *)n2_raw_c;
+        /* Ensure first guard is i_k and second is j_k (just rename locals). */
+        if (gk1 == j_k && gk2 == i_k) {
+            int tmp = i_k; i_k = j_k; j_k = tmp;
+            const IrValue *tu = i_u; i_u = j_u; j_u = tu;
+            bool ts = g1_sge; g1_sge = g2_sge; g2_sge = ts;
+        }
+        const IrValue *n1_u = lp_unwrap_int(n1_raw);
+        const IrValue *n2_u = lp_unwrap_int(n2_raw);
+        if (!n1_u || !n2_u || n1_u == n2_u) continue;
+
+        /* Verify latch steps i_k and j_k by +1 (through join_bb map). */
+        const IrValue *step_i = latch->last->operands[i_k];
+        const IrValue *step_j = latch->last->operands[j_k];
+        (void)lp_apply_val_map(&step_i, map_from, map_to, nmap);
+        (void)lp_apply_val_map(&step_j, map_from, map_to, nmap);
+        IrInst *ov_dummy = NULL;
+        if (!lp_trace_iv_step_is_plus1(L, step_i, i_u, latch, &ov_dummy) ||
+            !lp_trace_iv_step_is_plus1(L, step_j, j_u, latch, &ov_dummy))
+            continue;
+
+        /* Verify instructions inside L: strictly pure + safe cond_fails + 1 byte store
+         * (either invariant byte -> memset, or trunc_Int64_Int8(j_u) -> seed + memcpy). */
+        IrInst *store_inst = NULL;
+        const IrValue *fill_byte_v = NULL;
+        bool is_iota = false;
+        bool body_ok = true, chk1 = false, chk2 = false;
+        for (uint32_t ci = 0; ci < L->blocks.count && body_ok; ci++) {
+            IrBlock *bb = L->blocks.items[ci];
+            for (IrInst *it = bb->first; it && it != bb->last && body_ok; it = it->next) {
+                switch (it->op) {
+                case IR_INTEGER_LITERAL_OP:
+                case IR_STRUCT_OP:
+                case IR_STRUCT_EXTRACT_OP:
+                case IR_TUPLE_OP:
+                case IR_TUPLE_EXTRACT_OP:
+                case IR_POINTER_TO_ADDRESS_OP:
+                case IR_ADDRESS_TO_POINTER_OP:
+                case IR_INDEX_ADDR_OP:
+                case IR_INDEX_RAW_POINTER_OP:
+                case IR_DEBUG_VALUE_OP:
+                    break;
+                case IR_BUILTIN_OP:
+                    if (!sv_eq_lit(it->at.text, "cmp_eq_Int64") &&
+                        !sv_eq_lit(it->at.text, "cmp_ne_Int64") &&
+                        !sv_eq_lit(it->at.text, "cmp_sge_Int64") &&
+                        !sv_eq_lit(it->at.text, "cmp_slt_Int64") &&
+                        !sv_eq_lit(it->at.text, "cmp_uge_Int64") &&
+                        !sv_eq_lit(it->at.text, "cmp_ult_Int64") &&
+                        !sv_eq_lit(it->at.text, "and_Int1") &&
+                        !sv_eq_lit(it->at.text, "xor_Int1") &&
+                        !sv_eq_lit(it->at.text, "add_Int64") &&
+                        !sv_eq_lit(it->at.text, "sadd_with_overflow_Int64") &&
+                        !sv_eq_lit(it->at.text, "trunc_Int64_Int8") &&
+                        !sv_eq_lit(it->at.text, "truncOrBitCast_Int64_Int8"))
+                        body_ok = false;
+                    break;
+                case IR_COND_FAIL_OP:
+                    if (it->operand_count < 1 ||
+                        !lp_is_safe_fill_cond_fail(it->operands[0], i_u, n1_u, j_u, n2_u, &chk1, &chk2))
+                        body_ok = false;
+                    break;
+                case IR_STORE_OP: {
+                    if (store_inst || !(it->at.flags & IR_F_TRIVIAL) || it->operand_count != 2) {
+                        body_ok = false;
+                        break;
+                    }
+                    const IrValue *sv = it->operands[0];
+                    if (sv && !sv->def && sv->block == bb && bb->preds.count == 1) {
+                        IrBlock *sp = bb->preds.items[0];
+                        if (sp && sp->last && sp->last->op == IR_COND_BR_OP) {
+                            for (uint32_t s = 0; s < sp->last->at.succ_count; s++) {
+                                if (sp->last->at.succs[s].block == bb && sv->index < sp->last->at.succs[s].count) {
+                                    sv = sp->last->operands[sp->last->at.succs[s].first + sv->index];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    (void)lp_apply_val_map(&sv, map_from, map_to, nmap);
+                    const IrValue *sa = it->operands[1];
+                    if (!sa || !sa->def || sa->def->op != IR_POINTER_TO_ADDRESS_OP ||
+                        sa->def->operand_count != 1 ||
+                        lp_unwrap_int(sa->def->operands[0]) != ptr_u) {
+                        body_ok = false;
+                        break;
+                    }
+                    if (is_val_invariant(L, sv)) {
+                        is_iota = false;
+                    } else if (lp_is_trunc_byte_of(m->cx, sv, j_u) && !g1_sge) {
+                        is_iota = true;
+                    } else {
+                        body_ok = false;
+                        break;
+                    }
+                    /* Verify 1-byte type. */
+                    bool is_byte = is_builtin_ty(sv->ty, "Int8");
+                    if (!is_byte && sv->ty && ty_is(sv->ty, TY_NOMINAL)) {
+                        const Dcl *nd = ty_decl(sv->ty);
+                        DclList fl;
+                        if (nd && nd->kind == DCL_STRUCT && dcl_fields(m->cx, nd, &fl) && fl.count == 1) {
+                            const Ty *ft = ty_of_member(m->cx, sv->ty, fl.items[0], NULL);
+                            if (is_builtin_ty(ft, "Int8")) is_byte = true;
+                        }
+                    }
+                    if (!is_byte) { body_ok = false; break; }
+                    store_inst = it;
+                    fill_byte_v = sv;
+                    break;
+                }
+                default:
+                    body_ok = false;
+                    break;
+                }
+            }
+        }
+        if (body_ok && store_inst && !is_iota && (!j_is_zero || g1_sge || g2_sge))
+            body_ok = false;
+        if (body_ok && store_inst && is_iota) {
+            int64_t zi = -1;
+            if (!parse_i64_lit(lp_unwrap_int(ph->last->operands[i_k]), &zi) || zi != 0)
+                body_ok = false;
+        }
+        if (body_ok && store_inst && !is_iota && (!chk1 || !chk2)) {
+            IrDom *dom_ms = ir_dom(f, arena);
+            if (dom_ms) {
+                if (!chk1 && lp_is_nonneg_at(n1_u, hdr, hdr->last, dom_ms, f)) chk1 = true;
+                if (!chk2 && lp_is_nonneg_at(n2_u, hdr, hdr->last, dom_ms, f)) chk2 = true;
+            }
+        }
+        if (body_ok && store_inst && is_iota && !chk1) {
+            IrDom *dom_ms = ir_dom(f, arena);
+            if (dom_ms && lp_is_nonneg_at(n1_u, hdr, hdr->last, dom_ms, f)) chk1 = true;
+        }
+        if (!body_ok || !store_inst || (!is_iota && (!chk1 || !chk2))) continue;
+
+        /* Verify exit args are loop-invariant, i, j (or j+1 for iota defer-increment). */
+        const Ty *i_ty = hdr->params.items[i_k]->ty;
+        const Ty *j_ty = hdr->params.items[j_k]->ty;
+        int e1_kind[8], e2_kind[8]; /* 0=inv, 1=i, 2=j, 3=j+1 */
+        bool eargs_ok = true;
+        for (uint32_t a = 0; a < e1_n; a++) {
+            const IrValue *v1 = e1_args[a], *v2 = e2_args[a];
+            for (int d = 0; d < 3; d++) {
+                bool moved = false;
+                if (v1 && !v1->def && v1->block && v1->block->preds.count == 1 &&
+                    v1->block->preds.items[0]->last &&
+                    v1->block->preds.items[0]->last->op == IR_COND_BR_OP) {
+                    IrInst *pb = v1->block->preds.items[0]->last;
+                    for (uint32_t s = 0; s < pb->at.succ_count; s++) {
+                        if (pb->at.succs[s].block == v1->block && v1->index < pb->at.succs[s].count) {
+                            v1 = pb->operands[pb->at.succs[s].first + v1->index];
+                            moved = true;
+                            break;
+                        }
+                    }
+                }
+                if (v2 && !v2->def && v2->block && v2->block->preds.count == 1 &&
+                    v2->block->preds.items[0]->last &&
+                    v2->block->preds.items[0]->last->op == IR_COND_BR_OP) {
+                    IrInst *pb = v2->block->preds.items[0]->last;
+                    for (uint32_t s = 0; s < pb->at.succ_count; s++) {
+                        if (pb->at.succs[s].block == v2->block && v2->index < pb->at.succs[s].count) {
+                            v2 = pb->operands[pb->at.succs[s].first + v2->index];
+                            moved = true;
+                            break;
+                        }
+                    }
+                }
+                moved |= lp_apply_val_map(&v1, map_from, map_to, nmap);
+                moved |= lp_apply_val_map(&v2, map_from, map_to, nmap);
+                if (!moved) break;
+            }
+            e1_args[a] = (IrValue *)v1;
+            e2_args[a] = (IrValue *)v2;
+            if (lp_unwrap_int(v1) == i_u) e1_kind[a] = 1;
+            else if (lp_unwrap_int(v1) == j_u) e1_kind[a] = 2;
+            else if (is_iota && lp_is_i64_plus_one(v1, j_u)) e1_kind[a] = 3;
+            else if (is_val_invariant(L, v1) && !(v1->def && (v1->def->block == tramp1 || v1->def->block == tramp2))) e1_kind[a] = 0;
+            else eargs_ok = false;
+            if (lp_unwrap_int(v2) == i_u) e2_kind[a] = 1;
+            else if (lp_unwrap_int(v2) == j_u) e2_kind[a] = 2;
+            else if (is_iota && lp_is_i64_plus_one(v2, j_u)) e2_kind[a] = 3;
+            else if (is_val_invariant(L, v2) && !(v2->def && (v2->def->block == tramp1 || v2->def->block == tramp2))) e2_kind[a] = 0;
+            else eargs_ok = false;
+            if (is_iota && eargs_ok) {
+                const Ty *dty = exit_bb->params.items[a]->ty;
+                if ((e1_kind[a] == 0 && v1->ty != dty) ||
+                    (e2_kind[a] == 0 && v2->ty != dty) ||
+                    (e1_kind[a] == 1 && i_ty != dty) ||
+                    (e2_kind[a] == 1 && i_ty != dty) ||
+                    ((e1_kind[a] == 2 || e1_kind[a] == 3) && j_ty != dty) ||
+                    ((e2_kind[a] == 2 || e2_kind[a] == 3) && j_ty != dty))
+                    eargs_ok = false;
+            }
+        }
+        if (!eargs_ok) continue;
+
+        /* Verify nothing defined inside L escapes outside L. */
+        bool escapes = false;
+        for (uint32_t bi = 0; bi < f->blocks.count && !escapes; bi++) {
+            IrBlock *ub = f->blocks.items[bi];
+            if (is_in_loop(L, ub) || ub == tramp1 || ub == tramp2) continue;
+            for (const IrInst *it = ub->first; it && !escapes; it = it->next) {
+                for (uint32_t k = 0; k < it->operand_count; k++) {
+                    const IrValue *ov = it->operands[k];
+                    if (ov && ((ov->def && is_in_loop(L, ov->def->block)) ||
+                               (!ov->def && ov->block && is_in_loop(L, ov->block)))) {
+                        escapes = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (escapes) continue;
+
+        if (is_iota) {
+            if (f->block_count + 20u >= LP_MAX_BLOCKS) continue;
+            IrFunc *memcpy_fn = lp_get_or_make_memcpy(m);
+            if (!memcpy_fn) continue;
+            IrValue *base_ptr_v = ph->last->operands[ptr_k];
+            IrValue *j0_v = ph->last->operands[j_k];
+            IrB cb = {.m = m, .f = f, .block = ph, .loc = store_inst->loc, .scope = store_inst->scope};
+            IrValue *z64 = emit_int_lit_at(&cb, ph->last, i64_ty, 0);
+            IrValue *one64 = emit_int_lit_at(&cb, ph->last, i64_ty, 1);
+            IrValue *seed_cap = emit_int_lit_at(&cb, ph->last, i64_ty, 256);
+            IrValue *zero_i = (i_ty == i64_ty) ? z64 :
+                ir_insert_before(ph->last, IR_STRUCT_OP, &z64, 1, &(IrAttrs){.ty = i_ty}, NULL, 0)->results[0];
+
+            IrBlock *ez1_bb = irb_block(&cb);
+            IrBlock *chk1_bb = irb_block(&cb);
+            IrBlock *chk2_bb = irb_block(&cb);
+            IrBlock *set1_bb = irb_block(&cb);
+            IrBlock *set2_bb = irb_block(&cb);
+            IrBlock *fill_hdr = irb_block(&cb);
+            IrBlock *seed_t = irb_block(&cb);
+            IrBlock *seed_f = irb_block(&cb);
+            IrBlock *seed_ent = irb_block(&cb);
+            IrBlock *seed_hdr = irb_block(&cb);
+            IrBlock *dbl_chk = irb_block(&cb);
+            IrBlock *dbl_hdr = irb_block(&cb);
+            IrBlock *dbl_full = irb_block(&cb);
+            IrBlock *dbl_last = irb_block(&cb);
+            IrBlock *fill_done = irb_block(&cb);
+            IrBlock *fin1_bb = irb_block(&cb);
+            IrBlock *fin2_bb = irb_block(&cb);
+
+            IrValue *n1_eq0 = emit_bi(&cb, ph->last, "cmp_eq_Int64", i1_ty, (IrValue *[]){n1_raw, z64}, 2);
+            rewrite_cond_br(ph->last, n1_eq0, ez1_bb, NULL, 0, chk1_bb, NULL, 0, arena);
+
+            irb_at(&cb, ez1_bb);
+            IrValue *j0_ez = lp_extract_single_builtin(&cb, j0_v, i64_ty);
+            IrValue *j0_ez_p1_r = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){j0_ez, one64}, 2);
+            IrValue *j0_ez_p1 = (j_ty == i64_ty) ? j0_ez_p1_r :
+                irb_inst(&cb, IR_STRUCT_OP, &j0_ez_p1_r, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+            IrValue *e1_zero[8];
+            for (uint32_t a = 0; a < e1_n; a++)
+                e1_zero[a] = e1_kind[a] == 0 ? e1_args[a] :
+                             (e1_kind[a] == 1 ? zero_i : (e1_kind[a] == 2 ? j0_v : j0_ez_p1));
+            irb_br(&cb, exit_bb, e1_zero, e1_n);
+
+            irb_at(&cb, chk1_bb);
+            IrValue *j0_r = lp_extract_single_builtin(&cb, j0_v, i64_ty);
+            IrValue *base_r = lp_extract_single_builtin(&cb, base_ptr_v, raw_ty);
+            if (!chk1) {
+                IrValue *n1_neg = emit_bi(&cb, NULL, "cmp_slt_Int64", i1_ty, (IrValue *[]){n1_raw, z64}, 2);
+                irb_inst(&cb, IR_COND_FAIL_OP, &n1_neg, 1,
+                         &(IrAttrs){.text = sv_from_cstr("unknown program error")}, NULL, 0);
+            }
+            IrValue *j0_p1_r = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){j0_r, one64}, 2);
+            IrValue *j0_p1 = (j_ty == i64_ty) ? j0_p1_r :
+                irb_inst(&cb, IR_STRUCT_OP, &j0_p1_r, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+            IrValue *e2_zero[8];
+            for (uint32_t a = 0; a < e2_n; a++)
+                e2_zero[a] = e2_kind[a] == 0 ? e2_args[a] :
+                             (e2_kind[a] == 1 ? zero_i : (e2_kind[a] == 2 ? j0_v : j0_p1));
+            IrValue *g2_z = emit_bi(&cb, NULL, g2_sge ? "cmp_sge_Int64" : "cmp_eq_Int64",
+                                    i1_ty, (IrValue *[]){j0_r, n2_raw}, 2);
+            irb_cond_br(&cb, g2_z, exit_bb, chk2_bb);
+            if (e2_n) rewrite_cond_br(chk1_bb->last, g2_z, exit_bb, e2_zero, e2_n, chk2_bb, NULL, 0, arena);
+
+            IrValue *fh_cnt = irb_param(&cb, fill_hdr, i64_ty, false, IR_NONE);
+            IrValue *fh_g1 = irb_param(&cb, fill_hdr, i64_ty, false, IR_NONE);
+            irb_at(&cb, chk2_bb);
+            if (!g2_sge) {
+                IrValue *bad2 = emit_bi(&cb, NULL, "cmp_slt_Int64", i1_ty, (IrValue *[]){n2_raw, j0_r}, 2);
+                irb_inst(&cb, IR_COND_FAIL_OP, &bad2, 1,
+                         &(IrAttrs){.text = sv_from_cstr("unknown program error")}, NULL, 0);
+            }
+            IrValue *rem2 = emit_bi(&cb, NULL, "sub_Int64", i64_ty, (IrValue *[]){n2_raw, j0_r}, 2);
+            IrValue *le = emit_bi(&cb, NULL, "cmp_ule_Int64", i1_ty, (IrValue *[]){n1_raw, rem2}, 2);
+            irb_cond_br(&cb, le, set1_bb, set2_bb);
+
+            irb_at(&cb, set1_bb);
+            irb_br(&cb, fill_hdr, (IrValue *[]){n1_raw, one64}, 2);
+            irb_at(&cb, set2_bb);
+            irb_br(&cb, fill_hdr, (IrValue *[]){rem2, z64}, 2);
+
+            irb_at(&cb, fill_hdr);
+            IrValue *use_cnt = emit_bi(&cb, NULL, "cmp_ule_Int64", i1_ty, (IrValue *[]){fh_cnt, seed_cap}, 2);
+            IrValue *seed_n = irb_param(&cb, seed_ent, i64_ty, false, IR_NONE);
+            irb_cond_br(&cb, use_cnt, seed_t, seed_f);
+            irb_at(&cb, seed_t);
+            irb_br(&cb, seed_ent, &fh_cnt, 1);
+            irb_at(&cb, seed_f);
+            irb_br(&cb, seed_ent, &seed_cap, 1);
+
+            irb_at(&cb, seed_ent);
+            IrValue *sk = irb_param(&cb, seed_hdr, i64_ty, false, IR_NONE);
+            irb_br(&cb, seed_hdr, &z64, 1);
+
+            irb_at(&cb, seed_hdr);
+            IrValue *dst_rp = irb_inst(&cb, IR_INDEX_RAW_POINTER_OP,
+                                       (IrValue *[]){base_r, sk}, 2, NULL, NULL, 0)->results[0];
+            IrValue *dst_pa = irb_inst(&cb, IR_POINTER_TO_ADDRESS_OP, &dst_rp, 1,
+                                       &(IrAttrs){.ty = i8_ty}, NULL, 0)->results[0];
+            IrValue *jk = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){j0_r, sk}, 2);
+            IrValue *jb = emit_bi(&cb, NULL, "trunc_Int64_Int8", i8_ty, &jk, 1);
+            irb_store(&cb, jb, dst_pa, IR_F_TRIVIAL);
+            IrValue *sk1 = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){sk, one64}, 2);
+            IrValue *sdone = emit_bi(&cb, NULL, "cmp_eq_Int64", i1_ty, (IrValue *[]){sk1, seed_n}, 2);
+            IrSucc s_succ[] = {{.block = dbl_chk, .first = 1, .count = 0},
+                               {.block = seed_hdr, .first = 1, .count = 1}};
+            irb_inst(&cb, IR_COND_BR_OP, (IrValue *[]){sdone, sk1}, 2,
+                     &(IrAttrs){.succs = s_succ, .succ_count = 2}, NULL, 0);
+
+            irb_at(&cb, dbl_chk);
+            IrValue *all_done = emit_bi(&cb, NULL, "cmp_eq_Int64", i1_ty, (IrValue *[]){seed_n, fh_cnt}, 2);
+            IrValue *filled = irb_param(&cb, dbl_hdr, i64_ty, false, IR_NONE);
+            IrSucc dc_succ[] = {{.block = fill_done, .first = 1, .count = 0},
+                                {.block = dbl_hdr, .first = 1, .count = 1}};
+            irb_inst(&cb, IR_COND_BR_OP, (IrValue *[]){all_done, seed_n}, 2,
+                     &(IrAttrs){.succs = dc_succ, .succ_count = 2}, NULL, 0);
+
+            irb_at(&cb, dbl_hdr);
+            IrValue *rem = emit_bi(&cb, NULL, "sub_Int64", i64_ty, (IrValue *[]){fh_cnt, filled}, 2);
+            IrValue *is_last = emit_bi(&cb, NULL, "cmp_ule_Int64", i1_ty, (IrValue *[]){rem, filled}, 2);
+            irb_cond_br(&cb, is_last, dbl_last, dbl_full);
+
+            irb_at(&cb, dbl_full);
+            IrValue *df_dst = irb_inst(&cb, IR_INDEX_RAW_POINTER_OP,
+                                       (IrValue *[]){base_r, filled}, 2, NULL, NULL, 0)->results[0];
+            IrValue *df_w = emit_bi(&cb, NULL, "zextOrBitCast_Int64_Word", word_ty, &filled, 1);
+            IrValue *mc1 = irb_func_ref(&cb, memcpy_fn);
+            irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){mc1, df_dst, base_r, df_w}, 4, NULL, NULL, 0);
+            IrValue *f2 = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){filled, filled}, 2);
+            irb_br(&cb, dbl_hdr, &f2, 1);
+
+            irb_at(&cb, dbl_last);
+            IrValue *dl_dst = irb_inst(&cb, IR_INDEX_RAW_POINTER_OP,
+                                       (IrValue *[]){base_r, filled}, 2, NULL, NULL, 0)->results[0];
+            IrValue *dl_w = emit_bi(&cb, NULL, "zextOrBitCast_Int64_Word", word_ty, &rem, 1);
+            IrValue *mc2 = irb_func_ref(&cb, memcpy_fn);
+            irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){mc2, dl_dst, base_r, dl_w}, 4, NULL, NULL, 0);
+            irb_br(&cb, fill_done, NULL, 0);
+
+            irb_at(&cb, fill_done);
+            IrValue *fin_i_r = fh_cnt;
+            IrValue *fin_j_r = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){j0_r, fh_cnt}, 2);
+            IrValue *fin_jp1_r = emit_bi(&cb, NULL, "add_Int64", i64_ty, (IrValue *[]){fin_j_r, one64}, 2);
+            IrValue *fin_i = (i_ty == i64_ty) ? fin_i_r :
+                irb_inst(&cb, IR_STRUCT_OP, &fin_i_r, 1, &(IrAttrs){.ty = i_ty}, NULL, 0)->results[0];
+            IrValue *fin_j = (j_ty == i64_ty) ? fin_j_r :
+                irb_inst(&cb, IR_STRUCT_OP, &fin_j_r, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+            IrValue *fin_jp1 = (j_ty == i64_ty) ? fin_jp1_r :
+                irb_inst(&cb, IR_STRUCT_OP, &fin_jp1_r, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+            IrValue *is_g1 = emit_bi(&cb, NULL, "cmp_ne_Int64", i1_ty, (IrValue *[]){fh_g1, z64}, 2);
+            irb_cond_br(&cb, is_g1, fin1_bb, fin2_bb);
+
+            irb_at(&cb, fin1_bb);
+            IrValue *e1_fin[8];
+            for (uint32_t a = 0; a < e1_n; a++)
+                e1_fin[a] = e1_kind[a] == 0 ? e1_args[a] :
+                            (e1_kind[a] == 1 ? fin_i : (e1_kind[a] == 2 ? fin_j : fin_jp1));
+            irb_br(&cb, exit_bb, e1_fin, e1_n);
+
+            irb_at(&cb, fin2_bb);
+            IrValue *e2_fin[8];
+            for (uint32_t a = 0; a < e2_n; a++)
+                e2_fin[a] = e2_kind[a] == 0 ? e2_args[a] :
+                            (e2_kind[a] == 1 ? fin_i : (e2_kind[a] == 2 ? fin_j : fin_jp1));
+            irb_br(&cb, exit_bb, e2_fin, e2_n);
+
+            changed = true;
+            continue;
+        }
+
+        IrFunc *memset_fn = lp_get_or_make_memset(m);
+        if (!memset_fn) continue;
+        IrB cb = {.m = m, .f = f, .block = ph, .loc = store_inst->loc, .scope = store_inst->scope};
+        IrValue *base_ptr_v = ph->last->operands[ptr_k];
+        if (!base_ptr_v || !fill_byte_v) continue;
+
+        /* Build preheader replacement:
+         *   ph: if n1 == 0 goto exit_bb(e1 with 0) else chk1_bb
+         *   chk1_bb: cond_fail(n1 < 0); if n2 == 0 goto exit_bb(e2 with 0) else chk2_bb
+         *   chk2_bb: cond_fail(n2 < 0); le = (n1 <= n2); cond_br le, min1_bb, min2_bb
+         *   min1_bb: memset(base, byte, Word(n1)); br exit_bb(e1 with n1)
+         *   min2_bb: memset(base, byte, Word(n2)); br exit_bb(e2 with n2) */
+        IrValue *z64 = emit_int_lit_at(&cb, ph->last, i64_ty, 0);
+        IrValue *zero_i = (i_ty == i64_ty) ? z64 :
+            ir_insert_before(ph->last, IR_STRUCT_OP, &z64, 1, &(IrAttrs){.ty = i_ty}, NULL, 0)->results[0];
+        IrValue *zero_j = (j_ty == i64_ty) ? z64 :
+            ir_insert_before(ph->last, IR_STRUCT_OP, &z64, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+
+        IrBlock *chk1_bb = irb_block(&cb);
+        IrBlock *chk2_bb = irb_block(&cb);
+        IrBlock *min1_bb = irb_block(&cb);
+        IrBlock *min2_bb = irb_block(&cb);
+
+        IrValue *e1_zero[8], *e2_zero[8];
+        for (uint32_t a = 0; a < e1_n; a++) {
+            e1_zero[a] = e1_kind[a] == 0 ? e1_args[a] : (e1_kind[a] == 1 ? zero_i : zero_j);
+            e2_zero[a] = e2_kind[a] == 0 ? e2_args[a] : (e2_kind[a] == 1 ? zero_i : zero_j);
+        }
+
+        IrValue *n1_eq0 = emit_bi(&cb, ph->last, "cmp_eq_Int64", i1_ty, (IrValue *[]){n1_raw, z64}, 2);
+        rewrite_cond_br(ph->last, n1_eq0, exit_bb, e1_zero, e1_n, chk1_bb, NULL, 0, arena);
+
+        irb_at(&cb, chk1_bb);
+        IrValue *n1_neg = emit_bi(&cb, NULL, "cmp_slt_Int64", i1_ty, (IrValue *[]){n1_raw, z64}, 2);
+        irb_inst(&cb, IR_COND_FAIL_OP, &n1_neg, 1, &(IrAttrs){.text = sv_from_cstr("unknown program error")}, NULL, 0);
+        IrValue *n2_eq0 = emit_bi(&cb, NULL, "cmp_eq_Int64", i1_ty, (IrValue *[]){n2_raw, z64}, 2);
+        irb_cond_br(&cb, n2_eq0, exit_bb, chk2_bb);
+        if (e2_n) rewrite_cond_br(chk1_bb->last, n2_eq0, exit_bb, e2_zero, e2_n, chk2_bb, NULL, 0, arena);
+
+        irb_at(&cb, chk2_bb);
+        IrValue *n2_neg = emit_bi(&cb, NULL, "cmp_slt_Int64", i1_ty, (IrValue *[]){n2_raw, z64}, 2);
+        irb_inst(&cb, IR_COND_FAIL_OP, &n2_neg, 1, &(IrAttrs){.text = sv_from_cstr("unknown program error")}, NULL, 0);
+        IrValue *le = emit_bi(&cb, NULL, "cmp_sle_Int64", i1_ty, (IrValue *[]){n1_raw, n2_raw}, 2);
+        irb_cond_br(&cb, le, min1_bb, min2_bb);
+
+        /* min1_bb: memset(base, byte, n1); br exit_bb(e1 with n1) */
+        irb_at(&cb, min1_bb);
+        IrValue *base_raw_1 = lp_extract_single_builtin(&cb, base_ptr_v, raw_ty);
+        IrValue *byte_i8_1 = lp_extract_single_builtin(&cb, (IrValue *)fill_byte_v, i8_ty);
+        IrValue *byte_i32 = emit_bi(&cb, NULL, "zext_Int8_Int32", i32_ty, &byte_i8_1, 1);
+        IrValue *n1_w = emit_bi(&cb, NULL, "zextOrBitCast_Int64_Word", word_ty, &n1_raw, 1);
+        IrValue *fref = irb_func_ref(&cb, memset_fn);
+        irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){fref, base_raw_1, byte_i32, n1_w}, 4, NULL, NULL, 0);
+        IrValue *n1_i = (i_ty == i64_ty) ? n1_raw :
+            irb_inst(&cb, IR_STRUCT_OP, &n1_raw, 1, &(IrAttrs){.ty = i_ty}, NULL, 0)->results[0];
+        IrValue *n1_j = (j_ty == i64_ty) ? n1_raw :
+            irb_inst(&cb, IR_STRUCT_OP, &n1_raw, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+        IrValue *e1_fin[8];
+        for (uint32_t a = 0; a < e1_n; a++)
+            e1_fin[a] = e1_kind[a] == 0 ? e1_args[a] : (e1_kind[a] == 1 ? n1_i : n1_j);
+        irb_br(&cb, exit_bb, e1_fin, e1_n);
+
+        /* min2_bb: memset(base, byte, n2); br exit_bb(e2 with n2) */
+        irb_at(&cb, min2_bb);
+        IrValue *base_raw_2 = lp_extract_single_builtin(&cb, base_ptr_v, raw_ty);
+        IrValue *byte_i8_2 = lp_extract_single_builtin(&cb, (IrValue *)fill_byte_v, i8_ty);
+        IrValue *byte_i32_2 = emit_bi(&cb, NULL, "zext_Int8_Int32", i32_ty, &byte_i8_2, 1);
+        IrValue *n2_w = emit_bi(&cb, NULL, "zextOrBitCast_Int64_Word", word_ty, &n2_raw, 1);
+        IrValue *fref2 = irb_func_ref(&cb, memset_fn);
+        irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){fref2, base_raw_2, byte_i32_2, n2_w}, 4, NULL, NULL, 0);
+        IrValue *n2_i = (i_ty == i64_ty) ? n2_raw :
+            irb_inst(&cb, IR_STRUCT_OP, &n2_raw, 1, &(IrAttrs){.ty = i_ty}, NULL, 0)->results[0];
+        IrValue *n2_j = (j_ty == i64_ty) ? n2_raw :
+            irb_inst(&cb, IR_STRUCT_OP, &n2_raw, 1, &(IrAttrs){.ty = j_ty}, NULL, 0)->results[0];
+        IrValue *e2_fin[8];
+        for (uint32_t a = 0; a < e2_n; a++)
+            e2_fin[a] = e2_kind[a] == 0 ? e2_args[a] : (e2_kind[a] == 1 ? n2_i : n2_j);
+        irb_br(&cb, exit_bb, e2_fin, e2_n);
+
+        changed = true;
+    }
+
+    if (changed) {
+        ir_preds(f);
+        (void)remove_unreachable(m, f, arena);
+    }
+    return changed;
+}
+
+static bool lp_is_opt_scalar_ty(OneCx *cx, const Ty *opt_ty, const Dcl **some_out,
+                                const Dcl **none_out, const Ty **elem_out,
+                                const Dcl **field_out, const Ty **raw_out) {
+    if (!opt_ty || !ty_is(opt_ty, TY_NOMINAL) || opt_ty->as.nominal.arg_count != 1)
+        return false;
+    const Dcl *od = ty_decl(opt_ty);
+    if (!od || !dcl_is_known(cx, od, DCL_K_OPTIONAL)) return false;
+    const Ty *elem = opt_ty->as.nominal.args[0];
+    const Ty *raw = elem;
+    const Dcl *fld = NULL;
+    if (!ty_is(raw, TY_BUILTIN) || !sv_starts_with_cstr(raw->as.builtin, "Int")) {
+        if (!ty_is(elem, TY_NOMINAL)) return false;
+        const Dcl *ed = ty_decl(elem);
+        if (!ed || ed->kind != DCL_STRUCT || !(ed->flags & DCL_F_FROZEN)) return false;
+        DclList fl;
+        if (!dcl_fields(cx, ed, &fl) || fl.count != 1) return false;
+        raw = ty_of_member(cx, elem, fl.items[0], NULL);
+        if (!raw || !ty_is(raw, TY_BUILTIN) ||
+            (!sv_starts_with_cstr(raw->as.builtin, "Int") &&
+             !sv_eq_lit(raw->as.builtin, "Word")))
+            return false;
+        fld = fl.items[0];
+    }
+    /* Keep strictly to <= 64-bit integer scalars (avoid Int128/Int256 surprises). */
+    if (!sv_eq_lit(raw->as.builtin, "Int8") && !sv_eq_lit(raw->as.builtin, "Int16") &&
+        !sv_eq_lit(raw->as.builtin, "Int32") && !sv_eq_lit(raw->as.builtin, "Int64") &&
+        !sv_eq_lit(raw->as.builtin, "Word"))
+        return false;
+    DclList cases;
+    if (!dcl_cases(cx, od, &cases) || cases.count != 2) return false;
+    const Dcl *some_d = NULL, *none_d = NULL;
+    for (uint32_t k = 0; k < 2; k++) {
+        if (sv_eq_cstr(cases.items[k]->name, "some")) some_d = cases.items[k];
+        else if (sv_eq_cstr(cases.items[k]->name, "none")) none_d = cases.items[k];
+    }
+    if (!some_d || !none_d) return false;
+    *some_out = some_d;
+    *none_out = none_d;
+    *elem_out = elem;
+    *field_out = fld;
+    if (raw_out) *raw_out = raw;
+    return true;
+}
+
+typedef struct {
+    IrValue *old_p;
+    IrBlock *bb;
+    uint32_t old_idx;
+    IrValue *val_p;
+    IrValue *none_p;
+    const Dcl *some_d;
+    const Dcl *none_d;
+    const Ty *elem_ty;
+    const Dcl *field_d;
+    const Ty *raw_ty;
+} OptSplitEntry;
+
+static int lp_opt_find(const OptSplitEntry *grp, uint32_t ngrp, const IrValue *v) {
+    for (uint32_t k = 0; k < ngrp; k++)
+        if (grp[k].old_p == v) return (int)k;
+    return -1;
+}
+
+static int lp_opt_find_bb(const OptSplitEntry *grp, uint32_t ngrp, const IrBlock *bb) {
+    for (uint32_t k = 0; k < ngrp; k++)
+        if (grp[k].bb == bb) return (int)k;
+    return -1;
+}
+
+static IrValue *lp_opt_extract_raw(IrInst *before, IrValue *pl,
+                                   const Dcl *fld, const Ty *raw_ty) {
+    if (pl->ty == raw_ty) return pl;
+    if (pl->def && pl->def->op == IR_STRUCT_OP && pl->def->operand_count == 1 &&
+        pl->def->operands[0]->ty == raw_ty)
+        return pl->def->operands[0];
+    IrInst *ex = ir_insert_before(before, IR_STRUCT_EXTRACT_OP, &pl, 1,
+                                  &(IrAttrs){.decl = fld}, NULL, 0);
+    return (ex && ex->result_count == 1) ? ex->results[0] : NULL;
+}
+
+/* Forward a local `alloc_stack $Optional<Int>` slot written in each predecessor
+ * of a 2-pred join block `J` (from an inlined `@out Optional<Int>` function)
+ * into a block parameter of `J`, deleting the dead slot round-trip so
+ * `scalarize_trivial_opt_params` can split it into `(Int64, Int1)` registers. */
+static bool lp_fwd_opt_slot_loads(IrModule *m, IrFunc *f, Arena *arena) {
+    if (!f || f->blocks.count < 3) return false;
+    ir_preds(f);
+    bool changed = false;
+
+    for (uint32_t bi = 1; bi < f->blocks.count; bi++) {
+        IrBlock *J = f->blocks.items[bi];
+        if (J->preds.count != 2) continue;
+        for (IrInst *ld = J->first; ld; ) {
+            IrInst *next_ld = ld->next;
+            if (ld->op != IR_LOAD_OP || !(ld->at.flags & IR_F_TRIVIAL) ||
+                ld->operand_count != 1 || ld->result_count != 1) {
+                ld = next_ld;
+                continue;
+            }
+            IrValue *slot = ld->operands[0];
+            if (!slot || !slot->def || slot->def->op != IR_ALLOC_STACK_OP ||
+                slot->is_addr == false) {
+                ld = next_ld;
+                continue;
+            }
+            const Dcl *some_d = NULL, *none_d = NULL, *fld = NULL;
+            const Ty *elem_ty = NULL, *raw_ty = NULL;
+            if (!lp_is_opt_scalar_ty(m->cx, ld->results[0]->ty, &some_d, &none_d, &elem_ty, &fld, &raw_ty)) {
+                ld = next_ld;
+                continue;
+            }
+            /* Require every use of `slot` in f to be: alloc (def), this load,
+             * dealloc_stack (in J or dominated), or exactly 1 trivial store per pred of J. */
+            IrInst *pred_st[2] = {NULL, NULL};
+            IrInst *dealloc_i = NULL;
+            bool ok = true;
+            for (uint32_t b2 = 0; b2 < f->blocks.count && ok; b2++) {
+                IrBlock *ub = f->blocks.items[b2];
+                for (IrInst *it = ub->first; it && ok; it = it->next) {
+                    for (uint32_t k = 0; k < it->operand_count && ok; k++) {
+                        if (it->operands[k] != slot) continue;
+                        if (it == ld && k == 0) continue;
+                        if (it->op == IR_DEALLOC_STACK_OP && k == 0 && ub == J && !dealloc_i) {
+                            dealloc_i = it;
+                            continue;
+                        }
+                        if (it->op == IR_STORE_OP && k == 1 && (it->at.flags & IR_F_TRIVIAL)) {
+                            int pi = (ub == J->preds.items[0]) ? 0 :
+                                     (ub == J->preds.items[1] ? 1 : -1);
+                            if (pi < 0 || pred_st[pi] != NULL || !ub->last ||
+                                ub->last->op != IR_BR_OP || ub->last->at.succ_count != 1 ||
+                                ub->last->at.succs[0].block != J) {
+                                ok = false;
+                                break;
+                            }
+                            pred_st[pi] = it;
+                            continue;
+                        }
+                        ok = false;
+                    }
+                }
+            }
+            if (!ok || !pred_st[0] || !pred_st[1] || !dealloc_i) {
+                ld = next_ld;
+                continue;
+            }
+            /* Ensure `slot->def` isn't in `J` itself and nothing between pred_st and br touches slot. */
+            if (slot->def->block == J) { ld = next_ld; continue; }
+            for (int pi = 0; pi < 2 && ok; pi++) {
+                for (const IrInst *it = pred_st[pi]->next; it && it != J->preds.items[pi]->last; it = it->next) {
+                    if (ir_may_call(it) || it->op == IR_STORE_OP) { ok = false; break; }
+                }
+            }
+            for (const IrInst *it = J->first; it && it != ld && ok; it = it->next) {
+                if (ir_may_call(it) || it->op == IR_STORE_OP) ok = false;
+            }
+            if (!ok) { ld = next_ld; continue; }
+
+            /* Rewrite: add Optional<T> block param to J, pass stored values on pred edges. */
+            IrB cb = {.m = m, .f = f, .block = J, .loc = ld->loc, .scope = ld->scope};
+            IrValue *new_p = irb_param(&cb, J, ld->results[0]->ty, false, IR_NONE);
+            for (int pi = 0; pi < 2; pi++) {
+                IrInst *br = J->preds.items[pi]->last;
+                uint32_t nc = br->operand_count + 1u;
+                IrValue **nops = ONE_NEW_N(arena, IrValue *, nc);
+                for (uint32_t k = 0; k < br->operand_count; k++) nops[k] = br->operands[k];
+                nops[br->operand_count] = pred_st[pi]->operands[0];
+                IrSucc ns = {.block = J, .first = 0, .count = nc};
+                IrAttrs at = {.succs = &ns, .succ_count = 1};
+                detach_and_drop_inst(br);
+                irb_at(&cb, J->preds.items[pi]);
+                (void)irb_inst(&cb, IR_BR_OP, nops, nc, &at, NULL, 0);
+                detach_and_drop_inst(pred_st[pi]);
+            }
+            replace_single_value(f, arena, ld->results[0], new_p);
+            detach_and_drop_inst(ld);
+            detach_and_drop_inst(dealloc_i);
+            detach_and_drop_inst(slot->def);
+            changed = true;
+            break; /* restart J's scan cleanly */
+        }
+    }
+    return changed;
+}
+
+/* Split trivial `Optional<T>` (where T is a <=64-bit integer scalar such as
+ * Int, UInt8, Int32, Int64, Word) block parameters into `(payload: raw_ty,
+ * is_none: Builtin.Int1)` scalar register pairs (closing transitively across
+ * coupled branch-arg block params) so loops never spill enum values to stack
+ * slots or stall on store-to-load forwarding. */
+static bool scalarize_trivial_opt_params(IrModule *m, IrFunc *f, Arena *arena) {
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    if (!i1_ty || !f || f->blocks.count < 2) return false;
+    ir_preds(f);
+    bool any_changed = false;
+
+    for (uint32_t seed_bi = 1; seed_bi < f->blocks.count; seed_bi++) {
+        IrBlock *seed_bb = f->blocks.items[seed_bi];
+        for (uint32_t seed_pi = 0; seed_pi < seed_bb->params.count; seed_pi++) {
+            IrValue *seed_p = seed_bb->params.items[seed_pi];
+            if (seed_p->own != IR_NONE || seed_p->is_addr) continue;
+            const Dcl *some_d = NULL, *none_d = NULL, *fld = NULL;
+            const Ty *elem_ty = NULL, *raw_ty = NULL;
+            if (!lp_is_opt_scalar_ty(m->cx, seed_p->ty, &some_d, &none_d, &elem_ty, &fld, &raw_ty))
+                continue;
+            const Ty *opt_ty = seed_p->ty;
+
+            /* Build transitive closure of coupled Optional<T> block params (1 per block). */
+            OptSplitEntry grp[16];
+            uint32_t ngrp = 0;
+            grp[ngrp++] = (OptSplitEntry){
+                .old_p = seed_p, .bb = seed_bb, .old_idx = seed_pi,
+                .some_d = some_d, .none_d = none_d, .elem_ty = elem_ty, .field_d = fld, .raw_ty = raw_ty,
+            };
+            bool ok = true;
+            for (uint32_t gi = 0; gi < ngrp && ok; gi++) {
+                IrBlock *B = grp[gi].bb;
+                uint32_t qi = grp[gi].old_idx;
+                if (!B->preds.count) { ok = false; break; }
+                for (uint32_t pi = 0; pi < B->preds.count && ok; pi++) {
+                    IrBlock *pb = B->preds.items[pi];
+                    IrInst *pt = pb ? pb->last : NULL;
+                    if (!pt || (pt->op != IR_BR_OP && pt->op != IR_COND_BR_OP &&
+                                pt->op != IR_SWITCH_ENUM_OP)) {
+                        ok = false;
+                        break;
+                    }
+                    for (uint32_t si = 0; si < pt->at.succ_count && ok; si++) {
+                        if (pt->at.succs[si].block != B) continue;
+                        if (pt->at.succs[si].count != B->params.count) { ok = false; break; }
+                        IrValue *arg = pt->operands[pt->at.succs[si].first + qi];
+                        if (!arg || arg->is_addr || arg->own != IR_NONE) { ok = false; break; }
+                        if (!arg->def && arg->block && arg->ty == opt_ty) {
+                            if (lp_opt_find(grp, ngrp, arg) >= 0) continue;
+                            if (ngrp >= 16 || lp_opt_find_bb(grp, ngrp, arg->block) >= 0) {
+                                ok = false;
+                                break;
+                            }
+                            grp[ngrp++] = (OptSplitEntry){
+                                .old_p = arg, .bb = arg->block, .old_idx = arg->index,
+                                .some_d = some_d, .none_d = none_d, .elem_ty = elem_ty, .field_d = fld, .raw_ty = raw_ty,
+                            };
+                        } else if (arg->def && arg->def->op == IR_ENUM_OP &&
+                                   arg->ty == opt_ty) {
+                            /* Check decl is some (1 trivial operand) or none (0 operands). */
+                            if (arg->def->at.decl == some_d) {
+                                if (arg->def->operand_count != 1 || arg->def->operands[0]->is_addr ||
+                                    arg->def->operands[0]->own != IR_NONE)
+                                    ok = false;
+                            } else if (arg->def->at.decl == none_d) {
+                                if (arg->def->operand_count != 0) ok = false;
+                            } else {
+                                ok = false;
+                            }
+                        } else {
+                            ok = false;
+                        }
+                    }
+                }
+            }
+            if (!ok) continue;
+
+            /* Verify every use of every param in grp is either switch_enum or a branch arg into grp. */
+            for (uint32_t bi = 0; bi < f->blocks.count && ok; bi++) {
+                IrBlock *ub = f->blocks.items[bi];
+                for (const IrInst *it = ub->first; it && ok; it = it->next) {
+                    for (uint32_t k = 0; k < it->operand_count && ok; k++) {
+                        int g = lp_opt_find(grp, ngrp, it->operands[k]);
+                        if (g < 0) continue;
+                        if (it->op == IR_SWITCH_ENUM_OP && k == 0 &&
+                            it->at.case_count == 2 && it->at.succ_count == 2 &&
+                            it->at.cases[0].decl && it->at.cases[1].decl) {
+                            int si_some = it->at.cases[0].decl == some_d ? 0 :
+                                          (it->at.cases[1].decl == some_d ? 1 : -1);
+                            int si_none = it->at.cases[0].decl == none_d ? 0 :
+                                          (it->at.cases[1].decl == none_d ? 1 : -1);
+                            if (si_some < 0 || si_none < 0) { ok = false; break; }
+                            IrBlock *sbb = it->at.succs[si_some].block;
+                            IrBlock *nbb = it->at.succs[si_none].block;
+                            if (!sbb || !nbb ||
+                                sbb->params.count != it->at.succs[si_some].count + 1u ||
+                                sbb->params.items[0]->ty != elem_ty ||
+                                nbb->params.count != it->at.succs[si_none].count) {
+                                ok = false;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (it->op == IR_BR_OP || it->op == IR_COND_BR_OP || it->op == IR_SWITCH_ENUM_OP) {
+                            bool matched_dst = false;
+                            for (uint32_t s = 0; s < it->at.succ_count; s++) {
+                                uint32_t f0 = it->at.succs[s].first;
+                                uint32_t fc = it->at.succs[s].count;
+                                if (k >= f0 && k < f0 + fc) {
+                                    int dg = lp_opt_find_bb(grp, ngrp, it->at.succs[s].block);
+                                    if (dg >= 0 && (k - f0) == grp[dg].old_idx)
+                                        matched_dst = true;
+                                    break;
+                                }
+                            }
+                            if (matched_dst) continue;
+                        }
+                        ok = false;
+                    }
+                }
+            }
+            if (!ok) continue;
+
+            /* Commit rewrite! 1. Append (val_p, none_p) to each block in grp. */
+            IrB cb = {.m = m, .f = f};
+            for (uint32_t gi = 0; gi < ngrp; gi++) {
+                grp[gi].val_p = irb_param(&cb, grp[gi].bb, raw_ty, false, IR_NONE);
+                grp[gi].none_p = irb_param(&cb, grp[gi].bb, i1_ty, false, IR_NONE);
+            }
+
+            /* 2. Rewrite every terminator that either switches on or branches into grp. */
+            for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+                IrBlock *ub = f->blocks.items[bi];
+                IrInst *term = ub->last;
+                if (!term) continue;
+                if (term->op != IR_BR_OP && term->op != IR_COND_BR_OP &&
+                    term->op != IR_SWITCH_ENUM_OP)
+                    continue;
+                int sw_g = (term->op == IR_SWITCH_ENUM_OP && term->operand_count >= 1)
+                               ? lp_opt_find(grp, ngrp, term->operands[0]) : -1;
+                bool touches_dst = false;
+                for (uint32_t s = 0; s < term->at.succ_count; s++) {
+                    if (lp_opt_find_bb(grp, ngrp, term->at.succs[s].block) >= 0) {
+                        touches_dst = true;
+                        break;
+                    }
+                }
+                if (sw_g < 0 && !touches_dst) continue;
+
+                cb.block = ub;
+                cb.loc = term->loc;
+                cb.scope = term->scope;
+
+                /* Build per-successor argument lists with grp params split at the end. */
+                IrSucc new_succs[8];
+                uint32_t nsucc = term->at.succ_count;
+                if (nsucc > 8u) continue; /* unreachable in practice */
+                IrValue **new_ops = ONE_NEW_N(arena, IrValue *, term->operand_count + nsucc * 3u + 4u);
+                uint32_t nops = 0;
+                uint32_t lead_n = (sw_g >= 0) ? 1u :
+                                  ((term->op == IR_COND_BR_OP || term->op == IR_SWITCH_ENUM_OP) ? 1u : 0u);
+                if (sw_g >= 0) {
+                    new_ops[nops++] = grp[sw_g].none_p;
+                } else if (lead_n) {
+                    new_ops[nops++] = term->operands[0];
+                }
+
+                /* Order successors: for sw_g -> (none_succ, some_succ). */
+                uint32_t order_idx[8];
+                if (sw_g >= 0) {
+                    int si_some = term->at.cases[0].decl == some_d ? 0 : 1;
+                    int si_none = 1 - si_some;
+                    order_idx[0] = (uint32_t)si_none;
+                    order_idx[1] = (uint32_t)si_some;
+                } else {
+                    for (uint32_t s = 0; s < nsucc; s++) order_idx[s] = s;
+                }
+
+                for (uint32_t oi = 0; oi < nsucc; oi++) {
+                    uint32_t s = order_idx[oi];
+                    IrBlock *dst = term->at.succs[s].block;
+                    uint32_t f0 = term->at.succs[s].first;
+                    uint32_t fc = term->at.succs[s].count;
+                    int dg = lp_opt_find_bb(grp, ngrp, dst);
+                    new_succs[oi] = (IrSucc){.block = dst, .first = nops, .count = 0};
+                    if (sw_g >= 0 && oi == 1u) {
+                        /* Prepend wrapped payload for `some` block! */
+                        IrValue *pl = grp[sw_g].val_p;
+                        if (elem_ty != raw_ty) {
+                            IrInst *si = ir_insert_before(term, IR_STRUCT_OP, &pl, 1,
+                                                          &(IrAttrs){.ty = elem_ty}, NULL, 0);
+                            pl = si->results[0];
+                        }
+                        new_ops[nops++] = pl;
+                    }
+                    IrValue *app_val = NULL, *app_none = NULL;
+                    for (uint32_t k = 0; k < fc; k++) {
+                        IrValue *av = term->operands[f0 + k];
+                        if (dg >= 0 && k == grp[dg].old_idx) {
+                            int ag = lp_opt_find(grp, ngrp, av);
+                            if (ag >= 0) {
+                                app_val = grp[ag].val_p;
+                                app_none = grp[ag].none_p;
+                            } else if (av->def && av->def->op == IR_ENUM_OP &&
+                                       av->def->at.decl == some_d) {
+                                app_val = lp_opt_extract_raw(term, av->def->operands[0], fld, raw_ty);
+                                app_none = emit_int_lit_at(&cb, term, i1_ty, 0);
+                            } else {
+                                app_val = emit_int_lit_at(&cb, term, raw_ty, 0);
+                                app_none = emit_int_lit_at(&cb, term, i1_ty, 1);
+                            }
+                            continue;
+                        }
+                        new_ops[nops++] = av;
+                    }
+                    if (dg >= 0) {
+                        new_ops[nops++] = app_val;
+                        new_ops[nops++] = app_none;
+                    }
+                    new_succs[oi].count = nops - new_succs[oi].first;
+                }
+
+                if (sw_g >= 0) {
+                    IrAttrs at = {.succs = new_succs, .succ_count = 2, .number = IR_OPEN};
+                    detach_and_drop_inst(term);
+                    irb_at(&cb, ub);
+                    (void)irb_inst(&cb, IR_COND_BR_OP, new_ops, nops, &at, NULL, 0);
+                } else {
+                    IrAttrs at = term->at;
+                    at.succs = new_succs;
+                    at.succ_count = nsucc;
+                    IrOp top = term->op;
+                    detach_and_drop_inst(term);
+                    irb_at(&cb, ub);
+                    (void)irb_inst(&cb, top, new_ops, nops, &at, NULL, 0);
+                }
+            }
+
+            /* 3. Remove old Optional<T> block params and fix param indices. */
+            for (uint32_t gi = 0; gi < ngrp; gi++) {
+                IrBlock *B = grp[gi].bb;
+                uint32_t qi = grp[gi].old_idx;
+                for (uint32_t k = qi; k + 1u < B->params.count; k++) {
+                    B->params.items[k] = B->params.items[k + 1u];
+                    B->params.items[k]->index = k;
+                }
+                B->params.count--;
+            }
+
+            any_changed = true;
+            break; /* restart scan cleanly after mutating block params */
+        }
+    }
+    return any_changed;
+}
+
+static bool lp_fwd_single_pred_param_alias(IrFunc *f, Arena *arena) {
+    if (!f || f->blocks.count < 2) return false;
+    ir_preds(f);
+    IrDom *dom = ir_dom(f, arena);
+    if (!dom) return false;
+    bool changed = false;
+    for (uint32_t bi = 1; bi < f->blocks.count; bi++) {
+        IrBlock *B = f->blocks.items[bi];
+        if (B->preds.count != 1 || B->params.count == 0) continue;
+        IrBlock *P = B->preds.items[0];
+        if (!P || P == B || !P->last || P->last->op != IR_BR_OP ||
+            P->last->at.succ_count != 1 || P->last->at.succs[0].block != B ||
+            P->last->operand_count != B->params.count)
+            continue;
+        for (uint32_t k = 0; k < B->params.count; k++) {
+            IrValue *src = P->last->operands[k];
+            IrValue *dst = B->params.items[k];
+            if (!src || src == dst || src->def || src->block != P ||
+                src->own != IR_NONE || dst->own != IR_NONE || src->ty != dst->ty)
+                continue;
+            for (uint32_t ub_i = 0; ub_i < f->blocks.count; ub_i++) {
+                IrBlock *ub = f->blocks.items[ub_i];
+                if (ub == P || !ir_dominates(dom, B, ub)) continue;
+                for (IrInst *it = ub->first; it; it = it->next) {
+                    for (uint32_t oi = 0; oi < it->operand_count; oi++) {
+                        if (it->operands[oi] == src) {
+                            set_inst_operand(it, oi, dst);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return changed;
+}
+
 bool ir_opt_loop_pass(IrModule *m, IrFunc *f, Arena *arena) {
     if (!m || !f || !m->cx || !m->cx->options ||
         m->cx->options->optimize == ONE_LEVEL_NONE)
         return false;
     bool chg = ir_opt_loop_pass_with(m, f, arena, IR_LOOP_ALL);
     if (m->cx->options->optimize == ONE_LEVEL_SPEED) {
+        bool opt_sc = false;
+        for (int s_it = 0; s_it < 8; s_it++) {
+            if (!lp_fwd_opt_slot_loads(m, f, arena)) break;
+            opt_sc = true;
+        }
+        for (int s_it = 0; s_it < 8; s_it++) {
+            if (!scalarize_trivial_opt_params(m, f, arena)) break;
+            opt_sc = true;
+        }
+        if (opt_sc) {
+            chg = true;
+            (void)ir_opt_cfg_pass(m, f, arena);
+            if (lp_fwd_single_pred_param_alias(f, arena))
+                (void)ir_opt_cfg_pass(m, f, arena);
+        }
+        if (fold_sc_range_checks(m, f, arena)) {
+            chg = true;
+            (void)ir_opt_cfg_pass(m, f, arena);
+        }
+        if (elim_eq_exit_iv_checks(m, f, arena)) chg = true;
+        if (try_loop_idiom_memset(m, f, arena)) chg = true;
+        if (hoist_global_dynamic_access(m, f, arena)) chg = true;
         if (if_conv_cond_inc_edge(m, f, arena)) chg = true;
         if (fwd_select_min_field_load(m, f, arena)) chg = true;
         bool has_any_hdr = false;

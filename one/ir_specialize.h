@@ -6,7 +6,8 @@
 enum { IR_SPEC_MAX_CAPTURES = 6 };
 
 typedef enum IrSpecKind {
-    IR_SPEC_GENERIC, IR_SPEC_EXISTENTIAL, IR_SPEC_CLOSURE, IR_SPEC_SIGNATURE, IR_SPEC_CONSTANT
+    IR_SPEC_GENERIC, IR_SPEC_EXISTENTIAL, IR_SPEC_CLOSURE, IR_SPEC_SIGNATURE, IR_SPEC_CONSTANT,
+    IR_SPEC_BOUND, IR_SPEC_FIELD
 } IrSpecKind;
 
 typedef struct IrSpecCapture {
@@ -28,6 +29,7 @@ typedef struct IrSpecKey {
     const Ty *concrete;
     const Conf *conf;
     const IrFunc *closure;
+    const IrGlobal *global;
     IrSpecKind kind;
     uint32_t parameter, capture_count;
     uint64_t modes;
@@ -38,6 +40,7 @@ typedef struct IrSpecKey {
 /* A hit can also be a previous failed attempt (refused), never a reason
  * to publish a partial clone or try to build the same body again. */
 IrFunc *ir_spec_lookup(const IrModule *m, const IrSpecKey *key);
+const IrGlobal *ir_spec_field_source(const IrFunc *f, uint32_t *parameter);
 IrFunc *ir_spec_create(IrModule *m, const IrSpecKey *key, const IrSig *sig, uint32_t cost);
 IrFunc *ir_spec_finish(IrModule *m, IrFunc *clone, uint32_t mark, bool built);
 bool ir_spec_witness(IrModule *m, const Conf *self, const Dcl *requirement, DclWitness *out);

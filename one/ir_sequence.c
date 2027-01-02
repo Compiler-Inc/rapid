@@ -367,7 +367,7 @@ static bool immutable_base(OneCx *cx, const Ty *ty, const Dcl *protocol) {
  * Collection requirements are distinguished by their signatures.
  * One is a getter producing a view over Self. The other has type
  * (Index, Index) -> Int with Index distinct from Int. */
-static bool witness(IrModule *m, const IrInst *call, DclKnown proto, IrConv self) {
+bool ir_sequence_witness(IrModule *m, const IrInst *call, DclKnown proto, IrConv self) {
     const IrInst *ref = call->operands[0]->def;
     const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
     if (!fn || fn->refused || !fn->decl || !fn->decl->image || fn->is_dynamic_replaceable ||
@@ -425,7 +425,7 @@ static bool full_walk(IrModule *m, IrLoopInfo *loops, IndexWalk *w) {
     if (!next || next->op != IR_APPLY_OP || next->operand_count != 3 || next->result_count ||
         next->operands[1] != out || !out->def || out->def->op != IR_ALLOC_STACK_OP || out->uses != 3 ||
         !operand(load->next, IR_DEALLOC_STACK_OP, out) ||
-        !witness(m, next, DCL_K_ITERATOR, IR_INDIRECT_INOUT)) return false;
+        !ir_sequence_witness(m, next, DCL_K_ITERATOR, IR_INDIRECT_INOUT)) return false;
     IrValue *it = next->operands[2];
     IrBlock *pre = loop->preheader;
     if (!it->def || it->def->op != IR_ALLOC_STACK_OP || it->block != pre || it->uses != 4) return false;
@@ -439,7 +439,7 @@ static bool full_walk(IrModule *m, IrLoopInfo *loops, IndexWalk *w) {
     make = make->prev;
     if (!make || make->op != IR_APPLY_OP || make->operand_count != 3 || make->result_count ||
         make->operands[1] != it || make->operands[2] != input || !wraps(it->ty, input->ty) ||
-        !witness(m, make, DCL_K_SEQUENCE, IR_INDIRECT_IN)) return false;
+        !ir_sequence_witness(m, make, DCL_K_SEQUENCE, IR_INDIRECT_IN)) return false;
     if (input->uses != 3 || !input->def || input->def->op != IR_ALLOC_STACK_OP || input->block != pre)
         return false;
     IrInst *store = input->def->next;
@@ -459,7 +459,7 @@ static bool full_walk(IrModule *m, IrLoopInfo *loops, IndexWalk *w) {
         !operand(take->next, IR_END_BORROW_OP, self) ||
         !operand(take->next->next, IR_DEALLOC_STACK_OP, self->def->operands[1]) ||
         !operand(take->next->next->next, IR_DEALLOC_STACK_OP, indices) ||
-        !witness(m, get, DCL_K_COLLECTION, IR_INDIRECT_IN_GUARANTEED)) return false;
+        !ir_sequence_witness(m, get, DCL_K_COLLECTION, IR_INDIRECT_IN_GUARANTEED)) return false;
     w->loop = loop;
     return true;
 }
@@ -499,7 +499,7 @@ static bool distance_args(IrModule *m, IrFunc *f, IrInst *call, IndexDistance *d
         tl_field_type(m->cx, result, fields.items[0], NULL) != ty_builtin(m->cx, "Int64"))
         return false;
     if (!end || !protocol || !immutable_base(m->cx, base->ty, protocol) ||
-        !witness(m, call, DCL_K_COLLECTION, IR_INDIRECT_IN_GUARANTEED)) return false;
+        !ir_sequence_witness(m, call, DCL_K_COLLECTION, IR_INDIRECT_IN_GUARANTEED)) return false;
     const IrFunc *fn = call->operands[0]->def->at.func;
     if (fn->decl->kind != DCL_FUNC || fn->sig->param_count != 3 ||
         fn->sig->params[0].conv != IR_INDIRECT_IN_GUARANTEED ||

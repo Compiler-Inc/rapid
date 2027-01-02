@@ -68,6 +68,7 @@ typedef enum TvFlags {
     TV_F_IGNORE_LOCAL_WRITES  = 1u << 0, /* ignore TV_EV_WRITE on provably non-escaping alloc_stack slots */
     TV_F_MODEL_STDLIB_INTRINS = 1u << 1, /* model known concrete Swift.Int/UInt/Bool stdlib intrinsic applies */
     TV_F_ALIAS_FIRST_TWO_ADDRS = 1u << 2, /* alias first two address params of matching type to test alias soundness */
+    TV_F_TUPLE_BUFFER         = 1u << 3, /* model index_addr within a homogeneous tuple */
     TV_F_OPT_DEFAULT          = TV_F_IGNORE_LOCAL_WRITES | TV_F_MODEL_STDLIB_INTRINS,
 } TvFlags;
 
@@ -188,6 +189,12 @@ typedef struct TvSpecOptStats {
 
 bool tv_run_spec_opt_suite(TvSpecOptStats *stats);
 bool tv_run_analyses_suite(uint32_t *passed_out, uint32_t *total_out);
+bool tv_check_payloads(void);
+bool tv_check_joins(void);
+bool tv_check_cursors(void);
+bool tv_check_fills(void);
+bool tv_check_windows(void);
+bool tv_check_byte_bounds(void);
 bool tv_run_mem_opt_suite(TvArrayOptStats *stats);
 bool tv_run_loop_opt_suite(TvArrayOptStats *stats);
 

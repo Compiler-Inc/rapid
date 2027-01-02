@@ -195,6 +195,8 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
     X(RANGE, "Swift", "Range") X(LAZY_MAP, "Swift", "LazyMapSequence") \
     X(LAZY_FILTER, "Swift", "LazyFilterSequence") \
     X(ANY_COLLECTION, "Swift", "AnyCollection") \
+    X(ANY_SEQUENCE, "Swift", "AnySequence") X(LAZY_SEQUENCE, "Swift", "LazySequence") \
+    X(INDEXING_ITERATOR, "Swift", "IndexingIterator") \
     X(RESULT, "Swift", "Result") X(ERROR, "Swift", "Error") X(ANY_HASHABLE, "Swift", "AnyHashable") \
     X(HASHER, "Swift", "Hasher") \
     X(EQUATABLE, "Swift", "Equatable") X(HASHABLE, "Swift", "Hashable") X(COMPARABLE, "Swift", "Comparable") \
@@ -303,7 +305,16 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
     X(SEQUENCE_MAP, "Swift", "Sequence", "map(_:)", NULL) \
     X(COLLECTION_MAP, "Swift", "Collection", "map(_:)", NULL) \
     X(SEQUENCE_LAZY, "Swift", "Sequence", "lazy", NULL) \
+    X(ANY_SEQUENCE_DROP_FIRST, "Swift", "AnySequence", "dropFirst(_:)", NULL) \
+    X(ANY_SEQUENCE_DROP_LAST, "Swift", "AnySequence", "dropLast(_:)", NULL) \
+    X(ANY_SEQUENCE_PREFIX, "Swift", "AnySequence", "prefix(_:)", NULL) \
+    X(ANY_SEQUENCE_SUFFIX, "Swift", "AnySequence", "suffix(_:)", NULL) \
+    X(SEQUENCE_DROP_FIRST, "Swift", "Sequence", "dropFirst(_:)", NULL) \
+    X(SEQUENCE_DROP_LAST, "Swift", "Sequence", "dropLast(_:)", NULL) \
+    X(SEQUENCE_PREFIX, "Swift", "Sequence", "prefix(_:)", NULL) \
+    X(SEQUENCE_SUFFIX, "Swift", "Sequence", "suffix(_:)", NULL) \
     X(LAZY_SEQUENCE_MAP, "Swift", "LazySequenceProtocol", "map(_:)", NULL) \
+    X(LAZY_SEQUENCE_FILTER, "Swift", "LazySequenceProtocol", "filter(_:)", NULL) \
     X(ANY_COLLECTION_MAP, "Swift", "AnyCollection", "map(_:)", NULL) \
     X(COLLECTION_FIRST, "Swift", "Collection", "first", NULL) \
     X(COLLECTION_LAST, "Swift", "BidirectionalCollection", "last", NULL) \

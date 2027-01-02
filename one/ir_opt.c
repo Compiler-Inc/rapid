@@ -1043,6 +1043,76 @@ static bool try_fold_select_enum(Arena *arena, IrInst *i, ReplList *rl, InstVec 
     return false;
 }
 
+/* A static let can still have an addressor. Look through it only when its
+ * whole body returns the address of that storage, with no once operation,
+ * and the stored representation is exactly one integer. */
+static void fold_static_integer(IrFunc *f, Arena *arena, IrInst *load, ReplList *rl, InstVec *dead) {
+    IrInst *addr = load->operands[0]->def;
+    if (!addr || addr->op != IR_GLOBAL_INIT_ADDR_OP || addr->results[0]->uses != 1 ||
+        load->at.flags != IR_F_TRIVIAL || load->results[0]->own != IR_NONE ||
+        !ir_opt_module_mode(f->module->cx) || f->module->cx->options->optimize != ONE_LEVEL_SPEED ||
+        keep_debug_scopes(f->module)) return;
+    const IrGlobal *g = addr->at.global;
+    if (!g || !g->is_let || !g->is_static || g->is_declaration || g->is_tls ||
+        (g->linkage != IR_PRIVATE && g->linkage != IR_HIDDEN) || g->init_once || g->token ||
+        g->ref_count || !g->bytes || !g->byte_count || g->byte_count > 8 || g->section.len ||
+        g->ty != load->results[0]->ty || !ty_decl(g->ty) || ty_decl(g->ty)->kind != DCL_STRUCT) return;
+    const IrFunc *fn = g->addressor;
+    if (!fn || fn->is_dynamic_replaceable || fn->is_declaration || fn->refused ||
+        fn->blocks.count != 1 || fn->stage != IR_CANONICAL) return;
+    const IrInst *base = fn->blocks.items[0]->first;
+    if (!base || base->op != IR_GLOBAL_ADDR_OP || base->at.global != g) return;
+    const IrInst *ptr = base->next;
+    if (!ptr || ptr->op != IR_ADDRESS_TO_POINTER_OP || ptr->operands[0] != base->results[0] ||
+        !ptr->next || ptr->next->op != IR_RETURN_OP || ptr->next->operand_count != 1 ||
+        ptr->next->operands[0] != ptr->results[0]) return;
+    const Ty *const *parts;
+    uint32_t n, bits;
+    if (!tl_parts(f->module->cx, g->ty, NULL, &parts, &n) || n != 1 ||
+        !scalar_int_bits(parts[0], &bits) || g->byte_count != (bits + 7) / 8) return;
+    for (uint32_t k = 0; k < f->scopes.count; ++k) {
+        const IrValue *pinned = f->scopes.items[k]->value;
+        if (pinned == addr->results[0] || pinned == load->results[0]) return;
+    }
+    uint64_t value = 0;
+    for (uint32_t k = 0; k < g->byte_count; ++k) value |= (uint64_t)g->bytes[k] << (8 * k);
+    IrValue *raw = emit_int_const(f, load, parts[0], bits, value);
+    if (!raw) return;
+    IrInst *wrapped = ir_insert_before(load, IR_STRUCT_OP, &raw, 1, &(IrAttrs){.ty = g->ty}, NULL, 0);
+    repl_add(arena, rl, load->results[0], wrapped->results[0]);
+    *ONE_PUSH(arena, dead) = load;
+    *ONE_PUSH(arena, dead) = addr;
+}
+
+/* Replace a call to a trivial non-once global addressor (global_addr; address_to_pointer;
+ * return) with a direct IR_GLOBAL_ADDR_OP when the global lives in this module. */
+static bool try_lower_direct_global_addr(IrFunc *f, Arena *arena, IrInst *i,
+                                         ReplList *rl, InstVec *dead) {
+    if (!i || i->op != IR_GLOBAL_INIT_ADDR_OP || i->result_count != 1 ||
+        !ir_opt_module_mode(f->module->cx) || f->module->cx->options->optimize != ONE_LEVEL_SPEED ||
+        keep_debug_scopes(f->module))
+        return false;
+    IrGlobal *g = i->at.global;
+    if (!g || g->is_declaration || g->is_tls || g->init_once || g->token || g->section.len)
+        return false;
+    const IrFunc *fn = g->addressor;
+    if (!fn || fn->is_dynamic_replaceable || fn->is_declaration || fn->refused ||
+        fn->blocks.count != 1 || fn->stage != IR_CANONICAL)
+        return false;
+    const IrInst *base = fn->blocks.items[0]->first;
+    if (!base || base->op != IR_GLOBAL_ADDR_OP || base->at.global != g) return false;
+    const IrInst *ptr = base->next;
+    if (!ptr || ptr->op != IR_ADDRESS_TO_POINTER_OP || ptr->operands[0] != base->results[0] ||
+        !ptr->next || ptr->next->op != IR_RETURN_OP || ptr->next->operand_count != 1 ||
+        ptr->next->operands[0] != ptr->results[0])
+        return false;
+    IrInst *ga = ir_insert_before(i, IR_GLOBAL_ADDR_OP, NULL, 0, &(IrAttrs){.global = g}, NULL, 0);
+    if (!ga || ga->result_count != 1) return false;
+    repl_add(arena, rl, i->results[0], ga->results[0]);
+    *ONE_PUSH(arena, dead) = i;
+    return true;
+}
+
 static bool const_fold_pass(IrModule *m, IrFunc *f, Arena *arena) {
     bool any = false;
     for (int iter = 0; iter < 6; iter++) {
@@ -1068,6 +1138,10 @@ static bool const_fold_pass(IrModule *m, IrFunc *f, Arena *arena) {
                     (void)try_fold_extract(m, f, arena, i, &rl, &dead);
                 } else if (i->op == IR_SELECT_ENUM_OP) {
                     (void)try_fold_select_enum(arena, i, &rl, &dead);
+                } else if (i->op == IR_LOAD_OP) {
+                    fold_static_integer(f, arena, i, &rl, &dead);
+                } else if (i->op == IR_GLOBAL_INIT_ADDR_OP) {
+                    (void)try_lower_direct_global_addr(f, arena, i, &rl, &dead);
                 }
                 i = next;
             }
@@ -3108,6 +3182,54 @@ static bool try_lower_stdlib_apply(IrModule *m, IrFunc *f, Arena *arena, IrInst 
         }
     }
 
+    /* Case I: Swift.=== / Swift.!== on Optional<AnyObject> -> pointer-word compare.
+     * Optional<AnyObject> is a single nullable 8-byte word on arm64 Darwin (nil == 0). */
+    if (cdef->op == IR_FUNCTION_REF_OP && cdef->at.func && cdef->at.func->symbol &&
+        cdef->at.func->sig && cdef->at.func->sig->param_count == 2 &&
+        i->result_count == 1 && own == 3) {
+        const char *sym = cdef->at.func->symbol;
+        bool is_eq = (strcmp(sym, "$ss3eeeoiySbyXlSg_ABtF") == 0);
+        bool is_ne = (!is_eq && strcmp(sym, "$ss3neeoiySbyXlSg_ABtF") == 0);
+        if (is_eq || is_ne) {
+            IrValue *lhs = i->operands[1], *rhs = i->operands[2];
+            const IrSig *csig = cdef->at.func->sig;
+            IrConv lc = csig->params[0].conv, rc = csig->params[1].conv;
+            const Ty *res_ty = i->results[0]->ty;
+            const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+            const Ty *i64_ty = ty_builtin(m->cx, "Int64");
+            const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+            const Dcl *bfld = NULL;
+            const TlInfo *li = (lhs && lhs->ty) ? tl_info(m->cx, lhs->ty, f->generics) : NULL;
+            if (raw_ty && i64_ty && i1_ty && lhs && rhs && !lhs->is_addr && !rhs->is_addr &&
+                lhs->ty == rhs->ty && li && li->fixed && li->size == 8 &&
+                (lc == IR_IN_OWNED || lc == IR_IN_GUARANTEED) &&
+                (rc == IR_IN_OWNED || rc == IR_IN_GUARANTEED) &&
+                single_builtin_field(m, f, res_ty, i1_ty, &bfld)) {
+                IrInst *lp = ir_insert_before(i, IR_REF_TO_RAW_POINTER_OP, &lhs, 1,
+                                              NULL, NULL, 0);
+                IrInst *rp = lp ? ir_insert_before(i, IR_REF_TO_RAW_POINTER_OP, &rhs, 1,
+                                                   NULL, NULL, 0) : NULL;
+                IrValue *li64 = rp ? emit_bi1(f, i, IR_BUILTIN_OP, "ptrtoint_Int64",
+                                              &lp->results[0], 1, i64_ty) : NULL;
+                IrValue *ri64 = li64 ? emit_bi1(f, i, IR_BUILTIN_OP, "ptrtoint_Int64",
+                                                &rp->results[0], 1, i64_ty) : NULL;
+                IrValue *ops[2] = {li64, ri64};
+                IrValue *cmp = ri64 ? emit_bi1(f, i, IR_BUILTIN_OP,
+                                               is_eq ? "cmp_eq_Int64" : "cmp_ne_Int64",
+                                               ops, 2, i1_ty) : NULL;
+                IrValue *wrapped = cmp ? emit_wrap1(f, i, res_ty, cmp) : NULL;
+                if (!wrapped) return false;
+                if (lc == IR_IN_OWNED && lhs->own == IR_OWNED)
+                    (void)ir_insert_before(i, IR_DESTROY_VALUE_OP, &lhs, 1, NULL, NULL, 0);
+                if (rc == IR_IN_OWNED && rhs->own == IR_OWNED)
+                    (void)ir_insert_before(i, IR_DESTROY_VALUE_OP, &rhs, 1, NULL, NULL, 0);
+                repl_add(arena, rl, i->results[0], wrapped);
+                *ONE_PUSH(arena, dead) = i;
+                return true;
+            }
+        }
+    }
+
     return false;
 }
 
@@ -3349,6 +3471,47 @@ static bool clone_one_inst(IrB *cb, IrInst *before, const IrInst *ci,
         : irb_inst(cb, ci->op, ops, ci->operand_count, &at, rtypes, rcount);
     if (!ni || ni->result_count != ci->result_count) return false;
     for (uint32_t r = 0; r < ci->result_count; r++) vmap_out[ci->results[r]->id] = ni->results[r];
+    return true;
+}
+
+/* Copy an ordinary specialized body in dominance order. Replace only
+ * proven loads whose sole uses are invocation and the matching cleanup. */
+bool ir_clone_callback_body(IrFunc *to, IrFunc *from, const bool *bound, IrFunc *fn, Arena *arena) {
+    uint32_t n;
+    IrBlock *const *rpo = ir_order(from, arena, &n);
+    if (n != from->blocks.count) return false;
+    IrBlock **blocks = ONE_NEW_N(arena, IrBlock *, n);
+    IrValue **values = ONE_NEW_N(arena, IrValue *, from->value_count);
+    IrB b = {.m = to->module, .f = to, .loc = to->loc};
+    for (uint32_t k = 0; k < n; ++k) {
+        blocks[k] = irb_block(&b);
+        for (uint32_t p = 0; p < rpo[k]->params.count; ++p) {
+            const IrValue *v = rpo[k]->params.items[p];
+            values[v->id] = irb_param(&b, blocks[k], v->ty, v->is_addr, v->own);
+        }
+    }
+    for (uint32_t k = 0; k < n; ++k) {
+        irb_at(&b, blocks[k]);
+        for (const IrInst *i = rpo[k]->first; i; i = i->next) {
+            switch (i->op) {
+            case IR_LOAD_OP: case IR_STORE_OP: case IR_COPY_ADDR_OP:
+            case IR_DESTROY_ADDR_OP: case IR_DESTROY_VALUE_OP:
+            case IR_APPLY_OP: case IR_PARTIAL_APPLY_OP:
+            case IR_CONVERT_ESCAPE_OP: case IR_CONVERT_FUNCTION_OP:
+            case IR_SWITCH_ENUM_OP: case IR_ENUM_DATA_ADDR_OP: case IR_UNCHECKED_ENUM_DATA_OP:
+                break;
+            default: if (!is_inline_allowed_op(i)) return false;
+            }
+            b.loc = i->loc;
+            if (i->op == IR_LOAD_OP && bound[i->results[0]->id]) {
+                values[i->results[0]->id] = irb_func_ref(&b, fn);
+                continue;
+            }
+            if (i->op == IR_DESTROY_VALUE_OP && bound[i->operands[0]->id]) continue;
+            if (!clone_one_inst(&b, NULL, i, values, from->value_count, blocks, rpo, n, arena, values))
+                return false;
+        }
+    }
     return true;
 }
 
@@ -3738,8 +3901,9 @@ bool ir_opt_func_phase1(IrModule *m, IrFunc *f) {
     if (ir_sequence_distances(m, f, &arena)) VERIFY_PASS("sequence-distances");
     if (ir_sequence_forward_copy(m, f)) VERIFY_PASS("sequence-forward-copy");
     if (ir_sequence_expand(m, f)) VERIFY_PASS("sequence-expand");
+    if (ir_sequence_windows(m, f, &arena)) VERIFY_PASS("sequence-windows");
     if (ir_array_expand_appends(m, f)) VERIFY_PASS("array-append");
-    if (ir_sequence_filter_counts(m, f, &arena)) VERIFY_PASS("filter-count");
+    if (ir_sequence_filters(m, f, &arena)) VERIFY_PASS("filter-sequences");
     if (ir_array_collect(m, f, &arena)) VERIFY_PASS("array-collect");
 
     uint32_t block_count = 0;
@@ -3801,6 +3965,7 @@ bool ir_opt_func_phase1(IrModule *m, IrFunc *f) {
     (void)dce_pure(f, &arena, order, block_count);
     VERIFY_PASS("dce-pure-p1");
     if (ir_sequence_scalarize_callback(m, f, &arena)) VERIFY_PASS("sequence-callback");
+    if (ir_bind_callbacks(m, f, &arena)) VERIFY_PASS("bind-callback");
 
     arena_free(&arena);
     return !f->refused;
@@ -3952,6 +4117,13 @@ bool ir_opt_func_phase2(IrModule *m, IrFunc *f) {
     /* Re-run specialization and IPO once after scalar/memory/CFG passes shrink
      * the function and expose concrete callees or inlineable bodies. */
     uint64_t spec_sig_before = func_spec_sig(f);
+    /* A specialized forwarding wrapper can already have a concrete
+     * predicate on entry, without any local simplification. */
+    if (!opt_changed && f->spec_origin && ir_uncurry_predicates(m, f)) {
+        (void)ir_opt_cfg_pass(m, f, &arena);
+        VERIFY_PASS("forwarded-predicates");
+        opt_changed = true;
+    }
     if (opt_changed) {
         bool ipo_re = false;
         if (func_has_spec_cand(f) && ir_opt_spec_func(m, f, &arena)) {
@@ -3960,6 +4132,12 @@ bool ir_opt_func_phase2(IrModule *m, IrFunc *f) {
             spec_sig_before = func_spec_sig(f);
         }
         bool ipo_mod = ir_opt_ipo_func(m, f, &arena);
+        if (ir_uncurry_predicates(m, f)) {
+            (void)ir_opt_cfg_pass(m, f, &arena);
+            VERIFY_PASS("uncurry-predicates");
+            (void)ir_opt_ipo_func(m, f, &arena);
+            ipo_mod = true;
+        }
         if (ipo_mod) {
             ipo_re = true;
             VERIFY_PASS("re-ipo");
@@ -4018,6 +4196,10 @@ bool ir_opt_func_phase2(IrModule *m, IrFunc *f) {
     (void)dce_pure(f, &arena, order, block_count);
     VERIFY_PASS("dce-pure");
     if (ir_opt_module_mode(m->cx) && ir_opt_arc_projections(f)) VERIFY_PASS("late-projections");
+    if (ir_specialize_callback_fields(m, f, &arena)) {
+        (void)dce_pure(f, &arena, order, block_count);
+        VERIFY_PASS("callback-fields");
+    }
 
     arena_free(&arena);
     return !f->refused;
@@ -4725,8 +4907,87 @@ static bool collapse_displacements(IrFunc *f, Arena *a) {
 /* The last projection of a borrowed aggregate can disappear after memory
  * forwarding. Visit users first so nested, empty scopes collapse together.
  * Only discard a load when its address is a projection of local storage. */
+static bool addr_is_init_root(const IrFunc *f, const IrValue *addr) {
+    const IrValue *root = addr;
+    while (root->def && (root->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                         root->def->op == IR_TUPLE_ELEMENT_ADDR_OP))
+        root = root->def->operands[0];
+    if (root->def && root->def->op == IR_ALLOC_STACK_OP) return true;
+    return !root->def && root->is_addr && f->blocks.count && root->block == f->blocks.items[0];
+}
+
+/* True if the sole-destroy-used copy `def` never aliases a write, release,
+ * uniqueness check, or arbitrary call before every matching destroy_value. */
+static bool dead_copy_region_safe(IrFunc *f, IrInst *def, const IrValue *v) {
+    IrBlock *work[32] = {def->block};
+    uint32_t count = 1, budget = 256;
+    bool saw_destroy = false;
+    const IrValue *src = def->operand_count ? def->operands[0] : NULL;
+    const IrValue *src_root = src ? ir_effects_root(src) : NULL;
+    for (uint32_t w = 0; w < count; ++w) {
+        IrBlock *bb = work[w];
+        IrInst *start = w ? bb->first : def->next;
+        for (IrInst *i = start; i; i = i->next) {
+            if (!budget--) return false;
+            if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 &&
+                i->operands[0] == v) {
+                saw_destroy = true;
+                break;
+            }
+            if (i->op == IR_IS_UNIQUE_OP) return false;
+            if (i->op == IR_DESTROY_ADDR_OP || i->op == IR_DESTROY_VALUE_OP) return false;
+            if (i->op == IR_STORE_OP && i->operand_count == 2) {
+                if (!(i->at.flags & IR_F_TRIVIAL)) return false;
+                const IrValue *droot = ir_effects_root(i->operands[1]);
+                if (!droot || !droot->def || droot->def->op != IR_ALLOC_STACK_OP ||
+                    droot == src_root) return false;
+            } else if (i->op == IR_APPLY_OP) {
+                const IrInst *ref = i->operands[0]->def;
+                const IrFunc *callee = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+                if (!callee || callee->is_dynamic_replaceable || !callee->sig ||
+                    callee->sig->async || callee->sig->coro != IR_CORO_NONE ||
+                    callee->sig->error) return false;
+                if (!ir_opt_arc_is_readonly_stdlib(callee) &&
+                    !dcl_is_readonly_import(callee->decl)) return false;
+                for (uint32_t k = 1; k < i->operand_count; ++k)
+                    if (src_root && ir_effects_root(i->operands[k]) == src_root) return false;
+            } else if (i->op == IR_COPY_ADDR_OP || ir_may_call(i) || ir_may_suspend(i) ||
+                       ir_may_yield(i) || i->op == IR_RETURN_OP || i->op == IR_THROW_OP) {
+                return false;
+            }
+            if (i->op == IR_BR_OP || i->op == IR_COND_BR_OP || i->op == IR_SWITCH_ENUM_OP) {
+                for (uint32_t s = 0; s < i->at.succ_count; ++s) {
+                    IrBlock *succ = i->at.succs[s].block;
+                    uint32_t j = 0;
+                    while (j < count && work[j] != succ) ++j;
+                    if (!j) return false;
+                    if (j == count) {
+                        if (count == 32) return false;
+                        work[count++] = succ;
+                    }
+                }
+            }
+        }
+    }
+    return saw_destroy && !ty_is_dependent(v->ty) &&
+           (!f->sig || (!f->sig->async && f->sig->coro == IR_CORO_NONE));
+}
+
 static void remove_empty_borrows(IrFunc *f, Arena *a, IrBlock *const *rpo, uint32_t n) {
     const bool *pinned = build_scope_pinned_values(f, a);
+    uint32_t *end_uses = ONE_NEW_N(a, uint32_t, f->value_count);
+    uint32_t *destroy_uses = ONE_NEW_N(a, uint32_t, f->value_count);
+    bool *drop = ONE_NEW_N(a, bool, f->value_count);
+    for (uint32_t b = 0; b < n; ++b) {
+        for (IrInst *i = rpo[b]->first; i; i = i->next) {
+            if (i->op == IR_END_BORROW_OP && i->operand_count == 1)
+                end_uses[i->operands[0]->id]++;
+            else if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1)
+                destroy_uses[i->operands[0]->id]++;
+        }
+    }
+    /* First peel nested dead borrows (and dead pure ops) in reverse RPO, then
+     * drop cross-block dead borrows whose only remaining uses are end_borrow. */
     IrInst **ends = ONE_NEW_N(a, IrInst *, f->value_count);
     for (uint32_t b = n; b; --b) {
         for (IrInst *i = rpo[b - 1]->last, *prev; i; i = prev) {
@@ -4744,11 +5005,124 @@ static void remove_empty_borrows(IrFunc *f, Arena *a, IrBlock *const *rpo, uint3
                         root = root->def->operands[0];
                     if (!root->def || root->def->op != IR_ALLOC_STACK_OP) continue;
                 }
+                end_uses[v->id]--;
                 ir_remove(end);
                 ir_remove(i);
             } else if (is_dead_pure(i, pinned, f->value_count)) ir_remove(i);
         }
     }
+    bool any_drop = false;
+    for (uint32_t b = 0; b < n; ++b) {
+        for (IrInst *i = rpo[b]->first; i; i = i->next) {
+            if (i->op != IR_LOAD_BORROW_OP && i->op != IR_BEGIN_BORROW_OP) continue;
+            const IrValue *v = i->results[0];
+            if (!v->uses || v->uses != end_uses[v->id] || pinned[v->id]) continue;
+            if (i->op == IR_LOAD_BORROW_OP) {
+                const IrValue *root = i->operands[0];
+                while (root->def && (root->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                                     root->def->op == IR_TUPLE_ELEMENT_ADDR_OP))
+                    root = root->def->operands[0];
+                if (!root->def || root->def->op != IR_ALLOC_STACK_OP) continue;
+            }
+            drop[v->id] = true;
+            any_drop = true;
+        }
+    }
+    if (any_drop) {
+        for (uint32_t b = n; b; --b) {
+            for (IrInst *i = rpo[b - 1]->last, *prev; i; i = prev) {
+                prev = i->prev;
+                if (i->op == IR_END_BORROW_OP && i->operand_count == 1 &&
+                    drop[i->operands[0]->id]) {
+                    ir_remove(i);
+                } else if ((i->op == IR_LOAD_BORROW_OP || i->op == IR_BEGIN_BORROW_OP) &&
+                           drop[i->results[0]->id]) {
+                    ir_remove(i);
+                }
+            }
+        }
+    }
+    /* Removing empty borrows can expose load [copy] / copy_value whose only
+     * remaining uses are destroy_value. Drop balanced dead copy pairs safely. */
+    bool any_dead_copy = false;
+    bool *drop_copy = ONE_NEW_N(a, bool, f->value_count);
+    for (uint32_t b = 0; b < n; ++b) {
+        for (IrInst *i = rpo[b]->first; i; i = i->next) {
+            bool is_ld = i->op == IR_LOAD_OP && (i->at.flags & IR_F_COPY) &&
+                         i->operand_count == 1 && i->result_count == 1 &&
+                         addr_is_init_root(f, i->operands[0]);
+            bool is_cp = i->op == IR_COPY_VALUE_OP && i->operand_count == 1 &&
+                         i->result_count == 1;
+            if (!is_ld && !is_cp) continue;
+            const IrValue *v = i->results[0];
+            if (!v->uses || v->uses != destroy_uses[v->id] || pinned[v->id]) continue;
+            if (!dead_copy_region_safe(f, i, v)) continue;
+            drop_copy[v->id] = true;
+            any_dead_copy = true;
+        }
+    }
+    if (any_dead_copy) {
+        for (uint32_t b = n; b; --b) {
+            for (IrInst *i = rpo[b - 1]->last, *prev; i; i = prev) {
+                prev = i->prev;
+                if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 &&
+                    drop_copy[i->operands[0]->id]) {
+                    ir_remove(i);
+                } else if (((i->op == IR_LOAD_OP && (i->at.flags & IR_F_COPY)) ||
+                            i->op == IR_COPY_VALUE_OP) &&
+                           i->result_count == 1 && drop_copy[i->results[0]->id]) {
+                    ir_remove(i);
+                } else if (is_dead_pure(i, pinned, f->value_count)) {
+                    ir_remove(i);
+                }
+            }
+        }
+    }
+}
+
+static void prune_values(IrFunc *f, Arena *a) {
+    uint32_t n;
+    IrBlock *const *order = ir_order(f, a, &n);
+    (void)dce_pure(f, a, order, n);
+}
+
+/* The first promotion exposes the fields of the local state. A second
+ * can then split an enum into its discriminator and payload. Threading
+ * their joins makes the first iteration and the regular path distinct. */
+static void simplify_callback_state(IrModule *m, IrFunc *f, Arena *a) {
+    ir_preds(f);
+    if (ir_join_payloads(f, a, build_scope_pinned_values(f, a))) {
+        (void)ir_forward_enum_stores(f, a, build_scope_pinned_values(f, a));
+        (void)ir_opt_cfg_simplify(m, f, a);
+    }
+    (void)ir_opt_mem_pass(m, f, a);
+    (void)ir_opt_cfg_pass(m, f, a);
+    prune_values(f, a);
+    (void)ir_split_payload_edges(f, a);
+    (void)ir_opt_mem_pass(m, f, a);
+    (void)ir_opt_scalar_pass(m, f, a);
+    (void)ir_opt_cfg_pass(m, f, a);
+    for (unsigned round = 0; round < 8; ++round) {
+        ir_preds(f);
+        ir_join_cleanup(f, a, build_scope_pinned_values(f, a));
+        prune_values(f, a);
+        if (!ir_join_thread(f, a, build_scope_pinned_values(f, a))) break;
+        (void)ir_opt_cfg_simplify(m, f, a);
+    }
+    for (unsigned round = 0; round < 3; ++round) {
+        bool changed = ir_join_coalesce(f, a, build_scope_pinned_values(f, a));
+        changed |= ir_opt_scalar_pass(m, f, a);
+        changed |= ir_opt_cfg_pass(m, f, a);
+        changed |= cfg_fold_pass(f, a);
+        prune_values(f, a);
+        if (!changed) break;
+    }
+    if (ir_join_fold_intervals(f)) {
+        (void)ir_opt_cfg_pass(m, f, a);
+        (void)ir_opt_scalar_pass(m, f, a);
+        prune_values(f, a);
+    }
+    (void)ir_split_payload_edges(f, a);
 }
 
 /* Once interprocedural analysis is finished a static access denotes the
@@ -4849,7 +5223,22 @@ bool ir_opt_finish_projections(IrModule *m, IrFunc *f) {
     }
     remove_empty_borrows(f, &a, rpo, n);
     (void)ir_opt_arc_transfer(f);
-    if (ir_array_borrow_views(f, build_scope_pinned_values(f, &a)))
+    if (ir_local_callback_state(f, &a)) {
+        simplify_callback_state(m, f, &a);
+        rpo = ir_order(f, &a, &n);
+    }
+    if (ir_join_cursor_guards(f, &a)) {
+        (void)ir_opt_cfg_pass(m, f, &a);
+        (void)ir_opt_scalar_pass(m, f, &a);
+        (void)cfg_fold_pass(f, &a);
+        if (ir_join_fold_intervals(f)) (void)ir_opt_cfg_pass(m, f, &a);
+        rpo = ir_order(f, &a, &n);
+        (void)dce_pure(f, &a, rpo, n);
+    }
+    const bool *pinned = build_scope_pinned_values(f, &a);
+    (void)ir_borrow_callbacks(f, &a, pinned);
+    (void)ir_borrow_boxed_payloads(f, pinned);
+    if (ir_array_borrow_views(f, pinned))
         (void)dce_pure(f, &a, rpo, n);
     if (collapse_displacements(f, &a)) (void)dce_pure(f, &a, rpo, n);
     (void)ir_opt_utf8_slice_indices(m, f, &a);

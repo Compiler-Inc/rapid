@@ -1005,8 +1005,8 @@ static IrValue *emit_is_nonnative_check(IrB *cb, IrValue *bits) {
     return emit_word_bin(cb, "or_Int1", nonnative, is_zero, i1_ty);
 }
 
-static void emit_array_base_and_count(IrB *cb, IrValue *bits, const Ty *elem_ty,
-                                      IrValue **cnt_out, IrValue **elems_out) {
+static IrValue *emit_array_base_and_count(IrB *cb, IrValue *bits, const Ty *elem_ty,
+                                          IrValue **cnt_out, IrValue **elems_out) {
     const Ty *word_ty = ty_builtin(cb->m->cx, "Word");
     const Ty *raw_ty = ty_builtin(cb->m->cx, "RawPointer");
     IrValue *amask = emit_word_lit(cb, SPEC_BRIDGE_ADDR_MASK);
@@ -1027,6 +1027,7 @@ static void emit_array_base_and_count(IrB *cb, IrValue *bits, const Ty *elem_ty,
     IrValue *el_raw = irb_inst(cb, IR_INDEX_RAW_POINTER_OP, el_ops, 2, NULL, NULL, 0)->results[0];
     *elems_out = irb_inst(cb, IR_POINTER_TO_ADDRESS_OP, &el_raw, 1,
                           &(IrAttrs){.ty = elem_ty}, NULL, 0)->results[0];
+    return cnt_addr;
 }
 
 static void replace_value_and_scopes(IrFunc *f, Arena *arena, IrValue *old_v, IrValue *new_v) {
@@ -2721,21 +2722,24 @@ static bool try_specialize_array_insertion(IrModule *m, IrFunc *f, IrInst *call,
     bool replace = insert && strcmp(cv->def->at.func->symbol, k_sym_array_replace) == 0;
     if (!replace && strcmp(cv->def->at.func->symbol, insert ? k_sym_array_insert : k_sym_array_append) != 0)
         return false;
-    /* Guard against re-specializing any slow-path fallback block (2..4 cond_br preds). */
-    if (!call->prev && call->next && call->next->op == IR_BR_OP &&
-        call->block->preds.count >= 2 && call->block->preds.count <= 4) {
-        bool all_cond_to_self = true;
-        for (uint32_t pi = 0; pi < call->block->preds.count; pi++) {
-            const IrBlock *pb = call->block->preds.items[pi];
-            if (!pb || !pb->last || pb->last->op != IR_COND_BR_OP ||
-                pb->last->at.succ_count != 2 ||
-                (pb->last->at.succs[0].block != call->block &&
-                 pb->last->at.succs[1].block != call->block)) {
-                all_cond_to_self = false;
-                break;
+    /* Guard against re-specializing any slow-path fallback block. */
+    if ((call->at.flags & IR_F_IMPLICIT) && call->next && call->next->op == IR_BR_OP) {
+        const IrInst *head = call->prev;
+        if (head && head->op == IR_FUNCTION_REF_OP) head = head->prev;
+        if (!head && call->block->preds.count >= 1 && call->block->preds.count <= 4) {
+            bool all_cond_to_self = true;
+            for (uint32_t pi = 0; pi < call->block->preds.count; pi++) {
+                const IrBlock *pb = call->block->preds.items[pi];
+                if (!pb || !pb->last || pb->last->op != IR_COND_BR_OP ||
+                    pb->last->at.succ_count != 2 ||
+                    (pb->last->at.succs[0].block != call->block &&
+                     pb->last->at.succs[1].block != call->block)) {
+                    all_cond_to_self = false;
+                    break;
+                }
             }
+            if (all_cond_to_self) return false;
         }
-        if (all_cond_to_self) return false;
     }
     IrValue *elem_addr = call->operands[replace ? 2 : 1];
     IrValue *arr_addr = call->operands[call->operand_count - 1];
@@ -2919,7 +2923,7 @@ static bool try_specialize_array_insertion(IrModule *m, IrFunc *f, IrInst *call,
         f->refused = true;
         return false;
     }
-    if (insert) slow->at.flags |= IR_F_IMPLICIT;
+    slow->at.flags |= IR_F_IMPLICIT;
     irb_br(&cb, bb_cont, NULL, 0);
 
     for (uint32_t n = 0; n < call->operand_count; n++) call->operands[n]->uses--;
@@ -3234,6 +3238,167 @@ static bool emit_call_or_inline_getter(IrModule *m, IrFunc *caller, IrInst *befo
         (void)ir_insert_before(before, IR_END_BORROW_OP, &arg, 1, NULL, NULL, 0);
     if (!ap || ap->result_count != 1) return false;
     *out_val = ap->results[0];
+    return true;
+}
+
+static IrFunc *get_or_make_libc_memchr(IrModule *m) {
+    static const char *const sym = "memchr";
+    IrFunc *fn = ir_find_func(m, sym);
+    if (fn) return fn;
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
+    if (!raw_ty || !word_ty) return NULL;
+    IrSlotTy params[3] = {
+        {.ty = raw_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = word_ty, .conv = IR_IN_TRIVIAL},
+        {.ty = word_ty, .conv = IR_IN_TRIVIAL},
+    };
+    IrSlotTy res = {.ty = raw_ty, .conv = IR_OUT_TRIVIAL};
+    IrSig s = {
+        .rep = IR_REP_THIN,
+        .params = params, .param_count = 3,
+        .results = &res, .result_count = 1,
+    };
+    const IrSig *sig = ir_sig(m->cx, &s);
+    if (!sig) return NULL;
+    return ir_func(m, sym, IR_EXTERNAL, sig, NULL);
+}
+
+/* Lower Unsafe[Mutable]RawBufferPointer.firstIndex(of:) to libc memchr. */
+static bool try_specialize_rawbuf_first_index(IrModule *m, IrFunc *f, IrInst *call, Arena *arena) {
+    OneCx *cx = m->cx;
+    if (!m->opt_high_level || !call || call->op != IR_APPLY_OP ||
+        ir_own_operands(call) != call->operand_count)
+        return false;
+    bool indirect = (call->result_count == 0 && call->operand_count == 4);
+    bool direct = (call->result_count == 1 && call->operand_count == 3);
+    if (!indirect && !direct) return false;
+    const IrInst *cdef = call->operands[0] ? call->operands[0]->def : NULL;
+    if (!cdef || cdef->op != IR_FUNCTION_REF_OP || !cdef->at.func) return false;
+    const Dcl *d = cdef->at.func->decl;
+    const Dcl *int_decl = dcl_known(cx, DCL_K_INT);
+    if (!d || !int_decl || !d->image || d->image != int_decl->image ||
+        d->kind != DCL_FUNC || !sv_eq_cstr(d->name, "firstIndex"))
+        return false;
+    const DclParam *params = NULL;
+    uint32_t pcount = 0;
+    if (!dcl_params(cx, d, &params, &pcount) || pcount != 1 ||
+        !sv_eq_cstr(params[0].label, "of"))
+        return false;
+
+    IrValue *out_addr = indirect ? call->operands[1] : NULL;
+    IrValue *needle_arg = indirect ? call->operands[2] : call->operands[1];
+    IrValue *self_arg = indirect ? call->operands[3] : call->operands[2];
+    const Ty *ret_ty = indirect ? out_addr->ty : call->results[0]->ty;
+    const Ty *raw = self_arg->ty;
+    if (!raw || (!is_swift_nominal(raw, "UnsafeMutableRawBufferPointer") &&
+                 !is_swift_nominal(raw, "UnsafeRawBufferPointer")))
+        return false;
+    if (!(ty_decl(raw)->flags & DCL_F_FROZEN)) return false;
+
+    const Ty *needle_ty = needle_arg->ty;
+    const Ty *i8_ty = ty_builtin(cx, "Int8");
+    const Ty *i64_ty = ty_builtin(cx, "Int64");
+    const Ty *word_ty = ty_builtin(cx, "Word");
+    const Ty *raw_ty = ty_builtin(cx, "RawPointer");
+    const Ty *i1_ty = ty_builtin(cx, "Int1");
+    if (!i8_ty || !i64_ty || !word_ty || !raw_ty || !i1_ty) return false;
+    if (!is_swift_nominal(needle_ty, "UInt8") || !ty_decl(needle_ty) ||
+        !(ty_decl(needle_ty)->flags & DCL_F_FROZEN))
+        return false;
+    DclList u8f = {0};
+    if (!dcl_fields(cx, ty_decl(needle_ty), &u8f) || u8f.count != 1 ||
+        tl_field_type(cx, needle_ty, u8f.items[0], NULL) != i8_ty)
+        return false;
+
+    const Ty *int_ty = NULL;
+    if (!is_swift_optional(ret_ty, &int_ty) || ty_decl(int_ty) != int_decl)
+        return false;
+    DclList intf = {0}, rf = {0}, pf = {0};
+    if (!dcl_fields(cx, int_decl, &intf) || intf.count != 1 ||
+        tl_field_type(cx, int_ty, intf.items[0], NULL) != i64_ty)
+        return false;
+    if (!dcl_fields(cx, ty_decl(raw), &rf) || rf.count != 2 ||
+        !sv_eq_cstr(rf.items[0]->name, "_position") ||
+        !sv_eq_cstr(rf.items[1]->name, "_end"))
+        return false;
+    const Ty *pos_opt = tl_field_type(cx, raw, rf.items[0], NULL);
+    const Ty *pos_ty = NULL;
+    if (!pos_opt || tl_field_type(cx, raw, rf.items[1], NULL) != pos_opt ||
+        !is_swift_optional(pos_opt, &pos_ty) || !ty_decl(pos_ty) ||
+        !(ty_decl(pos_ty)->flags & DCL_F_FROZEN) ||
+        !dcl_fields(cx, ty_decl(pos_ty), &pf) || pf.count != 1 ||
+        tl_field_type(cx, pos_ty, pf.items[0], NULL) != raw_ty)
+        return false;
+    const Dcl *some = NULL, *none = NULL;
+    if (!get_optional_cases(m, &some, &none)) return false;
+    IrFunc *memchr_fn = get_or_make_libc_memchr(m);
+    if (!memchr_fn) return false;
+
+    IrBlock *entry = call->block;
+    IrB cb = {.m = m, .f = f, .block = entry, .loc = call->loc, .scope = call->scope, .implicit = true};
+    IrBlock *bb_start = irb_block(&cb);
+    IrBlock *bb_end = irb_block(&cb);
+    IrBlock *bb_call = irb_block(&cb);
+    IrBlock *bb_some = irb_block(&cb);
+    IrBlock *bb_none = irb_block(&cb);
+    IrBlock *bb_join = irb_block(&cb);
+    IrValue *join_res = direct ? irb_param(&cb, bb_join, ret_ty, false, IR_NONE) : NULL;
+
+    if (direct) replace_value_and_scopes(f, arena, call->results[0], join_res);
+    split_block_after(f, call, bb_join);
+
+    irb_at(&cb, entry);
+    IrValue *raw_val = self_arg->is_addr
+        ? irb_load(&cb, self_arg, IR_F_TRIVIAL)
+        : self_arg;
+    IrValue *needle_val = needle_arg->is_addr
+        ? irb_load(&cb, needle_arg, IR_F_TRIVIAL)
+        : needle_arg;
+    IrValue *pos_v = irb_field(&cb, raw_val, rf.items[0]);
+    IrValue *end_v = irb_field(&cb, raw_val, rf.items[1]);
+    IrCase cases[2] = {{.decl = some}, {.decl = none}};
+    IrValue *a = irb_param(&cb, bb_start, pos_ty, false, IR_NONE);
+    IrValue *z = irb_param(&cb, bb_end, pos_ty, false, IR_NONE);
+    irb_switch_enum(&cb, pos_v, cases, (IrBlock *[]){bb_start, bb_none}, 2);
+
+    irb_at(&cb, bb_start);
+    irb_switch_enum(&cb, end_v, cases, (IrBlock *[]){bb_end, bb_none}, 2);
+
+    irb_at(&cb, bb_end);
+    IrValue *ap = irb_field(&cb, a, pf.items[0]);
+    IrValue *zp = irb_field(&cb, z, pf.items[0]);
+    IrValue *lo = irb_builtin(&cb, "ptrtoint_Word", NULL, word_ty, &ap, 1);
+    IrValue *hi = irb_builtin(&cb, "ptrtoint_Word", NULL, word_ty, &zp, 1);
+    IrValue *nonempty = emit_word_bin(&cb, "cmp_ugt_Word", hi, lo, i1_ty);
+    irb_cond_br(&cb, nonempty, bb_call, bb_none);
+
+    irb_at(&cb, bb_call);
+    IrValue *len_w = emit_word_bin(&cb, "sub_Word", hi, lo, word_ty);
+    IrValue *nb = irb_field(&cb, needle_val, u8f.items[0]);
+    IrValue *nw = irb_builtin(&cb, "zext_Int8_Word", NULL, word_ty, &nb, 1);
+    IrValue *fref = irb_func_ref(&cb, memchr_fn);
+    IrValue *hit_p = irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){fref, ap, nw, len_w}, 4,
+                              NULL, NULL, 0)->results[0];
+    IrValue *hp = irb_builtin(&cb, "ptrtoint_Word", NULL, word_ty, &hit_p, 1);
+    IrValue *found = emit_word_bin(&cb, "cmp_ne_Word", hp, emit_word_lit(&cb, 0), i1_ty);
+    irb_cond_br(&cb, found, bb_some, bb_none);
+
+    irb_at(&cb, bb_some);
+    IrValue *diff_w = emit_word_bin(&cb, "sub_Word", hp, lo, word_ty);
+    IrValue *diff64 = irb_builtin(&cb, "zextOrBitCast_Word_Int64", NULL, i64_ty, &diff_w, 1);
+    IrValue *idx_v = irb_struct(&cb, int_ty, &diff64, 1);
+    IrValue *some_v = irb_enum(&cb, ret_ty, some, idx_v);
+    if (direct) irb_br(&cb, bb_join, &some_v, 1);
+    else { irb_store(&cb, some_v, out_addr, IR_F_INIT); irb_br(&cb, bb_join, NULL, 0); }
+
+    irb_at(&cb, bb_none);
+    IrValue *none_v = irb_enum(&cb, ret_ty, none, NULL);
+    if (direct) irb_br(&cb, bb_join, &none_v, 1);
+    else { irb_store(&cb, none_v, out_addr, IR_F_INIT); irb_br(&cb, bb_join, NULL, 0); }
+
+    for (uint32_t k = 0; k < call->operand_count; k++) call->operands[k]->uses--;
+    ir_preds(f);
     return true;
 }
 
@@ -4847,12 +5012,14 @@ static void emit_sip_init_state(IrB *cb, IrFunc *exec_seed_fn, IrValue *seed,
     emit_sip_init_state_xy(cb, call->results[0], call->results[1], seed, v0, v1, v2, v3);
 }
 
-static bool get_or_emit_exec_seed_in_entry(IrModule *m, IrFunc *f, IrFunc *es_fn,
+static bool get_or_emit_exec_seed_in_entry(IrFunc *f, IrInst *site, IrFunc *es_fn,
                                            IrValue **ex0_out, IrValue **ex1_out) {
-    (void)m;
     if (!f || !es_fn || !f->blocks.count || !f->blocks.items[0]->last) return false;
     IrBlock *entry = f->blocks.items[0];
-    for (IrInst *i = entry->first; i; i = i->next) {
+    /* Splitting at a call in the entry moves its suffix into the join.
+     * Both a reused definition and a new one must dominate the fast path. */
+    IrInst *anchor = site->block == entry ? site : entry->last;
+    for (IrInst *i = entry->first; i && i != anchor; i = i->next) {
         if (i->op == IR_APPLY_OP && i->operand_count == 1 && i->result_count == 2 &&
             i->operands[0] && i->operands[0]->def &&
             i->operands[0]->def->op == IR_FUNCTION_REF_OP &&
@@ -4862,7 +5029,6 @@ static bool get_or_emit_exec_seed_in_entry(IrModule *m, IrFunc *f, IrFunc *es_fn
             return true;
         }
     }
-    IrInst *anchor = entry->first;
     IrInst *fref = ir_insert_before(anchor, IR_FUNCTION_REF_OP, NULL, 0,
                                     &(IrAttrs){.func = es_fn}, NULL, 0);
     if (!fref || fref->result_count != 1) return false;
@@ -7553,7 +7719,7 @@ static bool try_specialize_set_contains(IrModule *m, IrFunc *f, IrInst *call, Ar
     IrFunc *helper = get_or_make_set_contains_helper(m, es_fn);
     if (!helper) return false;
     IrValue *ex0 = NULL, *ex1 = NULL;
-    if (!get_or_emit_exec_seed_in_entry(m, f, es_fn, &ex0, &ex1)) return false;
+    if (!get_or_emit_exec_seed_in_entry(f, call, es_fn, &ex0, &ex1)) return false;
 
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
 
@@ -7607,9 +7773,20 @@ static bool try_specialize_set_contains(IrModule *m, IrFunc *f, IrInst *call, Ar
 }
 
 static IrFunc *get_or_make_set_init_min_cap(IrModule *m, const Ty *set_ty,
-                                            const Ty *elem_ty, const Ty *int_ty,
-                                            const GenSig *hash_gsig);
+                                            const Ty *int_ty, const GenSig *hash_gsig);
 static IrFunc *get_or_make_set_rehash_insert_helper(IrModule *m);
+
+/* The capacity initializer is a method with a thin metatype. Keep that
+ * argument in IR even though it occupies no physical parameter slot. */
+static const Ty *set_metatype(OneCx *cx, const Ty *set) {
+    return ty_metatype_as(cx, ty_metatype(cx, set), TY_META_THIN);
+}
+
+static IrValue *emit_set_init(IrB *b, IrFunc *init, const Substs *subs,
+                              const Ty *set_ty, IrValue *capacity) {
+    IrValue *args[] = {capacity, irb_metatype(b, set_metatype(b->m->cx, set_ty))};
+    return irb_apply(b, irb_func_ref(b, init), subs, args, 2, 0);
+}
 
 static bool try_specialize_set_insert(IrModule *m, IrFunc *f, IrInst *call, Arena *arena,
                                       IrInst **slow_call_out) {
@@ -7652,7 +7829,7 @@ static bool try_specialize_set_insert(IrModule *m, IrFunc *f, IrInst *call, Aren
     IrFunc *helper = get_or_make_set_insert_helper(m, es_fn);
     if (!helper) return false;
     IrValue *ex0 = NULL, *ex1 = NULL;
-    if (!get_or_emit_exec_seed_in_entry(m, f, es_fn, &ex0, &ex1)) return false;
+    if (!get_or_emit_exec_seed_in_entry(f, call, es_fn, &ex0, &ex1)) return false;
 
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
 
@@ -7697,7 +7874,7 @@ static bool try_specialize_set_insert(IrModule *m, IrFunc *f, IrInst *call, Aren
         }
     }
     IrFunc *init_fn = (i64_ty && subs->sig->conf_count == 1)
-        ? get_or_make_set_init_min_cap(m, self_addr->ty, elem_ty, int_ty, subs->sig)
+        ? get_or_make_set_init_min_cap(m, self_addr->ty, int_ty, subs->sig)
         : NULL;
     IrFunc *rehash_fn = init_fn ? get_or_make_set_rehash_insert_helper(m) : NULL;
 
@@ -7736,9 +7913,7 @@ static bool try_specialize_set_insert(IrModule *m, IrFunc *f, IrInst *call, Aren
                                  &(IrAttrs){.text = sv_from_cstr("zextOrBitCast_Word_Int64")},
                                  &i64_ty, 1)->results[0];
         IrValue *mc_i = irb_inst(&cb, IR_STRUCT_OP, &mc64, 1, &(IrAttrs){.ty = int_ty}, NULL, 0)->results[0];
-        IrValue *iref = irb_func_ref(&cb, init_fn);
-        IrValue *new_set = irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){iref, mc_i}, 2,
-                                    &(IrAttrs){.subs = subs}, NULL, 0)->results[0];
+        IrValue *new_set = emit_set_init(&cb, init_fn, subs, self_addr->ty, mc_i);
         IrValue *new_bits = emit_array_raw_bits(&cb, new_set);
         if (!new_bits) { f->refused = true; return false; }
         IrValue *rref = irb_func_ref(&cb, rehash_fn);
@@ -8594,29 +8769,150 @@ static IrFunc *get_or_make_set_rehash_insert_helper(IrModule *m) {
 }
 
 static IrFunc *get_or_make_set_init_min_cap(IrModule *m, const Ty *set_ty,
-                                            const Ty *elem_ty, const Ty *int_ty,
-                                            const GenSig *hash_gsig) {
+                                            const Ty *int_ty, const GenSig *hash_gsig) {
     IrFunc *fn = ir_find_func(m, k_sym_set_init_min_cap);
-    if (fn && fn->sig && fn->sig->param_count == 1 && fn->sig->result_count == 1 &&
-        fn->sig->generics && fn->sig->generics->param_count == 1 &&
-        fn->sig->generics->conf_count == 1)
-        return fn;
     const Dcl *set_dcl = ty_decl(set_ty);
     if (!set_dcl || !hash_gsig || hash_gsig->param_count != 1 || hash_gsig->conf_count != 1)
         return NULL;
     const Ty *p0 = ty_param(m->cx, 0, 0, false);
     const Ty *set_p = ty_nominal(m->cx, set_dcl, &p0, 1);
-    IrSlotTy param = {.ty = int_ty, .conv = IR_IN_TRIVIAL};
+    IrSlotTy params[] = {{.ty = int_ty, .conv = IR_IN_TRIVIAL},
+                         {.ty = set_metatype(m->cx, set_p), .conv = IR_IN_TRIVIAL}};
     IrSlotTy res = {.ty = set_p, .conv = IR_OUT_OWNED};
     IrSig s = {
-        .rep = IR_REP_THIN, .generics = hash_gsig,
-        .params = &param, .param_count = 1,
+        .rep = IR_REP_METHOD, .generics = hash_gsig,
+        .params = params, .param_count = 2,
         .results = &res, .result_count = 1,
     };
-    (void)elem_ty;
     const IrSig *sig = ir_sig(m->cx, &s);
     if (!sig) return NULL;
+    if (fn) return !fn->refused && fn->sig == sig ? fn : NULL;
     return ir_func(m, k_sym_set_init_min_cap, IR_EXTERNAL, sig, NULL);
+}
+
+/* A sequence overload carries the element and sequence conformances. The
+ * capacity initializer needs just the element's hashable conformance. */
+static const Substs *set_element_substs(IrModule *m, const Ty *set_ty, const Substs *subs) {
+    if (!subs || !subs->sig || subs->sig->param_count != 2 || !subs->confs ||
+        !subs->sig->conf_count || !subs->confs[0] || subs->confs[0]->type != subs->types[0] ||
+        !dcl_is_known(m->cx, subs->confs[0]->proto, DCL_K_HASHABLE)) return NULL;
+    IrFunc *existing = ir_find_func(m, k_sym_set_init_min_cap);
+    const GenSig *sig = existing && existing->sig ? existing->sig->generics : NULL;
+    if (!existing && !dcl_sig(m->cx, ty_decl(set_ty), &sig)) return NULL;
+    if (!sig || sig->param_count != 1 || sig->conf_count != 1) return NULL;
+    return ty_substs_with(m->cx, sig, subs->types, subs->confs);
+}
+
+/* For an array of word keys, initialize private storage once and use the
+ * checked native insertion primitive. The original call can still run if
+ * any insertion declines, since neither input has been consumed or changed. */
+static bool try_specialize_set_array(IrModule *m, IrFunc *f, IrInst *call, Arena *arena,
+                                     IrInst **slow, bool mutating) {
+    if ((call->at.flags & IR_F_IMPLICIT) || call->operand_count != 3 ||
+        call->result_count != (mutating ? 0u : 1u)) return false;
+    const IrSig *sig = call->operands[0]->def->at.func->sig;
+    const Substs *subs = call->at.subs;
+    if (!sig || sig->rep != IR_REP_METHOD || sig->error || sig->async ||
+        sig->coro != IR_CORO_NONE || sig->param_count != 2 ||
+        (sig->params[0].conv != IR_INDIRECT_IN && sig->params[0].conv != IR_INDIRECT_IN_GUARANTEED) ||
+        !subs || !subs->sig || subs->sig->param_count != 2) return false;
+    IrValue *array = call->operands[1], *set = mutating ? call->operands[2] : call->results[0];
+    const Ty *key, *elem;
+    if (!array->is_addr || !is_swift_array(array->ty, &elem) || !is_swift_set(set->ty, &key) ||
+        !dcl_is_known(m->cx, ty_decl(array->ty), DCL_K_ARRAY) ||
+        !dcl_is_known(m->cx, ty_decl(set->ty), DCL_K_SET) ||
+        key != elem || key != subs->types[0] || array->ty != subs->types[1] ||
+        !is_hasher_word_key(m, key, NULL) || !can_extract_array_raw_bits(m, set->ty) ||
+        !can_extract_array_raw_bits(m, array->ty)) return false;
+    if (mutating) {
+        if (!set->is_addr || sig->params[1].conv != IR_INDIRECT_INOUT) return false;
+    } else if (set->is_addr || set->own != IR_OWNED || is_value_scope_pinned(m, f, set) ||
+               sig->params[1].conv != IR_IN_TRIVIAL ||
+               call->operands[2]->ty != set_metatype(m->cx, set->ty)) return false;
+
+    const Dcl *integer = dcl_known(m->cx, DCL_K_INT);
+    const Ty *int_ty = integer ? ty_nominal(m->cx, integer, NULL, 0) : NULL;
+    const Ty *i64 = ty_builtin(m->cx, "Int64");
+    DclList fields;
+    if (!int_ty || !dcl_fields(m->cx, integer, &fields) || fields.count != 1 ||
+        ty_of_member(m->cx, int_ty, fields.items[0], NULL) != i64) return false;
+    const Substs *element = set_element_substs(m, set->ty, subs);
+    if (!element) return false;
+    IrFunc *init = get_or_make_set_init_min_cap(m, set->ty, int_ty, element->sig);
+    IrFunc *seed = get_or_make_hasher_exec_seed(m);
+    IrFunc *insert = seed ? get_or_make_set_insert_helper(m, seed) : NULL;
+    IrValue *x, *y;
+    if (!init || !insert || !get_or_emit_exec_seed_in_entry(f, call, seed, &x, &y)) return false;
+
+    IrB builder = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    IrB *b = &builder;
+    const Ty *word = ty_builtin(m->cx, "Word"), *i1 = ty_builtin(m->cx, "Int1");
+    IrBlock *entry = call->block, *generic = irb_block(b), *native = irb_block(b);
+    IrBlock *create = irb_block(b), *test = irb_block(b), *body = irb_block(b);
+    IrBlock *advance = irb_block(b), *done = irb_block(b), *fail = irb_block(b), *join = irb_block(b);
+    if (!mutating)
+        replace_value_and_scopes(f, arena, set, irb_param(b, join, set->ty, false, IR_OWNED));
+    split_block_after(f, call, join);
+    irb_at(b, entry);
+    IrValue *bits = emit_load_bridge_bits_from_addr(b, emit_bridge_raw_addr(b, array));
+    IrValue *foreign = emit_is_nonnative_check(b, bits), *old = NULL;
+    if (mutating) {
+        old = emit_load_bridge_bits_from_addr(b, emit_bridge_raw_addr(b, set));
+        foreign = emit_word_bin(b, "or_Int1", foreign, emit_dict_nonnative_check(b, old), i1);
+    }
+    irb_cond_br(b, foreign, generic, native);
+    irb_at(b, native);
+    IrValue *count, *keys;
+    emit_array_base_and_count(b, bits, word, &count, &keys);
+    IrValue *zero = emit_word_lit(b, 0), *one = emit_word_lit(b, 1);
+    /* Keep the same allocation bound as the native growth path. */
+    IrValue *ok = emit_word_bin(b, "cmp_ult_Word", count, emit_word_lit(b, 0x10000000), i1);
+    if (mutating) {
+        /* Only replace empty storage with no reserved capacity. */
+        IrValue *base = emit_word_bin(b, "and_Word", old, emit_word_lit(b, SPEC_BRIDGE_ADDR_MASK), word);
+        IrValue *cap = emit_load_word_at(b, base, SPEC_SET_CAP_OFFSET);
+        ok = emit_word_bin(b, "and_Int1", ok, emit_word_bin(b, "cmp_eq_Word", cap, zero, i1), i1);
+    }
+    irb_cond_br(b, ok, create, generic);
+    irb_at(b, create);
+    IrValue *n = irb_builtin(b, "zextOrBitCast_Word_Int64", NULL, i64, &count, 1);
+    IrValue *capacity = irb_struct(b, int_ty, &n, 1);
+    IrValue *fresh = emit_set_init(b, init, element, set->ty, capacity);
+    IrValue *slot = irb_alloc_stack(b, set->ty, NULL);
+    irb_store(b, fresh, slot, IR_F_INIT);
+    IrValue *raw = emit_bridge_raw_addr(b, slot);
+    IrValue *ptr = irb_inst(b, IR_ADDRESS_TO_POINTER_OP, &raw, 1, NULL, NULL, 0)->results[0];
+    irb_br(b, test, &zero, 1);
+    IrValue *idx = irb_param(b, test, word, false, IR_NONE);
+    irb_at(b, test);
+    irb_cond_br(b, emit_word_bin(b, "cmp_ult_Word", idx, count, i1), body, done);
+    irb_at(b, body);
+    IrValue *value = irb_load(b, irb_index_addr(b, keys, idx), IR_F_TRIVIAL);
+    IrValue *args[] = {ptr, value, x, y};
+    IrValue *status = irb_apply(b, irb_func_ref(b, insert), NULL, args, 4, 0);
+    /* Status 1 is a duplicate and 2 is a new key. */
+    IrValue *offset = emit_word_bin(b, "sub_Word", status, one, word);
+    irb_cond_br(b, emit_word_bin(b, "cmp_ult_Word", offset, emit_word_lit(b, 2), i1), advance, fail);
+    irb_at(b, advance);
+    IrValue *next = emit_word_bin(b, "add_Word", idx, one, word);
+    irb_br(b, test, &next, 1);
+    irb_at(b, done);
+    IrValue *result = irb_load(b, slot, IR_F_TAKE);
+    irb_dealloc_stack(b, slot);
+    if (sig->params[0].conv == IR_INDIRECT_IN) irb_destroy_addr(b, array);
+    if (mutating) irb_store(b, result, set, IR_F_ASSIGN);
+    irb_br(b, join, mutating ? NULL : &result, call->result_count);
+    irb_at(b, fail);
+    irb_destroy_addr(b, slot);
+    irb_dealloc_stack(b, slot);
+    irb_br(b, generic, NULL, 0);
+    irb_at(b, generic);
+    if (!clone_call_into_block(b, call, slow) || !*slow) { f->refused = true; return false; }
+    (*slow)->at.flags |= IR_F_IMPLICIT;
+    irb_br(b, join, (*slow)->results, call->result_count);
+    for (uint32_t k = 0; k < call->operand_count; k++) call->operands[k]->uses--;
+    ir_preds(f);
+    return true;
 }
 
 static bool try_specialize_set_alg(IrModule *m, IrFunc *f, IrInst *call, Arena *arena,
@@ -8669,39 +8965,9 @@ static bool try_specialize_set_alg(IrModule *m, IrFunc *f, IrInst *call, Arena *
     if (!i64_ty || i64_ty->kind != TY_BUILTIN || !sv_eq_cstr(i64_ty->as.builtin, "Int64"))
         return false;
 
-    const GenSig *init_gsig = NULL;
-    const Substs *init_subs = NULL;
-    if (mode != 0) {
-        init_gsig = subs->sig;
-        init_subs = subs;
-    } else {
-        /* Reuse <T: Hashable> signature from an existing Set.init(minimumCapacity:) or
-         * construct it from DCL_K_HASHABLE using subs->confs[0]. */
-        IrFunc *existing = ir_find_func(m, k_sym_set_init_min_cap);
-        if (existing && existing->sig && existing->sig->generics &&
-            existing->sig->generics->param_count == 1 &&
-            existing->sig->generics->conf_count == 1) {
-            init_gsig = existing->sig->generics;
-        } else {
-            const Dcl *hash_proto = dcl_known(m->cx, DCL_K_HASHABLE);
-            if (!hash_proto) return false;
-            uint32_t dc = 1;
-            GenParam gp = {0};
-            GenReq req = {
-                .kind = GEN_CONFORMS,
-                .subject = ty_param(m->cx, 0, 0, false),
-                .proto = hash_proto,
-            };
-            init_gsig = ty_sig(m->cx, &dc, 1, &gp, &req, 1);
-        }
-        if (!init_gsig || init_gsig->conf_count != 1 || !subs->confs || subs->sig->conf_count < 1)
-            return false;
-        const Conf *c0[1] = {subs->confs[0]};
-        init_subs = ty_substs_with(m->cx, init_gsig, &elem_ty, c0);
-    }
-    if (!init_gsig || !init_subs) return false;
-
-    IrFunc *init_fn = get_or_make_set_init_min_cap(m, set_ty, elem_ty, int_ty, init_gsig);
+    const Substs *init_subs = mode ? subs : set_element_substs(m, set_ty, subs);
+    if (!init_subs) return false;
+    IrFunc *init_fn = get_or_make_set_init_min_cap(m, set_ty, int_ty, init_subs->sig);
     IrFunc *hash_fn = get_or_make_hasher_hash(m);
     if (!init_fn || !hash_fn) return false;
     IrFunc *helper = get_or_make_set_alg_helper(m, hash_fn, mode);
@@ -8743,6 +9009,35 @@ static bool try_specialize_set_alg(IrModule *m, IrFunc *f, IrInst *call, Arena *
     IrValue *b_p = emit_word_bin(&cb, "and_Word", b_bits, am, word_ty);
     IrValue *a_cnt = emit_load_word_at(&cb, a_p, SPEC_SET_COUNT_OFFSET);
     IrValue *b_cnt = emit_load_word_at(&cb, b_p, SPEC_SET_COUNT_OFFSET);
+    /* Fast path: returning self without allocation when the result is identical to self. */
+    IrValue *z_w = emit_word_lit(&cb, 0);
+    IrValue *ret_self_cond = NULL;
+    if (mode == 2) {
+        IrValue *a_z = emit_word_bin(&cb, "cmp_eq_Word", a_cnt, z_w, i1_ty);
+        IrValue *b_z = emit_word_bin(&cb, "cmp_eq_Word", b_cnt, z_w, i1_ty);
+        ret_self_cond = emit_word_bin(&cb, "or_Int1", a_z, b_z, i1_ty);
+    } else if (mode == 1) {
+        ret_self_cond = emit_word_bin(&cb, "cmp_eq_Word", a_cnt, z_w, i1_ty);
+    } else {
+        ret_self_cond = emit_word_bin(&cb, "cmp_eq_Word", b_cnt, z_w, i1_ty);
+    }
+    IrBlock *bb_ret_self = irb_block(&cb);
+    IrBlock *bb_do_alloc = irb_block(&cb);
+    irb_cond_br(&cb, ret_self_cond, bb_ret_self, bb_do_alloc);
+
+    irb_at(&cb, bb_ret_self);
+    IrValue *self_out = consumes_self
+        ? self_set
+        : irb_inst(&cb, IR_COPY_VALUE_OP, &self_set, 1, NULL, NULL, 0)->results[0];
+    if (consumes_other) {
+        if (other_arg->is_addr)
+            (void)irb_inst(&cb, IR_DESTROY_ADDR_OP, &other_arg, 1, NULL, NULL, 0);
+        else
+            irb_destroy(&cb, other_arg);
+    }
+    irb_br(&cb, bb_join, &self_out, 1);
+
+    irb_at(&cb, bb_do_alloc);
     IrValue *cap_w = NULL;
     if (mode == 0) {
         cap_w = emit_word_bin(&cb, "add_Word", a_cnt, b_cnt, word_ty);
@@ -8763,10 +9058,7 @@ static bool try_specialize_set_alg(IrModule *m, IrFunc *f, IrInst *call, Arena *
                               &i64_ty, 1)->results[0];
     IrValue *cap_i = irb_inst(&cb, IR_STRUCT_OP, &cap64, 1,
                               &(IrAttrs){.ty = int_ty}, NULL, 0)->results[0];
-    IrValue *iref = irb_func_ref(&cb, init_fn);
-    IrValue *iops[2] = {iref, cap_i};
-    IrValue *new_set = irb_inst(&cb, IR_APPLY_OP, iops, 2,
-                                &(IrAttrs){.subs = init_subs}, NULL, 0)->results[0];
+    IrValue *new_set = emit_set_init(&cb, init_fn, init_subs, set_ty, cap_i);
     IrValue *res_bits = emit_array_raw_bits(&cb, new_set);
     if (!res_bits) { f->refused = true; return false; }
     IrValue *href = irb_func_ref(&cb, helper);
@@ -9724,7 +10016,7 @@ static bool try_specialize_set_str_contains(IrModule *m, IrFunc *f, IrInst *call
     IrFunc *helper = get_or_make_set_str_contains_helper(m, hb_fn);
     if (!helper) return false;
     IrValue *ex0 = NULL, *ex1 = NULL;
-    if (!get_or_emit_exec_seed_in_entry(m, f, hb_fn, &ex0, &ex1)) return false;
+    if (!get_or_emit_exec_seed_in_entry(f, call, hb_fn, &ex0, &ex1)) return false;
 
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
     IrBlock *entry_bb = call->block;
@@ -9976,7 +10268,7 @@ static bool try_specialize_set_str_insert(IrModule *m, IrFunc *f, IrInst *call, 
     IrFunc *helper = get_or_make_set_str_insert_helper(m, hb_fn);
     if (!helper) return false;
     IrValue *ex0 = NULL, *ex1 = NULL;
-    if (!get_or_emit_exec_seed_in_entry(m, f, hb_fn, &ex0, &ex1)) return false;
+    if (!get_or_emit_exec_seed_in_entry(f, call, hb_fn, &ex0, &ex1)) return false;
 
     const Ty *word_ty = ty_builtin(m->cx, "Word");
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
@@ -10015,7 +10307,7 @@ static bool try_specialize_set_str_insert(IrModule *m, IrFunc *f, IrInst *call, 
         }
     }
     IrFunc *init_fn = (i64_ty && subs->sig->conf_count == 1)
-        ? get_or_make_set_init_min_cap(m, self_addr->ty, elem_ty, int_ty, subs->sig)
+        ? get_or_make_set_init_min_cap(m, self_addr->ty, int_ty, subs->sig)
         : NULL;
     IrFunc *rehash_fn = init_fn ? get_or_make_set_rehash_insert_str_helper(m) : NULL;
 
@@ -10054,9 +10346,7 @@ static bool try_specialize_set_str_insert(IrModule *m, IrFunc *f, IrInst *call, 
                                  &(IrAttrs){.text = sv_from_cstr("zextOrBitCast_Word_Int64")},
                                  &i64_ty, 1)->results[0];
         IrValue *mc_i = irb_inst(&cb, IR_STRUCT_OP, &mc64, 1, &(IrAttrs){.ty = int_ty}, NULL, 0)->results[0];
-        IrValue *iref = irb_func_ref(&cb, init_fn);
-        IrValue *new_set = irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){iref, mc_i}, 2,
-                                    &(IrAttrs){.subs = subs}, NULL, 0)->results[0];
+        IrValue *new_set = emit_set_init(&cb, init_fn, subs, self_addr->ty, mc_i);
         IrValue *new_bits = emit_array_raw_bits(&cb, new_set);
         if (!new_bits) { f->refused = true; return false; }
         IrValue *rref = irb_func_ref(&cb, rehash_fn);
@@ -10195,33 +10485,9 @@ static bool try_specialize_set_str_alg(IrModule *m, IrFunc *f, IrInst *call, Are
     if (!i64_ty || i64_ty->kind != TY_BUILTIN || !sv_eq_cstr(i64_ty->as.builtin, "Int64"))
         return false;
 
-    const GenSig *init_gsig = NULL;
-    const Substs *init_subs = NULL;
-    if (mode != 0) {
-        init_gsig = subs->sig;
-        init_subs = subs;
-    } else {
-        IrFunc *existing = ir_find_func(m, k_sym_set_init_min_cap);
-        if (existing && existing->sig && existing->sig->generics &&
-            existing->sig->generics->param_count == 1 &&
-            existing->sig->generics->conf_count == 1) {
-            init_gsig = existing->sig->generics;
-        } else {
-            const Dcl *hash_proto = dcl_known(m->cx, DCL_K_HASHABLE);
-            if (!hash_proto) return false;
-            uint32_t dc = 1;
-            GenParam gp = {0};
-            GenReq req = {.kind = GEN_CONFORMS, .subject = ty_param(m->cx, 0, 0, false), .proto = hash_proto};
-            init_gsig = ty_sig(m->cx, &dc, 1, &gp, &req, 1);
-        }
-        if (!init_gsig || init_gsig->conf_count != 1 || !subs->confs || subs->sig->conf_count < 1)
-            return false;
-        const Conf *c0[1] = {subs->confs[0]};
-        init_subs = ty_substs_with(m->cx, init_gsig, &elem_ty, c0);
-    }
-    if (!init_gsig || !init_subs) return false;
-
-    IrFunc *init_fn = get_or_make_set_init_min_cap(m, set_ty, elem_ty, int_ty, init_gsig);
+    const Substs *init_subs = mode ? subs : set_element_substs(m, set_ty, subs);
+    if (!init_subs) return false;
+    IrFunc *init_fn = get_or_make_set_init_min_cap(m, set_ty, int_ty, init_subs->sig);
     IrFunc *hb_fn = get_or_make_hasher_exec_seed(m);
     if (!init_fn || !hb_fn) return false;
     IrFunc *helper = get_or_make_set_str_alg_helper(m, hb_fn, mode);
@@ -10261,6 +10527,35 @@ static bool try_specialize_set_str_alg(IrModule *m, IrFunc *f, IrInst *call, Are
     IrValue *b_p = emit_word_bin(&cb, "and_Word", b_bits, am, word_ty);
     IrValue *a_cnt = emit_load_word_at(&cb, a_p, SPEC_SET_COUNT_OFFSET);
     IrValue *b_cnt = emit_load_word_at(&cb, b_p, SPEC_SET_COUNT_OFFSET);
+    /* Fast path: returning self without allocation when the result is identical to self. */
+    IrValue *z_w = emit_word_lit(&cb, 0);
+    IrValue *ret_self_cond = NULL;
+    if (mode == 2) {
+        IrValue *a_z = emit_word_bin(&cb, "cmp_eq_Word", a_cnt, z_w, i1_ty);
+        IrValue *b_z = emit_word_bin(&cb, "cmp_eq_Word", b_cnt, z_w, i1_ty);
+        ret_self_cond = emit_word_bin(&cb, "or_Int1", a_z, b_z, i1_ty);
+    } else if (mode == 1) {
+        ret_self_cond = emit_word_bin(&cb, "cmp_eq_Word", a_cnt, z_w, i1_ty);
+    } else {
+        ret_self_cond = emit_word_bin(&cb, "cmp_eq_Word", b_cnt, z_w, i1_ty);
+    }
+    IrBlock *bb_ret_self = irb_block(&cb);
+    IrBlock *bb_do_alloc = irb_block(&cb);
+    irb_cond_br(&cb, ret_self_cond, bb_ret_self, bb_do_alloc);
+
+    irb_at(&cb, bb_ret_self);
+    IrValue *self_out = consumes_self
+        ? self_set
+        : irb_inst(&cb, IR_COPY_VALUE_OP, &self_set, 1, NULL, NULL, 0)->results[0];
+    if (consumes_other) {
+        if (other_arg->is_addr)
+            (void)irb_inst(&cb, IR_DESTROY_ADDR_OP, &other_arg, 1, NULL, NULL, 0);
+        else
+            irb_destroy(&cb, other_arg);
+    }
+    irb_br(&cb, bb_join, &self_out, 1);
+
+    irb_at(&cb, bb_do_alloc);
     IrValue *cap_w = NULL;
     if (mode == 0) {
         cap_w = emit_word_bin(&cb, "add_Word", a_cnt, b_cnt, word_ty);
@@ -10280,9 +10575,7 @@ static bool try_specialize_set_str_alg(IrModule *m, IrFunc *f, IrInst *call, Are
                               &(IrAttrs){.text = sv_from_cstr("zextOrBitCast_Word_Int64")},
                               &i64_ty, 1)->results[0];
     IrValue *cap_i = irb_inst(&cb, IR_STRUCT_OP, &cap64, 1, &(IrAttrs){.ty = int_ty}, NULL, 0)->results[0];
-    IrValue *iref = irb_func_ref(&cb, init_fn);
-    IrValue *new_set = irb_inst(&cb, IR_APPLY_OP, (IrValue *[]){iref, cap_i}, 2,
-                                &(IrAttrs){.subs = init_subs}, NULL, 0)->results[0];
+    IrValue *new_set = emit_set_init(&cb, init_fn, init_subs, set_ty, cap_i);
     IrValue *res_bits = emit_array_raw_bits(&cb, new_set);
     if (!res_bits) { f->refused = true; return false; }
     IrValue *href = irb_func_ref(&cb, helper);
@@ -10325,6 +10618,10 @@ static bool try_specialize_set_op(IrModule *m, IrFunc *f, IrInst *call, Arena *a
         !cv->def->at.func->symbol)
         return false;
     const char *sym = cv->def->at.func->symbol;
+    if (strcmp(sym, "$sShyShyxGqd__nc7ElementQyd__RszSTRd__lufC") == 0)
+        return try_specialize_set_array(m, f, call, arena, slow_call_out, false);
+    if (strcmp(sym, "$sSh9formUnionyyqd__n7ElementQyd__RszSTRd__lF") == 0)
+        return try_specialize_set_array(m, f, call, arena, slow_call_out, true);
     if (strcmp(sym, k_sym_set_count) == 0)
         return try_specialize_set_count(m, f, call, arena, slow_call_out);
     if (strcmp(sym, k_sym_set_contains) == 0)
@@ -13327,7 +13624,8 @@ static bool try_specialize_array_pop_last(IrModule *m, IrFunc *f, IrInst *call, 
     if (!cv || !cv->def || cv->def->op != IR_FUNCTION_REF_OP ||
         !cv->def->at.func || !cv->def->at.func->symbol)
         return false;
-    if (strcmp(cv->def->at.func->symbol, "$sSmsSKRzrlE7popLast7ElementSTQzSgyF") != 0) return false;
+    if (strcmp(cv->def->at.func->symbol, "$sSmsSKRzrlE7popLast7ElementSTQzSgyF") != 0 &&
+        strcmp(cv->def->at.func->symbol, "$sSa17_customRemoveLastxSgyF") != 0) return false;
 
     IrValue *out_a = call->operands[1];
     IrValue *arr_a = call->operands[2];
@@ -13432,6 +13730,7 @@ static bool try_specialize_array_pop_last(IrModule *m, IrFunc *f, IrInst *call, 
         f->refused = true;
         return false;
     }
+    slow->at.flags |= IR_F_IMPLICIT;
     irb_br(&cb, bb_cont, NULL, 0);
 
     for (uint32_t n = 0; n < call->operand_count; n++) call->operands[n]->uses--;
@@ -13547,17 +13846,445 @@ static bool try_specialize_array_remove_last(IrModule *m, IrFunc *f, IrInst *cal
     return true;
 }
 
+static const Ty *array_mutation_element(IrModule *m, IrInst *call, const char *name,
+                                        const char *label, uint32_t type_count, IrConv arg) {
+    if (call->operand_count != 3 || call->result_count || !call->next ||
+        (call->at.flags & IR_F_IMPLICIT) || call->at.sig || !call->at.subs ||
+        !call->at.subs->sig || call->at.subs->sig->param_count != type_count || !ir_opt_module_mode(m->cx))
+        return NULL;
+    const IrInst *ref = call->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    const Dcl *d = fn ? fn->decl : NULL;
+    if (!d || !d->image || d->kind != DCL_FUNC || !sv_eq_cstr(d->name, name) ||
+        fn->is_dynamic_replaceable || !fn->sig || fn->sig->rep != IR_REP_METHOD ||
+        fn->sig->param_count != 2 || fn->sig->params[0].conv != arg ||
+        fn->sig->params[1].conv != IR_INDIRECT_INOUT || fn->sig->result_count ||
+        fn->sig->error || fn->sig->async || fn->sig->coro) return NULL;
+    OneCx *cx = m->cx;
+    IrValue *array = call->operands[2];
+    const DclParam *params;
+    uint32_t count;
+    const Ty *elem;
+    if (!array->is_addr || !is_swift_array(array->ty, &elem) || call->at.subs->types[0] != elem ||
+        !dcl_is_known(cx, ty_decl(array->ty), DCL_K_ARRAY) ||
+        dcl_nominal(cx, d) != ty_decl(array->ty) || d->image != ty_decl(array->ty)->image ||
+        !dcl_params(cx, d, &params, &count) || count != 1 ||
+        !sv_eq_cstr(params[0].label, label) || !can_extract_array_raw_bits(m, array->ty)) return NULL;
+    return elem;
+}
+
+static bool finish_array_mutation(IrB *b, IrInst *call, IrInst **slow, IrBlock *fallback, IrBlock *join) {
+    irb_br(b, join, NULL, 0);
+    irb_at(b, fallback);
+    if (!clone_call_into_block(b, call, slow)) { b->f->refused = true; return false; }
+    (*slow)->at.flags |= IR_F_IMPLICIT;
+    irb_br(b, join, NULL, 0);
+    for (uint32_t n = 0; n < call->operand_count; ++n) call->operands[n]->uses--;
+    ir_preds(b->f);
+    return true;
+}
+
+static bool matches_array_slice_layout(OneCx *cx, const Ty *slice, const Ty *array, const Ty *elem) {
+    const Ty *item;
+    if (!is_swift_array_slice(slice, &item) || item != elem ||
+        ty_decl(slice)->image != ty_decl(array)->image ||
+        !(ty_decl(slice)->flags & DCL_F_FROZEN)) return false;
+    const TlInfo *info = tl_info(cx, slice, NULL);
+    return info && info->fixed && info->size == 32 && info->align == 8;
+}
+
+typedef struct ArraySliceFields {
+    const Ty *buffer, *owner, *pointer, *index, *flags;
+    const Dcl *lo, *hi, *value;
+} ArraySliceFields;
+
+static bool array_slice_fields(IrModule *m, ArraySliceFields *s, const Ty *slice,
+                               const Ty *range, const Ty *elem) {
+    OneCx *cx = m->cx;
+    DclList fields;
+    bool closed;
+    const Ty *index, *bi;
+    StrView name;
+    if (!dcl_fields(cx, ty_decl(slice), &fields) || fields.count != 1) return false;
+    s->buffer = tl_field_type(cx, slice, fields.items[0], NULL);
+    if (!is_swift_nominal(s->buffer, "_SliceBuffer") || !(ty_decl(s->buffer)->flags & DCL_F_FROZEN) ||
+        !dcl_fields(cx, ty_decl(s->buffer), &fields) || fields.count != 4 ||
+        !sv_eq_cstr(fields.items[0]->name, "owner") ||
+        !sv_eq_cstr(fields.items[1]->name, "subscriptBaseAddress") ||
+        !sv_eq_cstr(fields.items[2]->name, "startIndex") ||
+        !sv_eq_cstr(fields.items[3]->name, "endIndexAndFlags")) return false;
+    s->owner = tl_field_type(cx, s->buffer, fields.items[0], NULL);
+    s->pointer = tl_field_type(cx, s->buffer, fields.items[1], NULL);
+    s->index = tl_field_type(cx, s->buffer, fields.items[2], NULL);
+    s->flags = tl_field_type(cx, s->buffer, fields.items[3], NULL);
+    if (range && (!find_int_range_fields(cx, NULL, range, &index, &s->lo, &s->hi, NULL, NULL, &closed) ||
+                  closed || index != s->index)) return false;
+    const Dcl *payload;
+    return dcl_is_known(cx, ty_decl(s->index), DCL_K_INT) &&
+           is_swift_prim_int_struct(m, s->index, &s->value, &bi, &name) && sv_eq_cstr(name, "Int64") &&
+           ty_is(s->owner, TY_EXIST) && s->owner->as.exist.any_object &&
+           !s->owner->as.exist.proto_count && !s->owner->as.exist.superclass &&
+           dcl_is_known(cx, ty_decl(s->pointer), DCL_K_UNSAFE_MUTABLE_POINTER) &&
+           s->pointer->as.nominal.arg_count == 1 && s->pointer->as.nominal.args[0] == elem &&
+           dcl_fields(cx, ty_decl(s->pointer), &fields) && fields.count == 1 &&
+           tl_field_type(cx, s->pointer, fields.items[0], NULL) == ty_builtin(cx, "RawPointer") &&
+           dcl_is_known(cx, ty_decl(s->flags), DCL_K_UINT) &&
+           is_swift_prim_int_struct(m, s->flags, &payload, &bi, &name) && sv_eq_cstr(name, "Int64");
+}
+
+/* Native slices keep the original allocation and a base relative to index
+ * zero. The range getter borrows its array, while the initializer takes
+ * ownership of the whole array. Only transfer an untagged reference. */
+static bool try_specialize_slice_view(IrModule *m, IrFunc *f, IrInst *call, Arena *arena, IrInst **slow) {
+    if (call->operand_count != 3 || call->result_count != 1 || !call->next ||
+        (call->at.flags & IR_F_IMPLICIT) || call->at.sig || !call->at.subs ||
+        !call->at.subs->sig || !ir_opt_module_mode(m->cx) || !is_swift_array_slice(call->results[0]->ty, NULL))
+        return false;
+    const IrInst *ref = call->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    const Dcl *d = fn ? fn->decl : NULL;
+    if (!d || !d->image || fn->is_dynamic_replaceable ||
+        !fn->sig || fn->sig->rep != IR_REP_METHOD || fn->sig->param_count != 2 ||
+        fn->sig->result_count != 1 || fn->sig->results[0].conv != IR_OUT_OWNED ||
+        fn->sig->async || fn->sig->error || fn->sig->coro) return false;
+    OneCx *cx = m->cx;
+    bool init = d->kind == DCL_INIT;
+    IrValue *range = init ? NULL : call->operands[1], *array = call->operands[init ? 1 : 2];
+    IrValue *result = call->results[0];
+    if (init) {
+        const Ty *meta = call->operands[2]->ty;
+        if (!fn->symbol || strcmp(fn->symbol, "$ss10ArraySliceVyAByxGqd__c7ElementQyd__RszSTRd__lufC") ||
+            call->at.subs->sig->param_count != 2 || call->at.subs->types[1] != array->ty ||
+            !array->is_addr || !ty_is(meta, TY_METATYPE) || meta->as.inner != result->ty ||
+            fn->sig->params[0].conv != IR_INDIRECT_IN || fn->sig->params[1].conv != IR_IN_TRIVIAL)
+            return false;
+    } else if (d->kind != DCL_ACCESSOR || d->acc != DCL_GET || !d->parent ||
+               d->parent->kind != DCL_SUBSCRIPT || call->at.subs->sig->param_count != 1 ||
+               range->is_addr || array->is_addr || fn->sig->params[0].conv != IR_IN_TRIVIAL ||
+               fn->sig->params[1].conv != IR_IN_GUARANTEED) return false;
+    const Ty *elem;
+    ArraySliceFields s = {0};
+    if (result->is_addr || result->own != IR_OWNED ||
+        !is_swift_array(array->ty, &elem) || call->at.subs->types[0] != elem ||
+        !dcl_is_known(cx, ty_decl(array->ty), DCL_K_ARRAY) ||
+        dcl_nominal(cx, d) != ty_decl(init ? result->ty : array->ty) || d->image != ty_decl(array->ty)->image ||
+        !is_trivial_fixed_ty(m, elem, NULL) || !can_extract_array_raw_bits(m, array->ty) ||
+        !matches_array_slice_layout(cx, result->ty, array->ty, elem) ||
+        !array_slice_fields(m, &s, result->ty, range ? range->ty : NULL, elem)) return false;
+
+    IrB b = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    const Ty *word = ty_builtin(cx, "Word"), *i1 = ty_builtin(cx, "Int1");
+    IrBlock *native = irb_block(&b), *build = init ? NULL : irb_block(&b);
+    IrBlock *fallback = irb_block(&b), *join = irb_block(&b);
+    IrValue *out = irb_param(&b, join, result->ty, false, IR_OWNED);
+    replace_value_and_scopes(f, arena, result, out);
+    split_block_after(f, call, join);
+    IrValue *bits = init ? emit_load_bridge_bits_from_addr(&b, array) : emit_array_raw_bits(&b, array);
+    if (!bits) { f->refused = true; return false; }
+    IrValue *mask = emit_word_lit(&b, SPEC_BRIDGE_ADDR_MASK);
+    IrValue *addr = emit_word_bin(&b, "and_Word", bits, mask, word);
+    IrValue *plain = emit_word_bin(&b, "cmp_eq_Word", bits, addr, i1);
+    IrValue *live = emit_word_bin(&b, "cmp_ne_Word", bits, emit_word_lit(&b, 0), i1);
+    irb_cond_br(&b, emit_word_bin(&b, "and_Int1", plain, live, i1), native, fallback);
+    irb_at(&b, native);
+    IrValue *n, *elements;
+    emit_array_base_and_count(&b, bits, elem, &n, &elements);
+    IrValue *lo, *upper, *storage;
+    if (init) {
+        upper = irb_builtin(&b, "zextOrBitCast_Word_Int64", NULL, ty_builtin(cx, "Int64"), &n, 1);
+        IrValue *zero = irb_int(&b, upper->ty, 0);
+        lo = irb_struct(&b, s.index, &zero, 1);
+        storage = irb_load(&b, array, IR_F_TAKE);
+    } else {
+        lo = irb_field(&b, range, s.lo);
+        IrValue *hi = irb_field(&b, range, s.hi);
+        IrValue *lower = irb_field(&b, lo, s.value);
+        upper = irb_field(&b, hi, s.value);
+        IrValue *count = irb_builtin(&b, "zextOrBitCast_Word_Int64", NULL, upper->ty, &n, 1);
+        IrValue *ordered = emit_word_bin(&b, "cmp_ule_Int64", lower, upper, i1);
+        IrValue *within = emit_word_bin(&b, "cmp_ule_Int64", upper, count, i1);
+        irb_cond_br(&b, emit_word_bin(&b, "and_Int1", ordered, within, i1), build, fallback);
+        irb_at(&b, build);
+        storage = irb_copy(&b, array);
+    }
+    IrValue *owner = irb_cast(&b, IR_VALUE_CAST_OP, storage, s.owner);
+    IrValue *raw = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &elements, 1, NULL, NULL, 0)->results[0];
+    IrValue *base = irb_struct(&b, s.pointer, &raw, 1);
+    IrValue *one = irb_int(&b, upper->ty, 1);
+    IrValue *end = emit_word_bin(&b, "shl_Int64", upper, one, upper->ty);
+    IrValue *tagged = emit_word_bin(&b, "or_Int64", end, one, upper->ty);
+    IrValue *flags = irb_struct(&b, s.flags, &tagged, 1);
+    IrValue *buffer = irb_struct(&b, s.buffer, (IrValue *[]){owner, base, lo, flags}, 4);
+    IrValue *slice = irb_struct(&b, result->ty, &buffer, 1);
+    irb_br(&b, join, &slice, 1);
+    irb_at(&b, fallback);
+    if (!clone_call_into_block(&b, call, slow)) { f->refused = true; return false; }
+    (*slow)->at.flags |= IR_F_IMPLICIT;
+    irb_br(&b, join, (*slow)->results, 1);
+    for (uint32_t n = 0; n < call->operand_count; ++n) call->operands[n]->uses--;
+    ir_preds(f);
+    return true;
+}
+
+static const TlInfo *array_copy_layout(IrModule *m, const Ty *elem) {
+    if (!is_trivial_fixed_ty(m, elem, NULL)) return NULL;
+    const TlInfo *layout = tl_info(m->cx, elem, NULL);
+    if (!layout->is.copyable || !layout->takable || layout->is.address_only ||
+        layout->raw_layout || layout->addressable || !layout->size) return NULL;
+    return layout;
+}
+
+/* The low bit of the upper bound denotes native storage. */
+static IrValue *skip_slice_copy(IrB *b, IrValue *src, IrValue **start, IrValue **end) {
+    const Ty *word = ty_builtin(b->m->cx, "Word"), *i1 = ty_builtin(b->m->cx, "Int1");
+    IrValue *flags = emit_load_word_at_off(b, src, SPEC_SLICE_END_OFFSET);
+    IrValue *one = emit_word_lit(b, 1);
+    *start = emit_load_word_at_off(b, src, SPEC_SLICE_START_OFFSET);
+    *end = emit_word_bin(b, "lshr_Word", flags, one, word);
+    IrValue *tag = emit_word_bin(b, "and_Word", flags, one, word);
+    IrValue *foreign = emit_word_bin(b, "cmp_ne_Word", tag, one, i1);
+    IrValue *empty = emit_word_bin(b, "cmp_uge_Word", *start, *end, i1);
+    return emit_word_bin(b, "or_Int1", foreign, empty, i1);
+}
+
+/* The stored base is relative to index zero, even for a subslice. */
+static IrValue *slice_first_address(IrB *b, IrValue *base, const Ty *elem, IrValue *start) {
+    IrValue *ptr = irb_builtin(b, "inttoptr_Word", NULL, ty_builtin(b->m->cx, "RawPointer"), &base, 1);
+    return irb_index_addr(b, irb_cast(b, IR_POINTER_TO_ADDRESS_OP, ptr, elem), start);
+}
+
+static const Ty *array_range_setter(IrModule *m, IrInst *call, ArraySliceFields *fields) {
+    if (call->operand_count != 4 || call->result_count || !call->next ||
+        (call->at.flags & IR_F_IMPLICIT) || call->at.sig || !call->at.subs ||
+        !call->at.subs->sig || call->at.subs->sig->param_count != 1 || !ir_opt_module_mode(m->cx))
+        return NULL;
+    const IrInst *ref = call->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    const Dcl *d = fn ? fn->decl : NULL;
+    if (!d || !d->image || d->kind != DCL_ACCESSOR || d->acc != DCL_SET ||
+        !d->parent || d->parent->kind != DCL_SUBSCRIPT || fn->is_dynamic_replaceable ||
+        !fn->sig || fn->sig->rep != IR_REP_METHOD || fn->sig->param_count != 3 ||
+        fn->sig->params[0].conv != IR_IN_OWNED || fn->sig->params[1].conv != IR_IN_TRIVIAL ||
+        fn->sig->params[2].conv != IR_INDIRECT_INOUT || fn->sig->result_count ||
+        fn->sig->async || fn->sig->error || fn->sig->coro) return NULL;
+    OneCx *cx = m->cx;
+    IrValue *src = call->operands[1], *range = call->operands[2], *dst = call->operands[3];
+    const Ty *elem;
+    if (src->is_addr || src->own != IR_OWNED || range->is_addr || !dst->is_addr ||
+        !is_swift_array(dst->ty, &elem) || call->at.subs->types[0] != elem || !is_concrete_ty(elem) ||
+        !dcl_is_known(cx, ty_decl(dst->ty), DCL_K_ARRAY) ||
+        dcl_nominal(cx, d) != ty_decl(dst->ty) || d->image != ty_decl(dst->ty)->image ||
+        !can_extract_array_raw_bits(m, dst->ty) || !matches_array_slice_layout(cx, src->ty, dst->ty, elem) ||
+        !array_slice_fields(m, fields, src->ty, range->ty, elem)) return NULL;
+    return elem;
+}
+
+/* An equal-length replacement leaves the count and tail unchanged. Both
+ * comparisons are unsigned so that negative indices go to the setter. */
+static IrValue *range_fits_copy(IrB *b, const ArraySliceFields *s, IrValue *range, IrValue *length,
+                                IrValue *n, IrValue **offset) {
+    const Ty *word = length->ty, *i1 = ty_builtin(b->m->cx, "Int1");
+    IrValue *lo = irb_field(b, irb_field(b, range, s->lo), s->value);
+    IrValue *hi = irb_field(b, irb_field(b, range, s->hi), s->value);
+    *offset = irb_builtin(b, "zextOrBitCast_Int64_Word", NULL, word, &lo, 1);
+    IrValue *end = irb_builtin(b, "zextOrBitCast_Int64_Word", NULL, word, &hi, 1);
+    IrValue *ordered = emit_word_bin(b, "cmp_ule_Word", *offset, end, i1);
+    IrValue *within = emit_word_bin(b, "cmp_ule_Word", end, length, i1);
+    IrValue *count = emit_word_bin(b, "sub_Word", end, *offset, word);
+    IrValue *same = emit_word_bin(b, "cmp_eq_Word", count, n, i1);
+    return emit_word_bin(b, "and_Int1", emit_word_bin(b, "and_Int1", ordered, within, i1), same, i1);
+}
+
+/* The consumed source keeps its storage alive until after the copy.
+ * Leave growth, sharing and foreign storage to the original operation. */
+static bool try_specialize_contiguous_write(IrModule *m, IrFunc *f, IrInst *call, IrInst **slow) {
+    bool replace = call->operand_count == 4;
+    ArraySliceFields fields = {0};
+    const Ty *elem = replace ? array_range_setter(m, call, &fields) :
+        array_mutation_element(m, call, "append", "contentsOf", 2, IR_INDIRECT_IN);
+    if (!elem) return false;
+    OneCx *cx = m->cx;
+    IrValue *src = call->operands[1], *dst = call->operands[call->operand_count - 1];
+    const TlInfo *layout = array_copy_layout(m, elem);
+    if (!layout) return false;
+    bool slice = src->ty != dst->ty;
+    if (!replace && (!src->is_addr || call->at.subs->types[1] != src->ty ||
+                     (slice && !matches_array_slice_layout(cx, src->ty, dst->ty, elem)))) return false;
+
+    IrB b = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    const Ty *word = ty_builtin(cx, "Word"), *i1 = ty_builtin(cx, "Int1");
+    IrBlock *native = irb_block(&b), *copy = irb_block(&b);
+    IrBlock *fallback = irb_block(&b), *join = irb_block(&b);
+    split_block_after(f, call, join);
+    IrValue *raw = emit_bridge_raw_addr(&b, dst);
+    if (!raw) { f->refused = true; return false; }
+    IrValue *bits = emit_load_bridge_bits_from_addr(&b, raw);
+    IrValue *one = emit_word_lit(&b, 1), *start = NULL, *end = NULL;
+    IrValue *header = src, *slot = NULL, *borrow = NULL, *base = NULL;
+    if (replace) {
+        /* The setter takes an owned value. Borrow its header for the same
+         * checks as the indirect append input, then consume it on one path. */
+        slot = irb_alloc_stack(&b, src->ty, NULL);
+        borrow = irb_borrow(&b, src);
+        header = irb_inst(&b, IR_STORE_BORROW_OP, (IrValue *[]){borrow, slot}, 2, NULL, NULL, 0)->results[0];
+    }
+    IrValue *owner = slice ? emit_load_word_at_off(&b, header, SPEC_SLICE_OWNER_OFFSET)
+                           : emit_load_bridge_bits_from_addr(&b, src);
+    IrValue *invalid = emit_is_nonnative_check(&b, bits);
+    invalid = emit_word_bin(&b, "or_Int1", invalid, emit_is_nonnative_check(&b, owner), i1);
+    IrValue *diff = emit_word_bin(&b, "xor_Word", bits, owner, word);
+    IrValue *mask = emit_word_lit(&b, SPEC_BRIDGE_ADDR_MASK);
+    IrValue *alias = emit_word_bin(&b, "cmp_eq_Word", emit_word_bin(&b, "and_Word", diff, mask, word),
+                                   emit_word_lit(&b, 0), i1);
+    invalid = emit_word_bin(&b, "or_Int1", invalid, alias, i1);
+    if (slice) {
+        IrValue *skip = skip_slice_copy(&b, header, &start, &end);
+        invalid = emit_word_bin(&b, "or_Int1", invalid, skip, i1);
+    }
+    if (replace) {
+        base = emit_load_word_at_off(&b, header, SPEC_SLICE_BASE_OFFSET);
+        irb_end_borrow(&b, header);
+        irb_end_borrow(&b, borrow);
+        irb_dealloc_stack(&b, slot);
+    }
+    irb_cond_br(&b, invalid, fallback, native);
+
+    irb_at(&b, native);
+    IrValue *n, *from, *length, *elements;
+    if (slice) {
+        if (!replace) base = emit_load_word_at_off(&b, src, SPEC_SLICE_BASE_OFFSET);
+        from = slice_first_address(&b, base, elem, start);
+        n = emit_word_bin(&b, "sub_Word", end, start, word);
+    } else {
+        emit_array_base_and_count(&b, owner, elem, &n, &from);
+    }
+    IrValue *count_addr = emit_array_base_and_count(&b, bits, elem, &length, &elements);
+    IrValue *offset = length, *fits;
+    if (replace) {
+        fits = range_fits_copy(&b, &fields, call->operands[2], length, n, &offset);
+    } else {
+        IrValue *flags = emit_load_word_at_off(&b, count_addr, SPEC_ARRAY_CAP_OFFSET - SPEC_ARRAY_COUNT_OFFSET);
+        IrValue *capacity = emit_word_bin(&b, "lshr_Word", flags, one, word);
+        IrValue *room = emit_word_bin(&b, "sub_Word", capacity, length, word);
+        fits = emit_word_bin(&b, "cmp_ule_Word", n, room, i1);
+    }
+    IrValue *unique = irb_inst(&b, IR_IS_UNIQUE_OP, &raw, 1, NULL, NULL, 0)->results[0];
+    irb_cond_br(&b, emit_word_bin(&b, "and_Int1", fits, unique, i1), copy, fallback);
+
+    irb_at(&b, copy);
+    IrValue *to = irb_index_addr(&b, elements, offset);
+    IrValue *bytes = emit_word_bin(&b, "mul_Word", n, emit_word_lit(&b, layout->stride), word);
+    IrValue *len = irb_builtin(&b, "zextOrBitCast_Word_Int64", NULL, ty_builtin(cx, "Int64"), &bytes, 1);
+    from = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &from, 1, NULL, NULL, 0)->results[0];
+    to = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &to, 1, NULL, NULL, 0)->results[0];
+    irb_builtin(&b, "int_memmove_RawPointer_RawPointer_Int64", NULL, NULL,
+                (IrValue *[]){to, from, len, irb_int(&b, i1, 0)}, 4);
+    if (replace) {
+        irb_destroy(&b, src);
+    } else {
+        irb_store(&b, emit_word_bin(&b, "add_Word", length, n, word), count_addr, IR_F_TRIVIAL);
+        irb_destroy_addr(&b, src);
+    }
+    return finish_array_mutation(&b, call, slow, fallback, join);
+}
+
+/* Clearing a uniquely held text buffer can reuse its allocation. These
+ * value types have a fixed stride but own their text. Destroy each live
+ * element through its actual type before resetting the count. */
+static bool try_specialize_text_array_clear(IrModule *m, IrFunc *f, IrInst *call, IrInst **slow) {
+    const Ty *elem = array_mutation_element(m, call, "removeAll", "keepingCapacity", 1, IR_IN_TRIVIAL);
+    if (!elem) return false;
+    OneCx *cx = m->cx;
+    IrValue *keep = call->operands[1], *array = call->operands[2];
+    const Ty *bi;
+    const Dcl *bit;
+    StrView name;
+    if (keep->is_addr ||
+        !dcl_is_known(cx, ty_decl(keep->ty), DCL_K_BOOL) ||
+        !is_swift_prim_int_struct(m, keep->ty, &bit, &bi, &name) || !sv_eq_cstr(name, "Int1") ||
+        (!dcl_is_known(cx, ty_decl(elem), DCL_K_STRING) &&
+         !dcl_is_known(cx, ty_decl(elem), DCL_K_SUBSTRING) &&
+         !dcl_is_known(cx, ty_decl(elem), DCL_K_CHARACTER)) ||
+        !(ty_decl(elem)->flags & DCL_F_FROZEN)) return false;
+    const TlInfo *layout = tl_info(cx, elem, NULL);
+    if (!layout || !layout->is.known || !layout->fixed || layout->is.trivial ||
+        layout->is.address_only || !layout->stride || layout->align > 16) return false;
+
+    IrB b = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    IrBlock *check = irb_block(&b), *native = irb_block(&b), *clear = irb_block(&b);
+    IrBlock *head = irb_block(&b), *body = irb_block(&b), *done = irb_block(&b);
+    IrBlock *fallback = irb_block(&b), *join = irb_block(&b);
+    split_block_after(f, call, join);
+    irb_cond_br(&b, irb_field(&b, keep, bit), check, fallback);
+    irb_at(&b, check);
+    IrValue *raw = emit_bridge_raw_addr(&b, array);
+    if (!raw) { f->refused = true; return false; }
+    IrValue *bits = emit_load_bridge_bits_from_addr(&b, raw);
+    irb_cond_br(&b, emit_is_nonnative_check(&b, bits), fallback, native);
+    irb_at(&b, native);
+    IrValue *unique = irb_inst(&b, IR_IS_UNIQUE_OP, &raw, 1, NULL, NULL, 0)->results[0];
+    irb_cond_br(&b, unique, clear, fallback);
+    irb_at(&b, clear);
+    IrValue *length, *elements;
+    IrValue *count_addr = emit_array_base_and_count(&b, bits, elem, &length, &elements);
+    IrValue *zero = emit_word_lit(&b, 0);
+    IrValue *i = irb_param(&b, head, length->ty, false, IR_NONE);
+    irb_br(&b, head, &zero, 1);
+    irb_at(&b, head);
+    irb_cond_br(&b, emit_word_bin(&b, "cmp_ult_Word", i, length, bi), body, done);
+    irb_at(&b, body);
+    IrValue *slot = irb_inst(&b, IR_INDEX_ADDR_OP, (IrValue *[]){elements, i}, 2, NULL, NULL, 0)->results[0];
+    irb_destroy_addr(&b, slot);
+    IrValue *next = emit_word_bin(&b, "add_Word", i, emit_word_lit(&b, 1), length->ty);
+    irb_br(&b, head, &next, 1);
+    irb_at(&b, done);
+    irb_store(&b, zero, count_addr, IR_F_TRIVIAL);
+    return finish_array_mutation(&b, call, slow, fallback, join);
+}
+
+typedef struct TextSpan {
+    const Ty *part, *slice, *index, *bits;
+    const Dcl *bounds, *lower, *upper, *base, *raw, *value;
+    IrValue *text, *bytes, *start, *end;
+    /* Additional state for character splitting. */
+    const Dcl *separator, *limit, *omit;
+    IrValue *first, *pair, *max, *keep_empty;
+} TextSpan;
+
+/* Validate the stored bounds before projecting a slice of text or bytes. */
+static bool text_slice_fields(IrModule *m, TextSpan *s, const Ty **base) {
+    OneCx *cx = m->cx;
+    DclList fields;
+    if (!dcl_fields(cx, ty_decl(s->part), &fields) || fields.count != 1) return false;
+    s->bounds = fields.items[0];
+    s->slice = tl_field_type(cx, s->part, s->bounds, NULL);
+    if (!is_swift_nominal(s->slice, "Slice") || !(ty_decl(s->slice)->flags & DCL_F_FROZEN) ||
+        !dcl_fields(cx, ty_decl(s->slice), &fields) || fields.count != 3) return false;
+    s->lower = fields.items[0];
+    s->upper = fields.items[1];
+    s->base = fields.items[2];
+    const Ty *text = tl_field_type(cx, s->slice, s->base, NULL);
+    s->index = tl_field_type(cx, s->slice, s->lower, NULL);
+    if (!text || !sv_eq_cstr(s->lower->name, "_startIndex") ||
+        !sv_eq_cstr(s->upper->name, "_endIndex") ||
+        tl_field_type(cx, s->slice, s->upper, NULL) != s->index ||
+        !ty_decl(s->index) || !dcl_is_known(cx, dcl_nominal(cx, ty_decl(s->index)), DCL_K_STRING) ||
+        !sv_eq_cstr(ty_decl(s->index)->name, "Index") ||
+        !dcl_fields(cx, ty_decl(s->index), &fields) || fields.count != 1) return false;
+    s->raw = fields.items[0];
+    s->bits = tl_field_type(cx, s->index, s->raw, NULL);
+    const Ty *bi;
+    StrView name;
+    *base = text;
+    return (ty_decl(s->index)->flags & DCL_F_FROZEN) && sv_eq_cstr(s->raw->name, "_rawBits") &&
+           dcl_is_known(cx, ty_decl(s->bits), DCL_K_UINT64) &&
+           is_swift_prim_int_struct(m, s->bits, &s->value, &bi, &name) && sv_eq_cstr(name, "Int64");
+}
+
 /* Split on an ASCII character in native ASCII text. The only multibyte
  * grapheme in that alphabet is CR LF. A lone CR or LF separator, foreign
  * storage and slices without aligned indices all take the original body. */
-typedef struct TextSplit {
-    const Ty *part, *slice, *index, *bits;
-    const Dcl *bounds, *lower, *upper, *base, *raw, *value;
-    const Dcl *separator, *limit, *omit;
-    IrValue *text, *bytes, *start, *end, *first, *pair, *max, *keep_empty;
-} TextSplit;
-
-static bool text_split_fields(IrModule *m, const Dcl *decl, const IrSig *sig, TextSplit *s) {
+static bool text_split_fields(IrModule *m, const Dcl *decl, const IrSig *sig, TextSpan *s) {
     OneCx *cx = m->cx;
     const Dcl *owner = dcl_nominal(cx, decl);
     const DclParam *params;
@@ -13580,45 +14307,23 @@ static bool text_split_fields(IrModule *m, const Dcl *decl, const IrSig *sig, Te
         !(ty_decl(s->part)->flags & DCL_F_FROZEN) ||
         !(ty_decl(sig->params[0].ty)->flags & DCL_F_FROZEN)) return false;
 
-    /* Verify the complete shape before emitting projections or constructing
-     * any indices. Use typed copies of the base for the returned slices. */
+    const Ty *text;
     DclList fields;
-    if (!dcl_fields(cx, ty_decl(s->part), &fields) || fields.count != 1) return false;
-    s->bounds = fields.items[0];
-    s->slice = tl_field_type(cx, s->part, s->bounds, NULL);
-    if (!is_swift_nominal(s->slice, "Slice") || !(ty_decl(s->slice)->flags & DCL_F_FROZEN) ||
-        !dcl_fields(cx, ty_decl(s->slice), &fields) || fields.count != 3) return false;
-    s->lower = fields.items[0];
-    s->upper = fields.items[1];
-    s->base = fields.items[2];
-    const Ty *text = tl_field_type(cx, s->slice, s->base, NULL);
-    s->index = tl_field_type(cx, s->slice, s->lower, NULL);
-    if (!dcl_is_known(cx, ty_decl(text), DCL_K_STRING) || !(ty_decl(text)->flags & DCL_F_FROZEN) ||
-        !is_swift_string_16(m, text) ||
+    if (!text_slice_fields(m, s, &text) || !dcl_is_known(cx, ty_decl(text), DCL_K_STRING) ||
+        !(ty_decl(text)->flags & DCL_F_FROZEN) || !is_swift_string_16(m, text) ||
         (sig->params[3].ty != text && sig->params[3].ty != s->part) ||
-        !sv_eq_cstr(s->lower->name, "_startIndex") || !sv_eq_cstr(s->upper->name, "_endIndex") ||
-        tl_field_type(cx, s->slice, s->upper, NULL) != s->index ||
-        !ty_decl(s->index) || dcl_nominal(cx, ty_decl(s->index)) != ty_decl(text) ||
-        !sv_eq_cstr(ty_decl(s->index)->name, "Index") ||
-        !dcl_fields(cx, ty_decl(s->index), &fields) || fields.count != 1) return false;
-    s->raw = fields.items[0];
-    s->bits = tl_field_type(cx, s->index, s->raw, NULL);
-    if (!(ty_decl(s->index)->flags & DCL_F_FROZEN) || !sv_eq_cstr(s->raw->name, "_rawBits") ||
-        !dcl_is_known(cx, ty_decl(s->bits), DCL_K_UINT64) ||
         !dcl_fields(cx, ty_decl(sig->params[0].ty), &fields) || fields.count != 1) return false;
     s->separator = fields.items[0];
     const Ty *bi;
     StrView name;
     return tl_field_type(cx, sig->params[0].ty, s->separator, NULL) == text &&
-           is_swift_prim_int_struct(m, s->bits, &s->value, &bi, &name) &&
-           sv_eq_cstr(name, "Int64") &&
            is_swift_prim_int_struct(m, sig->params[1].ty, &s->limit, &bi, &name) &&
            sv_eq_cstr(name, "Int64") &&
            is_swift_prim_int_struct(m, sig->params[2].ty, &s->omit, &bi, &name) &&
            sv_eq_cstr(name, "Int1");
 }
 
-static IrValue *text_split_index(IrB *b, const TextSplit *s, IrValue *pos) {
+static IrValue *text_split_index(IrB *b, const TextSpan *s, IrValue *pos) {
     /* Encode a character- and scalar-aligned UTF-8 position. */
     const Ty *i64 = pos->ty;
     IrValue *shift = emit_word_bin(b, "shl_Int64", pos, irb_int(b, i64, 16), i64);
@@ -13627,7 +14332,7 @@ static IrValue *text_split_index(IrB *b, const TextSplit *s, IrValue *pos) {
     return irb_struct(b, s->index, &bits, 1);
 }
 
-static IrValue *text_split_byte(IrB *b, const TextSplit *s, IrValue *pos) {
+static IrValue *text_split_byte(IrB *b, const TextSpan *s, IrValue *pos) {
     IrValue *p = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){s->bytes, pos},
                           2, NULL, NULL, 0)->results[0];
     return irb_load(b, irb_cast(b, IR_POINTER_TO_ADDRESS_OP, p, s->first->ty), IR_F_TRIVIAL);
@@ -13635,7 +14340,7 @@ static IrValue *text_split_byte(IrB *b, const TextSplit *s, IrValue *pos) {
 
 /* Emit the same scan twice, first to count, then to initialize the
  * exact-size array. Only non-omitted pieces count towards maxSplits. */
-static IrValue *text_split_scan(IrB *b, const TextSplit *s, IrValue *dest) {
+static IrValue *text_split_scan(IrB *b, const TextSpan *s, IrValue *dest) {
     const Ty *i64 = s->start->ty, *i1 = s->pair->ty;
     IrValue *zero = irb_int(b, i64, 0), *one = irb_int(b, i64, 1);
     IrBlock *head = irb_block(b), *test = irb_block(b), *step = irb_block(b);
@@ -13707,14 +14412,17 @@ static IrValue *text_split_tag(IrB *b, IrValue *value, uint64_t tag) {
     return emit_word_bin(b, "cmp_eq_Word", value, emit_word_lit(b, tag), ty_builtin(b->m->cx, "Int1"));
 }
 
-static IrValue *text_split_bound(IrB *b, const TextSplit *s, IrValue *slice, const Dcl *field,
-                                 IrValue **valid) {
+static IrValue *text_split_bound(IrB *b, const TextSpan *s, IrValue *slice, const Dcl *field,
+                                 bool characters, IrValue **valid) {
     IrValue *idx = irb_field(b, slice, field);
     IrValue *raw = irb_field(b, irb_field(b, idx, s->raw), s->value);
     IrValue *bits = irb_load(b, raw, IR_F_TRIVIAL);
     const Ty *ty = bits->ty;
-    IrValue *tag = emit_word_bin(b, "and_Int64", bits, irb_int(b, ty, 0xC007), ty);
-    IrValue *aligned = emit_word_bin(b, "cmp_eq_Int64", tag, irb_int(b, ty, 7), (*valid)->ty);
+    /* Byte views may start inside a scalar. Both forms require an encoded
+     * byte offset with no pending transcoding position. */
+    uint32_t required = characters ? 7u : 4u;
+    IrValue *tag = emit_word_bin(b, "and_Int64", bits, irb_int(b, ty, 0xC000u | required), ty);
+    IrValue *aligned = emit_word_bin(b, "cmp_eq_Int64", tag, irb_int(b, ty, required), (*valid)->ty);
     *valid = emit_word_bin(b, "and_Int1", *valid, aligned, (*valid)->ty);
     return emit_word_bin(b, "lshr_Int64", bits, irb_int(b, ty, 16), ty);
 }
@@ -13943,6 +14651,94 @@ static bool try_specialize_array_comparison(IrModule *m, IrFunc *f) {
     return true;
 }
 
+static bool view_array_allocator(IrModule *m, const Ty *arr, const Ty *elem,
+                                 IrFunc **fn, const Substs **args) {
+    OneCx *cx = m->cx;
+    IrFunc *alloc = ir_find_func(m, k_sym_alloc_uninit_array);
+    if (!alloc) alloc = get_or_make_alloc_uninit_array(m, arr);
+    if (!alloc || alloc->refused || alloc->is_dynamic_replaceable || !alloc->sig || !alloc->sig->generics ||
+        alloc->sig->generics->param_count != 1 || alloc->sig->generics->conf_count ||
+        alloc->sig->param_count != 1 || alloc->sig->result_count != 2) return false;
+    const Substs *subs = ty_substs(cx, alloc->sig->generics, &elem, NULL);
+    const IrSig *as = subs ? ir_sig_subst(cx, alloc->sig, subs, NULL) : NULL;
+    if (!as || as->generics || as->error || as->async || as->coro != IR_CORO_NONE ||
+        as->params[0].ty != ty_builtin(cx, "Word") || as->params[0].conv != IR_IN_TRIVIAL ||
+        as->results[0].ty != arr || as->results[0].conv != IR_OUT_OWNED ||
+        as->results[1].ty != ty_builtin(cx, "RawPointer") || as->results[1].conv != IR_OUT_TRIVIAL)
+        return false;
+    *fn = alloc;
+    *args = subs;
+    return true;
+}
+
+static IrInst *allocate_view_array(IrB *b, IrFunc *alloc, const Substs *subs, IrValue *count) {
+    const Ty *word = ty_builtin(b->m->cx, "Word");
+    IrValue *n = irb_builtin(b, "zextOrBitCast_Int64_Word", NULL, word, &count, 1);
+    return irb_inst(b, IR_APPLY_OP, (IrValue *[]){irb_func_ref(b, alloc), n},
+                    2, &(IrAttrs){.subs = subs}, NULL, 0);
+}
+
+/* Project inline or contiguous bytes without releasing the source. A
+ * character scan also requires ASCII storage and aligned endpoints. */
+static void text_span_bytes(IrB *b, TextSpan *s, IrValue *source, bool characters,
+                            IrValue *ok, IrBlock *fast, IrBlock *slow) {
+    OneCx *cx = b->m->cx;
+    const Ty *i1 = ty_builtin(cx, "Int1"), *i64 = ty_builtin(cx, "Int64");
+    const Ty *word = ty_builtin(cx, "Word"), *ptr = ty_builtin(cx, "RawPointer");
+    IrValue *zero = irb_int(b, i64, 0);
+    IrValue *slice = source->ty == s->part ? irb_field(b, source, s->bounds) : NULL;
+    s->text = slice ? irb_field(b, slice, s->base) : source;
+    IrValue *flags, *object;
+    emit_read_str_arg_words(b, s->text, &flags, &object);
+    const uint64_t required = characters ? UINT64_C(0x9000000000000000) : UINT64_C(0x1000000000000000);
+    IrValue *contiguous = text_split_tag(b, text_split_word(b, "and_Word", flags, required), required);
+    IrValue *native = text_split_tag(b, text_split_word(b, "and_Word", object,
+                                                       UINT64_C(0x7000000000000000)), 0);
+    IrValue *tag = text_split_word(b, "and_Word", object, UINT64_C(0xF000000000000000));
+    IrValue *small = text_split_tag(b, tag, UINT64_C(0xE000000000000000));
+    if (!characters) {
+        IrValue *other = text_split_tag(b, tag, UINT64_C(0xA000000000000000));
+        small = emit_word_bin(b, "or_Int1", small, other, i1);
+    }
+    IrValue *large = emit_word_bin(b, "and_Int1", contiguous, native, i1);
+    IrValue *supported = emit_word_bin(b, "or_Int1", small, large, i1);
+    IrBlock *choose = irb_block(b), *in_place = irb_block(b), *heap = irb_block(b);
+    IrBlock *bounds = irb_block(b);
+    irb_cond_br(b, emit_word_bin(b, "and_Int1", ok, supported, i1), choose, slow);
+    irb_at(b, choose);
+    irb_cond_br(b, small, in_place, heap);
+    irb_at(b, in_place);
+    IrValue *inline_addr = irb_inst(b, IR_ADDRESS_TO_POINTER_OP, &s->text, 1, NULL, NULL, 0)->results[0];
+    IrValue *top = text_split_word(b, "lshr_Word", object, 56);
+    IrValue *short_len = text_split_word(b, "and_Word", top, 15);
+    irb_br(b, bounds, (IrValue *[]){inline_addr, short_len}, 2);
+    irb_at(b, heap);
+    IrValue *addr = text_split_word(b, "and_Word", object, UINT64_C(0x00FFFFFFFFFFFFFF));
+    IrValue *base = irb_builtin(b, "inttoptr_Word", NULL, ptr, &addr, 1);
+    IrValue *bytes = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){base, irb_int(b, i64, 32)},
+                              2, NULL, NULL, 0)->results[0];
+    IrValue *long_len = text_split_word(b, "and_Word", flags, UINT64_C(0x0000FFFFFFFFFFFF));
+    irb_br(b, bounds, (IrValue *[]){bytes, long_len}, 2);
+    s->bytes = irb_param(b, bounds, ptr, false, IR_NONE);
+    IrValue *length = irb_param(b, bounds, word, false, IR_NONE);
+    irb_at(b, bounds);
+    IrValue *len = irb_builtin(b, "zextOrBitCast_Word_Int64", NULL, i64, &length, 1);
+    ok = irb_int(b, i1, 1);
+    s->start = slice ? text_split_bound(b, s, slice, s->lower, characters, &ok) : zero;
+    s->end = slice ? text_split_bound(b, s, slice, s->upper, characters, &ok) : len;
+    if (slice) {
+        IrValue *ordered = emit_word_bin(b, "cmp_ule_Int64", s->start, s->end, i1);
+        IrValue *inside = emit_word_bin(b, "cmp_ule_Int64", s->end, len, i1);
+        ok = emit_word_bin(b, "and_Int1", ok, emit_word_bin(b, "and_Int1", ordered, inside, i1), i1);
+    }
+    if (!characters) {
+        /* An empty array need not have a writable element address. */
+        IrValue *nonempty = emit_word_bin(b, "cmp_ne_Int64", s->start, s->end, i1);
+        ok = emit_word_bin(b, "and_Int1", ok, nonempty, i1);
+    }
+    irb_cond_br(b, ok, fast, slow);
+}
+
 static bool try_specialize_text_split(IrModule *m, IrFunc *f) {
     OneCx *cx = m->cx;
     const IrFunc *orig = f->spec_origin;
@@ -13950,27 +14746,17 @@ static bool try_specialize_text_split(IrModule *m, IrFunc *f) {
         !orig->inlinable_ext || !orig->decl || !orig->decl->image ||
         orig->decl->kind != DCL_FUNC || !sv_eq_cstr(orig->decl->name, "split") ||
         !f->sig || f->blocks.items[0]->params.count != 4) return false;
-    TextSplit s = {0};
+    TextSpan s = {0};
     uint32_t mark = one_mark(cx);
-    if (!text_split_fields(m, orig->decl, f->sig, &s) || !one_clean_since(cx, mark)) {
-        cx->refusals.count = mark;
-        return false;
-    }
-    IrFunc *alloc = ir_find_func(m, k_sym_alloc_uninit_array);
-    if (!alloc || !alloc->sig || !alloc->sig->generics || alloc->sig->generics->param_count != 1 ||
-        alloc->sig->param_count != 1 || alloc->sig->result_count != 2) return false;
-    const Substs *subs = ty_substs(cx, alloc->sig->generics, &s.part, NULL);
-    const Ty *i1 = ty_builtin(cx, "Int1"), *i64 = ty_builtin(cx, "Int64");
-    const Ty *word = ty_builtin(cx, "Word"), *ptr = ty_builtin(cx, "RawPointer");
-    const IrSig *as = subs ? ir_sig_subst(cx, alloc->sig, subs, NULL) : NULL;
-    if (!as || as->generics || as->error || as->async || as->coro != IR_CORO_NONE ||
-        as->params[0].ty != word || as->params[0].conv != IR_IN_TRIVIAL ||
-        as->results[0].ty != f->sig->results[0].ty || as->results[0].conv != IR_OUT_OWNED ||
-        as->results[1].ty != ptr || as->results[1].conv != IR_OUT_TRIVIAL ||
+    IrFunc *alloc;
+    const Substs *subs;
+    if (!text_split_fields(m, orig->decl, f->sig, &s) ||
+        !view_array_allocator(m, f->sig->results[0].ty, s.part, &alloc, &subs) ||
         !one_clean_since(cx, mark)) {
         cx->refusals.count = mark;
         return false;
     }
+    const Ty *i1 = ty_builtin(cx, "Int1"), *i64 = ty_builtin(cx, "Int64");
     IrBlock *entry = f->blocks.items[0];
     IrB builder = {.m = m, .f = f, .block = entry, .loc = entry->first->loc, .implicit = true};
     IrB *b = &builder;
@@ -13995,59 +14781,271 @@ static bool try_specialize_text_split(IrModule *m, IrFunc *f) {
     IrValue *valid_limit = emit_word_bin(b, "cmp_sge_Int64", s.max, zero, i1);
     ok = emit_word_bin(b, "and_Int1", ok, valid_limit, i1);
 
-    IrValue *slice = args[3]->ty == s.part ? irb_field(b, args[3], s.bounds) : NULL;
-    s.text = slice ? irb_field(b, slice, s.base) : args[3];
-    IrValue *flags, *object;
-    emit_read_str_arg_words(b, s.text, &flags, &object);
-    /* The small representation stores its bytes inline. For larger
-     * values require contiguous ASCII storage and a native object or literal. */
-    const uint64_t required = UINT64_C(0x9000000000000000);
-    IrValue *ascii = text_split_tag(b, text_split_word(b, "and_Word", flags, required), required);
-    IrValue *native = text_split_tag(b, text_split_word(b, "and_Word", object,
-                                                       UINT64_C(0x7000000000000000)), 0);
-    IrValue *tag = text_split_word(b, "and_Word", object, UINT64_C(0xF000000000000000));
-    IrValue *small = text_split_tag(b, tag, UINT64_C(0xE000000000000000));
-    IrValue *large = emit_word_bin(b, "and_Int1", ascii, native, i1);
-    IrValue *supported = emit_word_bin(b, "or_Int1", small, large, i1);
-    IrBlock *choose = irb_block(b), *in_place = irb_block(b), *heap = irb_block(b);
-    IrBlock *bounds = irb_block(b);
-    irb_cond_br(b, emit_word_bin(b, "and_Int1", ok, supported, i1), choose, slow);
-    irb_at(b, choose);
-    irb_cond_br(b, small, in_place, heap);
-    irb_at(b, in_place);
-    IrValue *inline_addr = irb_inst(b, IR_ADDRESS_TO_POINTER_OP, &s.text, 1, NULL, NULL, 0)->results[0];
-    IrValue *top = text_split_word(b, "lshr_Word", object, 56);
-    IrValue *short_len = text_split_word(b, "and_Word", top, 15);
-    irb_br(b, bounds, (IrValue *[]){inline_addr, short_len}, 2);
-    irb_at(b, heap);
-    IrValue *addr = text_split_word(b, "and_Word", object, UINT64_C(0x00FFFFFFFFFFFFFF));
-    IrValue *base = irb_builtin(b, "inttoptr_Word", NULL, ptr, &addr, 1);
-    IrValue *bytes = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){base, irb_int(b, i64, 32)},
-                              2, NULL, NULL, 0)->results[0];
-    IrValue *long_len = text_split_word(b, "and_Word", flags, UINT64_C(0x0000FFFFFFFFFFFF));
-    irb_br(b, bounds, (IrValue *[]){bytes, long_len}, 2);
-    s.bytes = irb_param(b, bounds, ptr, false, IR_NONE);
-    IrValue *length = irb_param(b, bounds, word, false, IR_NONE);
-    irb_at(b, bounds);
-    IrValue *len = irb_builtin(b, "zextOrBitCast_Word_Int64", NULL, i64, &length, 1);
-    ok = irb_int(b, i1, 1);
-    s.start = slice ? text_split_bound(b, &s, slice, s.lower, &ok) : zero;
-    s.end = slice ? text_split_bound(b, &s, slice, s.upper, &ok) : len;
-    if (slice) {
-        IrValue *ordered = emit_word_bin(b, "cmp_ule_Int64", s.start, s.end, i1);
-        IrValue *inside = emit_word_bin(b, "cmp_ule_Int64", s.end, len, i1);
-        ok = emit_word_bin(b, "and_Int1", ok, emit_word_bin(b, "and_Int1", ordered, inside, i1), i1);
-    }
-    irb_cond_br(b, ok, fast, slow);
+    text_span_bytes(b, &s, args[3], true, ok, fast, slow);
     irb_at(b, fast);
     IrValue *count = text_split_scan(b, &s, NULL);
-    IrValue *n = irb_builtin(b, "zextOrBitCast_Int64_Word", NULL, word, &count, 1);
-    IrInst *result = irb_inst(b, IR_APPLY_OP, (IrValue *[]){irb_func_ref(b, alloc), n},
-                              2, &(IrAttrs){.subs = subs}, NULL, 0);
+    IrInst *result = allocate_view_array(b, alloc, subs, count);
     IrValue *dest = irb_cast(b, IR_POINTER_TO_ADDRESS_OP, result->results[1], s.part);
     (void)text_split_scan(b, &s, dest);
     irb_destroy_addr(b, args[3]);
     irb_return(b, result->results[0]);
+    ir_preds(f);
+    return true;
+}
+
+/* Array.init from a byte view can copy the exact code units, including
+ * partial scalars at slice boundaries. Only accept the frozen view that
+ * stores the same single payload as the native string. */
+static bool text_byte_view(IrModule *m, const Ty *view, TextSpan *s) {
+    OneCx *cx = m->cx;
+    const Dcl *d = ty_decl(view);
+    if (!d || !d->image || !sv_eq_cstr(d->name, "UTF8View") || !(d->flags & DCL_F_FROZEN))
+        return false;
+    if (dcl_is_known(cx, dcl_nominal(cx, d), DCL_K_SUBSTRING)) {
+        s->part = view;
+        if (!text_slice_fields(m, s, &view)) return false;
+        d = ty_decl(view);
+    }
+    const Dcl *string = dcl_known(cx, DCL_K_STRING);
+    DclList v, t;
+    if (!d || !d->image || !string || d->image != string->image ||
+        dcl_nominal(cx, d) != string || !sv_eq_cstr(d->name, "UTF8View") ||
+        !(d->flags & DCL_F_FROZEN) || !(string->flags & DCL_F_FROZEN) ||
+        !dcl_fields(cx, d, &v) || v.count != 1 || !dcl_fields(cx, string, &t) || t.count != 1 ||
+        !sv_eq_cstr(v.items[0]->name, "_guts") || !sv_eq_cstr(t.items[0]->name, "_guts")) return false;
+    const Ty *text = ty_nominal(cx, string, NULL, 0);
+    const TlInfo *info = tl_info(cx, view, NULL);
+    const Ty *guts = tl_field_type(cx, view, v.items[0], NULL);
+    return is_swift_string_16(m, text) && info && info->fixed && info->size == 16 &&
+           info->stride == 16 && info->align == 8 && guts &&
+           guts == tl_field_type(cx, text, t.items[0], NULL);
+}
+
+static IrFunc *array_allocation_size(IrModule *m) {
+    IrSlotTy arg = {.ty = ty_builtin(m->cx, "RawPointer"), .conv = IR_IN_TRIVIAL};
+    IrSlotTy result = {.ty = ty_builtin(m->cx, "Int64"), .conv = IR_OUT_TRIVIAL};
+    const IrSig *sig = ir_sig(m->cx, &(IrSig){
+        .rep = IR_REP_C, .params = &arg, .param_count = 1, .results = &result, .result_count = 1,
+    });
+    if (!sig) return NULL;
+    IrFunc *fn = ir_find_func(m, "malloc_size");
+    if (fn) return fn->is_declaration && fn->sig == sig ? fn : NULL;
+    return ir_func(m, "malloc_size", IR_EXTERNAL, sig, NULL);
+}
+
+/* The uninitialized array intrinsic records the requested count. Native
+ * collection copies expose capacity rounded to the actual heap allocation.
+ * All callers prove nonempty storage and at most 16-byte alignment. */
+static void set_copy_capacity(IrB *b, IrFunc *size, IrValue *data, IrValue *bytes, uint32_t stride) {
+    const Ty *i64 = bytes->ty;
+    IrValue *header = irb_int(b, i64, SPEC_ARRAY_ELEMS_OFFSET);
+    IrValue *back = irb_int(b, i64, -SPEC_ARRAY_ELEMS_OFFSET);
+    IrValue *obj = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){data, back}, 2, NULL, NULL, 0)->results[0];
+    IrValue *total = irb_apply(b, irb_func_ref(b, size), NULL, &obj, 1, 0);
+    IrValue *used = emit_word_bin(b, "add_Int64", bytes, header, i64);
+    IrBlock *extra = irb_block(b), *done = irb_block(b);
+    irb_cond_br(b, emit_word_bin(b, "cmp_ugt_Int64", total, used, ty_builtin(b->m->cx, "Int1")), extra, done);
+    irb_at(b, extra);
+    IrValue *room = emit_word_bin(b, "sub_Int64", total, header, i64);
+    IrValue *capacity = emit_word_bin(b, "udiv_Int64", room, irb_int(b, i64, stride), i64);
+    IrValue *value = emit_word_bin(b, "shl_Int64", capacity, irb_int(b, i64, 1), i64);
+    IrValue *addr = emit_dict_field_addr(b, obj, SPEC_ARRAY_CAP_OFFSET, i64);
+    IrValue *flags = emit_word_bin(b, "and_Int64", irb_load(b, addr, IR_F_TRIVIAL), irb_int(b, i64, 1), i64);
+    irb_store(b, emit_word_bin(b, "or_Int64", value, flags, i64), addr, IR_F_TRIVIAL);
+    irb_br(b, done, NULL, 0);
+    irb_at(b, done);
+}
+
+static bool try_specialize_view_array(IrModule *m, IrFunc *f, IrInst *call, Arena *arena,
+                                      IrInst **slow) {
+    if ((call->at.flags & IR_F_IMPLICIT) || call->operand_count != 3 || call->result_count != 1 ||
+        !call->at.subs || !call->at.subs->sig || call->at.subs->sig->param_count != 2 ||
+        call->at.sig || !ir_opt_module_mode(m->cx)) return false;
+    IrInst *ref = call->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    if (!fn || fn->is_dynamic_replaceable || !fn->decl || !fn->decl->image || !fn->symbol ||
+        strcmp(fn->symbol, "$sSaySayxGqd__c7ElementQyd__RszSTRd__lufC") ||
+        !fn->sig || fn->sig->rep != IR_REP_METHOD || fn->sig->error || fn->sig->async ||
+        fn->sig->coro != IR_CORO_NONE || fn->sig->param_count != 2 ||
+        fn->sig->params[0].conv != IR_INDIRECT_IN || fn->sig->params[1].conv != IR_IN_TRIVIAL ||
+        fn->sig->result_count != 1 || fn->sig->results[0].conv != IR_OUT_OWNED) return false;
+    IrValue *src = call->operands[1], *out = call->results[0];
+    OneCx *cx = m->cx;
+    const Ty *elem;
+    if (!src->is_addr || out->own != IR_OWNED || is_value_scope_pinned(m, f, out) ||
+        !is_swift_array(out->ty, &elem) || !dcl_is_known(cx, ty_decl(out->ty), DCL_K_ARRAY) ||
+        fn->decl->image != ty_decl(out->ty)->image ||
+        elem != call->at.subs->types[0] || src->ty != call->at.subs->types[1]) return false;
+    TextSpan s = {0};
+    IrFunc *alloc, *size;
+    const Substs *subs;
+    uint32_t mark = one_mark(cx);
+    const TlInfo *info = array_copy_layout(m, elem);
+    bool slice = matches_array_slice_layout(cx, src->ty, out->ty, elem);
+    if (!info || (!slice && (!dcl_is_known(cx, ty_decl(elem), DCL_K_UINT8) ||
+                            info->size != 1 || info->stride != 1 || !text_byte_view(m, src->ty, &s))) ||
+        !view_array_allocator(m, out->ty, elem, &alloc, &subs) ||
+        !(size = array_allocation_size(m)) || !one_clean_since(cx, mark)) {
+        cx->refusals.count = mark;
+        return false;
+    }
+    IrB builder = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    IrB *b = &builder;
+    IrBlock *join = irb_block(b), *generic = irb_block(b), *fast = irb_block(b);
+    replace_value_and_scopes(f, arena, out, irb_param(b, join, out->ty, false, IR_OWNED));
+    split_block_after(f, call, join);
+    const Ty *i1 = ty_builtin(cx, "Int1"), *i64 = ty_builtin(cx, "Int64");
+    IrValue *count, *from;
+    IrInst *a;
+    if (slice) {
+        /* Full slices can share the allocation, including its spare capacity.
+         * Only allocate and copy for a proper nonempty subrange. */
+        const Ty *word = ty_builtin(cx, "Word");
+        IrBlock *native = irb_block(b);
+        IrValue *start, *end, *total, *elements;
+        IrValue *owner = emit_load_word_at_off(b, src, SPEC_SLICE_OWNER_OFFSET);
+        IrValue *skip = skip_slice_copy(b, src, &start, &end);
+        IrValue *bad = emit_is_nonnative_check(b, owner);
+        irb_cond_br(b, emit_word_bin(b, "or_Int1", skip, bad, i1), generic, native);
+        irb_at(b, native);
+        emit_array_base_and_count(b, owner, elem, &total, &elements);
+        IrValue *n = emit_word_bin(b, "sub_Word", end, start, word);
+        irb_cond_br(b, emit_word_bin(b, "cmp_ult_Word", n, total, i1), fast, generic);
+        irb_at(b, fast);
+        count = irb_builtin(b, "zextOrBitCast_Word_Int64", NULL, i64, &n, 1);
+        a = allocate_view_array(b, alloc, subs, count);
+        IrValue *base = emit_load_word_at_off(b, src, SPEC_SLICE_BASE_OFFSET);
+        IrValue *first = slice_first_address(b, base, elem, start);
+        from = irb_inst(b, IR_ADDRESS_TO_POINTER_OP, &first, 1, NULL, NULL, 0)->results[0];
+    } else {
+        text_span_bytes(b, &s, src, false, irb_int(b, i1, 1), fast, generic);
+        irb_at(b, fast);
+        count = emit_word_bin(b, "sub_Int64", s.end, s.start, i64);
+        a = allocate_view_array(b, alloc, subs, count);
+        from = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){s.bytes, s.start},
+                        2, NULL, NULL, 0)->results[0];
+    }
+    IrValue *bytes = info->stride == 1 ? count :
+        emit_word_bin(b, "mul_Int64", count, irb_int(b, i64, info->stride), i64);
+    set_copy_capacity(b, size, a->results[1], bytes, info->stride);
+    irb_builtin(b, "int_memcpy_RawPointer_RawPointer_Int64", NULL, NULL,
+                (IrValue *[]){a->results[1], from, bytes, irb_int(b, i1, 0)}, 4);
+    irb_destroy_addr(b, src);
+    irb_br(b, join, &a->results[0], 1);
+    irb_at(b, generic);
+    if (!clone_call_into_block(b, call, slow) || !*slow) { f->refused = true; return false; }
+    (*slow)->at.flags |= IR_F_IMPLICIT;
+    irb_br(b, join, (*slow)->results, 1);
+    for (uint32_t k = 0; k < call->operand_count; k++) call->operands[k]->uses--;
+    ir_preds(f);
+    return true;
+}
+
+/* Limit the extra copy path to local buffers initialized from a copy.
+ * In-place updates of long-lived fields rarely need a second allocation. */
+static bool is_local_array_copy(IrValue *addr) {
+    if (addr->def && addr->def->op == IR_BEGIN_ACCESS_OP) addr = addr->def->operands[0];
+    if (!addr->def || addr->def->op != IR_ALLOC_STACK_OP) return false;
+    for (IrInst *i = addr->def->next; i; i = i->next) {
+        if ((i->op != IR_STORE_OP && i->op != IR_COPY_ADDR_OP) || i->operands[1] != addr) continue;
+        if (!(i->at.flags & IR_F_INIT)) return false;
+        if (i->op == IR_COPY_ADDR_OP) return !(i->at.flags & IR_F_TAKE);
+        const IrInst *src = i->operands[0]->def;
+        return src && (src->op == IR_COPY_VALUE_OP || (src->op == IR_LOAD_OP && (src->at.flags & IR_F_COPY)));
+    }
+    return false;
+}
+
+/* A failed uniqueness test followed by one trivial subscript store needs
+ * a copy of the live elements, with no spare capacity requirement. Keep
+ * the original coroutine for foreign storage and invalid indices. */
+static bool try_specialize_shared_store(IrModule *m, IrFunc *f, IrInst *begin) {
+    if (begin->op != IR_BEGIN_APPLY_OP || begin != begin->block->first ||
+        begin->operand_count != 3 || begin->result_count != 2 ||
+        begin->at.sig || !begin->at.subs || !begin->at.subs->sig ||
+        begin->at.subs->sig->param_count != 1 || !ir_opt_module_mode(m->cx)) return false;
+    IrInst *store = begin->next, *end = store ? store->next : NULL;
+    IrInst *exit = end ? end->next : NULL;
+    if (!store || store->op != IR_STORE_OP || !(store->at.flags & IR_F_TRIVIAL) ||
+        store->operands[1] != begin->results[0] || begin->results[0]->uses != 1 ||
+        !end || end->op != IR_END_APPLY_OP || end->operand_count != 1 ||
+        end->operands[0] != begin->results[1] || begin->results[1]->uses != 1 ||
+        !exit || exit->op != IR_BR_OP || exit->at.succ_count != 1 || exit->at.succs[0].count)
+        return false;
+    const IrInst *ref = begin->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    const Dcl *d = fn ? fn->decl : NULL;
+    if (!d || !d->image || d->kind != DCL_ACCESSOR || d->acc != DCL_MODIFY ||
+        !d->parent || d->parent->kind != DCL_SUBSCRIPT || fn->is_dynamic_replaceable ||
+        !fn->sig || fn->sig->rep != IR_REP_METHOD || fn->sig->param_count != 2 ||
+        fn->sig->params[0].conv != IR_IN_TRIVIAL || fn->sig->params[1].conv != IR_INDIRECT_INOUT ||
+        fn->sig->coro != IR_CORO_YIELD_ONCE || fn->sig->yield_count != 1 ||
+        fn->sig->yields[0].conv != IR_INDIRECT_INOUT || fn->sig->result_count ||
+        fn->sig->error || fn->sig->async) return false;
+    OneCx *cx = m->cx;
+    IrValue *index = begin->operands[1], *dst = begin->operands[2];
+    const Ty *elem, *bi;
+    const Dcl *field;
+    StrView name;
+    if (index->is_addr || !dst->is_addr || !is_swift_array(dst->ty, &elem) || !is_local_array_copy(dst) ||
+        begin->at.subs->types[0] != elem || store->operands[0]->ty != elem ||
+        !dcl_is_known(cx, ty_decl(dst->ty), DCL_K_ARRAY) ||
+        dcl_nominal(cx, d) != ty_decl(dst->ty) || d->image != ty_decl(dst->ty)->image ||
+        !dcl_is_known(cx, ty_decl(index->ty), DCL_K_INT) ||
+        !is_swift_prim_int_struct(m, index->ty, &field, &bi, &name) ||
+        !sv_eq_cstr(name, "Int64") || !can_extract_array_raw_bits(m, dst->ty)) return false;
+    const TlInfo *layout = array_copy_layout(m, elem);
+    if (!layout) return false;
+
+    /* Only rewrite the false edge for this exact buffer. The decision
+     * and the store must be adjacent, with no intervening effects. */
+    IrBlock *bb = begin->block;
+    ir_preds(f);
+    if (bb->preds.count != 1) return false;
+    IrInst *branch = bb->preds.items[0]->last;
+    if (!branch || branch->op != IR_COND_BR_OP || !(branch->at.flags & IR_F_IMPLICIT) ||
+        branch->at.succs[1].block != bb || branch->at.succs[0].block == bb ||
+        !branch->prev || branch->prev->op != IR_IS_UNIQUE_OP ||
+        branch->operands[0] != branch->prev->results[0]) return false;
+    IrValue *raw = branch->prev->operands[0], *root = raw;
+    while (root->def && root->def->op == IR_STRUCT_ELEMENT_ADDR_OP && root != dst)
+        root = root->def->operands[0];
+    if (root != dst || raw->ty != ty_builtin(cx, "BridgeObject")) return false;
+    IrFunc *alloc;
+    const Substs *subs;
+    uint32_t mark = one_mark(cx);
+    IrFunc *size = array_allocation_size(m);
+    if (!size || !view_array_allocator(m, dst->ty, elem, &alloc, &subs) || !one_clean_since(cx, mark)) {
+        cx->refusals.count = mark;
+        return false;
+    }
+    IrB b = {.m = m, .f = f, .block = bb, .loc = begin->loc, .scope = begin->scope};
+    IrBlock *native = irb_block(&b), *copy = irb_block(&b), *fallback = irb_block(&b);
+    fallback->first = begin;
+    fallback->last = exit;
+    ir_opt_set_tail_block(begin, fallback);
+    bb->first = bb->last = NULL;
+    IrValue *bits = emit_load_bridge_bits_from_addr(&b, raw);
+    irb_cond_br(&b, emit_is_nonnative_check(&b, bits), fallback, native);
+
+    irb_at(&b, native);
+    const Ty *i1 = ty_builtin(cx, "Int1");
+    IrValue *n, *elements;
+    emit_array_base_and_count(&b, bits, elem, &n, &elements);
+    IrValue *count = irb_builtin(&b, "zextOrBitCast_Word_Int64", NULL, bi, &n, 1);
+    IrValue *i = irb_field(&b, index, field);
+    irb_cond_br(&b, emit_word_bin(&b, "cmp_ult_Int64", i, count, i1), copy, fallback);
+    irb_at(&b, copy);
+    IrInst *a = allocate_view_array(&b, alloc, subs, count);
+    IrValue *bytes = emit_word_bin(&b, "mul_Int64", count, irb_int(&b, bi, layout->stride), bi);
+    set_copy_capacity(&b, size, a->results[1], bytes, layout->stride);
+    IrValue *src = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &elements, 1, NULL, NULL, 0)->results[0];
+    irb_builtin(&b, "int_memcpy_RawPointer_RawPointer_Int64", NULL, NULL,
+                (IrValue *[]){a->results[1], src, bytes, irb_int(&b, i1, 0)}, 4);
+    IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, a->results[1], elem);
+    irb_store(&b, store->operands[0], irb_index_addr(&b, base, i), IR_F_TRIVIAL);
+    irb_store(&b, a->results[0], dst, IR_F_ASSIGN);
+    irb_br(&b, exit->at.succs[0].block, NULL, 0);
     ir_preds(f);
     return true;
 }
@@ -14246,6 +15244,10 @@ bool ir_opt_spec_func(IrModule *m, IrFunc *f, Arena *arena) {
         for (uint32_t b = 0; b < f->blocks.count && !changed; b++) {
             IrBlock *bb = f->blocks.items[b];
             for (IrInst *i = bb->first; i; i = i->next) {
+                if (i->op == IR_BEGIN_APPLY_OP && try_specialize_shared_store(m, f, i)) {
+                    changed = any = true;
+                    break;
+                }
                 if (i->op == IR_TRY_APPLY_OP && !(i->at.flags & IR_F_IMPLICIT)) {
                     IrInst *ref = i->operands[0]->def, *slow = NULL;
                     if (ref && ref->op == IR_FUNCTION_REF_OP && ref->at.func &&
@@ -14266,12 +15268,17 @@ bool ir_opt_spec_func(IrModule *m, IrFunc *f, Arena *arena) {
                     try_specialize_bool_short_circuit(m, f, i, arena) ||
                     try_specialize_equatable_ne(m, f, i, arena) ||
                     try_specialize_int_rem(m, f, i, arena) ||
+                    try_specialize_view_array(m, f, i, arena, &slow) ||
                     try_specialize_radix_parse(m, f, i, &slow) ||
                     try_specialize_array_nested_get(m, f, i, &slow) ||
+                    try_specialize_slice_view(m, f, i, arena, &slow) ||
                     try_specialize_arrayslice_apply(m, f, i) ||
                     try_specialize_array_is_empty(m, f, i, arena, &slow) ||
                     try_specialize_array_pop_last(m, f, i, arena, &slow) ||
                     try_specialize_array_remove_last(m, f, i, arena, &slow) ||
+                    try_specialize_contiguous_write(m, f, i, &slow) ||
+                    try_specialize_text_array_clear(m, f, i, &slow) ||
+                    try_specialize_rawbuf_first_index(m, f, i, arena) ||
                     try_specialize_collection_count(m, f, i, arena) ||
                     try_specialize_array_insertion(m, f, i, arena, &slow) ||
                     try_specialize_lazy_reduce(m, f, i, arena, &slow) ||

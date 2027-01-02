@@ -136,6 +136,13 @@ static bool stored_case(Dispatch *d, Input *in, const bool *pinned, uint32_t *us
                       value->ty == d->arms[k].block->params.items[0]->ty);
 }
 
+/* Predecessors are recorded once per edge, in successor order. Both
+ * sides of a conditional can pass distinct arguments to the same join. */
+static uint32_t incoming_edge(const IrBlock *bb, uint32_t k) {
+    const IrBlock *src = bb->preds.items[k];
+    return src->last->at.succs[0].block != bb || (k && bb->preds.items[k - 1] == src);
+}
+
 static bool gather(Dispatch *d, const bool *pinned) {
     IrBlock *j = d->join;
     const IrInst *term = j->last;
@@ -190,10 +197,9 @@ static bool gather(Dispatch *d, const bool *pinned) {
     for (uint32_t e = 0; e < j->preds.count; ++e) {
         Input *in = &d->inputs[e];
         IrInst *br = in->term = j->preds.items[e]->last;
-        if ((br->op != IR_BR_OP && br->op != IR_COND_BR_OP) || br->block == j ||
-            (br->at.succ_count == 2 && br->at.succs[0].block == br->at.succs[1].block)) return false;
+        if ((br->op != IR_BR_OP && br->op != IR_COND_BR_OP) || br->block == j) return false;
         if (term->operand_count > 1 && br->op != IR_BR_OP) return false;
-        in->edge = br->at.succs[0].block == j ? 0 : 1;
+        in->edge = incoming_edge(j, e);
         const IrSucc *s = &br->at.succs[in->edge];
         if (s->count != j->params.count) return false;
         if (d->slot) {
@@ -476,4 +482,133 @@ void ir_join_cleanup(IrFunc *f, Arena *arena, const bool *pinned) {
         ir_replace_uses(f, by);
         for (uint32_t k = 0; k < extracts.count; ++k) ir_remove(extracts.items[k]);
     }
+}
+
+/* An enum switch already forwards the selected payload to the arm. An
+ * immediate read of that same payload through the original stack slot
+ * cannot observe a different value. */
+bool ir_join_payloads(IrFunc *f, Arena *a, const bool *pinned) {
+    IrValue **by = NULL;
+    ONE_VEC(IrInst *) dead = {0};
+    for (uint32_t k = 0; k < f->blocks.count; ++k) {
+        IrInst *sw = f->blocks.items[k]->last;
+        if (sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 ||
+            sw->at.succ_count != sw->at.case_count) continue;
+        IrInst *read = sw->operands[0]->def;
+        if (!read || read != sw->prev || read->op != IR_LOAD_OP || read->at.flags != IR_F_TRIVIAL)
+            continue;
+        IrValue *slot = read->operands[0];
+        if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP) continue;
+        for (uint32_t n = 0; n < sw->at.case_count; ++n) {
+            IrBlock *arm = sw->at.succs[n].block;
+            if (sw->at.cases[n].is_default || arm->preds.count != 1 || arm->params.count != 1)
+                continue;
+            IrValue *payload = arm->params.items[0];
+            IrInst *project = arm->first;
+            if (payload->is_addr || payload->own != IR_NONE || project->op != IR_ENUM_DATA_ADDR_OP ||
+                project->at.decl != sw->at.cases[n].decl || project->operands[0] != slot ||
+                project->results[0]->uses != 1 || pinned[project->results[0]->id]) continue;
+            IrInst *load = project->next;
+            if (!load || load->op != IR_LOAD_OP || load->at.flags != IR_F_TRIVIAL ||
+                load->operands[0] != project->results[0] || load->results[0]->ty != payload->ty ||
+                pinned[load->results[0]->id]) continue;
+            if (!by) by = ONE_NEW_N(a, IrValue *, f->value_count);
+            by[load->results[0]->id] = payload;
+            *ONE_PUSH(a, &dead) = load;
+            *ONE_PUSH(a, &dead) = project;
+        }
+    }
+    if (!by) return false;
+    ir_replace_uses(f, by);
+    for (uint32_t k = 0; k < dead.count; ++k) ir_remove(dead.items[k]);
+    return true;
+}
+
+/* A test can establish a flag on an incoming edge even if its source
+ * value is itself a loop parameter. Do not walk past that definition. */
+static int edge_bit(const IrInst *br, uint32_t edge, const IrValue *flag) {
+    if (!dcl_is_known(br->block->func->module->cx, ty_decl(flag->ty), DCL_K_BOOL)) return -1;
+    if (flag->def) {
+        const IrInst *i = flag->def;
+        uint64_t bit;
+        return i->op == IR_STRUCT_OP && i->operand_count == 1 &&
+               ir_opt_integer_literal(i->operands[0], &bit, NULL) && bit < 2 ? (int)bit : -1;
+    }
+    for (unsigned d = 0; d < 8; ++d) {
+        if (br->op == IR_COND_BR_OP && br->at.number == IR_OPEN) {
+            const IrInst *test = br->operands[0]->def;
+            if (test && test->op == IR_STRUCT_EXTRACT_OP && test->operands[0] == flag)
+                return edge == 0;
+        }
+        const IrBlock *bb = br->block;
+        if (bb == flag->block || bb->preds.count != 1) break;
+        br = bb->preds.items[0]->last;
+        if (br->op != IR_COND_BR_OP && br->op != IR_BR_OP) break;
+        edge = br->at.succs[0].block == bb ? 0 : 1;
+    }
+    return -1;
+}
+
+/* Threading can turn distinct arguments into identical columns, or
+ * leave a loop parameter forwarded unchanged along each backedge. */
+bool ir_join_coalesce(IrFunc *f, Arena *a, const bool *pinned) {
+    ir_preds(f);
+    IrDom *dom = ir_dom(f, a);
+    IrValue **by = NULL;
+    for (uint32_t b = 1; b < f->blocks.count; ++b) {
+        IrBlock *bb = f->blocks.items[b];
+        if (!bb->params.count || bb->params.count > MAX_ARGS || !bb->preds.count ||
+            bb->preds.count > MAX_EDGES) continue;
+        IrValue *column[MAX_EDGES][MAX_ARGS];
+        uint32_t edges = 0;
+        for (; edges < bb->preds.count; ++edges) {
+            const IrInst *br = bb->preds.items[edges]->last;
+            if (br->op != IR_BR_OP && br->op != IR_COND_BR_OP) break;
+            const IrSucc *e = &br->at.succs[incoming_edge(bb, edges)];
+            if (e->count != bb->params.count) break;
+            for (uint32_t p = 0; p < e->count; ++p)
+                column[edges][p] = br->operands[e->first + p];
+        }
+        if (edges != bb->preds.count) continue;
+        for (uint32_t p = 0; p < bb->params.count; ++p) {
+            IrValue *v = bb->params.items[p], *same = NULL;
+            if (!v->uses || v->own != IR_NONE || v->is_addr || pinned[v->id]) continue;
+            const TlInfo *t = tl_info(f->module->cx, v->ty, NULL);
+            if (!t || !t->is.known || !t->is.trivial || !t->is.copyable ||
+                !t->fixed || t->raw_layout || t->addressable) continue;
+            for (uint32_t k = 0; k < edges; ++k) {
+                IrValue *arg = column[k][p];
+                if (arg == v) continue;
+                if (same && same != arg) { same = NULL; break; }
+                same = arg;
+            }
+            if (!same && dcl_is_known(f->module->cx, ty_decl(v->ty), DCL_K_BOOL)) {
+                int bit = -1;
+                for (uint32_t k = 0; k < edges; ++k) {
+                    IrValue *arg = column[k][p];
+                    int next = edge_bit(bb->preds.items[k]->last, incoming_edge(bb, k), arg);
+                    if (next < 0 || (bit >= 0 && bit != next)) { same = NULL; break; }
+                    bit = next;
+                    if (arg->def && ir_dominates(dom, arg->def->block, bb)) same = arg;
+                }
+            }
+            if (same) {
+                IrBlock *src = same->def ? same->def->block : same->block;
+                if (src == bb || !ir_dominates(dom, src, bb)) same = NULL;
+            }
+            for (uint32_t q = 0; !same && q < p; ++q) {
+                if (v->ty != bb->params.items[q]->ty) continue;
+                uint32_t k = 0;
+                while (k < edges && column[k][q] == column[k][p]) ++k;
+                if (k == edges) same = bb->params.items[q];
+            }
+            if (!same || same->own != IR_NONE || same->is_addr || same->ty != v->ty) continue;
+            if (!by) by = ONE_NEW_N(a, IrValue *, f->value_count);
+            by[v->id] = same;
+        }
+    }
+    if (!by) return false;
+    ir_replace_uses(f, by);
+    ir_join_cleanup(f, a, pinned);
+    return true;
 }

@@ -617,10 +617,14 @@ static void check_guarded_map(TvArrayOptStats *stats, GuardCase test) {
 
 typedef enum {
     ROW_RAW, ROW_WRAPPED, ROW_SQUARE, ROW_ESCAPE, ROW_DYNAMIC, ROW_EFFECT,
-    ROW_BAD_GUARD, ROW_STEP, ROW_TRAP, ROW_REVERSE, ROW_SIZE
+    ROW_BAD_GUARD, ROW_STEP, ROW_TRAP, ROW_REVERSE, ROW_SIZE,
+    ROW_LIVE_INDEX, ROW_LIVE_TEST, ROW_REENTER
 } RowCase;
 
-static void check_guarded_dot(TvArrayOptStats *stats, RowCase test) {
+typedef enum { ROW_BOTTOM, ROW_TOP_SLOT, ROW_TOP_ARG } RowForm;
+
+static void check_guarded_dot(TvArrayOptStats *stats, RowCase test, RowForm form) {
+    bool top = form != ROW_BOTTOM, arg = form == ROW_TOP_ARG;
     World *w = world_new();
     tv_set_opt_level(w, test == ROW_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
     LfpEnv e = make_env(w);
@@ -637,25 +641,41 @@ static void check_guarded_dot(TvArrayOptStats *stats, RowCase test) {
     IrBlock *entry = b.block, *head = irb_block(&b), *exit = irb_block(&b);
     IrValue **a = entry->params.items;
     IrValue *iv = irb_param(&b, head, e.i64_ty, false, IR_NONE);
-    IrValue *acc = irb_alloc_stack(&b, elem, NULL);
-    irb_store(&b, a[5], acc, IR_F_TRIVIAL);
+    IrValue *acc = arg ? irb_param(&b, head, elem, false, IR_NONE) : irb_alloc_stack(&b, elem, NULL);
+    if (!arg) irb_store(&b, a[5], acc, IR_F_TRIVIAL);
     IrValue *src = test == ROW_ESCAPE
         ? irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &acc, 1, NULL, NULL, 0)->results[0] : a[0];
     IrValue *zero = irb_int(&b, e.i64_ty, 0);
-    IrValue *enter = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){zero, a[3]}, 2);
     IrSucc edges[] = {{head, 1, 1}, {exit, 2, 0}};
-    irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){enter, zero}, 2,
-             &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
-    irb_at(&b, head);
+    if (top) {
+        IrBlock *body = irb_block(&b);
+        irb_br(&b, head, (IrValue *[]){zero, a[5]}, 1 + arg);
+        irb_at(&b, head);
+        IrValue *go = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){iv, a[3]}, 2);
+        irb_cond_br(&b, go, body, exit);
+        irb_at(&b, body);
+    } else {
+        IrValue *enter = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){zero, a[3]}, 2);
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){enter, zero}, 2,
+                 &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+        irb_at(&b, head);
+    }
     IrValue *step = irb_int(&b, e.i64_ty, test == ROW_STEP ? 2 : 1);
     IrValue *next = emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){iv, step}, 2);
     IrValue *x[2];
     for (int k = 0; k < 2; ++k) {
-        IrBlock *slow = irb_block(&b), *fast = irb_block(&b), *join = irb_block(&b);
         IrValue *idx = k || test == ROW_SQUARE ? iv :
             emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){a[4], iv}, 2);
         const char *check = test == ROW_BAD_GUARD && k ? "cmp_ult_Int64" : "cmp_uge_Int64";
         IrValue *bad = emit_bi(&b, check, e.i1_ty, (IrValue *[]){idx, a[2]}, 2);
+        if (top && !k) {
+            irb_cond_fail(&b, bad, "range");
+            IrValue *p = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, src, elem);
+            x[k] = irb_load(&b, irb_index_addr(&b, p, idx), IR_F_TRIVIAL);
+            if (wrap) x[k] = irb_field(&b, x[k], e.f_flt);
+            continue;
+        }
+        IrBlock *slow = irb_block(&b), *fast = irb_block(&b), *join = irb_block(&b);
         irb_cond_br(&b, bad, slow, fast);
         irb_at(&b, slow);
         irb_br(&b, join, &a[5], 1);
@@ -672,21 +692,35 @@ static void check_guarded_dot(TvArrayOptStats *stats, RowCase test) {
     if (test == ROW_TRAP)
         irb_cond_fail(&b, emit_bi(&b, "cmp_eq_Int64", e.i1_ty, (IrValue *[]){iv, a[4]}, 2), "stop");
     IrValue *prod = emit_bi(&b, wrap ? "fmul_FPIEEE32" : "fmul_FPIEEE64", lane, x, 2);
-    IrValue *addr = irb_begin_access(&b, acc, IR_ACCESS_MODIFY, test == ROW_DYNAMIC);
-    IrValue *old = irb_load(&b, addr, IR_F_TRIVIAL);
+    IrValue *addr = arg ? NULL : irb_begin_access(&b, acc, IR_ACCESS_MODIFY, test == ROW_DYNAMIC);
+    IrValue *old = arg ? acc : irb_load(&b, addr, IR_F_TRIVIAL);
     if (wrap) old = irb_field(&b, old, e.f_flt);
     IrValue *add[] = {old, prod};
     if (test == ROW_REVERSE) { add[0] = prod; add[1] = old; }
     IrValue *sum = emit_bi(&b, wrap ? "fadd_FPIEEE32" : "fadd_FPIEEE64", lane, add, 2);
     if (wrap) sum = irb_struct(&b, elem, &sum, 1);
-    irb_store(&b, sum, addr, IR_F_TRIVIAL);
-    irb_end_access(&b, addr);
-    IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){next, a[3]}, 2);
-    irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
-             &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    if (!arg) {
+        irb_store(&b, sum, addr, IR_F_TRIVIAL);
+        irb_end_access(&b, addr);
+    }
+    if (top) irb_br(&b, head, (IrValue *[]){next, sum}, 1 + arg);
+    else {
+        IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){next, a[3]}, 2);
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                 &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    }
     irb_at(&b, exit);
-    IrValue *result = irb_load(&b, acc, IR_F_TRIVIAL);
-    irb_dealloc_stack(&b, acc);
+    if (test == ROW_REENTER) {
+        IrBlock *done = irb_block(&b);
+        IrValue *again = emit_bi(&b, "cmp_ne_Int64", e.i1_ty, (IrValue *[]){a[2], zero}, 2);
+        irb_cond_br(&b, again, head->last->at.succs[0].block, done);
+        irb_at(&b, done);
+    }
+    if (test == ROW_LIVE_INDEX)
+        irb_cond_fail(&b, emit_bi(&b, "cmp_ne_Int64", e.i1_ty, (IrValue *[]){iv, a[3]}, 2), "limit");
+    if (test == ROW_LIVE_TEST) irb_cond_fail(&b, head->last->operands[0], "condition");
+    IrValue *result = arg ? acc : irb_load(&b, acc, IR_F_TRIVIAL);
+    if (!arg) irb_dealloc_stack(&b, acc);
     irb_return(&b, result);
     b.f->stage = IR_CANONICAL;
     ir_preds(b.f);
@@ -694,18 +728,28 @@ static void check_guarded_dot(TvArrayOptStats *stats, RowCase test) {
               run_pass_and_verify(w, b.f, "guarded_dot_again");
     unsigned n = count_bi(b.f, wrap ? "rapid_fp_dot_FPIEEE32" : "rapid_fp_dot_FPIEEE64");
     IrBlock *guard = entry->last->at.succs[0].block;
-    if (test <= ROW_SQUARE) {
+    if (test <= ROW_SQUARE || test >= ROW_LIVE_INDEX) {
         stats->hand_total++;
-        ok &= n == 1 && entry->last->at.succs[1].block == exit && guard != head &&
-              guard->last->at.succs[1].block == head && head->preds.count == 2 &&
-              count_bi(b.f, wrap ? "fmul_FPIEEE32" : "fmul_FPIEEE64") == 1;
+        ok &= n == 1 && guard != head && count_bi(b.f, wrap ? "fmul_FPIEEE32" : "fmul_FPIEEE64") == 1;
+        if (ok && top && !arg && test <= ROW_SQUARE)
+            ok = entry->last->at.succs[1].block == head && head->preds.count == 2 &&
+                 guard->last->op == IR_BR_OP && guard->last->at.succs[0].block == exit &&
+                 !guard->last->operand_count && guard->last->prev->op == IR_STORE_OP &&
+                 guard->last->prev->operands[1] == acc;
+        else if (ok && top)
+            ok = entry->last->at.succs[1].block == head && head->preds.count == 3 &&
+                 guard->last->op == IR_BR_OP && guard->last->at.succs[0].block == head &&
+                 guard->last->operand_count == (unsigned)(1 + arg) && guard->last->operands[0] == a[3];
+        else if (ok)
+            ok = entry->last->at.succs[1].block == exit && guard->last->at.succs[1].block == head &&
+                 head->preds.count == 2;
         if (ok) stats->hand_passed++;
     } else {
         stats->planted_total++;
         ok &= !n && guard == head;
         if (ok) stats->planted_rejected++;
     }
-    if (!ok) fprintf(stderr, "FAIL guarded dot %d (%u products) %s\n", test, n,
+    if (!ok) fprintf(stderr, "FAIL guarded dot %d/%d (%u products) %s\n", test, form, n,
                      w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
     world_free(w);
 }
@@ -1076,6 +1120,150 @@ static void check_single_block_map(TvArrayOptStats *stats, enum TailCase test) {
         if (ok) stats->planted_rejected++;
     }
     if (!ok) fprintf(stderr, "FAIL single-block map %d (lowered=%d)\n", test, lowered);
+    world_free(w);
+}
+
+enum WindowCase {
+    WIN_DOUBLE, WIN_FLOAT, WIN_FIELD, WIN_CHOICE, WIN_MOVING_CHOICE, WIN_INDEX,
+    WIN_STEP, WIN_HEAD_CALL, WIN_STORE_CALL, WIN_EXTRA, WIN_VALUE, WIN_COUNT, WIN_MOVING,
+    WIN_EXIT, WIN_DYNAMIC, WIN_FIELD_WRITE, WIN_BAD_TRAP, WIN_SIZE
+};
+
+static void check_window_products(TvArrayOptStats *stats, enum WindowCase test) {
+    World *w = world_new();
+    tv_set_opt_level(w, test == WIN_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    const Ty *word = e.i64_ty, *bit = e.i1_ty, *fp = test == WIN_FLOAT ? e.f32_ty : e.f64_ty;
+    const Dcl *field;
+    const Ty *record = tv_ref_record(w, "Shape", e.int_ty, &field);
+    bool local = test == WIN_FIELD || test == WIN_DYNAMIC || test == WIN_FIELD_WRITE;
+    IrB b = begin(w, "sliding", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(e.rp_ty, IR_IN_TRIVIAL), slot(e.rp_ty, IR_IN_TRIVIAL),
+                   slot(e.rp_ty, IR_IN_TRIVIAL), slot(e.rp_ty, IR_IN_TRIVIAL),
+                   slot(word, IR_IN_TRIVIAL), slot(word, IR_IN_TRIVIAL)}
+    }), NULL);
+    IrValue *a[8];
+    memcpy(a, b.block->params.items, sizeof(IrValue *) * 6);
+    a[6] = irb_int(&b, word, 37);
+    a[7] = irb_int(&b, word, 3);
+    IrBlock *outer = irb_block(&b), *head = irb_block(&b), *body = irb_block(&b);
+    IrBlock *write = irb_block(&b), *fast = irb_block(&b), *latch = irb_block(&b);
+    IrBlock *fail = irb_block(&b), *done = irb_block(&b);
+    IrValue *row = irb_param(&b, outer, word, false, IR_NONE);
+    IrValue *iv = irb_param(&b, head, word, false, IR_NONE);
+    IrValue *sum = irb_param(&b, head, fp, false, IR_NONE);
+    IrValue *zero = irb_int(&b, word, 0), *one = irb_int(&b, word, 1);
+    IrValue *step = test == WIN_STEP ? irb_int(&b, word, 2) : one;
+    IrValue *init = emit_flit(&b, fp, 0);
+    IrValue *slot = NULL;
+    if (local) {
+        slot = irb_alloc_stack(&b, record, NULL);
+        IrValue *v = irb_struct(&b, e.int_ty, &a[7], 1);
+        irb_store(&b, irb_struct(&b, record, &v, 1), slot, IR_F_TRIVIAL);
+    }
+    irb_br(&b, outer, &zero, 1);
+    irb_at(&b, outer);
+    IrValue *next = emit_bi(&b, "add_Int64", word, (IrValue *[]){row, step}, 2);
+    if (test == WIN_HEAD_CALL)
+        irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "observe")), NULL, NULL, 0, 0);
+    if (test == WIN_CHOICE || test == WIN_MOVING_CHOICE) {
+        IrBlock *slow = irb_block(&b), *direct = irb_block(&b), *join = irb_block(&b);
+        IrValue *cond = emit_bi(&b, "cmp_uge_Int64", bit,
+                                (IrValue *[]){test == WIN_CHOICE ? a[4] : row, a[5]}, 2);
+        irb_cond_br(&b, cond, slow, direct);
+        irb_at(&b, slow);
+        irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "slow")), NULL, NULL, 0, 0);
+        irb_br(&b, join, NULL, 0);
+        irb_at(&b, direct);
+        irb_br(&b, join, NULL, 0);
+        irb_at(&b, join);
+    }
+    irb_br(&b, head, (IrValue *[]){zero, init}, 2);
+    irb_at(&b, head);
+    IrValue *lt = emit_bi(&b, "cmp_slt_Int64", bit,
+                          (IrValue *[]){iv, test == WIN_MOVING ? row : a[4]}, 2);
+    irb_cond_br(&b, lt, body, write);
+    irb_at(&b, body);
+    IrValue *v[3];
+    for (unsigned k = 0; k < 3; ++k) {
+        const Ty *elem = k == 1 ? word : fp;
+        IrValue *index = k == 2 ? v[1] : iv;
+        if (k == 1) index = emit_bi(&b, "add_Int64", word,
+                                    (IrValue *[]){test == WIN_INDEX ? next : row, iv}, 2);
+        IrValue *bad = emit_bi(&b, "cmp_uge_Int64", bit, (IrValue *[]){index, a[5]}, 2);
+        irb_cond_fail(&b, bad, "range");
+        IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, a[k], elem);
+        v[k] = irb_load(&b, irb_index_addr(&b, base, index), IR_F_TRIVIAL);
+    }
+    IrValue *prod = emit_bi(&b, fp == e.f32_ty ? "fmul_FPIEEE32" : "fmul_FPIEEE64", fp,
+                            (IrValue *[]){v[fp == e.f32_ty ? 2 : 0], v[fp == e.f32_ty ? 0 : 2]}, 2);
+    IrValue *s = emit_bi(&b, fp == e.f32_ty ? "fadd_FPIEEE32" : "fadd_FPIEEE64", fp,
+                         (IrValue *[]){sum, prod}, 2);
+    IrValue *inc = emit_bi(&b, "add_Int64", word, (IrValue *[]){iv, one}, 2);
+    irb_br(&b, head, (IrValue *[]){inc, s}, 2);
+    irb_at(&b, write);
+    IrValue *stride = a[7];
+    if (local) {
+        IrValue *r = irb_begin_access(&b, slot, IR_ACCESS_READ, test == WIN_DYNAMIC);
+        IrValue *val = irb_load(&b, irb_field(&b, r, field), IR_F_TRIVIAL);
+        irb_end_access(&b, r);
+        stride = irb_field(&b, val, e.f_int);
+        if (test == WIN_FIELD_WRITE) irb_store(&b, val, irb_field(&b, slot, field), IR_F_TRIVIAL);
+    }
+    IrValue *off = emit_bi(&b, "mul_Int64", word, (IrValue *[]){row, stride}, 2);
+    IrValue *idx = emit_bi(&b, "add_Int64", word, (IrValue *[]){off, one}, 2);
+    IrValue *bad = emit_bi(&b, "cmp_uge_Int64", bit, (IrValue *[]){test == WIN_COUNT ? off : idx, a[5]}, 2);
+    if (test == WIN_BAD_TRAP || test == WIN_FIELD) {
+        const Ty *pair = ty_tuple(w->cx, (TyElem[]){{.type = word}, {.type = bit}}, 2);
+        IrValue *add = emit_bi(&b, "sadd_with_overflow_Int64", pair,
+                               (IrValue *[]){off, test == WIN_FIELD ? one : stride, irb_int(&b, bit, 0)}, 3);
+        irb_cond_fail(&b, irb_elem(&b, add, 1), "overflow");
+    }
+    if (test == WIN_EXTRA)
+        irb_cond_fail(&b, emit_bi(&b, "cmp_eq_Int64", bit, (IrValue *[]){row, one}, 2), "stop");
+    irb_cond_br(&b, bad, fail, fast);
+    irb_at(&b, fail);
+    irb_cond_fail(&b, bad, "range");
+    irb_br(&b, latch, NULL, 0);
+    irb_at(&b, fast);
+    if (test == WIN_STORE_CALL)
+        irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "update")), NULL, NULL, 0, 0);
+    IrValue *dst = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, a[3], fp);
+    irb_store(&b, test == WIN_VALUE ? init : sum, irb_index_addr(&b, dst, idx), IR_F_TRIVIAL);
+    irb_br(&b, latch, NULL, 0);
+    irb_at(&b, latch);
+    IrValue *more = emit_bi(&b, "cmp_slt_Int64", bit, (IrValue *[]){next, a[6]}, 2);
+    IrSucc edges[] = {{outer, 1, 1}, {done, 2, 0}};
+    irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+             &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    irb_at(&b, done);
+    if (test == WIN_EXIT) irb_cond_fail(&b, more, "exit");
+    if (local) irb_dealloc_stack(&b, slot);
+    irb_return(&b, NULL);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f) && run_pass_and_verify(w, b.f, "windows") &&
+              run_pass_and_verify(w, b.f, "windows");
+    bool expect = test <= WIN_CHOICE;
+    unsigned packed = count_bi(b.f, test == WIN_FLOAT ? "rapid_fp_matvec_windows_l_FPIEEE32" :
+                                                       "rapid_fp_matvec_windows_r_FPIEEE64");
+    ok &= packed == (unsigned)expect;
+    if (expect) {
+        ok &= count_bi(b.f, test == WIN_FLOAT ? "rapid_fp_dot_indexed_l_FPIEEE32" :
+                                              "rapid_fp_dot_indexed_r_FPIEEE64") == 1;
+        /* Both directions of interval overlap are guarded for every input.
+         * The checked output and the index scan must also survive re-entry. */
+        ok &= count_bi(b.f, "cmp_uge_Int64") >= 10 && count_bi(b.f, "cmp_ult_Int64") >= 4 &&
+              count_bi(b.f, "smul_with_overflow_Int64") == 1;
+        stats->hand_total++;
+        stats->hand_passed += ok;
+    } else {
+        stats->planted_total++;
+        stats->planted_rejected += ok;
+    }
+    if (!ok) fprintf(stderr, "FAIL windows %u packed=%u %s\n", test, packed,
+                     w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
     world_free(w);
 }
 
@@ -2316,6 +2504,81 @@ static void check_pointer_fold(TvArrayOptStats *stats, PointerFoldCase test) {
     world_free(w);
 }
 
+enum RetryStore { RETRY_COPY, RETRY_OTHER, RETRY_FLIP, RETRY_DYNAMIC, RETRY_READ, RETRY_EFFECT,
+                  RETRY_RELOAD, RETRY_SIZE };
+
+static void check_retry_store(TvArrayOptStats *stats, enum RetryStore test) {
+    World *w = world_new();
+    tv_set_opt_level(w, test == RETRY_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    IrFunc *modify = declare(w, "$sSayxSiciM", make_sig(w, &(SigText){
+        .rep = IR_REP_METHOD, .coro = IR_CORO_YIELD_ONCE,
+        .params = {slot(e.int_ty, IR_IN_TRIVIAL), slot(e.arr_f64, IR_INDIRECT_INOUT)},
+        .yields = {slot(e.dbl_ty, IR_INDIRECT_INOUT)}
+    }), NULL);
+    IrB b = begin(w, "retry_store", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN, .params = {slot(e.arr_f64, IR_IN_TRIVIAL), slot(e.dbl_ty, IR_IN_TRIVIAL),
+                                      slot(e.i64_ty, IR_IN_TRIVIAL)}
+    }), NULL);
+    IrBlock *entry = b.block, *head = irb_block(&b), *body = irb_block(&b), *exit = irb_block(&b);
+    IrValue **p = entry->params.items, *iv = irb_param(&b, head, e.i64_ty, false, IR_NONE);
+    IrValue *a = irb_alloc_stack(&b, e.arr_f64, NULL);
+    IrValue *other = irb_alloc_stack(&b, e.arr_f64, NULL);
+    irb_store(&b, p[0], other, IR_F_TRIVIAL);
+    IrValue *initial = test == RETRY_RELOAD ? irb_load(&b, other, IR_F_TRIVIAL) : p[0];
+    irb_store(&b, initial, a, IR_F_TRIVIAL);
+    IrValue *fn = irb_func_ref(&b, modify);
+    IrValue *zero = irb_int(&b, e.i64_ty, 0), *one = irb_int(&b, e.i64_ty, 1);
+    IrValue *buf = irb_field(&b, test == RETRY_OTHER ? other : a, e.f_buf);
+    IrValue *raw = irb_field(&b, irb_field(&b, buf, e.f_stor), e.f_raw);
+    IrValue *u = irb_inst(&b, IR_IS_UNIQUE_OP, &raw, 1, NULL, NULL, 0)->results[0];
+    IrSucc edges[] = {{exit, 1, 0}, {head, 1, 1}};
+    if (test == RETRY_FLIP) {
+        edges[0] = (IrSucc){head, 1, 1};
+        edges[1] = (IrSucc){exit, 2, 0};
+    }
+    irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){u, zero}, 2,
+             &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    irb_at(&b, head);
+    IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){iv, p[2]}, 2);
+    irb_cond_br(&b, more, body, exit);
+    irb_at(&b, body);
+    IrValue *next = emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){iv, one}, 2);
+    IrValue *idx = irb_struct(&b, e.int_ty, &iv, 1);
+    IrValue *access = irb_begin_access(&b, a, IR_ACCESS_MODIFY, test == RETRY_DYNAMIC);
+    IrInst *call = irb_inst(&b, IR_BEGIN_APPLY_OP, (IrValue *[]){fn, idx, access}, 3, NULL, NULL, 0);
+    if (test == RETRY_READ) irb_load(&b, call->results[0], IR_F_TRIVIAL);
+    irb_store(&b, p[1], call->results[0], IR_F_TRIVIAL);
+    irb_inst(&b, IR_END_APPLY_OP, &call->results[1], 1, NULL, NULL, 0);
+    irb_end_access(&b, access);
+    if (test == RETRY_EFFECT) irb_store(&b, p[0], a, IR_F_TRIVIAL);
+    irb_br(&b, head, &next, 1);
+    irb_at(&b, exit);
+    irb_dealloc_stack(&b, other);
+    irb_dealloc_stack(&b, a);
+    irb_return(&b, NULL);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f) && run_pass_and_verify(w, b.f, "retry_store") &&
+              run_pass_and_verify(w, b.f, "retry_store");
+    if (test == RETRY_COPY) {
+        IrBlock *check = body->last->op == IR_COND_BR_OP ? body->last->at.succs[1].block : NULL;
+        ok = ok && check && check->first->op == IR_IS_UNIQUE_OP && check->last->op == IR_COND_BR_OP &&
+             check->last->at.succs[1].block == call->block && body->last->at.succs[0].block == call->block &&
+             check->last->at.succs[0].block->last->prev->op == IR_STORE_OP &&
+             count_bi(b.f, "cmp_uge_Int64") == 1 && entry->last->operands[0] == u;
+        stats->hand_total++;
+        stats->hand_passed += ok;
+    } else {
+        ok = ok && call->block == body && body->last->op == IR_BR_OP && !count_bi(b.f, "cmp_uge_Int64");
+        stats->planted_total++;
+        stats->planted_rejected += ok;
+    }
+    if (!ok) fprintf(stderr, "FAIL retry store %d (%s)\n", test,
+                     w->cx->refusals.count ? w->cx->refusals.items[0].text : "unexpected rewrite");
+    world_free(w);
+}
+
 enum OutputCase {
     OUTPUT_PRIVATE, OUTPUT_COPY, OUTPUT_ADDR, OUTPUT_INDEX, OUTPUT_VALUE, OUTPUT_TRAP,
     OUTPUT_UNKNOWN, OUTPUT_REPLACE, OUTPUT_DYNAMIC, OUTPUT_SIZE
@@ -2414,7 +2677,7 @@ static void check_output_store(TvArrayOptStats *stats, enum OutputCase test, uns
         bool cached = head->params.count == 2 && back->params.count == 1;
         ok = ok && !moved && cached == (test == OUTPUT_PRIVATE);
         if (cached) {
-            IrBlock *gate = body->last->at.succs[1].block;
+            IrBlock *gate = native ? body : body->last->at.succs[1].block;
             IrValue *no = entry->last->operands[1], *yes = fast->last->operands[0];
             ok = ok && no->def && yes->def && sv_eq_cstr(no->def->at.text, "0") &&
                  sv_eq_cstr(yes->def->at.text, "1") && slow->last->operands[0] == no &&
@@ -2676,6 +2939,94 @@ static bool check_word_run(enum RunCase mode) {
     return ok;
 }
 
+enum MaskScope {
+    MS_MASK, MS_EXTEND, MS_MARKERS, MS_DYNAMIC, MS_SPLIT, MS_CALL, MS_UNBOUNDED, MS_VARIANT,
+    MS_LARGE, MS_SIZE
+};
+
+static void check_mask_scope(TvArrayOptStats *stats, enum MaskScope test) {
+    World *w = world_new();
+    tv_set_opt_level(w, test == MS_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    const Dcl *field, *inner;
+    const Ty *box = tv_ref_record(w, "Box", ty_builtin(w->cx, "NativeObject"), &field);
+    const Ty *ref = tv_ref_record(w, "Holder", box, &inner);
+    IrB b = begin(w, "bounded", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN, .params = {slot(ref, IR_INDIRECT_INOUT),
+            slot(e.i64_ty, IR_IN_TRIVIAL), slot(e.i64_ty, IR_IN_TRIVIAL),
+            slot(e.i1_ty, IR_IN_TRIVIAL)}
+    }), NULL);
+    IrValue **a = b.block->params.items;
+    IrBlock *loop = irb_block(&b), *done = irb_block(&b);
+    irb_br(&b, loop, NULL, 0);
+    irb_at(&b, loop);
+    IrValue *addr = irb_begin_access(&b, a[0], IR_ACCESS_READ, test == MS_DYNAMIC);
+    IrValue *borrow = irb_load_borrow(&b, addr);
+    irb_field(&b, irb_field(&b, borrow, inner), field);
+    IrValue *ix = a[1];
+    if (test == MS_LARGE)
+        for (unsigned k = 0; k < 128; ++k)
+            ix = emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){ix, a[1]}, 2);
+    IrValue *mask = irb_int(&b, e.i64_ty, 255);
+    if (test == MS_EXTEND) {
+        IrValue *lo = emit_bi(&b, "trunc_Int64_Int8", ty_builtin(w->cx, "Int8"), &ix, 1);
+        ix = emit_bi(&b, "zext_Int8_Int64", e.i64_ty, &lo, 1);
+    } else if (test != MS_UNBOUNDED) {
+        ix = emit_bi(&b, "and_Int64", e.i64_ty, (IrValue *[]){ix, mask}, 2);
+    }
+    IrValue *cnt = test == MS_VARIANT
+        ? emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){a[2], ix}, 2) : a[2];
+    IrValue *bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){ix, cnt}, 2);
+    irb_cond_fail(&b, bad, "range");
+    /* This wider index still needs a trap on both paths. */
+    bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){a[1], a[2]}, 2);
+    irb_cond_fail(&b, bad, "other");
+    if (test == MS_SPLIT) {
+        IrBlock *tail = irb_block(&b);
+        irb_br(&b, tail, NULL, 0);
+        irb_at(&b, tail);
+    }
+    irb_end_borrow(&b, borrow);
+    irb_end_access(&b, addr);
+    if (test == MS_CALL)
+        irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "observe")), NULL, NULL, 0, 0);
+    if (test == MS_MARKERS) {
+        for (unsigned k = 0; k < 64; ++k)
+            irb_end_access(&b, irb_begin_access(&b, a[0], IR_ACCESS_READ, false));
+    }
+    irb_cond_br(&b, a[3], loop, done);
+    irb_at(&b, done);
+    irb_return(&b, NULL);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f);
+    for (unsigned pass = 0; ok && pass < 2; ++pass) {
+        ir_opt_loop_pass_with(w->m, b.f, w->cx->arena, IR_LOOP_UNSWITCH);
+        ok = ir_verify_func(w->m, b.f);
+    }
+    unsigned fast = 0, checked = 0;
+    for (uint32_t k = 0; k < b.f->blocks.count; ++k) {
+        IrBlock *bb = b.f->blocks.items[k];
+        unsigned traps = 0, starts = 0, ends = 0;
+        for (IrInst *i = bb->first; i; i = i->next) {
+            traps += i->op == IR_COND_FAIL_OP;
+            starts += i->op == IR_LOAD_BORROW_OP || i->op == IR_BEGIN_ACCESS_OP;
+            ends += i->op == IR_END_BORROW_OP || i->op == IR_END_ACCESS_OP;
+        }
+        if (test != MS_SPLIT) ok &= starts == ends;
+        if (traps) ok &= starts == (test == MS_MARKERS ? 66u : 2u);
+        fast += traps == 1;
+        checked += traps == 2;
+    }
+    bool expect = test <= MS_MARKERS;
+    ok &= count_bi(b.f, "cmp_ugt_Int64") == (unsigned)expect && fast == (unsigned)expect && checked == 1;
+    if (expect) { stats->hand_total++; stats->hand_passed += ok; }
+    else { stats->planted_total++; stats->planted_rejected += ok; }
+    if (!ok) fprintf(stderr, "FAIL scoped bound %u fast=%u checked=%u %s\n", test, fast, checked,
+                     w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
+    world_free(w);
+}
+
 enum UpdateCase {
     UP_PAIR, UP_ALIASABLE, UP_CALL, UP_INDEX, UP_COUNT, UP_HEADER, UP_DYNAMIC, UP_SIZE
 };
@@ -2783,8 +3134,172 @@ static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test, enum
     world_free(w);
 }
 
+enum MapCheck {
+    MC_ALIGNED, MC_OFFSET, MC_REJOIN, MC_SMALL, MC_OTHER_COUNT, MC_NO_COUNT, MC_NO_SIGN, MC_WRAPPED,
+    MC_OTHER_SUM, MC_EITHER, MC_UNCHECKED, MC_STRIDE, MC_RAW, MC_ALIAS, MC_EFFECT, MC_LATE, MC_HEADER,
+    MC_ACQUIRE, MC_SIZE
+};
+
+/* Two guarded destinations feed a nested update. The fallback can change
+ * either array. It must invalidate any facts reaching the next iteration. */
+static bool check_map_flags(enum MapCheck mode) {
+    World *w = world_new();
+    tv_set_opt_level(w, mode == MC_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    bool small = mode == MC_SMALL;
+    const Ty *arr = small ? e.arr_f32 : e.arr_f64, *lane = small ? e.f32_ty : e.f64_ty;
+    const Ty *bit = e.i1_ty, *word = e.i64_ty, *ptr = e.rp_ty;
+    IrFunc *observer = decl_ext_call(w, "observe");
+    IrB b = begin(w, "repeated", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN, .params = {slot(arr, IR_INDIRECT_INOUT),
+            slot(arr, mode == MC_ALIAS ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
+            slot(ptr, IR_IN_TRIVIAL), slot(word, IR_IN_TRIVIAL),
+            slot(word, IR_IN_TRIVIAL), slot(bit, IR_IN_TRIVIAL)}
+    }), NULL);
+    IrBlock *pre = b.block, *head = irb_block(&b), *slow = irb_block(&b);
+    IrBlock *h = irb_block(&b), *body = irb_block(&b), *join = irb_block(&b), *done = irb_block(&b);
+    IrValue **args = pre->params.items, *n = args[3], *bias = args[4];
+    IrValue *zero = irb_int(&b, word, 0), *one = irb_int(&b, word, 1);
+    IrValue *width = irb_int(&b, word, small ? 4 : 8);
+    IrValue *scale = emit_flit(&b, lane, small ? 0x3f000000u : UINT64_C(0x3fe0000000000000));
+    irb_br(&b, head, NULL, 0);
+    irb_at(&b, head);
+    IrValue *base[2], *counts[2];
+    emit_mut_guard(&b, &e, args[0], slow, &base[0], &counts[0], true);
+    IrBlock *middle = NULL, *side = NULL;
+    if (mode == MC_REJOIN) {
+        middle = irb_block(&b);
+        side = irb_block(&b);
+        irb_cond_br(&b, args[5], middle, side);
+        irb_at(&b, side);
+        irb_apply(&b, irb_func_ref(&b, observer), NULL, NULL, 0, 0);
+        irb_br(&b, middle, NULL, 0);
+        irb_at(&b, middle);
+    }
+    if (mode == MC_SMALL) {
+        IrValue *src = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, args[2], lane);
+        scale = irb_load(&b, src, IR_F_TRIVIAL);
+        scale->def->at.flags |= IR_F_IMPLICIT;
+    }
+    if (mode == MC_EFFECT) irb_apply(&b, irb_func_ref(&b, observer), NULL, NULL, 0, 0);
+    if (mode == MC_HEADER) irb_store(&b, zero, counts[0]->def->operands[0], IR_F_TRIVIAL);
+    if (mode == MC_ACQUIRE) {
+        IrValue *v = irb_begin_access(&b, args[0], IR_ACCESS_MODIFY, true);
+        irb_end_access(&b, v);
+    }
+    emit_mut_guard(&b, &e, args[1], slow, &base[1], &counts[1], true);
+
+    bool offset = mode == MC_OFFSET || (mode >= MC_NO_SIGN && mode <= MC_UNCHECKED);
+    IrValue *initial[] = {zero, NULL, NULL, args[2]};
+    for (unsigned j = 0; j < 2; ++j) {
+        IrValue *start = j || !offset ? zero : bias;
+        IrValue *stride = !j && mode == MC_STRIDE ? one : width;
+        IrValue *bytes = emit_bi(&b, "mul_Int64", word, (IrValue *[]){start, stride}, 2);
+        IrValue *raw = !j && mode == MC_RAW ? args[2] : base[j];
+        initial[j + 1] = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){raw, bytes},
+                                  2, NULL, NULL, 0)->results[0];
+    }
+    IrValue *iv = irb_param(&b, h, word, false, IR_NONE), *p[3], *addr[3], *next[4];
+    for (unsigned j = 0; j < 3; ++j) p[j] = irb_param(&b, h, ptr, false, IR_NONE);
+    if (offset) {
+        const Ty *pair = ty_tuple(w->cx, (TyElem[]){{.type = word}, {.type = bit}}, 2);
+        IrValue *sign = emit_bi(&b, "cmp_sge_Int64", bit, (IrValue *[]){bias, zero}, 2);
+        IrValue *limit = mode == MC_OTHER_SUM ? one : n;
+        IrValue *sum = emit_bi(&b, "sadd_with_overflow_Int64", pair,
+                               (IrValue *[]){bias, limit, irb_int(&b, bit, 0)}, 3);
+        IrValue *end = irb_inst(&b, IR_TUPLE_EXTRACT_OP, &sum, 1, NULL, NULL, 0)->results[0];
+        IrValue *ov = irb_inst(&b, IR_TUPLE_EXTRACT_OP, &sum, 1, &(IrAttrs){.index = 1},
+                               NULL, 0)->results[0];
+        IrValue *safe = emit_bi(&b, "xor_Int1", bit, (IrValue *[]){ov, irb_int(&b, bit, 1)}, 2);
+        IrValue *ok = emit_bi(&b, "and_Int1", bit, (IrValue *[]){sign, safe}, 2);
+        if (mode == MC_NO_SIGN) ok = safe;
+        if (mode == MC_WRAPPED) ok = sign;
+        IrValue *le = emit_bi(&b, "cmp_sle_Int64", bit, (IrValue *[]){end, counts[0]}, 2);
+        if (mode != MC_UNCHECKED)
+            ok = emit_bi(&b, mode == MC_EITHER ? "or_Int1" : "and_Int1", bit, (IrValue *[]){ok, le}, 2);
+        IrSucc edges[] = {{h, 1, 4}, {slow, 5, 0}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){ok, zero, initial[1], initial[2], args[2]},
+                 5, &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    } else irb_br(&b, h, initial, 4);
+
+    irb_at(&b, h);
+    IrValue *more = emit_bi(&b, "cmp_slt_Int64", bit, (IrValue *[]){iv, n}, 2);
+    irb_cond_br(&b, more, body, join);
+    irb_at(&b, body);
+    for (unsigned j = 0; j < 3; ++j) addr[j] = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[j], lane);
+    for (unsigned j = 0; j < 2; ++j) {
+        if (j || (!offset && mode != MC_NO_COUNT)) {
+            IrValue *bound = counts[mode == MC_OTHER_COUNT ? 1 : j];
+            IrValue *bad = emit_bi(&b, "cmp_uge_Int64", bit, (IrValue *[]){iv, bound}, 2);
+            irb_cond_fail(&b, bad, "index");
+        }
+        IrValue *dst = irb_load(&b, addr[j], IR_F_TRIVIAL);
+        IrValue *src = irb_load(&b, addr[j + 1], IR_F_TRIVIAL);
+        IrValue *prod = emit_bi(&b, small ? "fmul_FPIEEE32" : "fmul_FPIEEE64", lane,
+                                (IrValue *[]){src, scale}, 2);
+        IrValue *sum = emit_bi(&b, small ? "fadd_FPIEEE32" : "fadd_FPIEEE64", lane,
+                               (IrValue *[]){dst, prod}, 2);
+        irb_store(&b, sum, addr[j], IR_F_TRIVIAL);
+    }
+    next[0] = emit_bi(&b, "add_Int64", word, (IrValue *[]){iv, one}, 2);
+    for (unsigned j = 0; j < 3; ++j)
+        next[j + 1] = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){p[j], width}, 2,
+                               NULL, NULL, 0)->results[0];
+    irb_br(&b, h, next, 4);
+    irb_at(&b, slow);
+    irb_apply(&b, irb_func_ref(&b, observer), NULL, NULL, 0, 0);
+    irb_br(&b, join, NULL, 0);
+    irb_at(&b, join);
+    if (mode == MC_LATE) irb_apply(&b, irb_func_ref(&b, observer), NULL, NULL, 0, 0);
+    irb_cond_br(&b, args[5], head, done);
+    irb_at(&b, done);
+    irb_return(&b, NULL);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f);
+    for (unsigned pass = 0; ok && pass < 2; ++pass) {
+        Arena a;
+        arena_init(&a, 65536);
+        ir_opt_loop_pass_with(w->m, b.f, &a, IR_LOOP_IDIOM);
+        arena_free(&a);
+        ok = ir_verify_func(w->m, b.f);
+    }
+    unsigned tests = 0;
+    for (unsigned j = 0; j < b.f->blocks.count; ++j)
+        for (IrInst *i = b.f->blocks.items[j]->first; i; i = i->next)
+            tests += i->op == IR_IS_UNIQUE_OP;
+    const char *name = small ? "rapid_fp_affine_map_pair_arar_FPIEEE32"
+                             : "rapid_fp_affine_map_pair_arar_FPIEEE64";
+    ok = ok && tests == 2 && count_bi(b.f, name) == (unsigned)(mode != MC_SIZE);
+    if (mode <= MC_SMALL) {
+        ok = ok && head->params.count == 1 && join->params.count == 1 &&
+             pre->last->operand_count == 1 && slow->last->operand_count == 1 &&
+             pre->last->operands[0] == slow->last->operands[0] &&
+             sv_eq_cstr(pre->last->operands[0]->def->at.text, "0") &&
+             join->last->operand_count == 2 && join->last->operands[1] == join->params.items[0] &&
+             head->last->operands[0] == head->params.items[0];
+        if (middle) {
+            IrInst *valid = middle->last->operands[0]->def;
+            ok = ok && middle->params.count == 1 && side->last->operand_count == 1 &&
+                 side->last->operands[0] == pre->last->operands[0] && valid &&
+                 valid->op == IR_BUILTIN_OP && sv_eq_cstr(valid->at.text, "and_Int1") &&
+                 valid->operands[0] == head->params.items[0] && valid->operands[1] == middle->params.items[0];
+        }
+    } else ok = ok && !head->params.count && !join->params.count;
+    if (!ok) fprintf(stderr, "FAIL repeated map %d tests %u maps %u flags %u %s\n", mode, tests,
+                     count_bi(b.f, name), head->params.count,
+                     w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
+    world_free(w);
+    return ok;
+}
+
 bool tv_run_loop_fp_opt_suite(TvArrayOptStats *stats) {
     memset(stats, 0, sizeof *stats);
+    for (enum MapCheck t = MC_ALIGNED; t <= MC_SIZE; ++t) {
+        bool ok = check_map_flags(t);
+        if (t <= MC_SMALL) { stats->hand_total++; stats->hand_passed += ok; }
+        else { stats->planted_total++; stats->planted_rejected += ok; }
+    }
     for (enum RunCase t = RUN_XOR; t <= RUN_SIZE; ++t) {
         bool ok = check_word_run(t);
         if (t <= RUN_AND) { stats->hand_total++; stats->hand_passed += ok; }
@@ -2797,15 +3312,19 @@ bool tv_run_loop_fp_opt_suite(TvArrayOptStats *stats) {
             else { stats->planted_total++; stats->planted_rejected += ok; }
         }
     }
+    for (enum MaskScope t = MS_MASK; t <= MS_SIZE; ++t) check_mask_scope(stats, t);
     for (enum UpdateCase t = UP_PAIR; t <= UP_SIZE; ++t) {
         check_update_path(stats, t, UP_TAGGED);
         check_update_path(stats, t, UP_DIRECT);
         if (t != UP_ALIASABLE) check_update_path(stats, t, UP_LOCAL);
     }
     for (enum UpdateMode m = UP_MIXED; m <= UP_OTHER_FIELD; ++m) check_update_path(stats, UP_PAIR, m);
+    for (enum RetryStore t = RETRY_COPY; t <= RETRY_SIZE; ++t) check_retry_store(stats, t);
     for (enum OutputCase t = OUTPUT_PRIVATE; t <= OUTPUT_SIZE; ++t) {
-        for (unsigned direct = 0; direct < 4; ++direct) check_output_store(stats, t, direct, false);
-        check_output_store(stats, t, 0, true);
+        for (unsigned direct = 0; direct < 4; ++direct) {
+            check_output_store(stats, t, direct, false);
+            check_output_store(stats, t, direct, true);
+        }
     }
     for (PointerFoldCase t = PTR_SUM; t <= PTR_BODY_EFFECT; ++t) check_pointer_fold(stats, t);
     for (FoldCase t = FOLD_SQUARE; t <= FOLD_STRAY; ++t) {
@@ -2841,9 +3360,17 @@ bool tv_run_loop_fp_opt_suite(TvArrayOptStats *stats) {
     for (enum TailCase t = TAIL_RANGE; t <= TAIL_LIMIT; ++t) check_single_block_map(stats, t);
     check_maps(stats);
     for (GuardCase t = GUARD_IV; t <= GUARD_WRONG_EDGE; ++t) check_guarded_map(stats, t);
-    for (RowCase t = ROW_RAW; t <= ROW_SIZE; ++t) check_guarded_dot(stats, t);
+    for (RowCase t = ROW_RAW; t <= ROW_SIZE; ++t) {
+        check_guarded_dot(stats, t, ROW_BOTTOM);
+        check_guarded_dot(stats, t, ROW_TOP_SLOT);
+        if (t != ROW_ESCAPE && t != ROW_DYNAMIC) check_guarded_dot(stats, t, ROW_TOP_ARG);
+    }
+    check_guarded_dot(stats, ROW_LIVE_INDEX, ROW_TOP_SLOT);
+    check_guarded_dot(stats, ROW_LIVE_TEST, ROW_TOP_SLOT);
+    check_guarded_dot(stats, ROW_REENTER, ROW_TOP_SLOT);
     for (enum FieldMapCase t = FIELD_LINEAR; t <= FIELD_SIZE; ++t) check_field_map(stats, t);
     for (enum StrideCase t = STRIDE_SUM; t <= STRIDE_SIZE; ++t) check_strided_product(stats, t);
+    for (enum WindowCase t = WIN_DOUBLE; t <= WIN_SIZE; ++t) check_window_products(stats, t);
     for (enum DotPath t = DOT_DIRECT_FIRST; t <= DOT_HEADER_EFFECT; ++t) check_indexed_dot(stats, t);
     check_affine_index(stats, false);
     check_affine_index(stats, true);

@@ -955,12 +955,31 @@ static bool emit_rotation(const Bi *b, BiType t, bool left, uint32_t by, const I
         other_binary_input(merge, first->results[0]) != next->results[0] ||
         merge->results[0]->ty != first->results[0]->ty) return false;
 
-    Bi out = bi_open(b->e, merge);
-    int rn = bi_get_reg_any(b, 9, first->operands[0], t, false);
+    /* A logical operation can rotate its second operand directly. Keep
+     * immediate users independent of literal materialization. */
+    const IrInst *use = merge->next;
+    IrBuiltin kind = builtin_user(use, 2);
+    const IrValue *rot = merge->results[0], *other = NULL;
+    if (rot->uses == 1 && (kind == IR_BI_AND || kind == IR_BI_OR || kind == IR_BI_XOR)) {
+        other = other_binary_input(use, rot);
+        if (other && (other->ty != rot->ty || use->results[0]->ty != rot->ty ||
+                      (other->def && other->def->op == IR_INTEGER_LITERAL_OP))) other = NULL;
+    }
+
+    const IrInst *last = other ? use : merge;
+    Bi out = bi_open(b->e, last);
+    unsigned amount = left ? t.bits - by : by;
+    int rm = bi_get_reg_any(b, 9, first->operands[0], t, false);
     int rd = bi_set_reg_any(&out, 9, t);
-    a_put(&out, em_a64_ror_imm(t.bits == 64, rd, rn, left ? t.bits - by : by));
+    if (other) {
+        int rn = bi_get_reg_any(b, 11, other, t, false);
+        unsigned opc = kind == IR_BI_AND ? 0 : kind == IR_BI_OR ? 1 : 2;
+        a_put(&out, em_a64_log_shifted(t.bits == 64, opc, false, rd, rn, rm, EM_SH_ROR, amount));
+    } else {
+        a_put(&out, em_a64_ror_imm(t.bits == 64, rd, rm, amount));
+    }
     bi_set_nomask(&out, rd, t);
-    b->e->state->fused_through = merge;
+    b->e->state->fused_through = last;
     return true;
 }
 

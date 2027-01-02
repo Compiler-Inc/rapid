@@ -131,6 +131,179 @@ static bool test_rotate_and_licm(void) {
     return ok;
 }
 
+static bool test_descending_reads(void) {
+    enum { SHIFT, MUL, WRAPPER, SMALL, DIFFERENT, NONADJACENT, GAP, OVERLAP, BAD_STEP, BAD_NEXT,
+           BAD_START, BAD_INDEX, BAD_LIMIT, BEFORE, LATE, REVERSE, CHANGE, ADDITIONAL, DEBUG, SIZE };
+    for (unsigned mode = SHIFT; mode <= SIZE; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+        const OneOptions *saved = w->cx->options;
+        OneOptions options = *saved;
+        options.debug_variables = mode == DEBUG;
+        w->cx->options = &options;
+        const Ty *word = w->Int64, *ptr = w->Pointer;
+        const Ty *ty = mode == SMALL ? ty_builtin(w->cx, "Int16") : word;
+        IrSlotTy ps[] = {slot(ptr, IR_IN_TRIVIAL), slot(ptr, IR_IN_TRIVIAL),
+                         slot(word, IR_IN_TRIVIAL), slot(word, IR_IN_TRIVIAL)};
+        IrFunc *f = lp_new_func(w, "lp_descending", ps, 4, ty);
+        IrB b = ir_builder(f);
+        IrValue **p = b.block->params.items;
+        IrBlock *pre = b.block, *head = irb_block(&b), *tail = irb_block(&b), *done = irb_block(&b);
+        IrValue *iv = irb_param(&b, head, word, false, IR_NONE);
+        IrValue *a[2], *first[3] = {p[2]}, *back[4];
+        int width = mode == SMALL ? 1 : mode == OVERLAP ? 2 : 3;
+        IrValue *zero = irb_int(&b, word, 0), *one = irb_int(&b, word, 1);
+        IrValue *offset = mode == GAP ? irb_int(&b, word, 2) : one;
+        IrValue *prev = lp_bi(&b, "sub_Int64", word, (IrValue *[]){p[2], offset}, 2);
+        for (unsigned k = 0; k < 2; ++k) {
+            a[k] = irb_param(&b, head, ptr, false, IR_NONE);
+            IrValue *start = k ? (mode == BAD_START ? p[3] : p[2]) : prev;
+            if (mode == NONADJACENT && !k) start = p[2];
+            IrValue *scale = irb_int(&b, word, mode == MUL ? 8 : width);
+            IrValue *bytes = lp_bi(&b, mode == MUL ? "mul_Int64" : "shl_Int64", word,
+                                   (IrValue *[]){start, scale}, 2);
+            IrValue *base = k && mode == DIFFERENT ? p[1] : p[0];
+            first[k+1] = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){base, bytes}, 2,
+                                    NULL, NULL, 0)->results[0];
+        }
+        irb_br(&b, head, first, 3);
+        irb_at(&b, head);
+        IrValue *next = lp_bi(&b, "sub_Int64", word, (IrValue *[]){iv, one}, 2);
+        IrValue *addr[2], *v[2];
+        for (unsigned k = 0; k < 2; ++k) {
+            IrValue *index = k || mode == BAD_INDEX ? iv : next;
+            IrValue *limit = mode == BAD_LIMIT ? iv : p[3];
+            IrValue *bad = lp_bi(&b, "cmp_uge_Int64", w->Int1, (IrValue *[]){index, limit}, 2);
+            irb_cond_fail(&b, bad, k ? "high" : "low");
+            addr[k] = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, a[k], ty);
+            v[k] = irb_load(&b, addr[k], IR_F_TRIVIAL);
+            if (mode == BEFORE && !k) irb_store(&b, v[k], addr[k], IR_F_TRIVIAL);
+        }
+        IrValue *c = lp_bi(&b, mode == SMALL ? "cmp_sgt_Int16" : "cmp_sgt_Int64", w->Int1,
+                           (IrValue *[]){v[0], v[1]}, 2);
+        irb_cond_br(&b, c, tail, done);
+        irb_at(&b, tail);
+        if (mode == LATE) irb_cond_fail(&b, c, "recheck");
+        irb_store(&b, v[mode == CHANGE ? 0 : 1], addr[mode == REVERSE ? 1 : 0], IR_F_TRIVIAL);
+        irb_store(&b, v[0], addr[1], IR_F_TRIVIAL);
+        if (mode == ADDITIONAL) irb_store(&b, v[0], addr[0], IR_F_TRIVIAL);
+        if (mode == WRAPPER) {
+            const Dcl *field;
+            const Ty *counter = tv_ref_record(w, "Counter", word, &field);
+            next = irb_field(&b, irb_struct(&b, counter, &next, 1), field);
+        }
+        back[0] = lp_bi(&b, "cmp_sgt_Int64", w->Int1, (IrValue *[]){next, zero}, 2);
+        back[1] = mode == BAD_NEXT ? iv : next;
+        for (unsigned k = 0; k < 2; ++k) {
+            IrValue *step = irb_int(&b, word, k && mode == BAD_STEP ? -16 : -(1 << width));
+            back[k+2] = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){a[k], step}, 2,
+                                  NULL, NULL, 0)->results[0];
+        }
+        IrSucc edges[] = {{head, 1, 3}, {done, 4, 0}};
+        irb_inst(&b, IR_COND_BR_OP, back, 4, &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+        irb_at(&b, done);
+        irb_return(&b, v[1]);
+        Arena arena;
+        arena_init(&arena, 65536);
+        bool ok = ir_verify_func(w->m, f);
+        if (ok) ir_opt_loop_pass_with(w->m, f, &arena, IR_LOOP_INDVAR);
+        bool fold = mode <= SMALL;
+        ok = ok && ir_verify_func(w->m, f) && v[1]->def->block == (fold ? pre : head) &&
+             v[0]->def->block == head && lp_count_op(f, IR_LOAD_OP) == 2;
+        if (ok && fold) {
+            IrInst *read = v[1]->def, *hi = read->prev->prev, *lo = hi->prev->prev;
+            ok = read->prev->op == IR_POINTER_TO_ADDRESS_OP && read->prev->operands[0] == first[2] &&
+                 hi->op == IR_COND_FAIL_OP && lo->op == IR_COND_FAIL_OP &&
+                 hi->prev->operands[0] == p[2] && lo->prev->operands[0] == prev;
+        }
+        if (!ok) fprintf(stderr, "FAIL descending reads %u (%s)\n", mode,
+                         w->cx->refusals.count ? w->cx->refusals.items[0].text : "unexpected shape");
+        arena_free(&arena);
+        w->cx->options = saved;
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+static bool test_self_tail(void) {
+    enum { DIRECT, JOIN, NESTED, CHECKED, AFTER, DIFFERENT, DYNAMIC, FRAME, OTHER_CALL, GUARD,
+           SIDE_EXIT, NO_BASE_EDGE, SIZE, DEBUG };
+    for (unsigned mode = DIRECT; mode <= DEBUG; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+        const OneOptions *saved = w->cx->options;
+        OneOptions options = *saved;
+        options.debug_variables = mode == DEBUG;
+        w->cx->options = &options;
+        const Ty *ty = w->Int64;
+        IrSlotTy ps[] = {slot(ty, IR_IN_TRIVIAL), slot(ty, IR_IN_TRIVIAL), slot(ty, IR_IN_TRIVIAL)};
+        IrFunc *f = lp_new_func(w, "lp_self_tail", ps, 3, ty);
+        f->is_dynamic_replaceable = mode == DYNAMIC;
+        IrFunc *other = lp_new_func(w, "lp_other", ps, 3, ty);
+        IrB b = ir_builder(f);
+        IrBlock *entry = b.block, *base = irb_block(&b), *again = irb_block(&b);
+        IrBlock *exit = mode == DIRECT ? NULL : irb_block(&b);
+        IrValue **p = entry->params.items;
+        IrValue *zero = irb_int(&b, ty, 0), *one = irb_int(&b, ty, 1);
+        IrValue *stop = lp_bi(&b, "cmp_sle_Int64", w->Int1, (IrValue *[]){p[0], zero}, 2);
+        irb_cond_br(&b, stop, base, again);
+        irb_at(&b, base);
+        if (exit && mode != NO_BASE_EDGE) irb_br(&b, exit, &p[1], 1);
+        else irb_return(&b, p[1]);
+        irb_at(&b, again);
+        if (mode == FRAME) {
+            IrValue *tmp = irb_alloc_stack(&b, ty, NULL);
+            irb_store(&b, p[1], tmp, IR_F_TRIVIAL);
+            irb_dealloc_stack(&b, tmp);
+        }
+        IrValue *next = lp_bi(&b, "sub_Int64", ty, (IrValue *[]){p[0], one}, 2);
+        IrValue *args[] = {next, p[2], p[1]};
+        IrValue *fn = irb_func_ref(&b, mode == DIFFERENT ? other : f);
+        if (mode == CHECKED) irb_cond_fail(&b, stop, "count");
+        if (mode == OTHER_CALL) irb_apply(&b, irb_func_ref(&b, other), NULL, args, 3, 0);
+        if (mode == NESTED) args[2] = irb_apply(&b, fn, NULL, args, 3, 0);
+        IrValue *r = irb_apply(&b, fn, NULL, args, 3, 0);
+        if (mode == GUARD) irb_cond_fail(&b, stop, "result");
+        if (mode == AFTER) r = lp_bi(&b, "add_Int64", ty, (IrValue *[]){r, one}, 2);
+        if (exit) {
+            irb_br(&b, exit, &r, 1);
+            irb_at(&b, exit);
+            r = irb_param(&b, exit, ty, false, IR_NONE);
+            if (mode == SIDE_EXIT) r = lp_bi(&b, "add_Int64", ty, (IrValue *[]){r, one}, 2);
+        }
+        irb_return(&b, r);
+        Arena arena;
+        arena_init(&arena, 65536);
+        bool ok = ir_verify_func(w->m, f);
+        if (ok) ir_opt_loop_pass_with(w->m, f, &arena, IR_LOOP_IDIOM);
+        bool fold = mode <= CHECKED;
+        unsigned calls = !fold + (mode == NESTED || mode == OTHER_CALL);
+        ok = ok && ir_verify_func(w->m, f) && lp_count_op(f, IR_APPLY_OP) == calls &&
+             lp_count_op(f, IR_COND_FAIL_OP) == (mode == CHECKED || mode == GUARD);
+        if (ok && fold) {
+            IrInst *t = entry->last, *back = again->last;
+            ok = t->op == IR_BR_OP && back->op == IR_BR_OP && back->operand_count == 3;
+            if (ok) {
+                IrBlock *head = t->at.succs[0].block;
+                IrValue **q = head->params.items;
+                ok = head == back->at.succs[0].block && head->params.count == 3 &&
+                     head->last->op == IR_COND_BR_OP && next->def->operands[0] == q[0] &&
+                     back->operands[0] == next && back->operands[1] == q[2] &&
+                     back->operands[2] == (mode == NESTED ? args[2] : q[1]);
+                for (unsigned k = 0; k < 3 && ok; ++k) ok = t->operands[k] == p[k];
+            }
+        } else if (ok) ok = entry->last->op == IR_COND_BR_OP;
+        if (!ok) fprintf(stderr, "FAIL self tail %u (%s)\n", mode,
+                         w->cx->refusals.count ? w->cx->refusals.items[0].text : "unexpected shape");
+        arena_free(&arena);
+        w->cx->options = saved;
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
 /* The call may mutate a pointee. Only the immutable binding, and only
  * after the entry guard, can be reused for later iterations. */
 static bool test_once_address(void) {
@@ -438,6 +611,71 @@ static bool test_loop_deletion(void) {
     return ok;
 }
 
+static bool test_post_tested_unroll(void) {
+    enum { DYNAMIC, OLD_IV, WRAP_STEP, WRAP_END, UNSIGNED_END, LOW_START };
+    for (unsigned mode = DYNAMIC; mode <= LOW_START; mode++) {
+        World *w = world_new();
+        tv_set_opt_level(w, ONE_LEVEL_SPEED);
+        const Ty *i64 = ty_builtin(w->cx, "Int64"), *i1 = ty_builtin(w->cx, "Int1");
+        IrSlotTy ps[2] = {{.ty = i64, .conv = IR_IN_TRIVIAL}, {.ty = i64, .conv = IR_IN_TRIVIAL}};
+        IrFunc *before = lp_new_func(w, "lp_post_b", ps, 2, i64);
+        IrFunc *after = lp_new_func(w, "lp_post_a", ps, 2, i64);
+        for (int which = 0; which < 2; which++) {
+            IrB b = ir_builder(which ? after : before);
+            IrValue *cell = irb_alloc_stack(&b, i64, NULL);
+            irb_store(&b, irb_int(&b, i64, 0), cell, IR_F_TRIVIAL);
+            int64_t first[] = {0, 0, INT64_MAX - 1, INT64_MAX, -2, INT64_MIN};
+            int64_t end[] = {0, 4, INT64_MAX, INT64_MAX, -1, INT64_MIN + 3};
+            IrValue *bounds[2];
+            for (int k = 0; k < 2; k++) {
+                if (mode == DYNAMIC) {
+                    IrValue *mask = irb_int(&b, i64, 7);
+                    bounds[k] = lp_bi(&b, "and_Int64", i64,
+                                      (IrValue *const[]){b.block->params.items[k], mask}, 2);
+                } else bounds[k] = irb_int(&b, i64, k ? end[mode] : first[mode]);
+            }
+            IrBlock *hdr = irb_block(&b), *exit_bb = irb_block(&b);
+            IrValue *iv = irb_param(&b, hdr, i64, false, IR_NONE);
+            irb_br(&b, hdr, bounds, 1);
+            irb_at(&b, hdr);
+            IrValue *count = irb_load(&b, cell, IR_F_TRIVIAL);
+            IrValue *one = irb_int(&b, i64, 1);
+            IrValue *inc = lp_bi(&b, "add_Int64", i64, (IrValue *const[]){count, one}, 2);
+            irb_store(&b, inc, cell, IR_F_TRIVIAL);
+            IrValue *step = mode == WRAP_STEP || mode == LOW_START ? irb_int(&b, i64, 2) : one;
+            IrValue *next = lp_bi(&b, "add_Int64", i64, (IrValue *const[]){iv, step}, 2);
+            const char *cmp = mode == WRAP_END ? "cmp_sle_Int64" :
+                              mode == UNSIGNED_END ? "cmp_ule_Int64" : "cmp_slt_Int64";
+            IrValue *test = mode == OLD_IV ? iv : next;
+            IrValue *c = lp_bi(&b, cmp, i1, (IrValue *const[]){test, bounds[1]}, 2);
+            IrSucc sc[2] = {{hdr, 1, 1}, {exit_bb, 2, 0}};
+            (void)irb_inst(&b, IR_COND_BR_OP, (IrValue *const[]){c, next}, 2,
+                           &(IrAttrs){.succs = sc, .succ_count = 2}, NULL, 0);
+            irb_at(&b, exit_bb);
+            IrValue *res = irb_load(&b, cell, IR_F_TRIVIAL);
+            irb_dealloc_stack(&b, cell);
+            irb_return(&b, res);
+        }
+        Arena a; arena_init(&a, 32u * 1024u);
+        (void)ir_opt_loop_pass_with(w->m, after, &a, IR_LOOP_UNROLL);
+        arena_free(&a);
+        bool ok = ir_verify_func(w->m, after);
+        if (mode == DYNAMIC)
+            ok &= lp_count_bi(after, "lshr_Int64") > 0 && lp_count_bi(after, "and_Int1") > 0;
+        else if (mode == LOW_START)
+            ok &= lp_count_bi(after, "add_Int64") == 4;
+        else
+            ok &= lp_count_bi(after, "add_Int64") == 2;
+        /* Wrapping cases can run forever, so check only that the loop survives. */
+        if (ok && (mode == DYNAMIC || mode == OLD_IV || mode == LOW_START))
+            ok = tv_check_exec_with(w, before, after, 256, UINT64_C(0x1005beef2026),
+                                    TV_F_OPT_DEFAULT).ok;
+        world_free(w);
+        if (!ok) { fprintf(stderr, "FAIL post_tested %u\n", mode); return false; }
+    }
+    return true;
+}
+
 /* 5. IEEE-754 bit-exact FP loop (no contraction / no reassociation) with partial unroll. */
 static bool test_fp_exact_unroll(void) {
     World *w = world_new();
@@ -492,6 +730,123 @@ static bool test_fp_exact_unroll(void) {
               lp_verify_and_check(w, fb, fa, "fp_exact_unroll", 16, 48);
     world_free(w);
     return ok;
+}
+
+/* The end of the range is also the first invalid index. A post-test can
+ * reach that index on entry and a pre-test header sees it again on exit. */
+static bool test_offset_guard_edges(void) {
+    enum { POST, HEADER, BODY };
+    for (int mode = POST; mode <= BODY; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, ONE_LEVEL_SPEED);
+        const Ty *i64 = ty_builtin(w->cx, "Int64"), *i1 = ty_builtin(w->cx, "Int1");
+        IrSlotTy ps[] = {{.ty = i64, .conv = IR_IN_TRIVIAL}};
+        IrFunc *before = lp_new_func(w, "offset_b", ps, 1, i64);
+        IrFunc *after = lp_new_func(w, "offset_a", ps, 1, i64);
+        for (int which = 0; which < 2; ++which) {
+            IrB b = ir_builder(which ? after : before);
+            IrValue *mask = irb_int(&b, i64, 7);
+            IrValue *n = lp_bi(&b, "and_Int64", i64, (IrValue *[]){b.block->params.items[0], mask}, 2);
+            IrValue *start = irb_int(&b, i64, 4);
+            IrValue *base = irb_int(&b, i64, 13);
+            IrValue *cnt = lp_bi(&b, "add_Int64", i64, (IrValue *[]){base, n}, 2);
+            IrValue *step = irb_int(&b, i64, 1);
+            IrBlock *loop = irb_block(&b), *done = irb_block(&b);
+            IrBlock *body = mode == POST ? loop : irb_block(&b);
+            IrValue *iv = irb_param(&b, loop, i64, false, IR_NONE);
+            irb_br(&b, loop, &start, 1);
+            irb_at(&b, mode == BODY ? body : loop);
+            IrValue *idx = lp_bi(&b, "add_Int64", i64, (IrValue *[]){base, iv}, 2);
+            IrValue *bad = lp_bi(&b, "cmp_uge_Int64", i1, (IrValue *[]){idx, cnt}, 2);
+            irb_cond_fail(&b, bad, "range");
+            if (mode != POST) {
+                irb_at(&b, loop);
+                IrValue *enter = lp_bi(&b, "cmp_slt_Int64", i1, (IrValue *[]){iv, n}, 2);
+                irb_cond_br(&b, enter, body, done);
+                irb_at(&b, body);
+            }
+            IrValue *next = lp_bi(&b, "add_Int64", i64, (IrValue *[]){iv, step}, 2);
+            if (mode != POST) irb_br(&b, loop, &next, 1);
+            else {
+                IrValue *more = lp_bi(&b, "cmp_slt_Int64", i1, (IrValue *[]){next, n}, 2);
+                IrSucc sc[2] = {{loop, 1, 1}, {done, 2, 0}};
+                irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                         &(IrAttrs){.succs = sc, .succ_count = 2}, NULL, 0);
+            }
+            irb_at(&b, done);
+            irb_return(&b, n);
+        }
+        ir_opt_loop_pass_with(w->m, after, w->cx->arena, IR_LOOP_INDVAR | IR_LOOP_UNSWITCH);
+        bool ok = ir_verify_func(w->m, after);
+        if (ok) {
+            TvResult r = tv_check_exec_with(w, before, after, 96, 1889, TV_F_OPT_DEFAULT);
+            if (!r.ok) fprintf(stderr, "FAIL offset guard %d %s\n", mode, r.why);
+            ok = r.ok;
+        }
+        ok &= lp_count_bi(after, "sadd_with_overflow_Int64") == (unsigned)(mode != HEADER);
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+static bool test_mixed_index_guards(void) {
+    enum { LINEAR, PREVIOUS, INCLUSIVE, STRIDED, SHIFTED, CHANGING };
+    for (unsigned mode = LINEAR; mode <= CHANGING; mode++) {
+        World *w = world_new();
+        tv_set_opt_level(w, ONE_LEVEL_SPEED);
+        const Ty *i64 = ty_builtin(w->cx, "Int64"), *i1 = ty_builtin(w->cx, "Int1");
+        IrSlotTy ps[5];
+        for (int k = 0; k < 5; k++) ps[k] = (IrSlotTy){.ty = i64, .conv = IR_IN_TRIVIAL};
+        IrFunc *before = lp_new_func(w, "mixed_b", ps, 5, i64);
+        IrFunc *after = lp_new_func(w, "mixed_a", ps, 5, i64);
+        for (int which = 0; which < 2; which++) {
+            IrB b = ir_builder(which ? after : before);
+            IrValue **a = b.block->params.items;
+            IrValue *mask = irb_int(&b, i64, 7);
+            IrValue *low = lp_bi(&b, "and_Int64", i64, (IrValue *[]){a[0], mask}, 2);
+            IrValue *two = irb_int(&b, i64, 2);
+            IrValue *start = lp_bi(&b, "sub_Int64", i64, (IrValue *[]){low, two}, 2);
+            IrValue *end = lp_bi(&b, "and_Int64", i64, (IrValue *[]){a[1], mask}, 2);
+            IrBlock *loop = irb_block(&b), *done = irb_block(&b);
+            IrValue *iv = irb_param(&b, loop, i64, false, IR_NONE);
+            irb_br(&b, loop, &start, 1);
+            irb_at(&b, loop);
+            IrValue *step = mode == STRIDED ? two : irb_int(&b, i64, 1);
+            IrValue *next = lp_bi(&b, "add_Int64", i64, (IrValue *[]){iv, step}, 2);
+            IrValue *idx = lp_bi(&b, "and_Int64", i64, (IrValue *[]){iv, mask}, 2);
+            IrValue *count = mode == CHANGING ? next : a[3];
+            IrValue *indices[] = {idx, mode == SHIFTED ? next : iv, iv};
+            IrValue *counts[] = {a[2], count, mode == LINEAR ? a[4] : count};
+            for (int k = 0; k < 3; k++) {
+                IrValue *bad = lp_bi(&b, "cmp_uge_Int64", i1, (IrValue *[]){indices[k], counts[k]}, 2);
+                irb_cond_fail(&b, bad, "range");
+            }
+            IrValue *test = mode == PREVIOUS ? iv : next;
+            IrValue *more = lp_bi(&b, mode == INCLUSIVE ? "cmp_sle_Int64" : "cmp_slt_Int64",
+                                  i1, (IrValue *[]){test, end}, 2);
+            IrSucc sc[2] = {{loop, 1, 1}, {done, 2, 0}};
+            irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                     &(IrAttrs){.succs = sc, .succ_count = 2}, NULL, 0);
+            irb_at(&b, done);
+            irb_return(&b, end);
+        }
+        bool ok = true;
+        for (int pass = 0; ok && pass < 2; pass++) {
+            ir_opt_loop_pass_with(w->m, after, w->cx->arena, IR_LOOP_UNSWITCH);
+            ok = ir_verify_func(w->m, after);
+        }
+        bool guarded = mode == LINEAR || mode == SHIFTED;
+        ok &= lp_count_bi(after, "cmp_ugt_Int64") == 1 &&
+              lp_count_bi(after, "cmp_ule_Int64") == (unsigned)guarded &&
+              lp_count_op(after, IR_COND_FAIL_OP) == (guarded ? 4u : 5u);
+        if (ok) ok = tv_check_exec_with(w, before, after, 256, 0x7af3, TV_F_OPT_DEFAULT).ok;
+        if (!ok) fprintf(stderr, "FAIL mixed index %u guards=%u traps=%u\n", mode,
+                         lp_count_bi(after, "cmp_ugt_Int64"), lp_count_op(after, IR_COND_FAIL_OP));
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
 }
 
 /* 6. SimpleLoopUnswitch: hoist loop-invariant cond_br outside loop. */
@@ -2239,6 +2594,62 @@ static bool test_300_block_loop_optimized(void) {
 }
 
 /* 26. LICM pure literal constructor hoisted even out of a loop with a store! */
+static bool test_licm_literal_address(void) {
+    enum { TEXT, C_STRING, BYTES, OPTIONAL, SIZE, LOG, DEBUG };
+    for (unsigned mode = TEXT; mode <= DEBUG; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+        OneOptions opts = *w->cx->options;
+        opts.debug_variables = mode == DEBUG;
+        w->cx->options = &opts;
+        const Ty *word = ty_builtin(w->cx, "Word");
+        IrSlotTy ps[] = {slot(word, IR_INDIRECT_INOUT), slot(w->Int64, IR_IN_TRIVIAL),
+                         slot(w->Int1, IR_IN_TRIVIAL)};
+        IrFunc *f = lp_new_func(w, "lp_licm_address", ps, 3, NULL);
+        IrB b = ir_builder(f);
+        IrBlock *pre = b.block, *head = irb_block(&b), *body = irb_block(&b);
+        IrBlock *back = irb_block(&b), *exit = irb_block(&b);
+        IrValue **p = pre->params.items;
+        IrValue *iv = irb_param(&b, head, w->Int64, false, IR_NONE);
+        IrValue *start = irb_int(&b, w->Int64, 0);
+        irb_br(&b, head, &start, 1);
+        irb_at(&b, head);
+        if (mode == OPTIONAL) irb_cond_br(&b, p[2], body, back);
+        else irb_br(&b, body, NULL, 0);
+        irb_at(&b, body);
+        IrStrKind kind = mode == C_STRING ? IR_STR_C : mode == BYTES ? IR_STR_BYTES :
+                         mode == LOG ? IR_STR_LOG : IR_STR_UTF8;
+        IrValue *text = irb_string(&b, sv_from_cstr("literal"), kind);
+        IrValue *ptr = lp_bi(&b, "ptrtoint_Word", word, &text, 1);
+        irb_store(&b, ptr, p[0], IR_F_TRIVIAL);
+        irb_br(&b, back, NULL, 0);
+        irb_at(&b, back);
+        IrValue *one = irb_int(&b, w->Int64, 1);
+        IrValue *next = lp_bi(&b, "add_Int64", w->Int64, (IrValue *[]){iv, one}, 2);
+        IrValue *more = lp_bi(&b, "cmp_slt_Int64", w->Int1, (IrValue *[]){next, p[1]}, 2);
+        IrSucc edges[] = {{head, 1, 1}, {exit, 2, 0}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                 &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+        irb_at(&b, exit);
+        irb_return(&b, NULL);
+        ir_preds(f);
+        Arena arena;
+        arena_init(&arena, 32768);
+        bool ok = ir_verify_func(w->m, f);
+        if (ok) ir_opt_loop_pass_with(w->m, f, &arena, IR_LOOP_LICM);
+        IrBlock *where = mode < OPTIONAL ? pre : body;
+        ok = ok && ir_verify_func(w->m, f) && lp_count_op(f, IR_STRING_LITERAL_OP) == 1 &&
+             text->block == where && text->def->block == where && text->def->at.number == kind &&
+             ptr->block == where && ptr->def->block == where &&
+             body->last->prev->op == IR_STORE_OP && body->last->prev->operands[0] == ptr;
+        if (!ok) fprintf(stderr, "FAIL invariant literal address %u\n", mode);
+        arena_free(&arena);
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
 static bool test_licm_pure_literal_ctor_hoist(void) {
     World *w = world_new();
     tv_set_opt_level(w, ONE_LEVEL_SPEED);
@@ -2742,8 +3153,8 @@ static bool test_indvar_rotated_param_init_and_count_join(void) {
  * Validate complete, partial and empty prefixes with real write traces. */
 static bool test_checked_prefix(void) {
     enum { WHOLE, SUFFIX, OVERSHOOT, BELOW, NEGATIVE, NEG_LIMIT, OVERFLOW, VARIABLE,
-           COUNT_ARG, OFFSET_ARG, STEP_ARG, START_ARG,
-           OTHER_COUNT, WRONG_STEP, EXTRA, VARYING, ESCAPE, DYNAMIC, SIZE };
+           COUNT_ARG, OFFSET_ARG, STEP_ARG, START_ARG, EXIT_ARG, EXIT_INDEX, EXIT_PAIR, EXIT_TRAP,
+           OTHER_COUNT, WRONG_STEP, EXTRA, VARYING, ESCAPE, EXIT_ADDR, DYNAMIC, SIZE };
     for (int mode = WHOLE; mode <= SIZE; ++mode) {
         World *w = world_new();
         tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
@@ -2763,7 +3174,7 @@ static bool test_checked_prefix(void) {
             IrValue *off = irb_int(&b, word, mode == NEGATIVE ? -1 : 3);
             IrValue *count = irb_int(&b, word, mode == OVERSHOOT ? 9 : 10);
             IrValue *limit = mode == VARIABLE ? arg : irb_int(&b, word,
-                mode == NEG_LIMIT ? INT64_MIN : mode == SUFFIX ? 9 : 7);
+                mode == NEG_LIMIT ? INT64_MIN : (mode == SUFFIX || mode == EXIT_TRAP) ? 9 : 7);
             if (mode == COUNT_ARG) count = arg;
             if (mode == OFFSET_ARG) off = arg;
             if (mode == STEP_ARG) step = lp_bi(&b, "or_Int64", word, (IrValue *[]){arg, start}, 2);
@@ -2789,11 +3200,19 @@ static bool test_checked_prefix(void) {
             irb_cond_fail(&b, irb_elem(&b, inc, 1), "overflow");
             IrValue *next = lp_bi(&b, "add_Int64", word, (IrValue *[]){iv, step}, 2);
             IrValue *more = lp_bi(&b, "cmp_slt_Int64", bit, (IrValue *[]){next, limit}, 2);
-            IrSucc edges[] = {{h, 1, 2}, {out, 3, 0}};
-            irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next, idx}, 3,
+            uint32_t exits = mode == EXIT_PAIR || mode == EXIT_TRAP ? 2 :
+                             mode == EXIT_INDEX || mode == EXIT_ARG || mode == EXIT_ADDR ? 1 : 0;
+            IrValue *ret = exits ? irb_param(&b, out, word, mode == EXIT_ADDR, IR_NONE) : NULL;
+            IrValue *last = exits == 2 ? irb_param(&b, out, word, false, IR_NONE) : NULL;
+            IrValue *value = mode == EXIT_ADDR ? dst : mode == EXIT_ARG ? arg : idx;
+            IrSucc edges[] = {{h, 1, 2}, {out, 3, exits}};
+            irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next, idx, value, iv}, 3 + exits,
                      &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
             irb_at(&b, out);
-            irb_return(&b, mode == ESCAPE ? idx : irb_load(&b, dst, IR_F_TRIVIAL));
+            if (last) ret = lp_bi(&b, "sub_Int64", word, (IrValue *[]){ret, last}, 2);
+            if (mode == EXIT_ADDR) ret = irb_load(&b, ret, IR_F_TRIVIAL);
+            if (!ret) ret = mode == ESCAPE ? idx : irb_load(&b, dst, IR_F_TRIVIAL);
+            irb_return(&b, ret);
             ir_preds(b.f);
         }
         Arena a;
@@ -3338,6 +3757,307 @@ static bool test_adjacent_local_map(void) {
     return true;
 }
 
+/* Cover complete straight-line and grouped predicate fills, including
+ * the repeated-record encoding used for the largest integer vectors. */
+static bool test_complemented_map(void) {
+    enum { XOR, OR, AND, GROUP, WIDE, READ, ESCAPE, EXTRA, OTHER, MIXED, UNSIGNED, SHARED,
+           HALF, MASK, ADD, STRIDE, COUNT, GAP, START, LIMIT, STEP, SIZE };
+    for (unsigned mode = XOR; mode <= SIZE; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+        const Ty *word = w->Int64, *idx = ty_builtin(w->cx, "Word");
+        bool grouped = mode == GROUP || mode == WIDE || (mode >= GAP && mode <= STEP);
+        unsigned lanes = grouped ? 64 : 16, width = mode == WIDE ? 8 : 1;
+        const Ty *elem = ty_builtin(w->cx, width == 8 ? "Int64" : "Int8");
+        const Ty *vec = ty_builtin(w->cx, one_printf(w->cx->arena, "Vec%uxInt%u", lanes, width * 8));
+        IrSlotTy args[] = {slot(w->Pointer, IR_IN_TRIVIAL), slot(word, IR_IN_TRIVIAL)};
+        IrFunc *f = lp_new_func(w, "inverted_lanes", args, 2, NULL);
+        IrB b = ir_builder(f);
+        IrBlock *head = b.block, *body = grouped ? irb_block(&b) : head, *exit = irb_block(&b);
+        IrValue *dst = head->params.items[0], *x = head->params.items[1];
+        IrValue *tmp = irb_alloc_stack(&b, vec, NULL);
+        IrValue *raw = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &tmp, 1, NULL, NULL, 0)->results[0];
+        IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, raw, elem);
+        if (mode == READ) irb_load(&b, tmp, IR_F_TRIVIAL);
+        if (mode == ESCAPE) irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, raw, elem);
+        if (mode == EXTRA) irb_load(&b, base, IR_F_TRIVIAL);
+        IrValue *zero = irb_int(&b, word, 0), *one = irb_int(&b, word, 1);
+        IrValue *mask = mode == MASK ? irb_int(&b, word, 3) : one;
+        IrValue *shift = irb_int(&b, word, 35), *iv = NULL;
+        if (grouped) {
+            iv = irb_param(&b, body, word, false, IR_NONE);
+            irb_br(&b, body, mode == START ? &one : &zero, 1);
+            irb_at(&b, body);
+        }
+        unsigned n = grouped ? 8 : mode == HALF ? 8 : lanes;
+        for (unsigned k = 0; k < n; ++k) {
+            IrValue *p = lp_bi(&b, "lshr_Int64", word, (IrValue *[]){x, shift}, 2);
+            p = lp_bi(&b, "and_Int64", word, (IrValue *[]){p, mask}, 2);
+            bool ne = mode == OR || (mode == MIXED && k);
+            p = lp_bi(&b, ne ? "cmp_ne_Int64" : "cmp_eq_Int64", w->Int1,
+                      (IrValue *[]){p, mode == OR ? one : zero}, 2);
+            if (mode == SHARED) irb_cond_fail(&b, p, "shared");
+            const char *ext = mode == UNSIGNED ? "zext_Int1_Int8" :
+                              width == 8 ? "sext_Int1_Int64" : "sext_Int1_Int8";
+            IrValue *val = lp_bi(&b, ext, elem, &p, 1);
+            unsigned lane = (mode == GAP || mode == OTHER) && k == 3 ? 2 : k;
+            IrValue *pos = irb_int(&b, grouped ? word : idx, lane);
+            if (grouped) {
+                pos = k ? lp_bi(&b, "add_Int64", word, (IrValue *[]){iv, pos}, 2) : iv;
+                pos = lp_bi(&b, "truncOrBitCast_Int64_Word", idx, &pos, 1);
+            }
+            irb_store(&b, val, irb_index_addr(&b, base, pos), IR_F_TRIVIAL);
+        }
+        if (grouped) {
+            IrValue *step = irb_int(&b, word, mode == STEP ? 4 : n);
+            IrValue *next = lp_bi(&b, "add_Int64", word, (IrValue *[]){iv, step}, 2);
+            IrValue *limit = irb_int(&b, word, mode == LIMIT ? 56 : lanes);
+            IrValue *more = lp_bi(&b, "cmp_ult_Int64", w->Int1, (IrValue *[]){next, limit}, 2);
+            IrSucc edges[] = {{body, 1, 1}, {exit, 2, 0}};
+            irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                     &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+        } else irb_br(&b, exit, NULL, 0);
+        irb_at(&b, exit);
+        IrValue *src = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &tmp, 1, NULL, NULL, 0)->results[0];
+        unsigned chunk = mode == WIDE ? 128 : lanes;
+        IrValue *count = irb_int(&b, word, mode == COUNT ? 2 : lanes * width / chunk);
+        IrValue *stride = irb_int(&b, word, mode == STRIDE ? 8 : chunk);
+        const char *op = mode == OR ? "or" : mode == AND ? "and" : mode == ADD ? "add" : "xor";
+        const char *pattern = "rapid_fp_affine_map_binary_%s_%sVec%uxInt%u";
+        const char *name = one_printf(w->cx->arena, pattern, op, "", chunk / width, width * 8);
+        irb_builtin(&b, name, NULL, NULL, (IrValue *[]){dst, src, dst, count, stride}, 5);
+        irb_dealloc_stack(&b, tmp);
+        irb_return(&b, NULL);
+        bool ok = ir_verify_func(w->m, f);
+        for (unsigned pass = 0; pass < 2 && ok; ++pass) {
+            Arena a;
+            arena_init(&a, 65536);
+            ir_opt_loop_pass_with(w->m, f, &a, IR_LOOP_IDIOM);
+            arena_free(&a);
+            ok = ir_verify_func(w->m, f);
+        }
+        const char *want = one_printf(w->cx->arena, pattern, op, mode <= WIDE ? "not_" : "",
+                                      chunk / width, width * 8);
+        unsigned eq = mode == MIXED ? 1 : ((mode == OR) == (mode <= WIDE) ? n : 0);
+        ok = ok && lp_count_bi(f, want) == 1 && lp_count_bi(f, "cmp_eq_Int64") == eq &&
+             lp_count_bi(f, "cmp_ne_Int64") == n - eq;
+        if (!ok) fprintf(stderr, "FAIL complemented map %u (%s)\n", mode,
+                         w->cx->refusals.count ? w->cx->refusals.items[0].text : "shape");
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+static bool test_private_lane_reduction(void) {
+    enum { XOR, AND, OR, ADD, OCTET, BIT_XOR, BIT_AND, BIT_OR, BIT_INV_AND, BIT_INV_OR, BIT_ZERO,
+           BIT_ONE, BIT_MANY, BIT_SHARED, BIT_PLUS, BIT_STEP, GROUP_TWO, GROUP_FOUR, GROUP_EIGHT,
+           GROUP_MASK, GROUP_SHIFT, GROUP_CONST, EVEN_BITS, ODD_BITS, NONZERO_BITS, ODD, NONZERO,
+           WRONG_GUARD, OLD_IV, WRONG_STEP, SHARED_CMP, TRAP, ACCESS,
+           OTHER_EXIT, SUB, HALF, DUPLICATE, OFFSET, EXTRA, LOAD_SLOT, LOAD_LANE,
+           OBSERVE, ESCAPE, NONLOCAL, DYNAMIC, STRIDE, COUNT, LIVE, SIZE };
+    for (unsigned mode = XOR; mode <= SIZE; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+        const Ty *elem = w->Int64;
+        unsigned lanes = mode == OCTET || mode == BIT_XOR ? 8 : 2;
+        bool group = mode >= GROUP_TWO && mode <= OTHER_EXIT;
+        bool predicate = mode >= BIT_XOR && mode <= BIT_STEP;
+        bool masked = mode >= EVEN_BITS && mode <= NONZERO_BITS;
+        const Ty *vec = ty_builtin(w->cx, lanes == 8 ? "Vec8xInt64" : "Vec2xInt64");
+        IrSlotTy ps[] = {slot(vec, IR_IN_TRIVIAL), slot(elem, IR_IN_TRIVIAL),
+                         slot(vec, IR_INDIRECT_INOUT)};
+        IrFunc *f = lp_new_func(w, "private_lane_reduction", ps, 3, vec);
+        IrB b = ir_builder(f);
+        IrValue **p = b.block->params.items;
+        IrValue *dst = mode == NONLOCAL ? p[2] : irb_alloc_stack(&b, vec, NULL);
+        irb_store(&b, p[0], dst, IR_F_TRIVIAL);
+        if (mode == ESCAPE) irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &dst, 1, NULL, NULL, 0);
+        IrBlock *head = irb_block(&b), *tail = irb_block(&b), *exit = irb_block(&b);
+        IrValue *iv = irb_param(&b, head, elem, false, IR_NONE);
+        IrValue *zero = irb_int(&b, elem, 0), *one = irb_int(&b, elem, 1);
+        IrValue *limit = p[1], *fn = NULL;
+        IrBlock *done = exit;
+        if (group) {
+            int factor = mode == GROUP_TWO ? 6 : mode == GROUP_FOUR ? 12 :
+                         mode == GROUP_MASK ? -8 : mode == GROUP_SHIFT ? 3 :
+                         mode == ODD || mode == ODD_BITS ? 7 : 8;
+            IrValue *m = irb_int(&b, elem, factor);
+            const char *scale = mode == GROUP_MASK ? "and_Int64" :
+                                mode == GROUP_SHIFT ? "shl_Int64" : "mul_Int64";
+            limit = mode == GROUP_CONST ? m : lp_bi(&b, scale, elem, (IrValue *[]){p[1], m}, 2);
+            IrBlock *pre = irb_block(&b);
+            IrValue *guard = lp_bi(&b, "cmp_sgt_Int64", w->Int1,
+                                   (IrValue *[]){mode == WRONG_GUARD ? p[1] : limit, zero}, 2);
+            irb_cond_br(&b, guard, pre, exit);
+            irb_at(&b, pre);
+            fn = irb_func_ref(&b, lp_new_func(w, "produce_lane", ps + 1, 1, elem));
+            if (mode == OTHER_EXIT) done = irb_block(&b);
+        }
+        IrValue *start = mode == NONZERO || mode == NONZERO_BITS ? one : zero;
+        irb_br(&b, head, &start, 1);
+        irb_at(&b, head);
+        IrValue *step = mode == WRONG_STEP ? irb_int(&b, elem, 2) : one;
+        IrValue *next = lp_bi(&b, "add_Int64", elem, (IrValue *[]){iv, step}, 2);
+        IrValue *scope = group ? irb_begin_access(&b, p[2], IR_ACCESS_MODIFY, mode == ACCESS) : NULL;
+        if (mode == TRAP)
+            irb_cond_fail(&b, lp_bi(&b, "cmp_eq_Int64", w->Int1, (IrValue *[]){iv, one}, 2), "lane");
+        IrValue *tmp = irb_alloc_stack(&b, vec, NULL);
+        IrValue *raw = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &tmp, 1, NULL, NULL, 0)->results[0];
+        IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, raw, elem);
+        if (mode == EXTRA) irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, raw, elem);
+        for (unsigned k = 0; k < lanes - (mode == HALF); ++k) {
+            IrValue *idx = mode == OFFSET ? iv : irb_int(&b, elem, mode == DUPLICATE ? 0 : k);
+            IrValue *addr = irb_index_addr(&b, base, idx);
+            IrValue *val = k ? next : iv;
+            if (group) val = irb_apply(&b, fn, NULL, &val, 1, 0);
+            if (predicate || masked) {
+                IrValue *shift = mode == BIT_STEP ? iv : irb_int(&b, elem, k ? 63 : 0);
+                IrValue *x = lp_bi(&b, "lshr_Int64", elem, (IrValue *[]){val, shift}, 2);
+                IrValue *mask = mode == BIT_MANY ? irb_int(&b, elem, 3) : one;
+                x = lp_bi(&b, "and_Int64", elem, (IrValue *[]){x, mask}, 2);
+                const char *cmp = mode == BIT_AND || mode == BIT_ONE ? "cmp_ne_Int64" : "cmp_eq_Int64";
+                IrValue *test = mode == BIT_ONE || mode == BIT_OR ? one : zero;
+                x = lp_bi(&b, cmp, w->Int1, (IrValue *[]){x, test}, 2);
+                if (mode == BIT_SHARED) irb_cond_fail(&b, x, "predicate");
+                val = lp_bi(&b, mode == BIT_ZERO ? "zext_Int1_Int64" : "sext_Int1_Int64", elem, &x, 1);
+            }
+            irb_store(&b, val, addr, IR_F_TRIVIAL);
+            if (mode == LOAD_LANE) irb_load(&b, addr, IR_F_TRIVIAL);
+        }
+        if (mode == LOAD_SLOT) irb_load(&b, tmp, IR_F_TRIVIAL);
+        if (mode == OBSERVE) irb_load(&b, dst, IR_F_TRIVIAL);
+        irb_br(&b, tail, NULL, 0);
+        irb_at(&b, tail);
+        if (scope) irb_end_access(&b, scope);
+        IrValue *access = irb_begin_access(&b, dst, IR_ACCESS_MODIFY, mode == DYNAMIC);
+        IrValue *a = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &access, 1, NULL, NULL, 0)->results[0];
+        IrValue *v = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &tmp, 1, NULL, NULL, 0)->results[0];
+        IrValue *count = irb_int(&b, elem, mode == COUNT ? 2 : 1);
+        IrValue *stride = irb_int(&b, elem, mode == STRIDE ? 8 : lanes * 8);
+        const char *op = mode == OR || mode == BIT_OR || mode == BIT_INV_OR ? "or" :
+                         mode == AND || mode == BIT_AND || mode == BIT_INV_AND ? "and" :
+                         mode == ADD || mode == BIT_PLUS ? "add" : mode == SUB ? "sub" : "xor";
+        const char *name = one_printf(w->cx->arena, "rapid_fp_affine_map_binary_%s_Vec%uxInt64", op, lanes);
+        IrInst *map = irb_inst(&b, IR_BUILTIN_OP, (IrValue *[]){a, v, a, count, stride}, 5,
+                               &(IrAttrs){.text = sv_from_cstr(name)}, NULL, 0);
+        irb_dealloc_stack(&b, tmp);
+        irb_end_access(&b, access);
+        IrValue *more = lp_bi(&b, "cmp_slt_Int64", w->Int1,
+                              (IrValue *[]){mode == OLD_IV ? iv : next, mode == LIVE ? stride : limit}, 2);
+        if (mode == SHARED_CMP) irb_cond_fail(&b, more, "used");
+        IrSucc edges[] = {{head, 1, 1}, {done, 2, 0}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next}, 2,
+                 &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+        if (done != exit) {
+            irb_at(&b, done);
+            irb_apply(&b, fn, NULL, &next, 1, 0);
+            irb_br(&b, exit, NULL, 0);
+        }
+        irb_at(&b, exit);
+        IrValue *out = irb_load(&b, dst, IR_F_TRIVIAL);
+        if (mode != NONLOCAL) irb_dealloc_stack(&b, dst);
+        irb_return(&b, out);
+        Arena arena;
+        arena_init(&arena, 65536);
+        bool ok = ir_verify_func(w->m, f);
+        if (ok) ir_opt_loop_pass_with(w->m, f, &arena, IR_LOOP_IDIOM);
+        ok = ok && ir_verify_func(w->m, f);
+        if (ok && predicate) {
+            bool sink = mode <= BIT_ONE || mode == BIT_STEP;
+            bool invert = mode == BIT_XOR || mode == BIT_ZERO || mode == BIT_ONE || mode == BIT_STEP;
+            const char *combine = mode == BIT_INV_AND ? "or" : mode == BIT_INV_OR ? "and" : op;
+            ok = head->params.count == lanes + 1 && map->block == tail->last->at.succs[1].block;
+            for (unsigned k = 1; ok && k <= lanes; ++k) {
+                IrInst *step = tail->last->operands[k + 1]->def;
+                ok = step && step->op == IR_BUILTIN_OP && step->operands[0] == head->params.items[k] &&
+                     sv_eq_cstr(step->at.text, one_printf(w->cx->arena, "%s_Int64", combine));
+                IrValue *seed = f->blocks.items[0]->last->operands[k];
+                ok = ok && sv_eq_cstr(seed->def->at.text, !strcmp(combine, "and") ? "-1" : "0");
+                if (!ok) break;
+                IrValue *input = step->operands[1];
+                if (invert) {
+                    IrInst *flip = input->def;
+                    ok = flip && flip->op == IR_BUILTIN_OP && sv_eq_cstr(flip->at.text, "xor_Int64") &&
+                         flip->operands[1]->def && sv_eq_cstr(flip->operands[1]->def->at.text, "-1");
+                    if (!ok) break;
+                    input = flip->operands[0];
+                }
+                if (mode == BIT_STEP)
+                    ok = input->def && sv_eq_cstr(input->def->at.text, "lshr_Int64");
+                else if (sink) ok = input == (k == 1 ? iv : next);
+                else ok = input->def && sv_eq_cstr(input->def->at.text, "sext_Int1_Int64");
+            }
+            unsigned tests = 0;
+            for (IrInst *i = map->block->first; i; i = i->next) {
+                if (i->op != IR_BUILTIN_OP || i->operand_count != 1 ||
+                    !sv_eq_cstr(i->at.text, mode == BIT_ZERO ? "zext_Int1_Int64" : "sext_Int1_Int64")) continue;
+                IrInst *cmp = i->operands[0]->def;
+                bool eq = mode == BIT_ONE || mode == BIT_OR || mode == BIT_INV_AND || mode == BIT_INV_OR;
+                ok = ok && cmp && sv_eq_cstr(cmp->at.text, eq ? "cmp_eq_Int64" : "cmp_ne_Int64");
+                ++tests;
+            }
+            ok = ok && tests == (sink ? lanes : 0);
+        } else if (ok && group) {
+            unsigned times = mode == GROUP_TWO ? 2 : mode == GROUP_FOUR ? 4 : mode <= EVEN_BITS ? 8 : 1;
+            ok = head->params.count == 3 && map->block == tail->last->at.succs[1].block;
+            IrValue *cursor = iv;
+            unsigned calls = 0, opens = 0, closes = 0, stores = 0;
+            for (unsigned pass = 0; ok && pass < 2; ++pass) {
+                for (IrInst *i = (pass ? tail : head)->first; i; i = i->next) {
+                    opens += i->op == IR_BEGIN_ACCESS_OP;
+                    closes += i->op == IR_END_ACCESS_OP;
+                    if (i->op != IR_APPLY_OP) continue;
+                    IrValue *arg = i->operands[1];
+                    if (calls++ % 2) {
+                        ok = ok && arg->def && sv_eq_cstr(arg->def->at.text, "add_Int64") &&
+                             arg->def->operands[0] == cursor;
+                        cursor = arg;
+                    } else ok = ok && arg == cursor;
+                }
+            }
+            for (IrInst *i = map->block->first; ok && i; i = i->next)
+                if (i->op == IR_STORE_OP) {
+                    IrValue *x = i->operands[0];
+                    if (masked) {
+                        IrInst *ext = x->def;
+                        IrInst *cmp = ext && ext->operand_count ? ext->operands[0]->def : NULL;
+                        IrInst *mask = cmp && cmp->operand_count ? cmp->operands[0]->def : NULL;
+                        IrInst *shift = mask && mask->operand_count ? mask->operands[0]->def : NULL;
+                        ok = shift && sv_eq_cstr(ext->at.text, "sext_Int1_Int64") &&
+                             sv_eq_cstr(cmp->at.text, "cmp_ne_Int64") &&
+                             sv_eq_cstr(mask->at.text, "and_Int64") && sv_eq_cstr(shift->at.text, "lshr_Int64");
+                        if (!ok) break;
+                        x = shift->operands[0];
+                    }
+                    ok = stores < 2 && x == tail->last->operands[2 + stores];
+                    ++stores;
+                }
+            if (masked) ok = ok && lp_count_bi(f, "xor_Int64") == 2 * times + 2 * (mode != EVEN_BITS);
+            ok = ok && calls == times * 2 && opens == times && closes == times && stores == 2 &&
+                 cursor == tail->last->operands[1] &&
+                 (mode == OLD_IV || tail->last->operands[0]->def->operands[0] == cursor);
+        } else if (ok && mode <= OCTET) {
+            const char *scalar = one_printf(w->cx->arena, "%s_Int64", op);
+            ok = head->params.count == lanes + 1 && map->block == tail->last->at.succs[1].block &&
+                 tmp->def->block == map->block && map->block->last->at.succs[0].block == exit &&
+                 lp_count_bi(f, scalar) == lanes + (mode == ADD);
+            for (unsigned k = 1; ok && k <= lanes; ++k) {
+                IrValue *seed = f->blocks.items[0]->last->operands[k];
+                IrInst *step = tail->last->operands[k + 1]->def;
+                ok = sv_eq_cstr(seed->def->at.text, mode == AND ? "-1" : "0") &&
+                     step->operands[0] == head->params.items[k] && step->operands[1] == (k == 1 ? iv : next);
+            }
+        } else ok = ok && head->params.count == 1 && map->block == tail;
+        if (!ok) fprintf(stderr, "FAIL private lane reduction %u (%s)\n", mode,
+                         w->cx->refusals.count ? w->cx->refusals.items[0].text : "unexpected shape");
+        arena_free(&arena);
+        world_free(w);
+        if (!ok) return false;
+    }
+    return true;
+}
+
 static bool test_local_vector_map(void) {
     enum { DIRECT, WRAPPED, REVERSED, FLOATING, PAIR, QUAD, SMALL, DYNAMIC, INTERVENING,
            SECOND_USE, NONLOCAL, WIDE_MUL, UNKNOWN_LAYOUT, SIZE };
@@ -3461,7 +4181,7 @@ static bool test_covered_initializer(void) {
         if (ok) ir_opt_loop_pass_with(w->m, f, &a, IR_LOOP_INDVAR | IR_LOOP_UNROLL);
         ok = ok && ir_verify_func(w->m, f) &&
              lp_count_bi(f, "zeroInitializer") == (uint32_t)(mode >= PARTIAL) &&
-             (mode >= PARTIAL || lp_count_op(f, IR_STORE_OP) == 4);
+             (mode >= PARTIAL || lp_count_op(f, IR_STORE_OP) == (mode == LONG ? 8u : 4u));
         if (!ok) fprintf(stderr, "FAIL covered initializer %d (%u stores)\n", mode,
                          lp_count_op(f, IR_STORE_OP));
         arena_free(&a);
@@ -3475,7 +4195,8 @@ static bool test_covered_initializer(void) {
  * the ordered effects and each substituted index after unrolling. */
 static bool test_counted_fill(void) {
     enum { SHORT, TRAP, DYNAMIC, LONG, LIVE, SIZE, NO_UNROLL,
-           GROUP4, GROUP2, GROUP1, MASK_WRAP, DIFFERENT_CALLS, GROUP_TRAP, COUNT };
+           GROUP4, GROUP8, THREE_GROUPS, GROUP_LIMIT, GROUP_OVER, GROUP2, GROUP1,
+           MASK_WRAP, DIFFERENT_CALLS, GROUP_TRAP, COUNT };
     for (int mode = SHORT; mode < COUNT; ++mode) {
         World *w = world_new();
         tv_set_opt_level(w, mode == SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
@@ -3486,8 +4207,8 @@ static bool test_counted_fill(void) {
         IrFunc *f = lp_new_func(w, "lp_counted_fill", ps, 2, i64);
         IrB b = ir_builder(f);
         IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, b.block->params.items[0], i64);
-        unsigned trips = mode == GROUP2 ? 22 : mode == GROUP1 ? 21 : mode >= GROUP4 ? 32 :
-                         mode == LONG ? 17 : 4;
+        unsigned trips = mode == GROUP2 ? 22 : mode == GROUP1 ? 21 : mode == GROUP4 ? 20 :
+                         mode == THREE_GROUPS ? 24 : mode >= GROUP4 ? 32 : mode == LONG ? 17 : 4;
         IrValue *n = mode == DYNAMIC ? b.block->params.items[1] : irb_int(&b, i64, trips);
         IrValue *z = irb_int(&b, i64, 0), *one = irb_int(&b, i64, 1);
         IrBlock *head = irb_block(&b), *body = irb_block(&b), *call = irb_block(&b);
@@ -3506,6 +4227,9 @@ static bool test_counted_fill(void) {
         irb_br(&b, put, &z, 1);
         irb_at(&b, call);
         IrValue *v = irb_apply(&b, irb_func_ref(&b, fn), NULL, &iv, 1, 0);
+        unsigned extra = mode == GROUP_LIMIT ? 16 : mode == GROUP_OVER ? 17 : 0;
+        for (unsigned k = 0; k < extra; ++k)
+            v = lp_bi(&b, "add_Int64", i64, (IrValue *[]){v, one}, 2);
         irb_br(&b, put, &v, 1);
         irb_at(&b, put);
         IrValue *idx = mode == MASK_WRAP ?
@@ -3520,7 +4244,8 @@ static bool test_counted_fill(void) {
         arena_init(&a, 65536);
         if (ok) ir_opt_loop_pass_with(w->m, f, &a, IR_LOOP_INDVAR | (mode == NO_UNROLL ? 0 : IR_LOOP_UNROLL));
         arena_free(&a);
-        unsigned group = mode == GROUP4 ? 4 : mode == GROUP2 ? 2 : 1;
+        unsigned group = mode >= GROUP8 && mode <= GROUP_LIMIT ? 8 :
+                         mode == GROUP4 || mode == GROUP_OVER ? 4 : mode == GROUP2 ? 2 : 1;
         ok = ok && ir_verify_func(w->m, f) && lp_count_op(f, IR_STORE_OP) == (mode == SHORT ? 4u : group) &&
              lp_count_op(f, IR_APPLY_OP) == (mode == SHORT ? 3u : group) &&
              lp_count_op(f, IR_COND_FAIL_OP) == (uint32_t)(mode == TRAP || mode == GROUP_TRAP);
@@ -3529,11 +4254,19 @@ static bool test_counted_fill(void) {
             IrInst *last = loop->last;
             ok = last->op == IR_COND_BR_OP && last->at.succs[0].block == loop &&
                  last->at.succs[1].block == out && last->operand_count == 2;
+            IrInst *step = ok ? last->operands[1]->def : NULL;
+            ok = ok && step && step->op == IR_BUILTIN_OP && sv_eq_cstr(step->at.text, "add_Int64") &&
+                 step->operands[0] == loop->params.items[0] && step->operands[1]->def &&
+                 sv_eq_cstr(step->operands[1]->def->at.text, one_printf(w->cx->arena, "%u", group));
             unsigned stores = 0;
             for (IrInst *i = loop->first; i && ok; i = i->next) {
                 if (i->op != IR_STORE_OP) continue;
                 IrInst *at = i->operands[1]->def, *producer = i->operands[0]->def;
-                ok = at && at->op == IR_INDEX_ADDR_OP && producer && producer->op == IR_APPLY_OP &&
+                for (unsigned k = 0; producer && k < extra; ++k) {
+                    ok &= producer->op == IR_BUILTIN_OP && sv_eq_cstr(producer->at.text, "add_Int64");
+                    producer = producer->operand_count ? producer->operands[0]->def : NULL;
+                }
+                ok = ok && at && at->op == IR_INDEX_ADDR_OP && producer && producer->op == IR_APPLY_OP &&
                      at->operands[1] == producer->operands[1];
                 ++stores;
             }
@@ -3564,6 +4297,67 @@ static bool test_counted_fill(void) {
             fprintf(stderr, "FAIL counted fill %d\n", mode);
             return false;
         }
+    }
+    return true;
+}
+
+static bool test_record_tail(void) {
+    enum { COPY, TAKE, PROJECTED, DYNAMIC, EXPOSE, OTHER_USE, EXTRA_TAIL, INTERPOSE, COUNT };
+    for (unsigned mode = COPY; mode < COUNT; ++mode) {
+        World *w = world_new();
+        tv_set_opt_level(w, ONE_LEVEL_SPEED);
+        const Dcl *field;
+        const Ty *box = tv_ref_record(w, "Pack", w->Root, &field);
+        const Dcl *nested = NULL;
+        const Ty *object = ty_builtin(w->cx, "NativeObject");
+        const Ty *in = mode == PROJECTED ? tv_ref_record(w, "Outer", object, &nested) : object;
+        IrSlotTy ps[] = {slot(in, IR_IN_GUARANTEED)};
+        IrFunc *f = lp_new_func(w, "lp_record_tail", ps, 1, ty_builtin(w->cx, "RawPointer"));
+        IrB b = ir_builder(f);
+        IrBlock *out = irb_block(&b);
+        IrValue *src = b.block->params.items[0];
+        if (nested) src = irb_field(&b, src, nested);
+        IrValue *ref = irb_cast(&b, IR_UNCHECKED_REF_CAST_OP, irb_copy(&b, src), w->Root);
+        IrValue *tmp = irb_alloc_stack(&b, box, NULL);
+        if (mode == EXPOSE) irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &tmp, 1, NULL, NULL, 0);
+        IrValue *stored = mode == TAKE ? ref : irb_copy(&b, ref);
+        IrValue *dest = mode == TAKE ? tmp : irb_begin_access(&b, tmp, IR_ACCESS_MODIFY, mode == DYNAMIC);
+        irb_store(&b, stored, irb_field(&b, dest, field), IR_F_INIT);
+        if (dest != tmp) irb_end_access(&b, dest);
+        IrValue *val = irb_load(&b, tmp, mode == TAKE ? IR_F_TAKE : IR_F_COPY);
+        if (mode != TAKE) irb_destroy_addr(&b, tmp);
+        irb_dealloc_stack(&b, tmp);
+        if (mode != TAKE) irb_destroy(&b, ref);
+        IrValue *record = irb_borrow(&b, val);
+        IrValue *owner = irb_field(&b, record, field);
+        if (mode == OTHER_USE) irb_destroy(&b, irb_copy(&b, owner));
+        IrValue *addr = irb_cast(&b, IR_REF_TAIL_ADDR_OP, owner, w->Int64);
+        if (mode == INTERPOSE) irb_load(&b, addr, IR_F_TRIVIAL);
+        IrValue *ptr = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &addr, 1, NULL, NULL, 0)->results[0];
+        if (mode == EXTRA_TAIL) irb_cast(&b, IR_REF_TAIL_ADDR_OP, owner, w->Int64);
+        irb_end_borrow(&b, record);
+        irb_destroy(&b, val);
+        irb_br(&b, out, NULL, 0);
+        irb_at(&b, out);
+        irb_return(&b, ptr);
+        Arena arena;
+        arena_init(&arena, 65536);
+        bool ok = ir_verify_func(w->m, f);
+        if (ok) ir_opt_loop_pass_with(w->m, f, &arena, IR_LOOP_LICM);
+        bool fold = mode <= PROJECTED;
+        ok = ok && ir_verify_func(w->m, f) && lp_count_op(f, IR_ALLOC_STACK_OP) == !fold &&
+             lp_count_op(f, IR_REF_TAIL_ADDR_OP) == 1u + (mode == EXTRA_TAIL);
+        if (ok && fold) {
+            IrValue *base = addr->def->operands[0];
+            ok = !lp_count_op(f, IR_COPY_VALUE_OP) && !lp_count_op(f, IR_DESTROY_VALUE_OP) &&
+                 base->own == IR_GUARANTEED && base->def && base->def->op == IR_UNCHECKED_REF_CAST_OP &&
+                 base->def->operands[0] == src;
+        }
+        if (!ok) fprintf(stderr, "FAIL record tail %u (%s)\n", mode,
+                         w->cx->refusals.count ? w->cx->refusals.items[0].text : "unexpected shape");
+        arena_free(&arena);
+        world_free(w);
+        if (!ok) return false;
     }
     return true;
 }
@@ -3919,6 +4713,8 @@ static bool test_exclusive_scalar(void) {
 bool tv_run_loop_opt_suite(TvArrayOptStats *stats) {
     bool (*hand_tests[])(void) = {
         test_rotate_and_licm,
+        test_descending_reads,
+        test_self_tail,
         test_once_address,
         test_invariant_read_scope,
         test_promoted_seed,
@@ -3926,7 +4722,10 @@ bool tv_run_loop_opt_suite(TvArrayOptStats *stats) {
         test_exclusive_scalar,
         test_indvar_overflow_elim,
         test_loop_deletion,
+        test_post_tested_unroll,
         test_fp_exact_unroll,
+        test_offset_guard_edges,
+        test_mixed_index_guards,
         test_simple_unswitch,
         test_srem_pow2_strength_reduce,
         test_srem_const_pow2_exact,
@@ -3937,10 +4736,13 @@ bool tv_run_loop_opt_suite(TvArrayOptStats *stats) {
         test_branched_checks,
         test_lane_cast,
         test_lane_map,
+        test_complemented_map,
+        test_private_lane_reduction,
         test_local_vector_map,
         test_adjacent_local_map,
         test_covered_initializer,
         test_counted_fill,
+        test_record_tail,
         test_record_observation,
         test_packed_product,
         test_counted_lane_sum,
@@ -3961,6 +4763,7 @@ bool tv_run_loop_opt_suite(TvArrayOptStats *stats) {
         test_lsr_2d_symbolic_stride,
         test_lsr_affine_lftr,
         test_300_block_loop_optimized,
+        test_licm_literal_address,
         test_licm_pure_literal_ctor_hoist,
         test_fold_inv_header_params,
         test_simplify_stride_loop,
