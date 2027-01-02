@@ -4,6 +4,7 @@
 #include "../tools/fs_gen.h"
 #include "../linker/codesign.h"
 #include "../tools/app_bundle.h"
+#include "../tools/car_compile.h"
 
 #include <dirent.h>
 #include <dlfcn.h>
@@ -1778,6 +1779,9 @@ static void test_res_xcassets_grouping_and_copy_dest(Fixture *f) {
     char new_path[4096];
     snprintf(new_path, sizeof(new_path), "%s:%s", bin_dir, saved_path ? saved_path : "/usr/bin:/bin");
     if (!CHECK(!setenv("PATH", new_path, 1))) { free(saved_path); return; }
+    const char *old_disable = getenv("RAPIDC_DISABLE_NATIVE_CAR");
+    char *saved_disable = old_disable ? strdup(old_disable) : NULL;
+    setenv("RAPIDC_DISABLE_NATIVE_CAR", "1", 1);
 
     const char *args[] = {
         "rapidc-build", "--graph", gpath, "--output", out,
@@ -1785,6 +1789,8 @@ static void test_res_xcassets_grouping_and_copy_dest(Fixture *f) {
     };
     CHECK(RUN_CLI(args) == 0);
 
+    if (saved_disable) { setenv("RAPIDC_DISABLE_NATIVE_CAR", saved_disable, 1); free(saved_disable); }
+    else unsetenv("RAPIDC_DISABLE_NATIVE_CAR");
     if (saved_path) { setenv("PATH", saved_path, 1); free(saved_path); }
     else unsetenv("PATH");
 
@@ -3122,6 +3128,180 @@ static void test_graph_heavy_worker_floor(Fixture *f) {
     free(text);
 }
 
+static void test_car_compile(Fixture *f) {
+    char cat[192], out_car[192], reason[256], err[256];
+    if (!CHECK(join(cat, sizeof(cat), f->root, "Native.xcassets")) ||
+        !CHECK(join(out_car, sizeof(out_car), f->root, "Native.car")))
+        return;
+
+    /* Root + empty AppIcon placeholder + namespaced folder + colorsets + SVG + dataset */
+    CHECK(shell("mkdir -p '%s/AppIcon.appiconset' '%s/Brand/Accent.colorset' "
+                "'%s/Icon.imageset' '%s/Payload.dataset' '%s/Bulk'",
+                cat, cat, cat, cat, cat));
+    CHECK(put(f, "Native.xcassets/Contents.json", "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+    CHECK(put(f, "Native.xcassets/AppIcon.appiconset/Contents.json",
+              "{\"images\":[{\"idiom\":\"universal\",\"platform\":\"ios\",\"size\":\"1024x1024\"}],"
+              "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+    CHECK(put(f, "Native.xcassets/Brand/Contents.json",
+              "{\"info\":{\"author\":\"xcode\",\"version\":1},\"properties\":{\"provides-namespace\":true}}\n"));
+    CHECK(put(f, "Native.xcassets/Brand/Accent.colorset/Contents.json",
+              "{\"colors\":["
+              "{\"idiom\":\"universal\",\"color\":{\"color-space\":\"display-p3\","
+              "\"components\":{\"red\":\"0.965\",\"green\":\"0.445\",\"blue\":\"0.239\",\"alpha\":\"1.000\"}}},"
+              "{\"idiom\":\"universal\",\"appearances\":[{\"appearance\":\"luminosity\",\"value\":\"dark\"}],"
+              "\"color\":{\"color-space\":\"srgb\","
+              "\"components\":{\"red\":\"0x10\",\"green\":\"0x20\",\"blue\":\"0x30\",\"alpha\":\"1.0\"}}},"
+              "{\"idiom\":\"universal\",\"appearances\":[{\"appearance\":\"contrast\",\"value\":\"high\"}],"
+              "\"color\":{\"color-space\":\"gray-gamma-22\","
+              "\"components\":{\"white\":\"0.8\",\"alpha\":\"1.0\"}}}"
+              "],\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+    CHECK(put(f, "Native.xcassets/Icon.imageset/Contents.json",
+              "{\"images\":[{\"filename\":\"icon.svg\",\"idiom\":\"universal\"}],"
+              "\"info\":{\"author\":\"xcode\",\"version\":1},"
+              "\"properties\":{\"preserves-vector-representation\":true,\"template-rendering-intent\":\"template\"}}\n"));
+    CHECK(put(f, "Native.xcassets/Icon.imageset/icon.svg",
+              "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\">"
+              "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/></svg>\n"));
+    CHECK(put(f, "Native.xcassets/Payload.dataset/Contents.json",
+              "{\"data\":[{\"filename\":\"data.bin\",\"idiom\":\"universal\"}],"
+              "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+    CHECK(put(f, "Native.xcassets/Payload.dataset/data.bin", "CAR-DATA-CHECK"));
+
+    /* Create >260 colorsets to exercise multi-level BOM B-tree internal nodes. */
+    for (int i = 0; i < 270; ++i) {
+        char drel[160], rel[160];
+        snprintf(drel, sizeof(drel), "%s/Bulk/C%03d.colorset", cat, i);
+        mkdir(drel, 0700);
+        snprintf(rel, sizeof(rel), "Native.xcassets/Bulk/C%03d.colorset/Contents.json", i);
+        CHECK(put(f, rel,
+                  "{\"colors\":[{\"idiom\":\"universal\",\"color\":{\"color-space\":\"srgb\","
+                  "\"components\":{\"red\":\"0.25\",\"green\":\"0.5\",\"blue\":\"0.75\",\"alpha\":\"1.0\"}}}],"
+                  "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+    }
+
+    const char *dirs[] = {cat};
+    CHECK(car_can_compile(dirs, 1, reason, sizeof(reason)));
+    CarCompileOptions opts = {.platform = "iphonesimulator", .minimum_os = "17.0", .compress_bitmaps = true};
+    CarCompileStats st = {0};
+    CHECK(car_compile_catalogs(dirs, 1, out_car, &opts, &st, err, sizeof(err)));
+    CHECK(st.catalogs == 1);
+    CHECK(st.colorsets == 271);
+    CHECK(st.imagesets == 1);
+    CHECK(st.vectors == 1);
+    CHECK(st.datasets == 1);
+    CHECK(st.skipped_empty == 1);
+    CHECK(st.renditions == 278); /* 270 bulk + 3 Brand/Accent + 1 SVG + 3 SVG rasters + 1 data */
+    CHECK(st.fallback_count == 0);
+    CHECK(shell("test -s '%s'", out_car));
+#ifdef __APPLE__
+    CHECK(shell("xcrun assetutil --info '%s' >/dev/null 2>&1", out_car));
+#endif
+
+    /* Native .icon Liquid Glass bundle must compile cleanly. */
+    char icon_cat[192], icon_car[192];
+    if (CHECK(join(icon_cat, sizeof(icon_cat), f->root, "App.icon")) &&
+        CHECK(join(icon_car, sizeof(icon_car), f->root, "Icon.car"))) {
+        CHECK(shell("mkdir -p '%s/Assets'", icon_cat));
+        CHECK(put(f, "App.icon/icon.json",
+                  "{\"fill\":{\"solid\":\"srgb:0.95,0.95,0.94,1.0\"},"
+                  "\"groups\":[{\"name\":\"Layer\",\"layers\":[{\"image-name\":\"mark.svg\","
+                  "\"opacity\":1,\"fill-specializations\":["
+                  "{\"value\":{\"solid\":\"srgb:0.1,0.1,0.1,1.0\"}},"
+                  "{\"appearance\":\"dark\",\"value\":{\"solid\":\"srgb:1.0,1.0,1.0,1.0\"}},"
+                  "{\"appearance\":\"tinted\",\"value\":{\"solid\":\"srgb:1.0,1.0,1.0,1.0\"}}]}]}]}\n"));
+        CHECK(put(f, "App.icon/Assets/mark.svg",
+                  "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\">"
+                  "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#000\"/></svg>\n"));
+        const char *icon_dirs[] = {icon_cat};
+        reason[0] = '\0';
+        CHECK(car_can_compile(icon_dirs, 1, reason, sizeof(reason)));
+        CarCompileStats ist = {0};
+        CHECK(car_compile_catalogs(icon_dirs, 1, icon_car, &opts, &ist, err, sizeof(err)));
+        CHECK(ist.fallback_count == 0);
+        CHECK(shell("test -s '%s'", icon_car));
+#ifdef __APPLE__
+        CHECK(shell("xcrun assetutil --info '%s' >/dev/null 2>&1", icon_car));
+#endif
+    }
+
+    /* Native custom .symbolset bundle must compile cleanly. */
+    char sym_cat[192], sym_car[192];
+    if (CHECK(join(sym_cat, sizeof(sym_cat), f->root, "Symbol.xcassets")) &&
+        CHECK(join(sym_car, sizeof(sym_car), f->root, "Symbol.car"))) {
+        CHECK(shell("mkdir -p '%s/Custom.symbolset'", sym_cat));
+        CHECK(put(f, "Symbol.xcassets/Contents.json", "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Symbol.xcassets/Custom.symbolset/Contents.json",
+                  "{\"symbols\":[{\"filename\":\"sym.svg\",\"idiom\":\"universal\"}],"
+                  "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Symbol.xcassets/Custom.symbolset/sym.svg",
+                  "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">"
+                  "<circle cx=\"50\" cy=\"50\" r=\"30\"/></svg>\n"));
+        const char *sym_dirs[] = {sym_cat};
+        reason[0] = '\0';
+        CHECK(car_can_compile(sym_dirs, 1, reason, sizeof(reason)));
+        CarCompileStats sst = {0};
+        CHECK(car_compile_catalogs(sym_dirs, 1, sym_car, &opts, &sst, err, sizeof(err)));
+        CHECK(sst.vectors == 1);
+        CHECK(sst.fallback_count == 0);
+#ifdef __APPLE__
+        CHECK(shell("xcrun assetutil --info '%s' >/dev/null 2>&1", sym_car));
+#endif
+    }
+
+    /* Native traits (locale, RTL, size class, hw class, system color ref). */
+    char tr_cat[192], tr_car[192];
+    if (CHECK(join(tr_cat, sizeof(tr_cat), f->root, "Traits.xcassets")) &&
+        CHECK(join(tr_car, sizeof(tr_car), f->root, "Traits.car"))) {
+        CHECK(shell("mkdir -p '%s/Sys.colorset' '%s/EmptySlot.colorset' '%s/Qual.imageset'",
+                    tr_cat, tr_cat, tr_cat));
+        CHECK(put(f, "Traits.xcassets/Contents.json", "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Traits.xcassets/Sys.colorset/Contents.json",
+                  "{\"colors\":[{\"idiom\":\"universal\",\"color\":{\"reference\":\"systemBlueColor\"}}],"
+                  "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Traits.xcassets/EmptySlot.colorset/Contents.json",
+                  "{\"colors\":[{\"idiom\":\"universal\"},"
+                  "{\"idiom\":\"universal\",\"appearances\":[{\"appearance\":\"luminosity\",\"value\":\"dark\"}],"
+                  "\"color\":{\"color-space\":\"srgb\",\"components\":{\"red\":\"0.1\",\"green\":\"0.2\",\"blue\":\"0.3\",\"alpha\":\"1.0\"}}}],"
+                  "\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Traits.xcassets/Qual.imageset/Contents.json",
+                  "{\"images\":["
+                  "{\"filename\":\"q.svg\",\"idiom\":\"universal\",\"locale\":\"fr\","
+                  "\"language-direction\":\"right-to-left\",\"width-class\":\"compact\","
+                  "\"height-class\":\"regular\",\"memory\":\"4GB\",\"graphics-feature-set\":\"metal5v1\","
+                  "\"alignment-insets\":{\"top\":1,\"left\":2,\"bottom\":1,\"right\":2}}"
+                  "],\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Traits.xcassets/Qual.imageset/q.svg",
+                  "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\">"
+                  "<rect width=\"12\" height=\"12\" fill=\"#224466\"/></svg>\n"));
+        const char *tr_dirs[] = {tr_cat};
+        CHECK(car_can_compile(tr_dirs, 1, reason, sizeof(reason)));
+        CarCompileStats tst = {0};
+        CHECK(car_compile_catalogs(tr_dirs, 1, tr_car, &opts, &tst, err, sizeof(err)));
+        CHECK(tst.colorsets == 2);
+        CHECK(tst.imagesets == 1);
+        CHECK(tst.fallback_count == 0);
+#ifdef __APPLE__
+        CHECK(shell("xcrun assetutil --info '%s' >/dev/null 2>&1", tr_car));
+#endif
+    }
+
+    /* Unsupported bundle type fails loudly with explicit diagnostic (no silent actool). */
+    char fb_cat[192];
+    if (CHECK(join(fb_cat, sizeof(fb_cat), f->root, "Unsupported.xcassets"))) {
+        CHECK(shell("mkdir -p '%s/Pack.stickersiconset'", fb_cat));
+        CHECK(put(f, "Unsupported.xcassets/Contents.json", "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        CHECK(put(f, "Unsupported.xcassets/Pack.stickersiconset/Contents.json",
+                  "{\"info\":{\"author\":\"xcode\",\"version\":1}}\n"));
+        const char *fb_dirs[] = {fb_cat};
+        reason[0] = '\0';
+        CHECK(!car_can_compile(fb_dirs, 1, reason, sizeof(reason)));
+        CHECK(strstr(reason, "stickersiconset") != NULL);
+        CarCompileStats fb_st = {0};
+        CHECK(!car_compile_catalogs(fb_dirs, 1, out_car, &opts, &fb_st, err, sizeof(err)));
+        CHECK(fb_st.fallback_count >= 1);
+    }
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -3158,6 +3338,7 @@ int main(int argc, char **argv) {
             test_macro_graph_and_cache(&f);
             test_graph_pipelined_rmi(&f);
             test_graph_heavy_worker_floor(&f);
+            test_car_compile(&f);
         }
     }
     CHECK(cleanup(f.root));
