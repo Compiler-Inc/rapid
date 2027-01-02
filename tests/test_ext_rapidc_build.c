@@ -1,6 +1,7 @@
 #define _DARWIN_C_SOURCE 1
 #define _POSIX_C_SOURCE 200809L
 #include "../tools/rapidc_build.h"
+#include "../tools/fs_gen.h"
 #include "../linker/codesign.h"
 #include "../tools/app_bundle.h"
 
@@ -2587,6 +2588,197 @@ static void test_cms_signing(Fixture *f) {
     free(ec.bytes); free(ek8.bytes); free(ek1.bytes);
 }
 
+static void test_incremental_fast_hit_skeleton_and_dylib(Fixture *f) {
+    char inc_dir[192], src_lib[192], src_app[192], res_dir[192], out_dir[192], cache_dir[192];
+    char app_dir[192], gpath[192], mock_cc[192], mock_ld[192], info_p[192], log_p[192];
+    char exe_tmpl[192], dylib_tmpl[192];
+    if (!CHECK(join(inc_dir, sizeof(inc_dir), f->root, "inc")) ||
+        !CHECK(!mkdir(inc_dir, 0700)) ||
+        !CHECK(join(src_lib, sizeof(src_lib), inc_dir, "Lib")) ||
+        !CHECK(join(src_app, sizeof(src_app), inc_dir, "App")) ||
+        !CHECK(join(res_dir, sizeof(res_dir), inc_dir, "Res")) ||
+        !CHECK(join(out_dir, sizeof(out_dir), inc_dir, "out")) ||
+        !CHECK(join(cache_dir, sizeof(cache_dir), inc_dir, "cache")) ||
+        !CHECK(join(app_dir, sizeof(app_dir), out_dir, "IncDemo.app")) ||
+        !CHECK(join(gpath, sizeof(gpath), inc_dir, "graph.tsv")) ||
+        !CHECK(join(mock_cc, sizeof(mock_cc), inc_dir, "mock-cc")) ||
+        !CHECK(join(mock_ld, sizeof(mock_ld), inc_dir, "mock-ld")) ||
+        !CHECK(join(info_p, sizeof(info_p), inc_dir, "Info.plist")) ||
+        !CHECK(join(log_p, sizeof(log_p), inc_dir, "run.log")) ||
+        !CHECK(join(exe_tmpl, sizeof(exe_tmpl), inc_dir, "tmpl_exe")) ||
+        !CHECK(join(dylib_tmpl, sizeof(dylib_tmpl), inc_dir, "tmpl_dylib")) ||
+        !CHECK(!mkdir(src_lib, 0700)) || !CHECK(!mkdir(src_app, 0700)) ||
+        !CHECK(!mkdir(res_dir, 0700)) || !CHECK(!mkdir(out_dir, 0700)) ||
+        !CHECK(!mkdir(cache_dir, 0700)))
+        return;
+
+    /* 1. Direct fs_gen / clone / swap unit tests (including same-size 1-byte edit). */
+    char fp1[256], clone_p[256], swap_a[256], swap_b[256];
+    CHECK(join(fp1, sizeof(fp1), src_app, "main.swift"));
+    CHECK(put(f, "inc/App/main.swift", "let x = 1\n"));
+    uint8_t d1[32], d2[32], d3[32];
+    CHECK(fs_gen_source(src_app, d1));
+    CHECK(fs_gen_source(src_app, d2));
+    CHECK(memcmp(d1, d2, 32) == 0);
+    /* Same-size 1-byte edit must invalidate the generation stamp. */
+    CHECK(put(f, "inc/App/main.swift", "let x = 2\n"));
+    CHECK(fs_gen_source(src_app, d3));
+    CHECK(memcmp(d1, d3, 32) != 0);
+    CHECK(fs_gen_path(fp1, d1));
+    CHECK(put(f, "inc/App/main.swift", "let x = 3\n"));
+    CHECK(fs_gen_path(fp1, d2));
+    CHECK(memcmp(d1, d2, 32) != 0);
+    CHECK(join(clone_p, sizeof(clone_p), inc_dir, "cloned_app"));
+    CHECK(fs_clone_tree(src_app, clone_p));
+    CHECK(file_contains(clone_p[0] ? fp1 : "", "let x = 3\n"));
+    CHECK(join(swap_a, sizeof(swap_a), inc_dir, "swap_a"));
+    CHECK(join(swap_b, sizeof(swap_b), inc_dir, "swap_b"));
+    CHECK(!mkdir(swap_a, 0700) && !mkdir(swap_b, 0700));
+    CHECK(put(f, "inc/swap_a/tag", "AAA"));
+    CHECK(put(f, "inc/swap_b/tag", "BBB"));
+    CHECK(fs_swap_or_rename(swap_a, swap_b, true));
+    char tag_b[256];
+    CHECK(join(tag_b, sizeof(tag_b), swap_b, "tag"));
+    CHECK(file_contains(tag_b, "AAA"));
+
+    /* 2. Full --graph --link --dynamic-deps flow: cold -> fast-hit -> edit -> tamper. */
+    CHECK(put(f, "inc/Lib/Lib.swift", "public func val() -> Int { return 1 }\n"));
+    CHECK(put(f, "inc/Res/hello.txt", "resource-payload-v1\n"));
+    CHECK(put(f, "inc/Info.plist",
+              "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+              "<plist version=\"1.0\"><dict>"
+              "<key>CFBundleExecutable</key><string>IncDemo</string>"
+              "<key>CFBundleIdentifier</key><string>org.example.incdemo</string>"
+              "<key>CFBundleShortVersionString</key><string>1.0</string>"
+              "<key>CFBundleVersion</key><string>1</string>"
+              "</dict></plist>\n"));
+
+    /* Minimal valid arm64 Mach-O executable and dylib templates (using clang -x c). */
+    char c_exe[256], c_dylib[256];
+    CHECK(join(c_exe, sizeof(c_exe), inc_dir, "dummy.c"));
+    CHECK(join(c_dylib, sizeof(c_dylib), inc_dir, "dummy_lib.c"));
+    CHECK(put(f, "inc/dummy.c", "int main(void) { return 0; }\n"));
+    CHECK(put(f, "inc/dummy_lib.c", "int inc_lib_fn(void) { return 42; }\n"));
+    if (!CHECK(shell("clang -arch arm64 -mmacosx-version-min=15.0 '%s' -o '%s'", c_exe, exe_tmpl)) ||
+        !CHECK(shell("clang -arch arm64 -dynamiclib -install_name @rpath/RapidDeps.dylib -mmacosx-version-min=15.0 '%s' -o '%s'", c_dylib, dylib_tmpl)))
+        return;
+
+    const char *cc_script =
+        "#!/bin/sh\n"
+        "batch=\"\"; rmi=\"\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    --batch) batch=\"$2\"; shift 2;;\n"
+        "    --emit-module-image) rmi=\"$2\"; shift 2;;\n"
+        "    *) shift;;\n"
+        "  esac\n"
+        "done\n"
+        "awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj > \"$o\"; done\n"
+        "echo rmi > \"$rmi\"\n"
+        "exit 0\n";
+    char ld_script[1024];
+    snprintf(ld_script, sizeof(ld_script),
+             "#!/bin/sh\n"
+             "out=''; is_dylib=0\n"
+             "while [ $# -gt 0 ]; do\n"
+             "  case \"$1\" in\n"
+             "    -o) out=\"$2\"; shift 2;;\n"
+             "    -dylib) is_dylib=1; shift;;\n"
+             "    *) shift;;\n"
+             "  esac\n"
+             "done\n"
+             "if [ \"$is_dylib\" = 1 ]; then cp '%s' \"$out\"; else cp '%s' \"$out\"; fi\n"
+             "exit 0\n",
+             dylib_tmpl, exe_tmpl);
+    CHECK(put(f, "inc/mock-cc", cc_script) && !chmod(mock_cc, 0700));
+    CHECK(put(f, "inc/mock-ld", ld_script) && !chmod(mock_ld, 0700));
+
+    char gbuf[2048], res_src_file[256];
+    CHECK(join(res_src_file, sizeof(res_src_file), res_dir, "hello.txt"));
+    snprintf(gbuf, sizeof(gbuf),
+             "name\tIncDemo\n"
+             "minos\t17.0\n"
+             "sdk_version\t18.0\n"
+             "target_triple\tarm64-apple-ios17.0-simulator\n"
+             "sw_target\tLib\tdep\t5\t\t0\n"
+             "sw_dir\tLib\t%s\n"
+             "sw_target\tApp\town\t5\t\t0\n"
+             "sw_dir\tApp\t%s\n"
+             "sw_dep\tApp\tLib\n"
+             "res_copy\t%s\thello.txt\n"
+             "link\tIncDemo\t%s/IncDemo.app/IncDemo\torg.example.incdemo\n"
+             "link_platform\tIncDemo\tios-simulator\n"
+             "link_sw_dep\tIncDemo\tApp\n"
+             "link_app_bundle\tIncDemo\t%s\n"
+             "link_sign\tIncDemo\t1\n",
+             src_lib, src_app, res_src_file, out_dir, app_dir);
+    CHECK(put(f, "inc/graph.tsv", gbuf));
+
+#define RUN_INC_CLI(logf, ...) do { \
+    const char *argv_[] = __VA_ARGS__; \
+    int argc_ = (int)(sizeof(argv_) / sizeof(argv_[0])) - 1; \
+    fflush(NULL); \
+    int save_ = dup(STDOUT_FILENO); \
+    int fd_ = open((logf), O_WRONLY | O_CREAT | O_TRUNC, 0600); \
+    CHECK(save_ >= 0 && fd_ >= 0 && dup2(fd_, STDOUT_FILENO) >= 0); \
+    int rc_ = rb_cli(argc_, argv_); \
+    fflush(stdout); \
+    dup2(save_, STDOUT_FILENO); close(save_); close(fd_); \
+    CHECK(rc_ == 0); \
+} while (0)
+
+    /* Cold build: embeds RapidDeps.dylib, creates fast-hit & skeleton caches. */
+    RUN_INC_CLI(log_p, {
+        "rapidc-build", "--graph", gpath, "--output", out_dir, "--cache", cache_dir,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "17.0",
+        "--compiler", mock_cc, "--linker", mock_ld, "--link",
+        "--app-bundle", app_dir, "--info-plist", info_p, "--dynamic-deps", NULL
+    });
+    CHECK(file_contains(log_p, "product_hit=0"));
+    char rd_path[256], res_in_app[256];
+    CHECK(join(rd_path, sizeof(rd_path), app_dir, "Frameworks/RapidDeps.dylib"));
+    CHECK(join(res_in_app, sizeof(res_in_app), app_dir, "hello.txt"));
+    struct stat st;
+    CHECK(stat(rd_path, &st) == 0 && st.st_size > 0);
+    CHECK(file_contains(res_in_app, "resource-payload-v1"));
+
+    /* Unchanged rebuild: must hit whole-product APFS fast-hit. */
+    RUN_INC_CLI(log_p, {
+        "rapidc-build", "--graph", gpath, "--output", out_dir, "--cache", cache_dir,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "17.0",
+        "--compiler", mock_cc, "--linker", mock_ld, "--link",
+        "--app-bundle", app_dir, "--info-plist", info_p, "--dynamic-deps", NULL
+    });
+    CHECK(file_contains(log_p, "GRAPH_FAST_HIT"));
+    CHECK(file_contains(log_p, "product_hit=1"));
+
+    /* Same-size 1-byte App edit: fast-hit misses, skeleton_hit=1 & dylib_hit=1. */
+    CHECK(put(f, "inc/App/main.swift", "let x = 9\n"));
+    RUN_INC_CLI(log_p, {
+        "rapidc-build", "--graph", gpath, "--output", out_dir, "--cache", cache_dir,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "17.0",
+        "--compiler", mock_cc, "--linker", mock_ld, "--link",
+        "--app-bundle", app_dir, "--info-plist", info_p, "--dynamic-deps", NULL
+    });
+    CHECK(file_contains(log_p, "product_hit=0"));
+    CHECK(file_contains(log_p, "skeleton_hit=1"));
+    CHECK(file_contains(log_p, "dylib_hit=1"));
+    CHECK(file_contains(log_p, "sw_cached=1"));
+    CHECK(file_contains(res_in_app, "resource-payload-v1"));
+
+    /* Tamper inside published .app: fast-hit must miss and repair resource. */
+    CHECK(put(f, "inc/out/IncDemo.app/hello.txt", "TAMPERED"));
+    RUN_INC_CLI(log_p, {
+        "rapidc-build", "--graph", gpath, "--output", out_dir, "--cache", cache_dir,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "17.0",
+        "--compiler", mock_cc, "--linker", mock_ld, "--link",
+        "--app-bundle", app_dir, "--info-plist", info_p, "--dynamic-deps", NULL
+    });
+    CHECK(file_contains(log_p, "product_hit=0"));
+    CHECK(file_contains(res_in_app, "resource-payload-v1"));
+#undef RUN_INC_CLI
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -2619,6 +2811,7 @@ int main(int argc, char **argv) {
             test_device_ios_defaults_and_nested_order(&f);
             test_validate_app(&f);
             test_cms_signing(&f);
+            test_incremental_fast_hit_skeleton_and_dylib(&f);
         }
     }
     CHECK(cleanup(f.root));

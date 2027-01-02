@@ -171,7 +171,7 @@ typedef struct Refusal {
 } Refusal;
 
 static const Refusal k_refusals[] = {
-    {"#if canImport(Foundation, _version: \"1\")\n#endif\n", "not understood", ONE_WHY_UNKNOWN},
+    {"#if canImport(Foundation, _version: \"bad\")\n#endif\n", "not understood", ONE_WHY_UNKNOWN},
     {"#if canImport(NoSuchModuleAtAll)\n#endif\n", "can be imported", ONE_WHY_UNKNOWN},
     {"#if somethingNew(x)\n#endif\n", "not understood", ONE_WHY_UNKNOWN},
     {"#if true\n#error(\"no\")\n#endif\n", "#error", ONE_WHY_SOURCE},

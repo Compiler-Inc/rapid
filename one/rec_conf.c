@@ -5,6 +5,7 @@
  * A conformance is described together with all conformances that its table refers to, since the form of a table depends
  * on theirs. Two of them may refer to each other, so each is noted before it is filled in.
  */
+#include "em_internal.h"
 #include "em_meta.h"
 #include "rec_conf.h"
 
@@ -288,10 +289,11 @@ void rec_code_begin(EmFn *e, const char *symbol, uint32_t words) {
     em_adjust_sp(e, (8 * words + 15) & ~15u, true);
 }
 
-void rec_code_end(EmFn *e) {
+bool rec_code_end(EmFn *e) {
     em_word(e, 0x910003BFu);         /* mov sp, x29 */
     em_word(e, 0xA8C17BFDu);         /* ldp x29, x30, [sp], #16 */
     em_word(e, 0xD65F03C0u);         /* ret */
+    return em_patch_branches(e) && em_ok(e);
 }
 
 /* The words of the frame. */
@@ -336,8 +338,7 @@ bool rec_default_table(EmModule *em, SrcLoc loc, const char *symbol, const Dcl *
     Finder k;
     if (!begin_finder(em, loc, proto, ty_param(em->cx, 0, 0, false), sig, &k, symbol, 1, 2) ||
         !em_witness_table(&k.e, 0, table)) return false;
-    rec_code_end(&k.e);
-    return em_ok(&k.e);
+    return rec_code_end(&k.e);
 }
 
 /* x0 = the table for a requirement. The one of Self is at hand; the runtime may be making it. */
@@ -352,8 +353,7 @@ static bool find_table(Describe *d, Finder *k, size_t requirement) {
 static bool write_accessor(void *with, const char *symbol, size_t requirement) {
     Finder k;
     if (!open_finder(with, &k, symbol, 1, 2) || !find_table(with, &k, requirement)) return false;
-    rec_code_end(&k.e);
-    return em_ok(&k.e);
+    return rec_code_end(&k.e);
 }
 
 static bool write_instantiation(void *with, const char *symbol, const size_t *requirements, const size_t *words, size_t n) {
@@ -364,8 +364,7 @@ static bool write_instantiation(void *with, const char *symbol, const size_t *re
         em_load(&k.e, 9, em_slot(&k.e, 8 * SELF_TABLE), 8);
         em_store(&k.e, 0, (EmMem){9, 8 * (int64_t)words[i]}, 8);
     }
-    rec_code_end(&k.e);
-    return em_ok(&k.e);
+    return rec_code_end(&k.e);
 }
 
 /* ---- Witnesses ---- */

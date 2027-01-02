@@ -2896,6 +2896,17 @@ static uint32_t w2_enc_addsub_i(uint32_t rd, uint32_t rn, int32_t imm) {
     return 0xd1000000u | (((uint32_t)(-imm) & 0xfffu) << 10) | (rn << 5) | rd;
 }
 
+static bool w2_check_spill(const MeSec *sec, uint32_t start, uint32_t load,
+                           uint32_t mov, bool expect_constant) {
+    const uint32_t *out = (const uint32_t *)(sec->data + start);
+    bool reload = false, constant = false;
+    for (size_t i = 0; i < (sec->len - start) / 4; ++i) {
+        reload |= out[i] == load;
+        constant |= out[i] == mov;
+    }
+    return constant == expect_constant && reload == !expect_constant;
+}
+
 static bool check_sched_peephole_layout(int *checks, int *planted_refused, int *planted_total) {
     OneCx *cx = one_test_cx("SchedProof");
     OneOptions opts = {0};
@@ -3025,6 +3036,125 @@ static bool check_sched_peephole_layout(int *checks, int *planted_refused, int *
         for (size_t j = 0; j < (sec->len - start) / 4; ++j) kept |= out[j] == first;
         if (kept != ((mode & 1) || mode == 4)) {
             fprintf(stderr, "FAIL byte liveness %u kept=%d\n", mode, kept);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* A conditional byte store can invalidate a wider constant at a join.
+     * Repeat with enough earlier occupants to cross a bitset boundary. */
+    for (unsigned mode = 0; mode < 6; ++mode) {
+        uint32_t start = (uint32_t)sec->len;
+        bool overlap = mode % 3 == 1, bypass = mode % 3 == 2;
+        uint32_t prior = mode >= 3 ? 64 : 0;
+        for (uint32_t i = 0; i < prior; ++i)
+            me_emit_u32(em->me, cg->secs.text, w2_enc_uimm(false, false, 3, 31, 31, 32));
+        uint32_t branch = (uint32_t)sec->len;
+        uint32_t load = enc_ldr_x_uoff(0, 31, 32);
+        uint32_t mov = 0xd2800000u | (42u << 5);
+        const uint32_t insns[] = {
+            0xb4000003u, enc_nop(), mov | 9u,
+            w2_enc_uimm(false, false, 3, 9, 31, 32),
+            0xb4000001u,
+            w2_enc_uimm(false, false, 0, 2, 31, overlap ? 39 : 40),
+            load, 0xd65f03c0u,
+        };
+        for (size_t i = 0; i < sizeof insns / sizeof insns[0]; ++i)
+            me_emit_u32(em->me, cg->secs.text, insns[i]);
+        EmLabelTarget targets[] = {{start, true}, {branch + 8, true}, {branch + 24, true}};
+        EmJumpEntry jumps[] = {{branch, bypass ? 2u : 1u, EM_JUMP_CB},
+                               {branch + 16, 2, EM_JUMP_CB}};
+        uint32_t count = 2;
+        if (!em_sched_optimize(&e, targets, 3, jumps, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        if (!w2_check_spill(sec, start, load, mov, !overlap && !bypass)) {
+            fprintf(stderr, "FAIL constant spill join %u\n", mode);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* A backedge through the defining store restores the constant.
+     * A backedge directly to the load carries the partial overwrite. */
+    for (unsigned bypass = 0; bypass < 2; ++bypass) {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t load = enc_ldr_x_uoff(0, 31, 32);
+        uint32_t mov = 0xd2800000u | (43u << 5);
+        const uint32_t insns[] = {
+            mov | 9u, w2_enc_uimm(false, false, 3, 9, 31, 32),
+            load, w2_enc_uimm(false, false, 0, 2, 31, 35),
+            0xb5000001u, 0xd65f03c0u,
+        };
+        for (size_t i = 0; i < sizeof insns / sizeof insns[0]; ++i)
+            me_emit_u32(em->me, cg->secs.text, insns[i]);
+        EmLabelTarget targets[] = {{start, true}, {start + 8, true}};
+        EmJumpEntry jump = {start + 16, bypass, EM_JUMP_CB};
+        uint32_t count = 1;
+        if (!em_sched_optimize(&e, targets, 2, &jump, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        if (!w2_check_spill(sec, start, load, mov, !bypass)) {
+            fprintf(stderr, "FAIL constant spill loop %u\n", bypass);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* A tracked branch can move when the load becomes two instructions.
+     * The same inline displacement must retain its original span. */
+    for (unsigned tracked = 0; tracked < 2; ++tracked) {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t load = enc_ldr_x_uoff(0, 31, 32);
+        uint32_t mov = 0xd2800000u | (0x1234u << 5);
+        uint32_t keep = 0xf2a00000u | (0x5678u << 5);
+        const uint32_t insns[] = {
+            mov | 9u, keep | 9u, w2_enc_uimm(false, false, 3, 9, 31, 32),
+            tracked ? 0xb4000001u : 0xb4000041u, load, 0xd65f03c0u,
+        };
+        for (size_t i = 0; i < sizeof insns / sizeof insns[0]; ++i)
+            me_emit_u32(em->me, cg->secs.text, insns[i]);
+        EmLabelTarget targets[] = {{start, true}, {start + 20, true}};
+        EmJumpEntry jump = {start + 12, 1, EM_JUMP_CB};
+        uint32_t count = tracked;
+        if (!em_sched_optimize(&e, targets, 2, &jump, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        uint32_t dest = (targets[1].pc - start) / 4u;
+        if (count != tracked || dest < 2u || dest >= (sec->len - start) / 4u ||
+            out[dest] != 0xd65f03c0u ||
+            (tracked ? (jump.at + 12u != targets[1].pc || out[dest - 2] != mov || out[dest - 1] != keep)
+                     : out[dest - 2] != 0xb4000041u)) {
+            fprintf(stderr, "FAIL constant spill expansion %u\n", tracked);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* An address inside a second home exposes its full extent, including
+     * any bytes shared with the first home. Adjacent homes remain separate. */
+    for (unsigned overlap = 0; overlap < 2; ++overlap) {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t load = enc_ldr_x_uoff(0, 31, 32);
+        uint32_t mov = 0xd2800000u | (44u << 5);
+        EmHome slots[] = {homes[0], {.kind = EM_HOME_SLOT, .offset = overlap ? 12u : 8u,
+                                    .size = overlap ? 12u : 8u}};
+        IrFunc fn = dummy;
+        fn.value_count = 2;
+        EmFn test = e;
+        test.f = &fn;
+        test.homes = slots;
+        const uint32_t insns[] = {
+            mov | 9u, w2_enc_uimm(false, false, 3, 9, 31, 32),
+            w2_enc_addsub_i(1, 31, 44), 0xb4000003u, enc_nop(), load, 0xd65f03c0u,
+        };
+        for (size_t i = 0; i < sizeof insns / sizeof insns[0]; ++i)
+            me_emit_u32(em->me, cg->secs.text, insns[i]);
+        EmLabelTarget targets[] = {{start, true}, {start + 20, true}};
+        EmJumpEntry jump = {start + 12, 1, EM_JUMP_CB};
+        uint32_t count = 1;
+        if (!em_sched_optimize(&test, targets, 2, &jump, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        if (!w2_check_spill(sec, start, load, mov, !overlap)) {
+            fprintf(stderr, "FAIL constant spill alias %u\n", overlap);
             ok = false;
         }
         ++*checks;

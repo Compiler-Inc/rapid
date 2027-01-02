@@ -505,7 +505,8 @@ static TtExpr *unwrap(TbFn *f, const AstExpr *e, TtExprKind kind) {
     TtExpr *x = tb_border(f, tb_core(inner), tb_link(f, inner));
     bool place = true;
     bool is_read = kind == TT_E_FORCE && f->tq->is_lvalue(f->tq->ctx, e, &place) && !place;
-    if (x && (x->lvalue ? is_read : x->ty->kind == TY_REF)) x = tb_read(f, tb_core(inner), x);
+    if (x && (x->ty->kind == TY_REF ? (!f->write_depth || !x->lvalue || is_read) : (x->lvalue && is_read)))
+        x = tb_read(f, tb_core(inner), x);
     if (!x) return NULL;
     /* A weak place opens as a strong Optional with writeback on modification. */
     const Ty *value = x->ty->kind == TY_REF ? x->ty->as.ref.type : x->ty;
@@ -552,7 +553,9 @@ static const char *constant_behind(TbFn *f, const TtExpr *x) {
 /* The place on the left. A local `let` that was declared without a value gets it here, a tuple also part by part. `at`: where
  * the assignment stands. */
 static TtExpr *target(TbFn *f, const AstExpr *e, SrcLoc at) {
+    f->write_depth++;
     TtExpr *x = tb_link(f, e);
+    f->write_depth--;
     if (!x) return NULL;
     const TtExpr *whole = x;
     while (whole->kind == TT_E_ELEM) whole = whole->as.elem.base;

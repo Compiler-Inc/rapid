@@ -16,7 +16,7 @@ Now here's my clanker:
 
 `rapid` is a Swift 5 and 6 toolchain written from scratch in **C23** — compiler, build driver, SDK image cache, linker, and signer. No LLVM, no `swiftc` fallbacks.
 
-On clean cold builds of two real iOS apps, it's **`3.6×–4.1×` faster**, uses **`8×` less CPU** and **`1.7×–3.4×` less memory**, and emits **`17%–26%` smaller debug binaries** than stock Xcode.
+On two real iOS apps (whole-build-process Debug builds vs stock Xcode), it's **`2.6×–2.8×` faster cold** (**`7.0×–7.6×` less CPU**), **`3.3×–3.8×` faster on 1-line incremental edits**, **`21×–119×` faster on unchanged rebuilds**, uses **`4×–5×` smaller build folders**, and emits **`26%` smaller debug binaries**.
 
 ---
 
@@ -70,7 +70,7 @@ Four design bets account for most of the speed:
 
 Skipping LLVM buys huge compile-time speed, and we own every gap it leaves:
 
-- **Release (`-O`) runtime speed is still catching up.** Debug builds (`-Onone`) give you the 3.6×–4.1× compile speedup right now. For optimized release builds (`-O`), `rapid` already matches or beats `swiftc -O` on tight loops and real data structures, while broader Swift code is still roughly 1.7×–2.4× slower and actively improving:
+- **Release (`-O`) runtime speed is still catching up.** Debug builds (`-Onone`) give you the 2.6×–2.8× cold and 3.3×–3.8× incremental build speedups right now. For optimized release builds (`-O`), `rapid` already matches or beats `swiftc -O` on tight loops and real data structures, while broader Swift code is still roughly 1.7×–2.4× slower and actively improving:
 
   | Benchmark suite | Speed vs `swiftc -O` | What it tests |
   |---|---:|---|
@@ -87,22 +87,24 @@ For the deeper architectural tour, start with [`docs/ARCHITECTURE.md`](docs/ARCH
 
 ---
 
-## Cold Build Benchmarks on Two Real iOS Apps
+## Whole-Build Benchmarks on Two Real iOS Apps
 
-Quiet-load cold iOS Simulator (`arm64`, `-Onone` Debug) builds against stock Xcode 27.3 / Swift 6.4.4 on modern 18-core arm64 hardware (zero build cache; SPM resolution excluded from both timers):
+Quiet-load whole-build-process iOS Simulator (`arm64`, `-Onone` Debug) builds against stock Xcode 27.3 / Swift 6.4.4 on modern 18-core arm64 hardware (zero build cache for cold builds; SPM resolution excluded from both timers; incremental timings are 3-run medians):
 
 | Metric | **App 1** (`rapid`) | **App 1** (default Xcode) | **App 2** (`rapid`) | **App 2** (default Xcode) |
 |---|---:|---:|---:|---:|
-| **Size** | 38 Swift targets (2,687 files), 3 C targets (148 files), 4 app extensions | Same | 44 Swift targets (2,105 files), 12 C/ObjC targets (302 files) | Same |
-| **Cold wall time** | **`17.96 s`** *(Swift `16.13 s`)* | `73.40 s` *(stripped CI: `65.22 s`)* | **`14.51 s`** *(Swift `13.35 s`)* | `52.54 s` |
-| **Wall speedup** | **`4.09×` faster** | `1.00×` | **`3.62×` faster** | `1.00×` |
-| **Total CPU time** | **`67.85 s`** (`11.9 s` sys) | `552.46 s` (`90.6 s` sys) | **`70.75 s`** (`13.6 s` sys) | `597.85 s` (`78.3 s` sys) |
-| **CPU reduction** | **`8.14×` less CPU** | `1.00×` | **`8.45×` less CPU** | `1.00×` |
-| **Peak memory** | **`1.18 GiB`** | `2.03 GiB` | **`0.90 GiB`** | `3.04 GiB` |
-| **Main binary size** | **`127.12 MiB` (`-25.7%`)** | `171.06 MiB` | **`153.48 MiB` (`-16.7%`)** | `184.15 MiB` |
-| **Build folder size** | **`606 MiB`** | `2.5 GiB` | **`405 MiB`** | `2.2 GiB` |
+| **Size** | 38 Swift targets (2,687 files), 3 C targets (148 files), 4 app extensions | Same | 44 Swift targets (2,178 files), 12 C/ObjC targets (302 files) | Same |
+| **Cold wall time** | **`22.53 s`** *(Swift `20.23 s`, link `1.93 s`)* | `62.88 s` | **`17.98 s`** *(Swift `17.52 s`, link `0.52 s`)* | `47.41 s` |
+| **Cold speedup** | **`2.79×` faster** | `1.00×` | **`2.64×` faster** | `1.00×` |
+| **Cold CPU time** | **`74.31 s`** (`11.3 s` sys) | `516.72 s` (`82.4 s` sys) | **`78.44 s`** (`12.7 s` sys) | `592.20 s` (`72.3 s` sys) |
+| **CPU reduction** | **`6.95×` less CPU** | `1.00×` | **`7.55×` less CPU** | `1.00×` |
+| **Peak memory** | **`1.79 GiB`** | `2.00 GiB` | **`1.08 GiB`** | `2.85 GiB` |
+| **Main binary size** | **`127.88 MiB` (`-25.6%`)** | `171.82 MiB` *(debug dylib)* | **`157.80 MiB`** *(static; `128.36 MiB` + `35.76 MiB` deps dylib with `--dynamic-deps`)* | `—` *(stub + debug dylib)* |
+| **Build folder size** | **`611 MiB` (`4.0×` smaller)** | `2.40 GiB` | **`418 MiB` (`5.3×` smaller)** | `2.16 GiB` |
+| **No-edit rebuild** | **`0.19 s` (`20.9×` faster)** | `4.01 s` | **`0.038 s` (`119×` faster)** | `4.53 s` |
+| **1-line edit** | **`1.65 s`** *(`6.06 s` CPU, **`3.82×` faster**)* | `6.30 s` *(`12.15 s` CPU)* | **`1.69 s`** *(`2.15 s` CPU, **`3.31×` faster**; `1.71 s` / `2.06 s` CPU with `--dynamic-deps`)* | `5.60 s` *(`8.41 s` CPU)* |
 
-*Notes: App 1 includes compiling resources and code signing; App 2 compiles and links all targets without asset catalogs. Default Xcode runs with its standard debug settings.*
+*Notes: App 1 includes compiling resources (asset catalogs, string catalogs, Core ML) and strict code signing + dyld validation; App 2 compiles, links, and signs all targets without asset catalogs. Stock Xcode runs with default Debug Simulator settings and pre-resolved packages; incremental rebuilds are 3-run medians.*
 
 ---
 
@@ -213,7 +215,7 @@ Yes. `rapid` follows the standard Apple arm64 Swift ABI. Every change is tested 
 No — keep shipping App Store and TestFlight builds with stock Xcode for now, for three reasons:
 1. **App Store Connect validation isn't tested yet.** Apple runs strict checks on Mach-O headers, linker version metadata, code signatures, and `.dSYM` bundles on uploaded `.ipa` archives (and expects official Xcode toolchains). We haven't verified a `rapid`-built archive through App Store Connect ingestion yet — it's tracked on [`docs/ROADMAP.md`](docs/ROADMAP.md).
 2. **`-O` release speed is still catching up.** For 1.0.0, release builds are still roughly `1.6×`–`2.0×` slower than `swiftc -O` on broad Swift code, and `-Osize` isn't tuned for App Store download size yet.
-3. **Risk vs reward.** `rapid`'s biggest win today (`3.6×`–`4.1×` faster clean builds) is in local development and CI, where you rebuild all day long.
+3. **Risk vs reward.** `rapid`'s biggest win today (`2.6×`–`2.8×` faster cold builds and `3.3×`–`3.8×` faster incremental rebuilds) is in local development and CI, where you rebuild all day long.
 
 **What about Objective-C interop, SwiftUI, and macros?**
 C and Objective-C interop work today, and SwiftUI code compiles and links fine. Built-in Swift macros work; running arbitrary third-party macro plugins is still on [`docs/ROADMAP.md`](docs/ROADMAP.md).

@@ -27,6 +27,7 @@ typedef struct TcTypeVar {
     TcType *type;                  /* the variable itself */
     TcType *bound;
     uint64_t int_lit_abs;
+    uint16_t tuple_arity;          /* nonzero if a closure destructured this type variable into N elements */
     const AstType *constraint;
     const AstExpr *awaited;        /* an argument that is read with this type once a closure has decided it: `.one` */
     TcLitKind lit_kind : 8;

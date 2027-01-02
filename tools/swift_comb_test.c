@@ -519,7 +519,11 @@ static RunRes run_cmd_env(const char *const *argv, const char *cwd, int timeout_
     posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_adddup2(&fa, out_p[1], 1);
     posix_spawn_file_actions_adddup2(&fa, err_p[1], 2);
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (cwd) posix_spawn_file_actions_addchdir(&fa, cwd);
+#else
+    if (cwd) posix_spawn_file_actions_addchdir_np(&fa, cwd);
+#endif
     posix_spawnattr_setflags(&attr,
         POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK);
     posix_spawnattr_setpgroup(&attr, 0);

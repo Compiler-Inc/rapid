@@ -341,16 +341,10 @@ static LwCleanup own_elements(LwFn *f, IrValue *whole, uint32_t index, IrValue *
     return lw_push_cleanup(f, destroy_elements, e);
 }
 
-static void dealloc_pack(LwFn *f, void *pack, bool on_error) {
-    (void)on_error;
-    IrValue *v = pack;
-    irb_inst(&f->b, IR_DEALLOC_PACK_OP, &v, 1, NULL, NULL, 0);
-}
-
 static IrValue *new_pack(LwFn *f, const Ty *type) {
     const IrAttrs at = {.ty = type};
     IrValue *pack = irb_inst(&f->b, IR_ALLOC_PACK_OP, NULL, 0, &at, NULL, 0)->results[0];
-    lw_push_cleanup(f, dealloc_pack, pack);
+    lw_push_dealloc(f, pack);
     return pack;
 }
 

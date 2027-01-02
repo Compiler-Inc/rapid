@@ -2314,6 +2314,14 @@ static bool has_nested_backedge(const NatLoop *nl, IrDom *dom) {
     return false;
 }
 
+static bool initialized_record(IrValue *root) {
+    if (!is_local_alloc(root)) return false;
+    for (IrInst *i = root->def->next; i; i = i->next)
+        if (i->op == IR_STORE_OP && i->operands[1] == root &&
+            (i->at.flags & (IR_F_TRIVIAL | IR_F_INIT))) return true;
+    return false;
+}
+
 /* The only writes in a closed group of array accesses are scalar locals
  * and checked elements. The slow modifying accessor can detach storage,
  * but only on the edge on which that entire field stays on the slow path.
@@ -2329,14 +2337,8 @@ static bool closed_field_loop(IrModule *m, const NatLoop *nl, GuardedSite *sites
         bool direct = s->chain_n == 3 && count == 1 && s->need_unique;
         if ((!direct && s->chain_n != 4) || is_in_loop(nl->in_loop, f->block_count, value_def_block(root)))
             return false;
-        if (root->is_addr) {
-            bool initialized = false;
-            for (IrInst *i = root->def->next; i; i = i->next) {
-                if (i->op == IR_STORE_OP && i->operands[1] == root &&
-                    (i->at.flags & (IR_F_TRIVIAL | IR_F_INIT))) initialized = true;
-            }
-            if (!initialized || !ir_dominates(dom, root->def->block, nl->header)) return false;
-        }
+        if (root->is_addr && (!initialized_record(root) ||
+            !ir_dominates(dom, root->def->block, nl->header))) return false;
         const Ty *arr = direct ? root->ty : ty_of_member(m->cx, root->ty, s->chain_fields[0], f->generics);
         const Dcl **fields = s->chain_fields + !direct;
         LfpArrChain chain;
@@ -6045,15 +6047,22 @@ typedef struct MapCheck {
     IrValue *bias, *count;
 } MapCheck;
 
+typedef struct MapStorage {
+    HoistGroup header;
+    IrValue *base, *count;
+} MapStorage;
+
 typedef struct MapLoop {
     IrModule *m;
     IrBlock *head, *pre, *path[2 * MAP_STREAMS + 2];
     uint32_t length;
-    IrInst *choice, *tail;
+    IrInst *choice, *tail, *unique;
     IrValue *iv, *limit, *start;
     const Dcl *iv_field, *copy_field;
     const Ty *lane;
     IrInst *store;
+    MapStorage storage[MAP_STREAMS];
+    uint32_t nstorage;
     MapStream streams[MAP_STREAMS];
     IrValue *scalars[MAP_SCALARS];
     MapCheck checks[MAP_CHECKS];
@@ -6091,6 +6100,11 @@ static bool map_iv(const MapLoop *l, const IrValue *v) {
     if (v && v == l->iv) return true;
     if (!v || !v->def || v->def->op != IR_STRUCT_EXTRACT_OP || v->ty != l->iv->ty) return false;
     IrValue *box = v->def->operands[0];
+    if (l->unique && !box->def && box->block != l->head && !map_outside(l, box) &&
+        box->block->preds.count == 1 && box->index == 0) {
+        IrInst *br = box->block->preds.items[0]->last;
+        if (br->op == IR_BR_OP && br->operand_count == 1) box = br->operands[0];
+    }
     if (l->iv_field && v->def->at.decl == l->iv_field && box == l->head->params.items[0]) return true;
     const Dcl *field;
     return box->def && box->def->op == IR_STRUCT_OP && box->def->operand_count == 1 &&
@@ -6154,6 +6168,101 @@ static bool map_layout(const MapLoop *l, const Ty *ty) {
            tl_parts(l->m->cx, ty, gen, &parts, &count) && count == 1 && parts[0] == l->lane &&
            tl_field_offset(l->m->cx, ty, NULL, 0, gen, &offset) && offset == 0 &&
            t->size == (1u << l->shift) && t->stride == t->size;
+}
+
+/* Keep a single successful uniqueness edge. The store must use this
+ * very field, and its checked address must come from the same projection. */
+static bool map_unique_edge(MapLoop *l, IrInst *br) {
+    IrInst *u = br->operands[0]->def;
+    if (l->unique || !u || u->op != IR_IS_UNIQUE_OP || u->operand_count != 1 ||
+        u != br->prev || u->results[0]->uses != 1 || br->at.succs[0].block == br->at.succs[1].block)
+        return false;
+    l->unique = u;
+    return true;
+}
+
+static bool map_output_storage(MapLoop *l, GuardedSite *site) {
+    IrInst *u = l->unique, *load = site->bits_val->def;
+    if (!u || u->block->last->at.succs[0].block != site->bb || site->elem_store != l->store ||
+        !load || load->op != IR_LOAD_OP || load->block != u->block || !(load->at.flags & IR_F_TRIVIAL))
+        return false;
+    IrInst *cast = load->operands[0]->def;
+    if (!cast || cast->op != IR_POINTER_TO_ADDRESS_OP) return false;
+    IrInst *ptr = cast->operands[0]->def;
+    if (!ptr || ptr->op != IR_ADDRESS_TO_POINTER_OP || ptr->operands[0] != u->operands[0] ||
+        !record_field_chain_addr(u->operands[0], &site->arr_root, site->chain_fields, &site->chain_n) ||
+        site->chain_n != 4) return false;
+    ptrset_add(l->arena, &l->matched, u);
+    return true;
+}
+
+/* A directly checked element can share a header with another access to
+ * the same field. Keep the exact count, address and checked index together.
+ * The caller must prove that nothing on the fast path can replace the field. */
+static bool map_storage(MapLoop *l, IrValue **base, IrValue *idx, IrValue *bias, const Ty *elem,
+                        bool output) {
+    IrInst *rp = (*base)->def;
+    if (!rp || rp->op != IR_INDEX_RAW_POINTER_OP) return false;
+    IrInst *ptr = rp->operands[0]->def;
+    if (!is_bi(ptr, "inttoptr_RawPointer") || ptr->operand_count != 1) return false;
+    IrInst *mask = ptr->operands[0]->def;
+    if (!is_bi(mask, "and_Int64") || mask->operand_count != 2) return false;
+    IrValue *bits = mask->operands[0];
+    GuardedSite site = {.bb = rp->block, .bits_val = bits};
+    if (!match_fast_bounds_block(site.bb, bits, &site) || site.base_rp != rp || site.idx_w != idx ||
+        !(site.count_load->at.flags & IR_F_TRIVIAL)) return false;
+    if (output ? !map_output_storage(l, &site) : !borrowed_array_field(&site)) return false;
+    IrValue *root = site.arr_root;
+    IrFunc *f = l->head->func;
+    if (root->def && root->def->op == IR_LOAD_OP && (root->def->at.flags & IR_F_TRIVIAL) &&
+        root->def->block == site.bb) {
+        ptrset_add(l->arena, &l->reads, root->def);
+        root = site.arr_root = strip_addr_root(root->def->operands[0]);
+        if (!is_local_alloc(root)) return false;
+    }
+    if (!map_outside(l, root)) return false;
+    if (root->is_addr) {
+        if (!initialized_record(root)) return false;
+    } else if (root->def ? root->def->op != IR_BEGIN_BORROW_OP : root->block != f->blocks.items[0]) {
+        return false;
+    }
+    const Ty *arr = ty_of_member(l->m->cx, root->ty, site.chain_fields[0], f->generics);
+    LfpArrChain chain;
+    if (!resolve_lfp_arr_chain(l->m->cx, f->generics, arr, elem, &chain) ||
+        arr->as.nominal.arg_count != 1 || site.chain_fields[1] != chain.buffer_field ||
+        site.chain_fields[2] != chain.storage_field || site.chain_fields[3] != chain.raw_field)
+        return false;
+    uint32_t k = 0;
+    while (k < l->nstorage && !same_array_path(&l->storage[k].header, &site)) ++k;
+    if (k == MAP_STREAMS) return false;
+    MapStorage *s = &l->storage[k];
+    if (k == l->nstorage) {
+        ++l->nstorage;
+        s->header.arr_root = root;
+        s->header.chain_n = site.chain_n;
+        memcpy(s->header.chain_fields, site.chain_fields, sizeof site.chain_fields);
+        s->base = *base;
+        s->count = site.count_load->results[0];
+    }
+    if (output) s->header.need_unique = true;
+    *base = s->base;
+    ptrset_add(l->arena, &l->reads, site.count_load);
+    ptrset_add(l->arena, &l->matched, site.oob_fail);
+    return map_check(l, bias, s->count);
+}
+
+/* Only the checked entry may read the headers. A failed header test gives
+ * a zero count, so a nonempty interval always resumes the original loop. */
+static void map_headers(MapLoop *l) {
+    const Ty *bit = ty_builtin(l->m->cx, "Int1"), *raw = ty_builtin(l->m->cx, "RawPointer");
+    for (uint32_t k = 0; k < l->nstorage; ++k) {
+        MapStorage *s = &l->storage[k];
+        l->pre = emit_array_header(l->m, l->head->func, l->pre, &s->header, l->iv->ty, bit, raw);
+        for (uint32_t j = 0; j < l->nstreams; ++j)
+            if (l->streams[j].base == s->base) l->streams[j].base = s->header.hoisted_base;
+        for (uint32_t j = 0; j < l->nchecks; ++j)
+            if (l->checks[j].count == s->count) l->checks[j].count = s->header.hoisted_count;
+    }
 }
 
 /* The pointer subscript addressors are affine only for their actual
@@ -6245,8 +6354,10 @@ static int map_stream(MapLoop *l, IrValue *addr) {
         } else if (!map_pointer(l, ip, addr->ty, &base, &pointer_field, &idx)) return -1;
     } else return -1;
     if ((!pointer_field && !base->is_addr && !is_builtin_ty(base->ty, "RawPointer")) ||
-        !map_invariant(l, base) || !map_index(l, idx, &bias) || !map_check(l, bias, NULL))
-        return -1;
+        !map_index(l, idx, &bias) || !map_check(l, bias, NULL)) return -1;
+    if (!map_invariant(l, base) &&
+        (!l->unique || p->op != IR_INDEX_ADDR_OP ||
+         !map_storage(l, &base, idx, bias, addr->ty, addr == l->store->operands[1]))) return -1;
     for (uint32_t k = 0; k < l->nstreams; ++k)
         if (l->streams[k].base == base && l->streams[k].bias == bias) return (int)k;
     if (l->nstreams == MAP_STREAMS) return -1;
@@ -6374,7 +6485,7 @@ static bool map_choice(MapLoop *l) {
     return true;
 }
 
-/* Follow straight-line edge forwarding. Stop at the actual backedge.
+/* Follow straight-line forwarding and a checked store to the backedge.
  * A same-target conditional is accepted only as the final stored select. */
 static IrBlock *map_path(MapLoop *l, IrBlock *bb, IrDom *dom) {
     if (bb->params.count || bb->preds.count != 1) return NULL;
@@ -6387,8 +6498,19 @@ static IrBlock *map_path(MapLoop *l, IrBlock *bb, IrDom *dom) {
         if (t->op == IR_BR_OP && t->at.succ_count == 1) {
             IrBlock *next = t->at.succs[0].block;
             if (next == l->head) return t->operand_count == 1 ? bb : NULL;
-            if (next->preds.count != 1 || l->choice) return NULL;
+            if (l->choice) return NULL;
+            if (next->preds.count != 1) {
+                if (!l->unique || next->preds.count != 2 || next->params.count) return NULL;
+                IrInst *guard = l->unique->block->last;
+                IrInst *slow = guard->at.succs[1].block->last;
+                if (guard->at.succs[0].block != bb || !slow || slow->op != IR_BR_OP ||
+                    slow->at.succs[0].block != next) return NULL;
+            }
             bb = next;
+        } else if (t->op == IR_COND_BR_OP && t->operand_count == 1 && !l->choice &&
+                   !l->m->cx->options->debug_variables && map_unique_edge(l, t)) {
+            bb = t->at.succs[0].block;
+            if (bb->preds.count != 1) return NULL;
         } else if (t->op == IR_COND_BR_OP && t->at.succ_count == 2 && !l->choice &&
                    t->at.succs[0].block == t->at.succs[1].block) {
             bb = t->at.succs[0].block;
@@ -6452,8 +6574,11 @@ static bool map_guard_op(const MapLoop *l, IrInst *i) {
                      i->op == IR_END_BORROW_OP ? IR_LOAD_BORROW_OP : IR_ALLOC_STACK_OP;
         return v->def && v->def->op == start && !map_outside(l, v);
     }
+    case IR_IS_UNIQUE_OP: return i == l->unique;
     case IR_BUILTIN_OP:
-        return i == l->tail->operands[0]->def || is_bi(i, "castBitPatternFromBridgeObject");
+        return (l->tail && i == l->tail->operands[0]->def) || is_bi(i, "castBitPatternFromBridgeObject") ||
+               is_bi(i, "and_Int64") || is_bi(i, "inttoptr_RawPointer") ||
+               is_bi(i, "cmp_ne_Int64") || is_bi(i, "cmp_eq_Int64") || is_bi(i, "or_Int1");
     default: return false;
     }
 }
@@ -6487,10 +6612,10 @@ static bool map_exit_independent(const MapLoop *l, IrDom *dom, IrBlock *exit) {
     return true;
 }
 
-/* Follow the successful side of a chain of checked accesses. The last
- * block advances the induction variable and branches back directly. Every
- * omitted edge must be impossible for the entire interval. */
-static bool map_guarded_path(MapLoop *l, IrDom *dom, bool allow_conditional_entry) {
+/* Follow the successful side of a chain of checked accesses. A fold may
+ * have a conditional entry. A map may guard its only write with a uniqueness
+ * test. Every omitted edge must be impossible for the entire interval. */
+static bool map_guarded_path(MapLoop *l, IrDom *dom, bool fold) {
     IrBlock *h = l->head, *bb = h;
     while (l->length < sizeof l->path / sizeof l->path[0]) {
         if (!bb->last || !ir_dominates(dom, h, bb) || bb->params.count > 1) return false;
@@ -6509,8 +6634,10 @@ static bool map_guarded_path(MapLoop *l, IrDom *dom, bool allow_conditional_entr
             l->tail = t;
             break;
         }
-        if (t->operand_count != 1 || !is_bi(t->operands[0]->def, "cmp_uge_Int64")) return false;
-        bb = t->at.succs[1].block;
+        if (t->operand_count != 1) return false;
+        if (is_bi(t->operands[0]->def, "cmp_uge_Int64")) bb = t->at.succs[1].block;
+        else if (!fold && map_unique_edge(l, t)) bb = t->at.succs[0].block;
+        else return false;
     }
     IrInst *t = l->tail;
     if (!t || t->at.succs[0].count != 1 || t->at.succs[0].first != 1) return false;
@@ -6518,7 +6645,7 @@ static bool map_guarded_path(MapLoop *l, IrDom *dom, bool allow_conditional_entr
     IrInst *entry = pre->last;
     if (!entry || !ir_dominates(dom, pre, h) || pre == h) return false;
     if (entry->op != IR_BR_OP &&
-        (!allow_conditional_entry || entry->op != IR_COND_BR_OP || entry->at.number != IR_OPEN ||
+        (!fold || entry->op != IR_COND_BR_OP || entry->at.number != IR_OPEN ||
          entry->at.succs[0].block != h || entry->at.succs[1].block == h)) return false;
     if (entry->at.succs[0].count != 1) return false;
     IrSucc exit = t->at.succs[1];
@@ -6554,8 +6681,8 @@ static bool map_guarded_path(MapLoop *l, IrDom *dom, bool allow_conditional_entr
         return false;
     for (uint32_t k = 0; k < l->length; ++k) {
         IrBlock *part = l->path[k];
-        if (part != bb && part->last->op == IR_COND_BR_OP && !map_prove_trap(l, part->last))
-            return false;
+        if (part != bb && part->last->op == IR_COND_BR_OP &&
+            part->last->operands[0]->def != l->unique && !map_prove_trap(l, part->last)) return false;
         for (IrInst *i = part->first; i != part->last; i = i->next) {
             if (i->op != IR_STORE_OP) continue;
             if (l->store || !(i->at.flags & IR_F_TRIVIAL)) return false;
@@ -6571,9 +6698,16 @@ static bool map_guarded(MapLoop *l, IrDom *dom) {
 
 static bool map_match(MapLoop *l, IrDom *dom) {
     IrBlock *h = l->head;
-    if (!h->last || h->last->op != IR_COND_BR_OP || h->last->at.succ_count != 2 ||
-        h->preds.count != 2 || h->params.count != 1 || h->params.items[0]->is_addr ||
-        h->params.items[0]->own != IR_NONE) return false;
+    if (!h->last || h->preds.count != 2 || h->params.count != 1 ||
+        h->params.items[0]->is_addr || h->params.items[0]->own != IR_NONE) return false;
+    if (!l->m->cx->options->debug_variables) {
+        IrInst *check = h->last;
+        if (check->op == IR_BR_OP) check = check->at.succs[0].block->last;
+        if (check && check->op == IR_COND_BR_OP && check->operand_count == 1 &&
+            check->operands[0]->def && check->operands[0]->def->op == IR_IS_UNIQUE_OP)
+            return map_guarded(l, dom);
+    }
+    if (h->last->op != IR_COND_BR_OP || h->last->at.succ_count != 2) return false;
     if (h->last->at.succs[0].block == h && !l->m->cx->options->debug_variables)
         return map_guarded(l, dom);
     if (h->last->operand_count != 1) return false;
@@ -6629,7 +6763,12 @@ static bool map_match(MapLoop *l, IrDom *dom) {
     for (IrInst *i = h->first; i != h->last; i = i->next)
         if (i != cmp && i->op != IR_STRUCT_EXTRACT_OP && i->op != IR_INTEGER_LITERAL_OP &&
             i->op != IR_DEBUG_VALUE_OP) return false;
-    for (IrInst *i = latch->first; i != latch->last; i = i->next) {
+    IrBlock *writer = latch;
+    if (l->unique) {
+        if (reverse || !is_bi(cmp, "cmp_slt_Int64")) return false;
+        writer = l->unique->block->last->at.succs[0].block;
+    }
+    for (IrInst *i = writer->first; i != writer->last; i = i->next) {
         if (i->op != IR_STORE_OP) continue;
         if (l->store || !(i->at.flags & IR_F_TRIVIAL)) return false;
         l->store = i;
@@ -6670,16 +6809,17 @@ static bool map_body(MapLoop *l) {
     l->shift = (l->kind == 'd' || l->kind == 'l') ? 3 : 2;
     if (map_stream(l, l->store->operands[1]) != 0 ||
         !(l->choice ? map_choice(l) : map_expression(l, value))) return false;
+    if (l->unique && !ptrset_has(&l->matched, l->unique)) return false;
     if (l->nops && !l->reads.items.count) return false;
     if (!l->nops && l->expr[0] != '1' && l->expr[0] != 'x') return false;
     for (uint32_t k = 0; k < l->length; ++k) {
         IrBlock *bb = l->path[k];
         for (IrInst *i = bb->first; i != bb->last; i = i->next) {
             if (i->op == IR_COND_FAIL_OP) {
-                if (l->tail && map_outside(l, i->operands[0]))
+                if ((l->tail || l->unique) && map_outside(l, i->operands[0]))
                     ptrset_add(l->arena, &l->traps, i->operands[0]);
-                else if (!map_prove_trap(l, i)) return false;
-            } else if (!map_clean(l, i) && !(l->tail && map_guard_op(l, i))) return false;
+                else if (!ptrset_has(&l->matched, i) && !map_prove_trap(l, i)) return false;
+            } else if (!map_clean(l, i) && !((l->tail || l->unique) && map_guard_op(l, i))) return false;
         }
     }
     return true;
@@ -6775,6 +6915,23 @@ static bool map_version(MapLoop *l) {
     IrFunc *fn = map_leaf(l->m, l->arena, l->lane, l->kind, l->expr, l->nstreams, l->nscalars);
     if (!fn) return false;
     IrB b = {.m = l->m, .f = l->head->func, .loc = l->store->loc, .implicit = true};
+    if (l->nstorage) {
+        if (!l->tail) {
+            /* This header can exit without touching any array. */
+            ir_remove(l->pre->last);
+            irb_at(&b, l->pre);
+            IrValue *first = l->iv_field ? irb_field(&b, l->start, l->iv_field) : l->start;
+            IrValue *run = map_binary(&b, "cmp_slt_Int64", ty_builtin(l->m->cx, "Int1"),
+                                      first, map_hoist(&b, l, l->limit));
+            l->pre = irb_block(&b);
+            IrSucc test[] = {{l->pre, 1, 0}, {l->head, 1, 1}};
+            irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){run, l->start}, 2,
+                     &(IrAttrs){.succs = test, .succ_count = 2}, NULL, 0);
+            irb_at(&b, l->pre);
+            irb_br(&b, l->head, &l->start, 1);
+        }
+        map_headers(l);
+    }
     IrBlock *fast = irb_block(&b);
     IrInst *old = l->pre->last;
     detach_inst(old);
@@ -7295,7 +7452,7 @@ static bool version_indexed_dots(IrModule *m, IrFunc *f, Arena *arena) {
  * element order, including when input and output streams overlap. */
 typedef struct StridedProduct {
     MapLoop loop;
-    IrValue *counter, *stride, *scalar;
+    IrValue *counter, *stride, *scalar, *invariant;
     IrInst *step;
     uint32_t broadcast;
     bool fold, subtract;
@@ -7314,8 +7471,7 @@ static bool strided_stream(StridedProduct *p, IrValue *addr, uint32_t stream) {
     IrInst *at = addr->def;
     if (!at || at->op != IR_INDEX_ADDR_OP || !map_layout(l, addr->ty)) return false;
     IrInst *cast = at->operands[0]->def;
-    if (!cast || cast->op != IR_POINTER_TO_ADDRESS_OP || !map_outside(l, cast->operands[0]))
-        return false;
+    if (!cast || cast->op != IR_POINTER_TO_ADDRESS_OP) return false;
     IrValue *idx = at->operands[1], *bias = NULL;
     IrInst *add = map_add(idx), *mul = stride_mul(idx);
     if (add) {
@@ -7333,12 +7489,14 @@ static bool strided_stream(StridedProduct *p, IrValue *addr, uint32_t stream) {
     p->stride = stride;
     ptrset_add(l->arena, &l->matched, mul);
     l->streams[stream] = (MapStream){.base = cast->operands[0], .bias = bias};
+    if (!map_outside(l, cast->operands[0]))
+        return map_storage(l, &l->streams[stream].base, idx, bias, addr->ty, stream == 3);
     bool checked = false;
     for (uint32_t j = 0; j < l->length && l->path[j] != at->block; ++j) {
         IrInst *t = l->path[j]->last;
         if (t->op != IR_COND_BR_OP) continue;
         IrInst *cmp = t->operands[0]->def;
-        if (cmp->operands[0] != idx) continue;
+        if (cmp == l->unique || cmp->operands[0] != idx) continue;
         if (!map_invariant(l, cmp->operands[1]) || !map_check(l, bias, cmp->operands[1]))
             return false;
         ptrset_add(l->arena, &l->matched, cmp);
@@ -7358,7 +7516,7 @@ static bool strided_clean(StridedProduct *p) {
             return false;
         for (IrInst *i = bb->first; i != bb->last; i = i->next) {
             if (i == p->step || map_clean(l, i) || map_guard_op(l, i) ||
-                is_bi(i, "and_Int64") || is_bi(i, "inttoptr_RawPointer")) continue;
+                (i->op == IR_COND_FAIL_OP && ptrset_has(&l->matched, i))) continue;
             if (i->op != IR_COND_FAIL_OP) return false;
             IrInst *flag = i->operands[0]->def;
             if (!flag || flag->op != IR_TUPLE_EXTRACT_OP || flag->at.index != 1) return false;
@@ -7407,6 +7565,8 @@ static bool strided_path(StridedProduct *p, IrDom *dom) {
         if (br->op == IR_BR_OP) bb = br->at.succs[0].block;
         else if (br->op == IR_COND_BR_OP && br->operand_count == 1 &&
                  is_bi(br->operands[0]->def, "cmp_uge_Int64")) bb = br->at.succs[1].block;
+        else if (br->op == IR_COND_BR_OP && br->operand_count == 1 &&
+                 map_unique_edge(l, br)) bb = br->at.succs[0].block;
         else return false;
     }
     if (!p->step || !l->store || !map_outside(l, l->limit) || !map_outside(l, p->counter))
@@ -7437,6 +7597,12 @@ static bool match_strided_product(StridedProduct *p, IrDom *dom) {
     ptrset_add(l->arena, &l->matched, mul);
     IrValue *inputs[] = {add->operands[0], mul->operands[0], mul->operands[1]};
     for (uint32_t k = 0; k < 3; ++k) {
+        if (map_invariant(l, inputs[k])) {
+            if (p->scalar || p->invariant) return false;
+            p->invariant = inputs[k];
+            p->broadcast = k;
+            continue;
+        }
         IrValue *v = dot_origin(l, inputs[k]);
         if (!v || map_outside(l, v) || !v->def || v->def->op != IR_LOAD_OP ||
             !(v->def->at.flags & IR_F_TRIVIAL) || !map_layout(l, v->ty)) return false;
@@ -7444,7 +7610,7 @@ static bool match_strided_product(StridedProduct *p, IrDom *dom) {
         IrValue *addr = v->def->operands[0];
         if (addr->def && addr->def->op == IR_BEGIN_ACCESS_OP) addr = addr->def->operands[0];
         if (is_local_alloc(addr)) {
-            if (p->scalar || !map_outside(l, addr) ||
+            if (p->scalar || p->invariant || !map_outside(l, addr) ||
                 (addr->ty != l->lane && !find_single_field(l->m->cx, addr->ty, &l->copy_field)))
                 return false;
             p->scalar = addr;
@@ -7454,6 +7620,7 @@ static bool match_strided_product(StridedProduct *p, IrDom *dom) {
     if (dst->def && dst->def->op == IR_BEGIN_ACCESS_OP) dst = dst->def->operands[0];
     p->fold = dst == p->scalar;
     if (p->fold ? p->broadcast != 0 : !strided_stream(p, dst, 3)) return false;
+    if (l->nstorage && !p->fold && !l->unique) return false;
     l->nstreams = p->fold ? 3 : 4;
     return strided_clean(p) && dot_private_sum(l->head->func, p->counter) &&
            (!p->scalar || dot_private_sum(l->head->func, p->scalar));
@@ -7466,6 +7633,18 @@ static void emit_strided_product(StridedProduct *p) {
     ir_remove(l->pre->last);
     const Ty *word = l->iv->ty, *bit = ty_builtin(l->m->cx, "Int1");
     IrValue *zero = irb_int(&b, word, 0), *one = irb_int(&b, word, 1);
+    IrValue *initial = irb_load(&b, p->counter, IR_F_TRIVIAL);
+    IrValue *entry = map_binary(&b, "cmp_eq_Int64", bit, initial, zero);
+    entry = map_binary(&b, "and_Int1", bit, entry, map_binary(&b, "cmp_sgt_Int64", bit, l->limit, zero));
+    if (l->nstorage) {
+        l->pre = irb_block(&b);
+        irb_cond_br(&b, entry, l->pre, l->head);
+        irb_at(&b, l->pre);
+        irb_br(&b, l->head, NULL, 0);
+        map_headers(l);
+        ir_remove(l->pre->last);
+        irb_at(&b, l->pre);
+    }
     IrValue *stride = map_hoist(&b, l, p->stride);
     const Ty *pair = ty_tuple(l->m->cx, (TyElem[]){{.type = word}, {.type = bit}}, 2);
     IrValue *prod = emit_bi(&b, "smul_with_overflow_Int64", pair,
@@ -7477,10 +7656,8 @@ static void emit_strided_product(StridedProduct *p) {
     IrValue *last = map_binary(&b, "sub_Int64", word, span, stride);
     IrValue *end = map_binary(&b, "add_Int64", word, last, one);
     IrValue *ok = map_interval(l, b, zero, end, end, 1);
-    IrValue *initial = irb_load(&b, p->counter, IR_F_TRIVIAL);
-    ok = map_binary(&b, "and_Int1", bit, ok, map_binary(&b, "cmp_eq_Int64", bit, initial, zero));
+    if (!l->nstorage) ok = map_binary(&b, "and_Int1", bit, ok, entry);
     ok = map_binary(&b, "and_Int1", bit, ok, map_binary(&b, "cmp_sgt_Int64", bit, stride, zero));
-    ok = map_binary(&b, "and_Int1", bit, ok, map_binary(&b, "cmp_sgt_Int64", bit, l->limit, zero));
     irb_cond_br(&b, ok, start, l->head);
 
     irb_at(&b, start);
@@ -7494,6 +7671,7 @@ static void emit_strided_product(StridedProduct *p) {
         IrValue *v = irb_load(&b, p->scalar, IR_F_TRIVIAL);
         inputs[p->broadcast] = l->copy_field ? irb_field(&b, v, l->copy_field) : v;
     }
+    if (p->invariant) inputs[p->broadcast] = map_hoist(&b, l, p->invariant);
     irb_br(&b, body, (IrValue *[]){zero, inputs[0]}, p->fold ? 2 : 1);
     irb_at(&b, body);
     IrValue *iv = irb_param(&b, body, word, false, IR_NONE);

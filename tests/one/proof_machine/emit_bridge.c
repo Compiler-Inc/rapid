@@ -1145,6 +1145,52 @@ static bool check_t10_sched_and_switch_invariants(int *checks) {
         return false;
     }
 
+    /* A parameter can reuse the last stack probe's slot before the entry block.
+     * Exercise the actual prologue and scheduler independently of frame packing. */
+    for (uint32_t size = 4096; ok && size <= 8192; size += 4096) {
+        IrBlock entry = {0};
+        IrBlock *blocks[] = {&entry};
+        IrFunc fn = {.symbol = "probe_spill", .blocks = {.items = blocks, .count = 1}, .block_count = 1};
+        EmPlan plan = {.base = 29, .frame_bytes = size};
+        EmFnState state = {.mark = one_mark(cx)};
+        int label;
+        EmFn e = {.em = em, .cx = cx, .f = &fn, .frame = EM_SYNC, .state = &state,
+                  .plan = &plan, .labels = &label};
+        label = em_label(&e);
+        uint32_t start = em_pc(&e);
+        em_frame_open(&e);
+        em_word(&e, 0xf90003f4u); /* str x20, [sp] */
+        em_place(&e, label);
+        em_word(&e, 0xf94003e0u); /* ldr x0, [sp] */
+        em_frame_close(&e);
+        if (!em_patch_branches(&e) || !em_ok(&e)) { ok = false; break; }
+
+        MeSec *sec = me_section(em->me, cg->secs.text);
+        pm_term_reset();
+        PmArmState s;
+        memset(&s, -1, sizeof s);
+        s.sp = pm_E = pm_var(64, "sp");
+        s.low = 0;
+        s.x[29] = pm_var(64, "fp");
+        s.x[30] = pm_var(64, "lr");
+        int arg = s.x[20] = pm_var(64, "arg");
+        for (uint32_t p = start; p < em_pc(&e); p += 4) {
+            uint32_t word;
+            memcpy(&word, sec->data + p, 4);
+            PmStep step = pm_arm_step(&s, word);
+            if (step.kind != (p + 4 == em_pc(&e) ? PM_S_RET : PM_S_NEXT)) {
+                fprintf(stderr, "probe_spill(%u) at %08x: %s\n", size, word, step.why);
+                ok = false;
+                break;
+            }
+        }
+        if (ok && s.x[0] != arg) {
+            fprintf(stderr, "probe_spill(%u) lost the incoming parameter\n", size);
+            ok = false;
+        }
+        (*checks)++;
+    }
+
     /* 1. Redundant ubfx + and#1+cbz->tbz + cmp#0+b.eq->cbz + non-adjacent cset+tbz->b.cc */
     {
         IrBlock blk = {0};

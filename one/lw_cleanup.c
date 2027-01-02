@@ -6,9 +6,17 @@
 
 static void run_destroy(LwFn *f, void *v, bool on_error) { (void)on_error; irb_destroy(&f->b, v); }
 static void run_destroy_addr(LwFn *f, void *v, bool on_error) { (void)on_error; irb_destroy_addr(&f->b, v); }
-static void run_dealloc(LwFn *f, void *v, bool on_error) { (void)on_error; irb_dealloc_stack(&f->b, v); }
 static void run_end_borrow(LwFn *f, void *v, bool on_error) { (void)on_error; irb_end_borrow(&f->b, v); }
 static void run_end_access(LwFn *f, void *v, bool on_error) { (void)on_error; irb_end_access(&f->b, v); }
+
+/* A pack precedes its elements on the stack. If a read keeps their memory,
+ * the pack must wait for the same scope to end. */
+static void run_dealloc(LwFn *f, void *data, bool on_error) {
+    (void)on_error;
+    IrValue *v = data;
+    if (v->def && v->def->op == IR_ALLOC_PACK_OP) irb_inst(&f->b, IR_DEALLOC_PACK_OP, &v, 1, NULL, NULL, 0);
+    else irb_dealloc_stack(&f->b, v);
+}
 
 bool lw_frees_stack(LwCleanupFn run) { return run == run_dealloc; }
 bool lw_ends_access(LwCleanupFn run) { return run == run_end_access; }

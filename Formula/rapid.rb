@@ -1,9 +1,9 @@
 class Rapid < Formula
   desc "Unified Swift compiler, build driver, linker, and SDK manager written in C23"
   homepage "https://github.com/Compiler-Inc/rapid"
-  url "https://github.com/Compiler-Inc/rapid/releases/download/v1.0.0/rapid-1.0.0-macos-arm64.tar.gz"
-  sha256 "6bfac90dda83b4920d2012cb1d1d3c57d06fb472e3c86f2bfb62d1ac0a0718ed"
-  version "1.0.0"
+  url "__RAPID_URL__"
+  sha256 "REPLACE_WITH_RELEASE_SHA256"
+  version "__RAPID_VERSION__"
 
   depends_on :macos
   depends_on arch: :arm64

@@ -977,6 +977,11 @@ const Ty *tq_default_type(OneCx *cx, const Dcl *func, uint32_t number) {
     return f ? tq_fixed_by_default(f, func, p, p->expr) : ty_unknown(cx);
 }
 
+bool tq_in_progress(OneCx *cx) {
+    const TqModule *mod = cx && cx->module ? cx->module->checker : NULL;
+    return mod && !mod->failed && !mod->ok && !mod->why;
+}
+
 const Ty *tq_infer_binding(OneCx *cx, const AstDecl *var, uint32_t sub, const Dcl *scope) {
     TqModule *mod = tq_module(cx);
     if (!mod || !mod->ok) return ty_unknown(cx);

@@ -199,7 +199,11 @@ static Run run(Arena *a, const char *const *argv, char *const *env, const char *
     posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_adddup2(&actions, fds[0][1], 1);
     posix_spawn_file_actions_adddup2(&actions, merge ? fds[0][1] : fds[1][1], 2);
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (cwd) posix_spawn_file_actions_addchdir(&actions, cwd);
+#else
+    if (cwd) posix_spawn_file_actions_addchdir_np(&actions, cwd);
+#endif
     posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK);
     posix_spawnattr_setpgroup(&attr, 0);
     posix_spawnattr_setsigmask(&attr, &none);

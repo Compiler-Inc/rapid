@@ -6,6 +6,7 @@
  */
 #include "ir_sequence.h"
 #include "ir_loop.h"
+#include "ir_opt.h"
 #include "ir_opt_inlinable.h"
 #include "ir_specialize.h"
 #include "tl.h"
@@ -29,7 +30,7 @@ static bool array_value(OneCx *cx, const Ty *ty) {
            dcl_is_known(cx, ty_decl(ty), DCL_K_ARRAY) && value_element(cx, ty->as.nominal.args[0]);
 }
 
-static bool scalar_step(const IrInst *i) {
+bool ir_sequence_scalar_step(const IrInst *i) {
     switch (i->op) {
     case IR_INTEGER_LITERAL_OP: case IR_STRUCT_OP: case IR_STRUCT_EXTRACT_OP:
     case IR_TUPLE_OP: case IR_TUPLE_EXTRACT_OP: case IR_COND_FAIL_OP:
@@ -63,7 +64,7 @@ static bool predicate(const IrValue *v) {
         f->generics || !f->sig || f->sig->async || f->sig->caller_iso || f->sig->erased_iso) return false;
     for (uint32_t k = 0; k < f->blocks.count; ++k) {
         for (IrInst *i = f->blocks.items[k]->first; i; i = i->next) {
-            if (scalar_step(i)) continue;
+            if (ir_sequence_scalar_step(i)) continue;
             if (i->op != IR_LOAD_OP || !(i->at.flags & IR_F_TRIVIAL)) return false;
             const IrValue *addr = i->operands[0];
             if (addr->def || addr->block != f->blocks.items[0]) return false;
@@ -84,7 +85,7 @@ static bool query_body(OneCx *cx, const IrFunc *f, unsigned depth, unsigned *bud
         for (const IrInst *i = f->blocks.items[k]->first; i; i = i->next) {
             if (!*budget) return false;
             --*budget;
-            if (scalar_step(i)) continue;
+            if (ir_sequence_scalar_step(i)) continue;
             switch (i->op) {
             case IR_ALLOC_STACK_OP: case IR_DEALLOC_STACK_OP:
             case IR_LOAD_OP: case IR_STORE_OP: case IR_COPY_ADDR_OP:
@@ -226,7 +227,7 @@ static bool region(OneCx *cx, IrLoop *loop, IrInst *call, IrInst **start, IrInst
     return true;
 }
 
-static void split_before(IrInst *first, IrBlock *tail) {
+void ir_sequence_split(IrInst *first, IrBlock *tail) {
     IrBlock *head = first->block;
     tail->first = first;
     tail->last = head->last;
@@ -234,10 +235,7 @@ static void split_before(IrInst *first, IrBlock *tail) {
     if (first->prev) first->prev->next = NULL;
     else head->first = NULL;
     first->prev = NULL;
-    for (IrInst *i = first; i; i = i->next) {
-        i->block = tail;
-        for (uint32_t j = 0; j < i->result_count; ++j) i->results[j]->block = tail;
-    }
+    ir_opt_set_tail_block(first, tail);
 }
 
 /* Keep the first evaluation at its original point. This avoids speculating
@@ -256,8 +254,8 @@ static void reuse(IrFunc *f, Arena *a, IrLoop *loop, IrInst *call, IrInst *first
     IrValue **by = ONE_NEW_N(a, IrValue *, f->value_count);
     by[call->results[0]->id] = result;
     ir_replace_uses(f, by);
-    split_before(end, join);
-    split_before(first, work);
+    ir_sequence_split(end, join);
+    ir_sequence_split(first, work);
     if (latch == head) latch = join;
 
     irb_at(&b, head);
@@ -289,7 +287,11 @@ bool ir_sequence_reuse(IrModule *m, IrFunc *f, Arena *arena) {
     for (uint32_t k = 0; k < f->blocks.count; ++k) {
         IrBlock *bb = f->blocks.items[k];
         for (IrInst *i = bb->first; i; i = i->next) {
-            if (i->op != IR_APPLY_OP || !query(m->cx, i)) continue;
+            if (i->op != IR_APPLY_OP) continue;
+            const IrInst *ref = i->operands[0]->def;
+            bool fold = !i->result_count && i->operand_count == 5 && ref && ref->op == IR_FUNCTION_REF_OP &&
+                        dcl_is_known(m->cx, ref->at.func->decl, DCL_K_SEQUENCE_REDUCE);
+            if (!fold && !query(m->cx, i)) continue;
             if (!info) info = ir_loop_build(f, NULL, arena);
             if (info->has_irreducible_cycles) return false;
             IrLoop *loop = ir_loop_of(info, bb);
@@ -299,8 +301,10 @@ bool ir_sequence_reuse(IrModule *m, IrFunc *f, Arena *arena) {
             IrBlock *latch = ir_loop_single_latch(loop);
             if (!latch || latch->last->op != IR_BR_OP || !ir_dom_dominates(info->dom, bb, latch)) continue;
             IrInst *first, *end;
-            if (!region(m->cx, loop, i, &first, &end)) continue;
-            reuse(f, arena, loop, i, first, end);
+            if (fold) {
+                if (!ir_sequence_reduce_region(m->cx, loop, i, &first, &end)) continue;
+            } else if (!region(m->cx, loop, i, &first, &end)) continue;
+            reuse(f, arena, loop, fold ? i->next : i, first, end);
             return true;
         }
     }
@@ -549,8 +553,8 @@ static void use_positions(IrB *b, IndexDistance *d, Arena *arena) {
     IrValue **by = ONE_NEW_N(arena, IrValue *, b->f->value_count);
     by[d->call->results[0]->id] = result;
     ir_replace_uses(b->f, by);
-    split_before(d->last->next, join);
-    split_before(d->first, slow);
+    ir_sequence_split(d->last->next, join);
+    ir_sequence_split(d->first, slow);
     irb_at(b, head);
     IrValue *from = d->from->position, *to = d->to->position;
     IrValue *bits = irb_builtin(b, "or_Int64", NULL, word, (IrValue *[]){from, to}, 2);
@@ -596,7 +600,7 @@ static bool scalar_body_step(OneCx *cx, const IrInst *i) {
     case IR_FUNCTION_REF_OP: case IR_METATYPE_OP:
         return true;
     default:
-        return scalar_step(i);
+        return ir_sequence_scalar_step(i);
     }
 }
 

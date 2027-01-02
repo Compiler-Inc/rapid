@@ -94,6 +94,11 @@ void em_frame_open(EmFn *e) {
     em_word(e, 0x910003fdu); /* mov x29, sp */
     em_adjust_sp(e, e->plan->frame_bytes, true);
     save_or_restore(e, 0xa9000000u);
+    /* A final page probe writes the same slot as a possible parameter spill.
+     * Start scheduling at the spills so ordinary store invalidation sees the
+     * overwrite instead of treating both stores as independent entry facts. */
+    if (e->frame == EM_SYNC && e->plan->frame_bytes && e->plan->frame_bytes % 4096 == 0)
+        em_place(e, em_label(e));
 }
 
 void em_frame_restore(EmFn *e) {

@@ -6,6 +6,7 @@
 #include "dsym_emit.h"
 #include "app_bundle.h"
 #include "asset_compile.h"
+#include "fs_gen.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -54,9 +55,157 @@ typedef struct RbCtx {
     BuildCache *cache;
     RbResource *resources;
     size_t resource_count;
-    BCDigest manifest, config; /* config includes the manifest and the tools */
+    BCDigest manifest, config, product_key; /* config includes the manifest and the tools */
+    bool have_product_key;
+    const char *dylib_path;
+    BCBytes dylib_bytes;
     struct RbAlloc *allocations;
 } RbCtx;
+
+static void rb_digest_hex(const uint8_t *d, size_t n, char *out) {
+    static const char hex[] = "0123456789abcdef";
+    for (size_t i = 0; i < n; ++i) {
+        out[i * 2] = hex[d[i] >> 4];
+        out[i * 2 + 1] = hex[d[i] & 15u];
+    }
+    out[n * 2] = '\0';
+}
+
+static bool rb_read_small(const char *path, char *buf, size_t cap) {
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return false;
+    ssize_t n = read(fd, buf, cap - 1);
+    close(fd);
+    if (n <= 0 || (size_t)n >= cap - 1) return false;
+    buf[n] = '\0';
+    return true;
+}
+
+static bool rb_write_atomic_text(const char *path, const char *text) {
+    char tmp[PATH_MAX];
+    int n = snprintf(tmp, sizeof(tmp), "%s.tmp.%ld", path, (long)getpid());
+    if (n < 0 || (size_t)n >= sizeof(tmp)) return false;
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) return false;
+    size_t len = strlen(text), off = 0;
+    bool ok = true;
+    while (off < len) {
+        ssize_t w = write(fd, text + off, len - off);
+        if (w < 0) {
+            if (errno == EINTR) continue;
+            ok = false;
+            break;
+        }
+        off += (size_t)w;
+    }
+    if (close(fd) != 0) ok = false;
+    if (ok && rename(tmp, path) != 0) ok = false;
+    if (!ok) unlink(tmp);
+    return ok;
+}
+
+static bool rb_stat_stamp(const char *path, char out[192]) {
+    struct stat st;
+    if (!path || stat(path, &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    snprintf(out, 192, "%ju/%ju/%jd/%jd/%ld", (uintmax_t)st.st_dev,
+             (uintmax_t)st.st_ino, (intmax_t)st.st_size, (intmax_t)st.st_mtimespec.tv_sec,
+             st.st_mtimespec.tv_nsec);
+    return true;
+}
+
+static bool rb_remove(const char *path);
+static bool rb_mkdir_tree(const char *path) {
+    if (!path || !*path) return false;
+    char buf[PATH_MAX];
+    size_t len = strlen(path);
+    if (len >= sizeof(buf)) return false;
+    memcpy(buf, path, len + 1);
+    for (char *p = buf + 1; *p; ++p) {
+        if (*p == '/') {
+            *p = '\0';
+            if (mkdir(buf, 0755) != 0 && errno != EEXIST) return false;
+            *p = '/';
+        }
+    }
+    return mkdir(buf, 0755) == 0 || errno == EEXIST;
+}
+
+static bool rb_skel_lookup(const char *cache_dir, const char *prefix, const uint8_t key[32],
+                           char skel_app[PATH_MAX], char skel_gen[PATH_MAX], bool *hit) {
+    *hit = false;
+    if (!cache_dir || !*cache_dir) return false;
+    char h16[17];
+    rb_digest_hex(key, 8, h16);
+    char sdir[PATH_MAX];
+    int n0 = snprintf(sdir, sizeof(sdir), "%s/skeletons", cache_dir);
+    int n1 = snprintf(skel_app, PATH_MAX, "%s/skeletons/%s.%s.app", cache_dir, prefix, h16);
+    int n2 = snprintf(skel_gen, PATH_MAX, "%s/skeletons/%s.%s.gen", cache_dir, prefix, h16);
+    if (n0 < 0 || (size_t)n0 >= sizeof(sdir) || n1 < 0 || (size_t)n1 >= PATH_MAX ||
+        n2 < 0 || (size_t)n2 >= PATH_MAX) return false;
+    if (!rb_mkdir_tree(sdir)) return false;
+    struct stat st;
+    if (stat(skel_app, &st) != 0 || !S_ISDIR(st.st_mode)) return true;
+    char want[128];
+    if (!rb_read_small(skel_gen, want, sizeof(want))) return true;
+    uint8_t got_d[32];
+    if (!fs_gen_output(skel_app, got_d)) return true;
+    char got[65];
+    rb_digest_hex(got_d, 32, got);
+    if (strcmp(want, got) == 0) *hit = true;
+    return true;
+}
+
+static void rb_skel_store(const char *src_app, const char *skel_app, const char *skel_gen,
+                          const char *main_exe_name) {
+    char tmp[PATH_MAX];
+    int n = snprintf(tmp, sizeof(tmp), "%s.tmp.%ld", skel_app, (long)getpid());
+    if (n < 0 || (size_t)n >= sizeof(tmp)) return;
+    rb_remove(tmp);
+    if (!fs_clone_tree(src_app, tmp)) { rb_remove(tmp); return; }
+    char pbuf[PATH_MAX];
+    if (main_exe_name && *main_exe_name) {
+        if (snprintf(pbuf, sizeof(pbuf), "%s/%s", tmp, main_exe_name) < (int)sizeof(pbuf))
+            unlink(pbuf);
+    }
+    if (snprintf(pbuf, sizeof(pbuf), "%s/_CodeSignature", tmp) < (int)sizeof(pbuf))
+        rb_remove(pbuf);
+    uint8_t gen_d[32];
+    if (!fs_gen_output(tmp, gen_d)) { rb_remove(tmp); return; }
+    struct stat st;
+    bool exists = (lstat(skel_app, &st) == 0);
+    if (!fs_swap_or_rename(tmp, skel_app, exists)) { rb_remove(tmp); return; }
+    if (exists) rb_remove(tmp);
+    char hex[65];
+    rb_digest_hex(gen_d, 32, hex);
+    rb_write_atomic_text(skel_gen, hex);
+}
+
+static void rb_hash_file_digest(const char *path, BCDigest *state) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) { close(fd); return; }
+    uint8_t *buf = (st.st_size > 0) ? malloc((size_t)st.st_size) : NULL;
+    if (st.st_size > 0 && !buf) { close(fd); return; }
+    size_t off = 0, sz = (size_t)st.st_size;
+    bool ok = true;
+    while (off < sz) {
+        ssize_t r = read(fd, buf + off, sz - off);
+        if (r < 0) {
+            if (errno == EINTR) continue;
+            ok = false;
+            break;
+        }
+        if (r == 0) { ok = false; break; }
+        off += (size_t)r;
+    }
+    close(fd);
+    if (ok) {
+        BCDigest pair[2] = {*state, bc_sha256(buf ? buf : (const uint8_t *)"", sz)};
+        *state = bc_sha256(pair, sizeof(pair));
+    }
+    free(buf);
+}
 
 /* Common operations. Strings and buffers live through the build. */
 static bool rb_error(RbCtx *c, RbStatus code, const char *fmt, ...);
@@ -1346,18 +1495,8 @@ static bool rb_setup(RbCtx *c) {
         !strcmp(o->cache_dir, o->output_dir))
         return rb_error(c, RB_INVALID, "use distinct project, output and cache directories");
 
-    char *tmp = rb_fmt(c, "%s/.rapidc-XXXXXX", o->output_dir);
-    if (!tmp || !mkdtemp(tmp)) return rb_error(c, RB_IO, "cannot stage build: %s", strerror(errno));
-    c->stage = tmp;
-    c->modules = rb_join(c, tmp, "modules");
-    if (!c->modules || !rb_directory(c, c->modules)) return false;
     if (!rb_project_input(c, "INFOPLIST_FILE", &o->info_plist) ||
         !rb_project_input(c, "CODE_SIGN_ENTITLEMENTS", &o->entitlements)) return false;
-    if (!rb_module_paths(c)) return false;
-    for (size_t i = 0; i < c->plan.count; ++i)
-        if (!rb_collect(c, &c->units[c->plan.order[i]])) return false;
-    if (!rd_check_outputs(c)) return false;
-    c->r->resources = c->resource_count;
     return true;
 }
 
@@ -1381,19 +1520,15 @@ static void rb_mix(BCDigest *state, const char *text) {
     *state = bc_sha256(pair, sizeof(pair));
 }
 
-static bool rb_configuration(RbCtx *c) {
+static bool rb_configuration(RbCtx *c, bool open_cache) {
     const RbOptions *o = &c->o;
     const char *compiler = rb_find_tool(c, o->compiler);
     if (!compiler) return false;
-    struct stat st;
-    if (stat(compiler, &st) || !S_ISREG(st.st_mode) || access(compiler, X_OK))
+    char stamp[192];
+    if (!rb_stat_stamp(compiler, stamp) || access(compiler, X_OK))
         return rb_error(c, RB_COMPILE, "expected executable compiler %s", compiler);
     /* The tool identity includes the resolved binary, including updates
      * installed at the same path. Compile flags remain order sensitive. */
-    char stamp[192];
-    snprintf(stamp, sizeof(stamp), "%ju/%ju/%jd/%jd/%ld", (uintmax_t)st.st_dev,
-             (uintmax_t)st.st_ino, (intmax_t)st.st_size, (intmax_t)st.st_mtimespec.tv_sec,
-             st.st_mtimespec.tv_nsec);
     const char *fields[] = {"build-v1", compiler, stamp, o->compiler, c->root, o->triple,
         o->minimum_os, o->sdk, o->sdk_version, o->configuration};
     c->config = c->manifest;
@@ -1401,8 +1536,95 @@ static bool rb_configuration(RbCtx *c) {
     const char *developer = getenv("DEVELOPER_DIR");
     rb_mix(&c->config, developer ? developer : "");
     for (size_t i = 0; i < o->compiler_arg_count; ++i) rb_mix(&c->config, o->compiler_args[i]);
+    if (!open_cache) return true;
     BCResult result = bc_open(o->cache_dir, o->cache_limit, &c->cache);
     return result == BC_OK || rb_error(c, RB_CACHE, "cannot open cache %s (%d)", o->cache_dir, result);
+}
+
+static bool rb_products_gen(const char *app, const char *dsym, const char *ipa, char out[65]) {
+    uint8_t ga[32], gd[32], gi[32];
+    if (!fs_gen_output(app, ga) || !fs_gen_output(dsym, gd) || !fs_gen_path(ipa, gi))
+        return false;
+    uint8_t buf[96];
+    memcpy(buf, ga, 32);
+    memcpy(buf + 32, gd, 32);
+    memcpy(buf + 64, gi, 32);
+    BCDigest d = bc_sha256(buf, sizeof(buf));
+    rb_digest_hex(d.bytes, 32, out);
+    return true;
+}
+
+static bool rb_compute_product_key(RbCtx *c) {
+    c->have_product_key = false;
+    uint8_t src_gen[32];
+    if (!fs_gen_source(c->root, src_gen)) return false;
+    const RbOptions *o = &c->o;
+    const char *linker = rb_find_tool(c, o->linker);
+    char lstamp[192];
+    if (!linker || !rb_stat_stamp(linker, lstamp)) return false;
+    BCDigest k = c->config;
+    rb_mix(&k, "product-fast-v1");
+    rb_mix(&k, c->name);
+    rb_mix(&k, o->identifier ? o->identifier : "");
+    rb_mix(&k, linker);
+    rb_mix(&k, lstamp);
+    rb_mix(&k, o->symbol_map ? o->symbol_map : "");
+    rb_mix(&k, o->dynamic_deps ? "dyn1" : "dyn0");
+    rb_mix(&k, o->native_only ? "nat1" : "nat0");
+    rb_mix(&k, o->swiftc ? "sw1" : "sw0");
+    for (size_t i = 0; i < o->linker_arg_count; ++i) rb_mix(&k, o->linker_args[i]);
+    BCDigest pair[2] = {k, {0}};
+    memcpy(pair[1].bytes, src_gen, 32);
+    k = bc_sha256(pair, sizeof(pair));
+    if (o->info_plist) {
+        uint8_t pg[32];
+        if (!fs_gen_path(o->info_plist, pg)) return false;
+        pair[0] = k; memcpy(pair[1].bytes, pg, 32);
+        k = bc_sha256(pair, sizeof(pair));
+    }
+    if (o->entitlements) {
+        uint8_t eg[32];
+        if (!fs_gen_path(o->entitlements, eg)) return false;
+        pair[0] = k; memcpy(pair[1].bytes, eg, 32);
+        k = bc_sha256(pair, sizeof(pair));
+    }
+    c->product_key = k;
+    c->have_product_key = true;
+    return true;
+}
+
+static bool rb_try_fast_hit(RbCtx *c) {
+    if (c->o.no_fast_hit || !c->have_product_key) return false;
+    const char *dir = c->o.output_dir;
+    const char *fast = rb_fmt(c, "%s/.%s.rapidc-fast", dir, c->name);
+    const char *app = rb_fmt(c, "%s/%s.app", dir, c->name);
+    const char *dsym = rb_fmt(c, "%s/%s.app.dSYM", dir, c->name);
+    const char *ipa = rb_fmt(c, "%s/%s.ipa", dir, c->name);
+    if (!fast || !app || !dsym || !ipa) return false;
+    char text[4096];
+    if (!rb_read_small(fast, text, sizeof(text))) return false;
+    char *lines[6] = {0};
+    char *save = NULL;
+    size_t nl = 0;
+    for (char *row = strtok_r(text, "\n", &save); row && nl < 6; row = strtok_r(NULL, "\n", &save))
+        lines[nl++] = row;
+    if (nl != 6 || strcmp(lines[0], "rapidc-fast 1") != 0 ||
+        strcmp(lines[4], c->o.manifest) != 0 || strcmp(lines[5], c->name) != 0)
+        return false;
+    char key_hex[65], dest_hex[65];
+    rb_digest_hex(c->product_key.bytes, 32, key_hex);
+    if (strcmp(lines[1], key_hex) != 0) return false;
+    if (!rb_products_gen(app, dsym, ipa, dest_hex) || strcmp(lines[2], dest_hex) != 0)
+        return false;
+    snprintf(c->r->app, sizeof(c->r->app), "%s", app);
+    snprintf(c->r->dsym, sizeof(c->r->dsym), "%s", dsym);
+    snprintf(c->r->ipa, sizeof(c->r->ipa), "%s", ipa);
+    c->r->targets = c->plan.count;
+    c->r->restored = c->plan.count;
+    c->r->compiled = 0;
+    c->r->resources = (size_t)strtoull(lines[3], NULL, 10);
+    c->r->product_hit = true;
+    return true;
 }
 
 static bool rb_link_settings(RbCtx *c, const PgTarget *t, PgStrings *args) {
@@ -1443,7 +1665,93 @@ static bool rb_link_settings(RbCtx *c, const PgTarget *t, PgStrings *args) {
     return true;
 }
 
+static bool rb_build_rapid_deps(RbCtx *c) {
+    c->dylib_path = NULL;
+    c->dylib_bytes = (BCBytes){0};
+    const RbOptions *o = &c->o;
+    if (!o->dynamic_deps || strcmp(o->configuration, "Debug") != 0 || c->plan.count <= 1)
+        return true;
+    const char *linker = rb_find_tool(c, o->linker);
+    char lstamp[192];
+    if (!linker || !rb_stat_stamp(linker, lstamp)) return false;
+
+    BCDigest key = bc_sha256("rapid-deps-v1", 13);
+    rb_mix(&key, linker);
+    rb_mix(&key, lstamp);
+    rb_mix(&key, o->minimum_os);
+    rb_mix(&key, o->sdk_version);
+    rb_mix(&key, o->sdk);
+    size_t dep_objs = 0;
+    for (size_t i = 0; i < c->plan.count; ++i) {
+        size_t uidx = c->plan.order[i];
+        if (uidx == c->entry) continue;
+        const RbUnit *u = &c->units[uidx];
+        rb_mix(&key, u->name);
+        for (size_t j = 0; j < u->objects.count; ++j) {
+            rb_hash_file_digest(u->objects.items[j], &key);
+            dep_objs++;
+        }
+        PgStrings largs = {0};
+        if (!rb_link_settings(c, u->target, &largs)) return false;
+        for (size_t j = 0; j < largs.count; ++j) rb_mix(&key, largs.items[j]);
+    }
+    if (!dep_objs) return true;
+
+    char h16[17];
+    rb_digest_hex(key.bytes, 8, h16);
+    const char *dylib_dir = rb_join(c, o->cache_dir, "dylibs");
+    const char *cached = rb_fmt(c, "%s/RapidDeps.%s.dylib", dylib_dir, h16);
+    if (!dylib_dir || !cached || !rb_mkdir_tree(dylib_dir))
+        return rb_error(c, RB_CACHE, "cannot create dylib cache directory");
+
+    struct stat st;
+    if (stat(cached, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+        if (!rb_read(c, cached, &c->dylib_bytes)) return false;
+        c->dylib_path = cached;
+        c->r->dylib_hit = true;
+        return true;
+    }
+
+    const char *tmp = rb_fmt(c, "%s/RapidDeps.%s.tmp.%ld.dylib", dylib_dir, h16, (long)getpid());
+    PgStrings args = {0};
+    const char *flags[] = {"--platform", "ios-simulator", "--minos", o->minimum_os,
+        "--sdk", o->sdk_version, "-syslibroot", o->sdk, "--identifier", "RapidDeps",
+        "-j", rb_fmt(c, "%u", o->jobs), "-uuid", "-dylib",
+        "-install_name", "@rpath/RapidDeps.dylib", "-all_load",
+        "-L/usr/lib/swift", "-lSystem", "-lswiftCore",
+        "-rpath", "/usr/lib/swift", "-rpath", "@loader_path",
+        "-o", tmp};
+    if (!tmp || !rb_add(c, &args, o->linker)) return false;
+    if (is_rapid_bin(o->linker) && !rb_add(c, &args, "link")) return false;
+    for (size_t i = 0; i < sizeof(flags) / sizeof(*flags); ++i)
+        if (!rb_add(c, &args, flags[i])) return false;
+    for (size_t i = 0; i < c->plan.count; ++i) {
+        size_t uidx = c->plan.order[i];
+        if (uidx == c->entry) continue;
+        const RbUnit *u = &c->units[uidx];
+        for (size_t j = 0; j < u->objects.count; ++j)
+            if (!rb_add(c, &args, u->objects.items[j])) return false;
+        if (!rb_link_settings(c, u->target, &args)) return false;
+    }
+    if (!rb_run(c, &args, RB_LINK)) { unlink(tmp); return false; }
+    BCBytes bytes;
+    if (!rb_read(c, tmp, &bytes)) { unlink(tmp); return false; }
+    CsStatus status = cs_verify_macho((CsBytes){bytes.data, bytes.size}, (CsBytes){0}, NULL);
+    if (status != CS_OK) {
+        unlink(tmp);
+        return rb_error(c, RB_LINK, "RapidDeps signature: %s", cs_status_string(status));
+    }
+    if (rename(tmp, cached) != 0) {
+        unlink(tmp);
+        return rb_error(c, RB_CACHE, "cannot store RapidDeps.dylib: %s", strerror(errno));
+    }
+    c->dylib_path = cached;
+    c->dylib_bytes = bytes;
+    return true;
+}
+
 static bool rb_link(RbCtx *c, BCBytes *image) {
+    if (!rb_build_rapid_deps(c)) return false;
     PgStrings args = {0};
     const RbOptions *o = &c->o;
     const char *output = rb_join(c, c->stage, "image");
@@ -1457,11 +1765,19 @@ static bool rb_link(RbCtx *c, BCBytes *image) {
     for (size_t i = 0; i < sizeof(flags) / sizeof(*flags); ++i)
         if (!rb_add(c, &args, flags[i])) return false;
     if (o->symbol_map && !rb_compile_option(c, &args, "--symmap", o->symbol_map)) return false;
-    for (size_t i = 0; i < c->plan.count; ++i) {
-        const RbUnit *u = &c->units[c->plan.order[i]];
-        for (size_t j = 0; j < u->objects.count; ++j)
-            if (!rb_add(c, &args, u->objects.items[j])) return false;
-        if (!rb_link_settings(c, u->target, &args)) return false;
+    if (c->dylib_path) {
+        const RbUnit *entry = &c->units[c->entry];
+        for (size_t j = 0; j < entry->objects.count; ++j)
+            if (!rb_add(c, &args, entry->objects.items[j])) return false;
+        if (!rb_link_settings(c, entry->target, &args)) return false;
+        if (!rb_add(c, &args, c->dylib_path)) return false;
+    } else {
+        for (size_t i = 0; i < c->plan.count; ++i) {
+            const RbUnit *u = &c->units[c->plan.order[i]];
+            for (size_t j = 0; j < u->objects.count; ++j)
+                if (!rb_add(c, &args, u->objects.items[j])) return false;
+            if (!rb_link_settings(c, u->target, &args)) return false;
+        }
     }
     for (size_t i = 0; i < o->linker_arg_count; ++i)
         if (!rb_add(c, &args, o->linker_args[i])) return false;
@@ -1728,18 +2044,32 @@ static bool rb_debug_maps(RbCtx *c, DsObject *objects, size_t count, const char 
  * used for this link, including restored objects, to the companion writer. */
 static bool rb_debug(RbCtx *c, BCBytes image) {
     size_t n = 0;
-    for (size_t i = 0; i < c->plan.count; ++i)
-        n += c->units[c->plan.order[i]].objects.count;
+    if (c->dylib_path) {
+        n = c->units[c->entry].objects.count;
+    } else {
+        for (size_t i = 0; i < c->plan.count; ++i)
+            n += c->units[c->plan.order[i]].objects.count;
+    }
     DsObject *objects = rb_alloc(c, n * sizeof(*objects));
     if (!objects) return false;
     n = 0;
-    for (size_t i = 0; i < c->plan.count; ++i) {
-        const RbUnit *u = &c->units[c->plan.order[i]];
+    if (c->dylib_path) {
+        const RbUnit *u = &c->units[c->entry];
         for (size_t j = 0; j < u->objects.count; ++j) {
             BCBytes bytes;
             const char *path = u->objects.items[j];
             if (!rb_read(c, path, &bytes)) return false;
             objects[n++] = (DsObject){.name = path, .object = {bytes.data, bytes.size}};
+        }
+    } else {
+        for (size_t i = 0; i < c->plan.count; ++i) {
+            const RbUnit *u = &c->units[c->plan.order[i]];
+            for (size_t j = 0; j < u->objects.count; ++j) {
+                BCBytes bytes;
+                const char *path = u->objects.items[j];
+                if (!rb_read(c, path, &bytes)) return false;
+                objects[n++] = (DsObject){.name = path, .object = {bytes.data, bytes.size}};
+            }
         }
     }
     const char *out = rb_fmt(c, "%s/%s.app.dSYM", c->stage, c->name);
@@ -1762,17 +2092,25 @@ static bool rb_package(RbCtx *c, BCBytes image) {
     AbFile *files = rb_alloc(c, c->resource_count * sizeof(*files));
     if (!files) return false;
     for (size_t i = 0; i < c->resource_count; ++i) files[i] = c->resources[i].file;
-    AbTarget app = {.kind = AB_APP, .path = "", .executable = c->name, .identifier = o->identifier,
-                    .binary = {image.data, image.size},
-                    .entitlements_xml = {rights.data, rights.size}};
-    AbOptions options = {.name = rb_fmt(c, "%s.app", c->name), .targets = &app, .target_count = 1,
+    AbTarget targets[2];
+    size_t target_count = 1;
+    targets[0] = (AbTarget){.kind = AB_APP, .path = "", .executable = c->name, .identifier = o->identifier,
+                            .binary = {image.data, image.size},
+                            .entitlements_xml = {rights.data, rights.size}};
+    if (c->dylib_bytes.size > 0) {
+        targets[1] = (AbTarget){.kind = AB_DYLIB, .path = "Frameworks/RapidDeps.dylib",
+                                .identifier = "RapidDeps",
+                                .binary = {c->dylib_bytes.data, c->dylib_bytes.size}};
+        target_count = 2;
+    }
+    AbOptions options = {.name = rb_fmt(c, "%s.app", c->name), .targets = targets, .target_count = target_count,
                          .resources = files, .resource_count = c->resource_count,
                          .simulator = true, .minimum_os = o->minimum_os};
     if (!options.name) return false;
     AbStatus status = AB_OK;
     CsBytes generated = {0};
     if (!o->info_plist) {
-        status = ab_info_plist(&options, &app, &generated);
+        status = ab_info_plist(&options, &targets[0], &generated);
         if (status != AB_OK) return rb_error(c, RB_PACKAGE, "%s: %s", c->name, ab_status_string(status));
         info = (BCBytes){generated.data, generated.size};
     }
@@ -1784,10 +2122,67 @@ static bool rb_package(RbCtx *c, BCBytes image) {
     const uint8_t *root = info.data;
     if (info.size < 9 || root[8] >> 4 != 0xd)
         return rb_error(c, RB_COMPILE, "%s:1:1: the root must be a dictionary", source);
-    app.info_plist = (CsBytes){info.data, info.size};
+    targets[0].info_plist = (CsBytes){info.data, info.size};
+
+    BCDigest skel_key = bc_sha256("skel-v1", 7);
+    rb_mix(&skel_key, c->name);
+    rb_mix(&skel_key, o->minimum_os);
+    BCDigest spair[2] = {skel_key, bc_sha256(info.data, info.size)};
+    skel_key = bc_sha256(spair, sizeof(spair));
+    for (size_t i = 0; i < c->resource_count; ++i) {
+        rb_mix(&skel_key, files[i].path);
+        char mbuf[16];
+        snprintf(mbuf, sizeof(mbuf), "%o", (unsigned)files[i].mode);
+        rb_mix(&skel_key, mbuf);
+        spair[0] = skel_key;
+        spair[1] = bc_sha256(files[i].data.data, files[i].data.size);
+        skel_key = bc_sha256(spair, sizeof(spair));
+    }
+    if (c->dylib_bytes.size > 0) {
+        rb_mix(&skel_key, "RapidDeps.dylib");
+        spair[0] = skel_key;
+        spair[1] = bc_sha256(c->dylib_bytes.data, c->dylib_bytes.size);
+        skel_key = bc_sha256(spair, sizeof(spair));
+    }
+
     AbBundle bundle = {0};
     status = ab_build(&options, &bundle);
-    if (status == AB_OK) status = ab_write(&bundle, c->stage);
+    const char *stage_app = rb_join(c, c->stage, options.name);
+    char skel_app[PATH_MAX], skel_gen[PATH_MAX];
+    bool skel_ready = false, skel_hit = false;
+    if (status == AB_OK && stage_app && !o->no_fast_hit)
+        skel_ready = rb_skel_lookup(o->cache_dir, c->name, skel_key.bytes, skel_app, skel_gen, &skel_hit);
+    if (status == AB_OK && skel_hit && fs_clone_tree(skel_app, stage_app)) {
+        const char *targets_rel[3] = {c->name, "_CodeSignature/CodeResources", "Frameworks/RapidDeps.dylib"};
+        size_t nrel = (c->dylib_bytes.size > 0) ? 3 : 2;
+        for (size_t i = 0; status == AB_OK && i < bundle.count; ++i) {
+            const AbFile *f = &bundle.files[i];
+            bool match = false;
+            for (size_t r = 0; r < nrel; ++r) {
+                if (!strcmp(f->path, targets_rel[r])) { match = true; break; }
+            }
+            if (!match) continue;
+            const char *dst = rb_join(c, stage_app, f->path);
+            if (!dst) { status = AB_NO_MEMORY; break; }
+            if (!strcmp(f->path, "_CodeSignature/CodeResources")) {
+                const char *sigdir = rb_join(c, stage_app, "_CodeSignature");
+                if (!sigdir || !rb_mkdir_tree(sigdir)) { status = AB_IO_ERROR; break; }
+            } else if (!strcmp(f->path, "Frameworks/RapidDeps.dylib")) {
+                const char *fwdir = rb_join(c, stage_app, "Frameworks");
+                if (!fwdir || !rb_mkdir_tree(fwdir)) { status = AB_IO_ERROR; break; }
+            }
+            if (!rb_write(c, dst, (BCBytes){f->data.data, f->data.size}) ||
+                ((f->mode & 0777) == 0755 && chmod(dst, 0755) != 0)) {
+                status = AB_IO_ERROR;
+                break;
+            }
+        }
+        if (status == AB_OK) c->r->skeleton_hit = true;
+    } else if (status == AB_OK) {
+        status = ab_write(&bundle, c->stage);
+        if (status == AB_OK && skel_ready && stage_app)
+            rb_skel_store(stage_app, skel_app, skel_gen, c->name);
+    }
     uint8_t *ipa = NULL;
     size_t size = 0;
     if (status == AB_OK) status = ab_ipa(&bundle, AB_DEFLATE, &ipa, &size);
@@ -1817,42 +2212,50 @@ static bool rb_publish_locked(RbCtx *c) {
     } else if (errno != ENOENT) return rb_error(c, RB_IO, "cannot inspect %s", receipt);
     const char *suffixes[] = {".app", ".app.dSYM", ".ipa"};
     char *paths[] = {c->r->app, c->r->dsym, c->r->ipa};
-    const char *from[3], *old[3];
+    const char *from[3];
     bool exists[3] = {false};
     for (size_t i = 0; i < 3; ++i) {
         int n = snprintf(paths[i], sizeof(c->r->app), "%s/%s%s", dir, c->name, suffixes[i]);
         if (n < 0 || (size_t)n >= sizeof(c->r->app))
             return rb_error(c, RB_IO, "product path too long");
         from[i] = rb_join(c, c->stage, rb_leaf(paths[i]));
-        old[i] = rb_fmt(c, "%s/old%zu", c->stage, i);
-        if (!from[i] || !old[i]) return false;
+        if (!from[i]) return false;
         if (!lstat(paths[i], &st)) {
             if (!previous || (i == 2 ? !S_ISREG(st.st_mode) : !S_ISDIR(st.st_mode)))
                 return rb_error(c, RB_IO, "refusing to replace existing path: %s", paths[i]);
             exists[i] = true;
         } else if (errno != ENOENT) return rb_error(c, RB_IO, "cannot inspect %s", paths[i]);
     }
-    size_t moved = 0, installed = 0;
-    for (; moved < 3; ++moved)
-        if (exists[moved] && rename(paths[moved], old[moved])) goto rollback;
-    for (; installed < 3; ++installed)
-        if (rename(from[installed], paths[installed])) goto rollback;
+    size_t swapped = 0;
+    for (; swapped < 3; ++swapped)
+        if (!fs_swap_or_rename(from[swapped], paths[swapped], exists[swapped])) goto rollback;
     if (!previous) {
         const char *marker = rb_join(c, c->stage, "receipt");
         if (!marker || !rb_write(c, marker, (BCBytes){owner, strlen(owner)}) ||
             link(marker, receipt)) goto rollback;
     }
+    if (c->have_product_key) {
+        char dest_hex[65], key_hex[65];
+        if (rb_products_gen(paths[0], paths[1], paths[2], dest_hex)) {
+            rb_digest_hex(c->product_key.bytes, 32, key_hex);
+            const char *fast = rb_fmt(c, "%s/.%s.rapidc-fast", dir, c->name);
+            const char *body = rb_fmt(c, "rapidc-fast 1\n%s\n%s\n%zu\n%s\n%s\n",
+                                      key_hex, dest_hex, c->resource_count,
+                                      c->o.manifest, c->name);
+            if (fast && body) rb_write_atomic_text(fast, body);
+        }
+    }
     return true;
 rollback:
     rb_error(c, RB_IO, "cannot publish %s: %s", c->name, strerror(errno));
     bool saved = true;
-    while (installed) {
-        --installed;
-        if (rename(paths[installed], from[installed])) saved = false;
-    }
-    while (moved) {
-        --moved;
-        if (exists[moved] && rename(old[moved], paths[moved])) saved = false;
+    while (swapped) {
+        --swapped;
+        if (exists[swapped]) {
+            if (!fs_swap_or_rename(from[swapped], paths[swapped], true)) saved = false;
+        } else if (rename(paths[swapped], from[swapped])) {
+            saved = false;
+        }
     }
     if (!saved) {
         snprintf(c->r->message, sizeof(c->r->message), "rollback incomplete, retained %s", c->stage);
@@ -1888,12 +2291,30 @@ static bool rb_fall_back(RbCtx *c) {
     bc_close(c->cache);
     c->cache = NULL;
     c->modules = rb_join(c, c->stage, "swiftc"); /* native modules may be in the other one */
-    return c->o.triple && c->modules && rb_directory(c, c->modules) && rb_module_paths(c) && rb_configuration(c) && rb_compile_modules(c);
+    return c->o.triple && c->modules && rb_directory(c, c->modules) && rb_module_paths(c) && rb_configuration(c, false) && rb_compile_modules(c);
 }
 
 static bool rb_pipeline(RbCtx *c) {
     double start = rb_now();
-    if (!rb_setup(c) || !rb_configuration(c)) return false;
+    if (!rb_setup(c)) return false;
+    const char *fast = rb_fmt(c, "%s/.%s.rapidc-fast", c->o.output_dir, c->name);
+    if (!c->o.no_fast_hit && fast && access(fast, F_OK) == 0) {
+        if (rb_configuration(c, false) && rb_compute_product_key(c) && rb_try_fast_hit(c)) {
+            c->r->plan_ms = rb_now() - start;
+            return true;
+        }
+    }
+    char *tmp = rb_fmt(c, "%s/.rapidc-XXXXXX", c->o.output_dir);
+    if (!tmp || !mkdtemp(tmp)) return rb_error(c, RB_IO, "cannot stage build: %s", strerror(errno));
+    c->stage = tmp;
+    c->modules = rb_join(c, tmp, "modules");
+    if (!c->modules || !rb_directory(c, c->modules) || !rb_module_paths(c)) return false;
+    for (size_t i = 0; i < c->plan.count; ++i)
+        if (!rb_collect(c, &c->units[c->plan.order[i]])) return false;
+    if (!rd_check_outputs(c)) return false;
+    c->r->resources = c->resource_count;
+    if (!rb_configuration(c, true)) return false;
+    rb_compute_product_key(c);
     c->r->plan_ms = rb_now() - start;
     start = rb_now();
     if (!rb_compile_modules(c) && (c->r->status != RB_OK || !*c->r->fallback || !rb_fall_back(c)))
@@ -1970,6 +2391,7 @@ typedef struct RgCTarget {
     bool skip_compile;
     bool explicit_files;
     const char *lib_path;
+    const char *cache_key;
     size_t done_count;
     size_t fail_count;
     bool archived;
@@ -2010,6 +2432,7 @@ typedef struct RgSwTarget {
     size_t all_count;
     const char *work_dir;
     const char *rmi_path;
+    const char *cache_key;
     int state; /* 0=pending, 1=running, 2=done, 3=failed */
 } RgSwTarget;
 
@@ -2054,6 +2477,8 @@ typedef struct RgLinkTarget {
     size_t *all_fw_deps;
     size_t all_fw_count;
     const char *resolved_output;
+    const char *rapid_deps_dylib;
+    bool rapid_deps_hit;
     int state; /* 0=pending, 1=running, 2=done, 3=failed */
 } RgLinkTarget;
 
@@ -2104,6 +2529,7 @@ typedef struct RgOptions {
     const char *app_bundle_path;
     const char *info_plist;
     const char *entitlements;
+    const char *cache_dir;
     unsigned max_procs;
     unsigned budget;
     unsigned c_jobs;
@@ -2115,6 +2541,8 @@ typedef struct RgOptions {
     bool emit_dsym;
     bool use_xcstringstool;
     bool release;
+    bool dynamic_deps;
+    bool cold;
 } RgOptions;
 
 typedef struct RgGraph {
@@ -2122,6 +2550,10 @@ typedef struct RgGraph {
     const char *name;
     const char *resolved_linker;
     const char *res_stage_dir;
+    const char *cache_dir;
+    BCDigest fast_key;
+    bool have_fast_key;
+    bool skeleton_hit;
     RgStrs defines;
     RgStrs sw_flags;
     RgStrs c_defines;
@@ -2138,8 +2570,8 @@ typedef struct RgGraph {
     size_t res_count, res_cap;
     /* Timing & results */
     double c_ms, swift_ms, swift_sum_ms, link_ms, res_ms, package_ms, total_ms;
-    size_t c_files_ok, c_files_total, c_libs_ok;
-    size_t sw_targets_ok, sw_files_ok, sw_files_total, sw_rmis_ok;
+    size_t c_files_ok, c_files_total, c_libs_ok, c_targets_cached;
+    size_t sw_targets_ok, sw_files_ok, sw_files_total, sw_rmis_ok, sw_targets_cached;
     size_t links_ok;
     size_t res_ok, res_files_out;
     bool c_track_done;
@@ -3236,6 +3668,7 @@ static void *rg_run_c_track(void *arg) {
                 ? rg_fmt(g, "arm64-apple-ios%s", g->o.minimum_os)
                 : rg_fmt(g, "arm64-apple-ios%s-simulator", g->o.minimum_os);
     size_t nj = 0;
+    size_t ok_files = 0, libs_ok = 0, c_cached = 0;
     for (size_t i = 0; i < g->c_count; ++i) {
         RgCTarget *ct = &g->c_targets[i];
         if (ct->skip_compile || !ct->files.count) continue;
@@ -3244,6 +3677,64 @@ static void *rg_run_c_track(void *arg) {
             rg_set_error(g, "cannot create C obj dir %s", ct->name);
             if (!g->o.keep_going) atomic_store(&g->stop, 1);
             goto cleanup;
+        }
+        /* Compute per-target C cache key using APFS generation stamps. */
+        bool ckey_ok = true;
+        BCDigest ck = bc_sha256("rg-c-v1", 7);
+        char cstamp[192] = "";
+        const char *ar_bin = g->o.ar ? g->o.ar : "/usr/bin/ar";
+        if (rb_stat_stamp(cc, cstamp)) { rb_mix(&ck, cc); rb_mix(&ck, cstamp); }
+        if (rb_stat_stamp(cxx, cstamp)) { rb_mix(&ck, cxx); rb_mix(&ck, cstamp); }
+        if (rb_stat_stamp(ar_bin, cstamp)) { rb_mix(&ck, ar_bin); rb_mix(&ck, cstamp); }
+        rb_mix(&ck, g->o.sdk ? g->o.sdk : "");
+        rb_mix(&ck, g->o.minimum_os ? g->o.minimum_os : "");
+        rb_mix(&ck, triple ? triple : "");
+        rb_mix(&ck, g->o.release ? "rel1" : "rel0");
+        rb_mix(&ck, ct->name);
+        for (size_t k = 0; k < g->c_defines.count; ++k) rb_mix(&ck, g->c_defines.items[k]);
+        for (size_t k = 0; k < g->c_flags.count; ++k) rb_mix(&ck, g->c_flags.items[k]);
+        for (size_t k = 0; k < ct->cflags.count; ++k) rb_mix(&ck, ct->cflags.items[k]);
+        uint8_t gd[32];
+        if (ct->modulemap) {
+            if (fs_gen_path(ct->modulemap, gd)) {
+                BCDigest p[2] = {ck, {0}}; memcpy(p[1].bytes, gd, 32); ck = bc_sha256(p, sizeof(p));
+            } else ckey_ok = false;
+        }
+        if (ckey_ok && ct->src_root) {
+            if (fs_gen_source(ct->src_root, gd)) {
+                BCDigest p[2] = {ck, {0}}; memcpy(p[1].bytes, gd, 32); ck = bc_sha256(p, sizeof(p));
+            } else ckey_ok = false;
+        }
+        for (size_t k = 0; ckey_ok && k < ct->incs.count; ++k) {
+            if (fs_gen_source(ct->incs.items[k], gd)) {
+                BCDigest p[2] = {ck, {0}}; memcpy(p[1].bytes, gd, 32); ck = bc_sha256(p, sizeof(p));
+            } else ckey_ok = false;
+        }
+        for (size_t j = 0; ckey_ok && j < ct->files.count; ++j) {
+            if (fs_gen_path(ct->files.items[j], gd)) {
+                BCDigest p[2] = {ck, {0}}; memcpy(p[1].bytes, gd, 32); ck = bc_sha256(p, sizeof(p));
+            } else ckey_ok = false;
+        }
+        if (ckey_ok) {
+            char hex[65];
+            rb_digest_hex(ck.bytes, 32, hex);
+            ct->cache_key = rg_strdup(g, hex);
+            const char *key_p = rg_fmt(g, "%s/.key", obj_dirs[i]);
+            const char *lib_p = rg_fmt(g, "%s/lib%s.a", c_lib_root, ct->name);
+            char have[128];
+            if (!g->o.cold && key_p && lib_p && rg_file_nonempty(lib_p) &&
+                rb_read_small(key_p, have, sizeof(have)) && !strcmp(have, hex)) {
+                ct->lib_path = lib_p;
+                ct->done_count = ct->files.count;
+                ok_files += ct->files.count;
+                libs_ok++;
+                c_cached++;
+                pthread_mutex_lock(&g->state_mu);
+                ct->archived = true;
+                pthread_cond_broadcast(&g->state_cv);
+                pthread_mutex_unlock(&g->state_mu);
+                continue;
+            }
         }
         for (size_t j = 0; j < ct->files.count; ++j) {
             const char *src = ct->files.items[j];
@@ -3269,7 +3760,7 @@ static void *rg_run_c_track(void *arg) {
     size_t max_c = g->o.c_jobs ? g->o.c_jobs : 12;
     RgCRun *runs = calloc(max_c, sizeof(*runs));
     if (!runs) { rg_set_error(g, "out of memory"); goto cleanup; }
-    size_t nrun = 0, next = 0, ok_files = 0, libs_ok = 0;
+    size_t nrun = 0, next = 0;
 
     while ((next < nj || nrun > 0) && !(atomic_load(&g->stop) && !g->o.keep_going)) {
         while (next < nj && nrun < max_c && !atomic_load(&g->stop)) {
@@ -3336,6 +3827,10 @@ static void *rg_run_c_track(void *arg) {
                 ct->done_count++;
                 if (ct->done_count == ct->files.count && !ct->fail_count) {
                     if (rg_archive_c_target(g, ct, obj_dirs[jb->target_idx], c_lib_root)) {
+                        if (ct->cache_key) {
+                            const char *key_p = rg_fmt(g, "%s/.key", obj_dirs[jb->target_idx]);
+                            if (key_p) rb_write_atomic_text(key_p, ct->cache_key);
+                        }
                         libs_ok++;
                         pthread_mutex_lock(&g->state_mu);
                         ct->archived = true;
@@ -3377,10 +3872,11 @@ static void *rg_run_c_track(void *arg) {
     free(runs);
     g->c_files_ok = ok_files;
     g->c_libs_ok = libs_ok;
+    g->c_targets_cached = c_cached;
     g->c_ms = rb_now() - t0;
     pthread_mutex_lock(&g->io_mu);
-    printf("TRACK1_C_DONE %zu/%zu files, %zu/%zu .a libs, wall=%.2fs\n",
-           ok_files, total_jobs, libs_ok, active_targets, g->c_ms / 1000.0);
+    printf("TRACK1_C_DONE %zu/%zu files, %zu/%zu .a libs (cached=%zu), wall=%.2fs\n",
+           ok_files, total_jobs, libs_ok, active_targets, c_cached, g->c_ms / 1000.0);
     fflush(stdout);
     pthread_mutex_unlock(&g->io_mu);
 cleanup:
@@ -3695,6 +4191,10 @@ static void rg_run_swift_dag(RgGraph *g) {
             g->sw_files_ok += written;
             if (has_rmi) g->sw_rmis_ok++;
             if (ok) {
+                if (t->cache_key && t->work_dir) {
+                    const char *key_p = rg_fmt(g, "%s/.key", t->work_dir);
+                    if (key_p) rb_write_atomic_text(key_p, t->cache_key);
+                }
                 pthread_mutex_lock(&g->state_mu);
                 t->state = 2;
                 pthread_cond_broadcast(&g->state_cv);
@@ -3795,6 +4295,106 @@ static void rg_run_swift_dag(RgGraph *g) {
                 j = q < 2 ? 2 : (q > 6 ? 6 : q);
             }
             size_t ti = ready[rpos++];
+            /* Compute per-target Swift cache key using source stamps + transitive dep .rmi digests. */
+            {
+                RgSwTarget *st = &g->sw_targets[ti];
+                const char *work = rg_fmt(g, "%s/%s/%s", swift_root, st->role, st->name);
+                const char *rmi = rg_fmt(g, "%s/%s.rmi", rmi_dir, st->name);
+                bool skey_ok = (work && rmi);
+                BCDigest sk = bc_sha256("rg-sw-v1", 8);
+                char stamp[192];
+                if (g->o.compiler && rb_stat_stamp(g->o.compiler, stamp)) { rb_mix(&sk, g->o.compiler); rb_mix(&sk, stamp); }
+                if (g->o.sdk_image && rb_stat_stamp(g->o.sdk_image, stamp)) { rb_mix(&sk, g->o.sdk_image); rb_mix(&sk, stamp); }
+                if (g->o.sdk_table && rb_stat_stamp(g->o.sdk_table, stamp)) { rb_mix(&sk, g->o.sdk_table); rb_mix(&sk, stamp); }
+                rb_mix(&sk, g->o.sdk ? g->o.sdk : "");
+                rb_mix(&sk, g->o.sdk_version ? g->o.sdk_version : "");
+                rb_mix(&sk, g->o.minimum_os ? g->o.minimum_os : "");
+                rb_mix(&sk, g->o.target_triple ? g->o.target_triple : "");
+                rb_mix(&sk, g->o.release ? "rel1" : "rel0");
+                for (size_t k = 0; k < g->defines.count; ++k) rb_mix(&sk, g->defines.items[k]);
+                for (size_t k = 0; k < g->sw_flags.count; ++k) rb_mix(&sk, g->sw_flags.items[k]);
+                rb_mix(&sk, st->name);
+                rb_mix(&sk, st->lang ? st->lang : "");
+                rb_mix(&sk, st->has_resources ? "res1" : "res0");
+                rb_mix(&sk, st->bundle_name ? st->bundle_name : "");
+                for (size_t k = 0; k < st->flags.count; ++k) rb_mix(&sk, st->flags.items[k]);
+                uint8_t gd[32];
+                for (size_t k = 0; skey_ok && k < st->files.count; ++k) {
+                    if (fs_gen_path(st->files.items[k], gd)) {
+                        BCDigest p[2] = {sk, {0}}; memcpy(p[1].bytes, gd, 32); sk = bc_sha256(p, sizeof(p));
+                    } else skey_ok = false;
+                }
+                for (size_t k = 0; skey_ok && k < st->all_sw_count; ++k) {
+                    const RgSwTarget *dep = &g->sw_targets[st->all_sw_deps[k]];
+                    if (!dep->rmi_path || !rg_file_nonempty(dep->rmi_path)) { skey_ok = false; break; }
+                    rb_mix(&sk, dep->name);
+                    rb_hash_file_digest(dep->rmi_path, &sk);
+                }
+                for (size_t k = 0; skey_ok && k < st->all_c_count; ++k) {
+                    const RgCTarget *ct = &g->c_targets[st->all_c_deps[k]];
+                    rb_mix(&sk, ct->name);
+                    if (ct->modulemap) {
+                        if (fs_gen_path(ct->modulemap, gd)) {
+                            BCDigest p[2] = {sk, {0}}; memcpy(p[1].bytes, gd, 32); sk = bc_sha256(p, sizeof(p));
+                        } else skey_ok = false;
+                    }
+                    for (size_t m = 0; skey_ok && m < ct->incs.count; ++m) {
+                        if (fs_gen_source(ct->incs.items[m], gd)) {
+                            BCDigest p[2] = {sk, {0}}; memcpy(p[1].bytes, gd, 32); sk = bc_sha256(p, sizeof(p));
+                        } else skey_ok = false;
+                    }
+                }
+                for (size_t k = 0; skey_ok && k < st->modmaps.count; ++k) {
+                    rb_mix(&sk, st->modmaps.items[k].map_path);
+                    rb_mix(&sk, st->modmaps.items[k].inc_dir);
+                    if (fs_gen_path(st->modmaps.items[k].map_path, gd)) {
+                        BCDigest p[2] = {sk, {0}}; memcpy(p[1].bytes, gd, 32); sk = bc_sha256(p, sizeof(p));
+                    } else skey_ok = false;
+                }
+                if (skey_ok) {
+                    char hex[65], have[128];
+                    rb_digest_hex(sk.bytes, 32, hex);
+                    st->cache_key = rg_strdup(g, hex);
+                    const char *key_p = rg_fmt(g, "%s/.key", work);
+                    size_t expect_objs = st->files.count + (st->has_resources ? 1 : 0);
+                    bool objs_ok = !g->o.cold && key_p && rg_file_nonempty(rmi) &&
+                                   rb_read_small(key_p, have, sizeof(have)) && !strcmp(have, hex);
+                    for (size_t k = 0; objs_ok && k < expect_objs; ++k) {
+                        const char *op = rg_fmt(g, "%s/%zu.o", work, k);
+                        if (!op || !rg_file_nonempty(op)) objs_ok = false;
+                    }
+                    if (objs_ok) {
+                        st->work_dir = work;
+                        st->rmi_path = rmi;
+                        st->all_count = expect_objs;
+                        pthread_mutex_lock(&g->state_mu);
+                        st->state = 2;
+                        pthread_cond_broadcast(&g->state_cv);
+                        pthread_mutex_unlock(&g->state_mu);
+                        g->sw_targets_ok++;
+                        g->sw_rmis_ok++;
+                        g->sw_files_ok += st->src_count;
+                        g->sw_targets_cached++;
+                        for (size_t k = 0; k < n; ++k) {
+                            RgSwTarget *other = &g->sw_targets[k];
+                            if (other->state != 0) continue;
+                            for (size_t d = 0; d < other->direct_count; ++d) {
+                                if (other->direct_deps[d] == ti && other->remaining_deps > 0) {
+                                    other->remaining_deps--;
+                                    break;
+                                }
+                            }
+                        }
+                        pending--;
+                        /* Newly unlocked zero-dep targets will be picked up next iteration. */
+                        pthread_mutex_lock(&g->io_mu);
+                        printf("  %-3s %-26s CACHE HIT (%zu files)\n", st->role, st->name, st->src_count);
+                        fflush(stdout);
+                        pthread_mutex_unlock(&g->io_mu);
+                        continue;
+                    }
+                }
+            }
             pthread_mutex_lock(&g->state_mu);
             if (!rg_launch_swift(g, ti, j, rmi_dir, swift_root, &runs[nrun])) {
                 g->sw_targets[ti].state = 3;
@@ -3814,7 +4414,12 @@ static void rg_run_swift_dag(RgGraph *g) {
             struct timespec ts = {0, 10000000};
             nanosleep(&ts, NULL);
         } else if (pending > 0) {
-            break;
+            /* Re-check if cache hits unlocked newly ready targets. */
+            bool any_ready = false;
+            for (size_t i = 0; i < n; ++i)
+                if (g->sw_targets[i].state == 0 && g->sw_targets[i].remaining_deps == 0)
+                    { any_ready = true; break; }
+            if (!any_ready) break;
         }
     }
 
@@ -3933,6 +4538,142 @@ typedef struct RgLinkRun {
     double deadline;
 } RgLinkRun;
 
+static bool rg_wait_tool(const char *const *argv, size_t argc, const char *err_log,
+                         unsigned timeout_sec, int *rc_out);
+
+static bool rg_build_rapid_deps(RgGraph *g, RgLinkTarget *lt, const char *platform,
+                                const char *minos, const char *sdk_ver,
+                                const char *syslibroot, unsigned threads,
+                                const char *work) {
+    lt->rapid_deps_dylib = NULL;
+    lt->rapid_deps_hit = false;
+    if (!g->o.dynamic_deps || g->o.release || lt->dylib ||
+        !platform || !strstr(platform, "simulator") || !g->cache_dir)
+        return true;
+
+    RgStrs dep_inputs = {0};
+    BCDigest key = bc_sha256("rapid-deps-v1", 13);
+    char lstamp[192] = "";
+    rb_stat_stamp(g->resolved_linker, lstamp);
+    rb_mix(&key, g->resolved_linker);
+    rb_mix(&key, lstamp);
+    rb_mix(&key, platform);
+    rb_mix(&key, minos);
+    rb_mix(&key, sdk_ver);
+    rb_mix(&key, syslibroot);
+    for (size_t i = 0; i < lt->all_sw_count; ++i) {
+        const RgSwTarget *st = &g->sw_targets[lt->all_sw_deps[i]];
+        if (strcmp(st->role, "dep") != 0) continue;
+        rb_mix(&key, st->name);
+        for (size_t k = 0; k < st->all_count; ++k) {
+            const char *obj = rg_fmt(g, "%s/%zu.o", st->work_dir, k);
+            if (!obj || !rg_file_nonempty(obj)) continue;
+            if (!rg_push_str(g, &dep_inputs, obj)) return false;
+            rb_hash_file_digest(obj, &key);
+        }
+    }
+    for (size_t i = 0; i < lt->all_c_count; ++i) {
+        const RgCTarget *ct = &g->c_targets[lt->all_c_deps[i]];
+        if (ct->skip_compile || !ct->lib_path || !rg_file_nonempty(ct->lib_path)) continue;
+        if (!rg_push_str(g, &dep_inputs, ct->lib_path)) return false;
+        rb_hash_file_digest(ct->lib_path, &key);
+    }
+    for (size_t i = 0; i < lt->inputs.count; ++i) {
+        const char *inp = lt->inputs.items[i];
+        if (!inp || !rg_file_nonempty(inp)) continue;
+        rb_mix(&key, inp);
+        rb_hash_file_digest(inp, &key);
+    }
+    if (dep_inputs.count == 0) return true;
+
+    char h16[17];
+    rb_digest_hex(key.bytes, 8, h16);
+    const char *dylib_dir = rg_fmt(g, "%s/dylibs", g->cache_dir);
+    const char *cached = rg_fmt(g, "%s/RapidDeps.%s.dylib", dylib_dir, h16);
+    if (!dylib_dir || !cached || !rb_mkdir_tree(dylib_dir)) {
+        rg_set_error(g, "cannot create dylib cache dir for %s", lt->name);
+        return false;
+    }
+    if (rg_file_nonempty(cached)) {
+        lt->rapid_deps_dylib = cached;
+        lt->rapid_deps_hit = true;
+        return true;
+    }
+
+    size_t flen = 0;
+    for (size_t i = 0; i < dep_inputs.count; ++i) flen += strlen(dep_inputs.items[i]) + 1;
+    char *fbuf = rg_alloc(g, flen + 1);
+    if (!fbuf) return false;
+    char *fp = fbuf;
+    for (size_t i = 0; i < dep_inputs.count; ++i) {
+        size_t l = strlen(dep_inputs.items[i]);
+        memcpy(fp, dep_inputs.items[i], l);
+        fp += l;
+        *fp++ = '\n';
+    }
+    const char *dep_list = rg_fmt(g, "%s/deps.filelist", work);
+    const char *tmp = rg_fmt(g, "%s/RapidDeps.%s.tmp.%ld.dylib", dylib_dir, h16, (long)getpid());
+    const char *err_log = rg_fmt(g, "%s/deps.err", work);
+    if (!dep_list || !tmp || !err_log || !rg_write_file(dep_list, fbuf, (size_t)(fp - fbuf))) {
+        rg_set_error(g, "cannot write deps filelist for %s", lt->name);
+        return false;
+    }
+
+    RgStrs args = {0};
+    bool ok = rg_push_str(g, &args, g->resolved_linker) &&
+              (!is_rapid_bin(g->resolved_linker) || rg_push_str(g, &args, "link")) &&
+              rg_push_str(g, &args, "--platform") && rg_push_str(g, &args, platform) &&
+              rg_push_str(g, &args, "--minos") && rg_push_str(g, &args, minos) &&
+              rg_push_str(g, &args, "--sdk") && rg_push_str(g, &args, sdk_ver) &&
+              rg_push_str(g, &args, "-syslibroot") && rg_push_str(g, &args, syslibroot) &&
+              rg_push_str(g, &args, "--identifier") && rg_push_str(g, &args, "RapidDeps") &&
+              rg_push_str(g, &args, "-j") && rg_push_str(g, &args, rg_fmt(g, "%u", threads)) &&
+              rg_push_str(g, &args, "-uuid") && rg_push_str(g, &args, "-dylib") &&
+              rg_push_str(g, &args, "-install_name") && rg_push_str(g, &args, "@rpath/RapidDeps.dylib") &&
+              rg_push_str(g, &args, "-all_load") &&
+              rg_push_str(g, &args, "-filelist") && rg_push_str(g, &args, dep_list) &&
+              rg_push_str(g, &args, "-L/usr/lib/swift") && rg_push_str(g, &args, "-lSystem") &&
+              rg_push_str(g, &args, "-lswiftCore") &&
+              rg_push_str(g, &args, "-rpath") && rg_push_str(g, &args, "/usr/lib/swift") &&
+              rg_push_str(g, &args, "-rpath") && rg_push_str(g, &args, "@loader_path");
+    for (size_t i = 0; ok && i < lt->all_fw_count; ++i)
+        ok = rg_push_str(g, &args, "-F") && rg_push_str(g, &args, g->fws[lt->all_fw_deps[i]].dir);
+    for (size_t i = 0; ok && i < lt->fw_dirs.count; ++i)
+        ok = rg_push_str(g, &args, "-F") && rg_push_str(g, &args, lt->fw_dirs.items[i]);
+    for (size_t i = 0; ok && i < lt->lib_dirs.count; ++i)
+        ok = rg_push_str(g, &args, "-L") && rg_push_str(g, &args, lt->lib_dirs.items[i]);
+    for (size_t i = 0; ok && i < lt->libs.count; ++i) {
+        const char *lib = lt->libs.items[i];
+        ok = rg_push_str(g, &args, (lib[0] == '-' && lib[1] == 'l') ? lib : rg_fmt(g, "-l%s", lib));
+    }
+    for (size_t i = 0; ok && i < lt->inputs.count; ++i)
+        ok = rg_push_str(g, &args, lt->inputs.items[i]);
+    for (size_t i = 0; ok && i < lt->fw_deps.count; ++i)
+        ok = rg_push_str(g, &args, "-framework") && rg_push_str(g, &args, lt->fw_deps.items[i]);
+    for (size_t i = 0; ok && i < lt->frameworks.count; ++i)
+        ok = rg_push_str(g, &args, "-framework") && rg_push_str(g, &args, lt->frameworks.items[i]);
+    for (size_t i = 0; ok && i < lt->weak_frameworks.count; ++i)
+        ok = rg_push_str(g, &args, "-weak_framework") && rg_push_str(g, &args, lt->weak_frameworks.items[i]);
+    ok = ok && rg_push_str(g, &args, "-o") && rg_push_str(g, &args, tmp);
+
+    int rc = 0;
+    if (!ok || !rg_wait_tool(args.items, args.count, err_log, g->o.timeout_sec, &rc) ||
+        !rg_file_nonempty(tmp)) {
+        char snip[384] = "";
+        rg_read_snippet(err_log, snip, sizeof(snip));
+        unlink(tmp);
+        rg_set_error(g, "RapidDeps.dylib link failed for %s (rc=%d): %s", lt->name, rc, snip);
+        return false;
+    }
+    if (rename(tmp, cached) != 0) {
+        unlink(tmp);
+        rg_set_error(g, "cannot cache RapidDeps.dylib: %s", strerror(errno));
+        return false;
+    }
+    lt->rapid_deps_dylib = cached;
+    return true;
+}
+
 static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLinkRun *run_out) {
     RgLinkTarget *lt = &g->links[idx];
     const char *work = rg_fmt(g, "%s/%s", link_root, lt->name);
@@ -3950,11 +4691,16 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
         return false;
     }
 
+    unsigned threads = lt->threads ? lt->threads : (g->o.budget ? (g->o.budget < 8 ? g->o.budget : 8) : 4);
+    if (!rg_build_rapid_deps(g, lt, platform, minos, sdk_ver, syslibroot, threads, work))
+        return false;
+
     /* Collect all object files from Swift deps and archive paths from C deps. */
     RgStrs filelist_items = {0};
     size_t obj_count = 0, lib_count = 0;
     for (size_t i = 0; i < lt->all_sw_count; ++i) {
         const RgSwTarget *st = &g->sw_targets[lt->all_sw_deps[i]];
+        if (lt->rapid_deps_dylib && strcmp(st->role, "dep") == 0) continue;
         for (size_t k = 0; k < st->all_count; ++k) {
             const char *obj = rg_fmt(g, "%s/%zu.o", st->work_dir, k);
             if (!obj || !rg_file_nonempty(obj)) {
@@ -3968,15 +4714,17 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
             obj_count++;
         }
     }
-    for (size_t i = 0; i < lt->all_c_count; ++i) {
-        const RgCTarget *ct = &g->c_targets[lt->all_c_deps[i]];
-        if (ct->skip_compile) continue;
-        if (!ct->lib_path || !rg_file_nonempty(ct->lib_path)) {
-            rg_set_error(g, "link %s missing archive for c_target %s", lt->name, ct->name);
-            return false;
+    if (!lt->rapid_deps_dylib) {
+        for (size_t i = 0; i < lt->all_c_count; ++i) {
+            const RgCTarget *ct = &g->c_targets[lt->all_c_deps[i]];
+            if (ct->skip_compile) continue;
+            if (!ct->lib_path || !rg_file_nonempty(ct->lib_path)) {
+                rg_set_error(g, "link %s missing archive for c_target %s", lt->name, ct->name);
+                return false;
+            }
+            if (!rg_push_str(g, &filelist_items, ct->lib_path)) return false;
+            lib_count++;
         }
-        if (!rg_push_str(g, &filelist_items, ct->lib_path)) return false;
-        lib_count++;
     }
 
     const char *filelist_path = NULL;
@@ -4000,7 +4748,6 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
     }
 
     RgStrs args = {0};
-    unsigned threads = lt->threads ? lt->threads : (g->o.budget ? (g->o.budget < 8 ? g->o.budget : 8) : 4);
     bool ok = rg_push_str(g, &args, g->resolved_linker) &&
               (!is_rapid_bin(g->resolved_linker) || rg_push_str(g, &args, "link")) &&
               rg_push_str(g, &args, "--platform") && rg_push_str(g, &args, platform) &&
@@ -4038,6 +4785,10 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
     }
     if (ok && filelist_path)
         ok = rg_push_str(g, &args, "-filelist") && rg_push_str(g, &args, filelist_path);
+    if (ok && lt->rapid_deps_dylib)
+        ok = rg_push_str(g, &args, lt->rapid_deps_dylib) &&
+             rg_push_str(g, &args, "-rpath") &&
+             rg_push_str(g, &args, "@executable_path/Frameworks");
     for (size_t i = 0; ok && i < lt->inputs.count; ++i)
         ok = rg_push_str(g, &args, lt->inputs.items[i]);
     for (size_t i = 0; ok && i < lt->filelists.count; ++i)
@@ -4070,6 +4821,8 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
         const char *flag = (lib[0] == '-' && lib[1] == 'l') ? lib : rg_fmt(g, "-l%s", lib);
         ok = flag && rg_push_str(g, &args, flag);
     }
+    for (size_t i = 0; ok && i < lt->inputs.count; ++i)
+        ok = rg_push_str(g, &args, lt->inputs.items[i]);
     for (size_t i = 0; ok && i < lt->fw_deps.count; ++i) {
         const char *fw = lt->fw_deps.items[i];
         size_t before = seen_fw.count;
@@ -5489,33 +6242,22 @@ static bool rg_need_packaging(const RgGraph *g) {
     return false;
 }
 
-static bool rg_package_release(RgGraph *g) {
-    double t0 = rb_now();
-    /* Pick the primary app link target: prefer explicit app_bundle or a direct <App>.app/<Exe>
-     * executable, never a nested .appex/.framework bundle that happens to live under .app/. */
+static RgLinkTarget *rg_primary_link(RgGraph *g) {
     RgLinkTarget *lt = NULL;
     for (size_t i = 0; i < g->link_count; ++i) {
         RgLinkTarget *cand = &g->links[i];
         if (cand->dylib) continue;
         const char *p = cand->resolved_output;
-        bool is_nested = p && (strstr(p, ".appex/") || strstr(p, ".framework/"));
-        if (is_nested) continue;
-        if (cand->app_bundle) { lt = cand; break; }
+        if (p && (strstr(p, ".appex/") || strstr(p, ".framework/"))) continue;
+        if (cand->app_bundle) return cand;
         const char *da = p ? strstr(p, ".app/") : NULL;
-        if (da && !strchr(da + 5, '/')) { lt = cand; break; }
+        if (da && !strchr(da + 5, '/')) return cand;
         if (!lt) lt = cand;
     }
-    if (!lt) {
-        rg_set_error(g, "release packaging requires a non-dylib application link target");
-        return false;
-    }
+    return lt;
+}
 
-    const char *pkg_log = rg_fmt(g, "%s/pkg/logs", g->o.output_dir);
-    if (!pkg_log || !rg_mkdir_p(pkg_log)) {
-        rg_set_error(g, "cannot create packaging log directory");
-        return false;
-    }
-
+static const char *rg_resolve_app_dir(RgGraph *g, const RgLinkTarget *lt, const char **exe_name_out) {
     const char *app_dir = NULL;
     const char *exe_name = rb_leaf(lt->resolved_output);
     const char *dot_app = strstr(lt->resolved_output, ".app/");
@@ -5530,45 +6272,205 @@ static bool rg_package_release(RgGraph *g) {
     } else {
         app_dir = rg_fmt(g, "%s/pkg/%s.app", g->o.output_dir, exe_name);
     }
-    if (!app_dir || !rd_suffix(rb_leaf(app_dir), ".app")) {
-        rg_set_error(g, "app bundle path must end in .app: %s", app_dir ? app_dir : "(null)");
-        return false;
+    if (exe_name_out) *exe_name_out = exe_name;
+    return app_dir;
+}
+
+static bool rg_compute_fast_key(RgGraph *g) {
+    g->have_fast_key = false;
+    uint8_t graph_gen[32];
+    if (!fs_gen_path(g->o.graph_path, graph_gen)) return false;
+    BCDigest k = bc_sha256("graph-fast-v1", 13);
+    BCDigest pair[2] = {k, {0}};
+    memcpy(pair[1].bytes, graph_gen, 32);
+    k = bc_sha256(pair, sizeof(pair));
+    char stamp[192];
+    if (g->o.compiler && rb_stat_stamp(g->o.compiler, stamp)) { rb_mix(&k, g->o.compiler); rb_mix(&k, stamp); }
+    if (g->resolved_linker && rb_stat_stamp(g->resolved_linker, stamp)) { rb_mix(&k, g->resolved_linker); rb_mix(&k, stamp); }
+    if (g->o.sdk_image && rb_stat_stamp(g->o.sdk_image, stamp)) { rb_mix(&k, g->o.sdk_image); rb_mix(&k, stamp); }
+    rb_mix(&k, g->o.sdk ? g->o.sdk : "");
+    rb_mix(&k, g->o.sdk_version ? g->o.sdk_version : "");
+    rb_mix(&k, g->o.minimum_os ? g->o.minimum_os : "");
+    rb_mix(&k, g->o.release ? "rel1" : "rel0");
+    rb_mix(&k, g->o.dynamic_deps ? "dyn1" : "dyn0");
+    rb_mix(&k, g->o.emit_dsym ? "dsym1" : "dsym0");
+    rb_mix(&k, g->o.sign_identity ? g->o.sign_identity : "");
+    rb_mix(&k, g->o.archive_path ? g->o.archive_path : "");
+    rb_mix(&k, g->o.ipa_path ? g->o.ipa_path : "");
+    const char *opt_paths[3] = {g->o.info_plist, g->o.entitlements, g->o.provisioning_profile};
+    for (size_t i = 0; i < 3; ++i) {
+        if (!opt_paths[i]) continue;
+        uint8_t pg[32];
+        if (!fs_gen_path(opt_paths[i], pg)) return false;
+        pair[0] = k; memcpy(pair[1].bytes, pg, 32);
+        k = bc_sha256(pair, sizeof(pair));
     }
-    if (!rg_mkdir_p(app_dir)) {
-        rg_set_error(g, "cannot create app bundle %s", app_dir);
-        return false;
-    }
-    const char *app_leaf = rb_leaf(app_dir);
-    const char *exe_dst = rg_fmt(g, "%s/%s", app_dir, exe_name);
-    if (!exe_dst) return false;
-    if (!rg_same_realpath(lt->resolved_output, exe_dst)) {
-        if (!rg_copy_file(lt->resolved_output, exe_dst, 0755)) {
-            rg_set_error(g, "cannot copy executable into %s", exe_dst);
-            return false;
+    RgStrs seen = {0};
+    for (size_t i = 0; i < g->sw_count; ++i) {
+        if (g->sw_targets[i].dirs.count > 0) {
+            for (size_t j = 0; j < g->sw_targets[i].dirs.count; ++j) {
+                const char *dir = g->sw_targets[i].dirs.items[j];
+                size_t before = seen.count;
+                if (!rg_push_str_uniq(g, &seen, dir)) return false;
+                if (seen.count == before) continue;
+                uint8_t dg[32];
+                if (!fs_gen_source(dir, dg)) return false;
+                pair[0] = k; memcpy(pair[1].bytes, dg, 32);
+                k = bc_sha256(pair, sizeof(pair));
+            }
+        } else {
+            for (size_t j = 0; j < g->sw_targets[i].files.count; ++j) {
+                const char *fp = g->sw_targets[i].files.items[j];
+                uint8_t fg[32];
+                if (!fs_gen_path(fp, fg)) return false;
+                pair[0] = k; memcpy(pair[1].bytes, fg, 32);
+                k = bc_sha256(pair, sizeof(pair));
+            }
         }
-    } else {
-        chmod(exe_dst, 0755);
+    }
+    for (size_t i = 0; i < g->c_count; ++i) {
+        if (g->c_targets[i].skip_compile) continue;
+        if (g->c_targets[i].src_root) {
+            const char *dir = g->c_targets[i].src_root;
+            size_t before = seen.count;
+            if (!rg_push_str_uniq(g, &seen, dir)) return false;
+            if (seen.count > before) {
+                uint8_t dg[32];
+                if (!fs_gen_source(dir, dg)) return false;
+                pair[0] = k; memcpy(pair[1].bytes, dg, 32);
+                k = bc_sha256(pair, sizeof(pair));
+            }
+        } else {
+            for (size_t j = 0; j < g->c_targets[i].files.count; ++j) {
+                const char *fp = g->c_targets[i].files.items[j];
+                uint8_t fg[32];
+                if (!fs_gen_path(fp, fg)) return false;
+                pair[0] = k; memcpy(pair[1].bytes, fg, 32);
+                k = bc_sha256(pair, sizeof(pair));
+            }
+        }
+    }
+    for (size_t i = 0; i < g->res_count; ++i) {
+        if (!g->resources[i].src) continue;
+        uint8_t rg_d[32];
+        if (!fs_gen_path(g->resources[i].src, rg_d)) return false;
+        pair[0] = k; memcpy(pair[1].bytes, rg_d, 32);
+        k = bc_sha256(pair, sizeof(pair));
+    }
+    g->fast_key = k;
+    g->have_fast_key = true;
+    return true;
+}
+
+static bool rg_package_release(RgGraph *g) {
+    double t0 = rb_now();
+    /* Pick the primary app link target: prefer explicit app_bundle or a direct <App>.app/<Exe>
+     * executable, never a nested .appex/.framework bundle that happens to live under .app/. */
+    RgLinkTarget *lt = rg_primary_link(g);
+    if (!lt) {
+        rg_set_error(g, "release packaging requires a non-dylib application link target");
+        return false;
+    }
+
+    const char *pkg_log = rg_fmt(g, "%s/pkg/logs", g->o.output_dir);
+    if (!pkg_log || !rg_mkdir_p(pkg_log)) {
+        rg_set_error(g, "cannot create packaging log directory");
+        return false;
+    }
+
+    const char *exe_name = NULL;
+    const char *dot_app = strstr(lt->resolved_output, ".app/");
+    const char *final_app_dir = rg_resolve_app_dir(g, lt, &exe_name);
+    if (!final_app_dir || !rd_suffix(rb_leaf(final_app_dir), ".app")) {
+        rg_set_error(g, "app bundle path must end in .app: %s", final_app_dir ? final_app_dir : "(null)");
+        return false;
+    }
+    if (!rg_parent_dir_mkdir(final_app_dir)) {
+        rg_set_error(g, "cannot create parent directory for %s", final_app_dir);
+        return false;
+    }
+    const char *app_leaf = rb_leaf(final_app_dir);
+    const char *final_parent = rg_fmt(g, "%s", final_app_dir);
+    char *slash = final_parent ? strrchr((char *)final_parent, '/') : NULL;
+    if (slash) *slash = '\0'; else final_parent = ".";
+    char *stage_tmpl = rg_fmt(g, "%s/.%s.stage.XXXXXX", final_parent, app_leaf);
+    if (!stage_tmpl || !mkdtemp(stage_tmpl)) {
+        rg_set_error(g, "cannot create staging bundle next to %s", final_app_dir);
+        return false;
+    }
+    const char *app_dir = stage_tmpl;
+    const char *exe_dst = rg_fmt(g, "%s/%s", app_dir, exe_name);
+    if (!exe_dst) { rb_remove(app_dir); return false; }
+
+    /* Compute skeleton key over Info.plist, resources, provisioning profile, and RapidDeps.dylib. */
+    bool skel_ready = false, skel_hit = false;
+    char skel_app[PATH_MAX], skel_gen[PATH_MAX];
+    if (g->cache_dir && !g->o.cold) {
+        BCDigest sk = bc_sha256("rg-skel-v1", 10);
+        rb_mix(&sk, app_leaf);
+        rb_mix(&sk, lt->minos ? lt->minos : (g->o.minimum_os ? g->o.minimum_os : ""));
+        if (lt->info_plist) rb_hash_file_digest(lt->info_plist, &sk);
+        else if (g->o.info_plist) rb_hash_file_digest(g->o.info_plist, &sk);
+        if (g->o.provisioning_profile) rb_hash_file_digest(g->o.provisioning_profile, &sk);
+        if (lt->rapid_deps_dylib) rb_hash_file_digest(lt->rapid_deps_dylib, &sk);
+        bool ok_gen = true;
+        for (size_t i = 0; i < g->res_count; ++i) {
+            if (!g->resources[i].src) continue;
+            uint8_t rg_d[32];
+            if (fs_gen_path(g->resources[i].src, rg_d)) {
+                BCDigest sp[2] = {sk, {0}}; memcpy(sp[1].bytes, rg_d, 32);
+                sk = bc_sha256(sp, sizeof(sp));
+            } else {
+                ok_gen = false;
+                break;
+            }
+            if (g->resources[i].dest) rb_mix(&sk, g->resources[i].dest);
+        }
+        if (ok_gen && g->link_count == 1) {
+            skel_ready = rb_skel_lookup(g->cache_dir, "rg", sk.bytes, skel_app, skel_gen, &skel_hit);
+            if (skel_hit) {
+                rmdir(app_dir);
+                if (fs_clone_tree(skel_app, app_dir)) {
+                    g->skeleton_hit = true;
+                } else {
+                    skel_hit = false;
+                    rg_mkdir_p(app_dir);
+                }
+            }
+        }
+    }
+
+    if (!rg_copy_file(lt->resolved_output, exe_dst, 0755)) {
+        rb_remove(app_dir);
+        rg_set_error(g, "cannot copy executable into %s", exe_dst);
+        return false;
     }
 
     /* Info.plist: explicit -> existing -> generated via ab_info_plist, stored as binary plist. */
     const char *plist_dst = rg_fmt(g, "%s/Info.plist", app_dir);
-    if (!plist_dst || !rg_write_bundle_plist(g, lt, AB_APP, exe_name, app_leaf, plist_dst))
-        return false;
+    if (!skel_hit) {
+        if (!plist_dst || !rg_write_bundle_plist(g, lt, AB_APP, exe_name, app_leaf, plist_dst)) {
+            rb_remove(app_dir);
+            return false;
+        }
+    }
 
     /* PkgInfo. */
     const char *pkginfo_dst = rg_fmt(g, "%s/PkgInfo", app_dir);
-    if (pkginfo_dst && access(pkginfo_dst, F_OK) != 0) {
+    if (!skel_hit && pkginfo_dst && access(pkginfo_dst, F_OK) != 0) {
         if (!rg_write_file(pkginfo_dst, "APPL????", 8)) {
+            rb_remove(app_dir);
             rg_set_error(g, "cannot write %s", pkginfo_dst);
             return false;
         }
     }
 
     /* Copy staged Track-2 resource outputs into .app. */
-    if (g->res_stage_dir && g->res_count > 0) {
+    if (!skel_hit && g->res_stage_dir && g->res_count > 0) {
         struct stat st;
         if (!stat(g->res_stage_dir, &st) && S_ISDIR(st.st_mode)) {
             if (!rg_copy_tree(g->res_stage_dir, app_dir, NULL, 0)) {
+                rb_remove(app_dir);
                 rg_set_error(g, "cannot copy compiled resources from %s into %s",
                              g->res_stage_dir, app_dir);
                 return false;
@@ -5576,14 +6478,49 @@ static bool rg_package_release(RgGraph *g) {
         }
     }
 
+    /* Embed RapidDeps.dylib when --dynamic-deps built one. */
+    RgLinkTarget rd_synthetic = {0};
+    size_t extra_rd = lt->rapid_deps_dylib ? 1 : 0;
+
     /* Assemble nested .appex (PlugIns), .framework and .dylib (Frameworks) link targets. */
     const char *lt_app_prefix = dot_app ? lt->resolved_output : NULL;
     size_t lt_app_prefix_len = dot_app ? (size_t)(dot_app - lt->resolved_output) + 5 : 0;
-    RgNested *nested = g->link_count > 1 ? calloc(g->link_count - 1, sizeof(*nested)) : NULL;
+    size_t max_nested = (g->link_count > 1 ? g->link_count - 1 : 0) + extra_rd;
+    RgNested *nested = max_nested ? calloc(max_nested, sizeof(*nested)) : NULL;
     size_t nested_count = 0;
-    if (g->link_count > 1 && !nested) {
+    if (max_nested && !nested) {
+        rb_remove(app_dir);
         rg_set_error(g, "out of memory assembling nested targets");
         return false;
+    }
+    if (lt->rapid_deps_dylib) {
+        const char *rd_rel = "Frameworks/RapidDeps.dylib";
+        const char *rd_dst = rg_fmt(g, "%s/%s", app_dir, rd_rel);
+        if (!rd_dst || !rg_parent_dir_mkdir(rd_dst)) {
+            free(nested);
+            rb_remove(app_dir);
+            rg_set_error(g, "cannot create Frameworks directory for RapidDeps.dylib");
+            return false;
+        }
+        if (!skel_hit || access(rd_dst, F_OK) != 0) {
+            if (!fs_clone_tree(lt->rapid_deps_dylib, rd_dst) &&
+                !rg_copy_file(lt->rapid_deps_dylib, rd_dst, 0755)) {
+                free(nested);
+                rb_remove(app_dir);
+                rg_set_error(g, "cannot embed RapidDeps.dylib into %s", rd_dst);
+                return false;
+            }
+        }
+        chmod(rd_dst, 0755);
+        rd_synthetic = (RgLinkTarget){
+            .name = "RapidDeps", .identifier = "RapidDeps", .dylib = true, .sign = lt->sign,
+            .resolved_output = lt->rapid_deps_dylib,
+        };
+        nested[nested_count++] = (RgNested){
+            .lt = &rd_synthetic, .kind = AB_DYLIB,
+            .rel_path = rd_rel, .exe_rel = rd_rel, .exe_name = "RapidDeps.dylib",
+            .exe_dst = rd_dst, .depth = 1,
+        };
     }
     for (size_t i = 0; i < g->link_count; ++i) {
         const RgLinkTarget *sub = &g->links[i];
@@ -5952,6 +6889,24 @@ static bool rg_package_release(RgGraph *g) {
         fflush(stdout);
     }
     free(nested);
+
+    /* Save reusable skeleton (before swap) and atomically publish stage -> final_app_dir. */
+    if (skel_ready && !skel_hit)
+        rb_skel_store(app_dir, skel_app, skel_gen, exe_name);
+    {
+        struct stat dst_st;
+        bool dst_exists = (lstat(final_app_dir, &dst_st) == 0);
+        if (!fs_swap_or_rename(app_dir, final_app_dir, dst_exists)) {
+            rb_remove(app_dir);
+            rg_set_error(g, "cannot atomically publish %s to %s: %s",
+                         app_dir, final_app_dir, strerror(errno));
+            return false;
+        }
+        if (dst_exists) rb_remove(app_dir);
+    }
+    app_dir = final_app_dir;
+    exe_dst = rg_fmt(g, "%s/%s", app_dir, exe_name);
+    plist_dst = rg_fmt(g, "%s/Info.plist", app_dir);
 
     /* Optional --dsym: try pure-C23 dsym_emit first, fall back to dsymutil. */
     const char *dsym_path = rg_fmt(g, "%s.dSYM", app_dir);
@@ -6447,6 +7402,47 @@ static int rg_run_graph(const RgOptions *opts) {
         g.resolved_linker = rg_resolve_linker(&g);
         if (!g.resolved_linker) goto fail;
     }
+    g.cache_dir = g.o.cache_dir ? g.o.cache_dir : rg_fmt(&g, "%s/.cache", g.o.output_dir);
+
+    /* Whole-product APFS fast-hit check before spawning any compiler/linker threads. */
+    if (!g.o.dry_run && !g.o.cold && rg_need_packaging(&g)) {
+        RgLinkTarget *plt = rg_primary_link(&g);
+        const char *fapp = plt ? rg_resolve_app_dir(&g, plt, NULL) : NULL;
+        if (fapp && rg_compute_fast_key(&g)) {
+            const char *fast_p = rg_fmt(&g, "%s/.rapidc-graph-fast", g.o.output_dir);
+            char text[4096], key_hex[65];
+            rb_digest_hex(g.fast_key.bytes, 32, key_hex);
+            uint8_t dest_d[32];
+            if (fast_p && rb_read_small(fast_p, text, sizeof(text)) && fs_gen_output(fapp, dest_d)) {
+                char dest_hex[65];
+                rb_digest_hex(dest_d, 32, dest_hex);
+                char *lines[4] = {0}, *save = NULL;
+                size_t nl = 0;
+                for (char *row = strtok_r(text, "\n", &save); row && nl < 4; row = strtok_r(NULL, "\n", &save))
+                    lines[nl++] = row;
+                bool extra_ok = true;
+                if (g.o.ipa_path && !rg_file_nonempty(g.o.ipa_path)) extra_ok = false;
+                if (g.o.emit_dsym) {
+                    const char *dp = rg_fmt(&g, "%s.dSYM", fapp);
+                    struct stat dst;
+                    if (!dp || stat(dp, &dst) != 0 || !S_ISDIR(dst.st_mode)) extra_ok = false;
+                }
+                if (extra_ok && nl == 3 && !strcmp(lines[0], "rapidc-graph-fast 1") &&
+                    !strcmp(lines[1], key_hex) && !strcmp(lines[2], dest_hex)) {
+                    g.total_ms = rb_now() - t0;
+                    printf("GRAPH_FAST_HIT app=%s total_ms=%.1f\n", fapp, g.total_ms);
+                    printf("GRAPH_DONE targets=%zu/%zu files=0/%zu rmi=%zu/%zu c_libs=0/%zu c_files=0/0 "
+                           "res=0/%zu links=%zu/%zu total_ms=%.1f c_ms=0.0 swift_ms=0.0 swift_sum_ms=0.0 "
+                           "res_ms=0.0 link_ms=0.0 pkg_ms=0.0 product_hit=1 skeleton_hit=0\n",
+                           g.sw_count, g.sw_count, g.sw_count, g.sw_count, g.sw_count,
+                           g.c_count, g.res_count, g.link_count, g.link_count, g.total_ms);
+                    fflush(stdout);
+                    rc = 0;
+                    goto done;
+                }
+            }
+        }
+    }
 
     size_t c_active = 0, c_files = 0, sw_files = 0, sw_dep = 0, sw_own = 0;
     for (size_t i = 0; i < g.c_count; ++i) {
@@ -6546,16 +7542,34 @@ static int rg_run_graph(const RgOptions *opts) {
                     !g.res_failed && g.links_ok == link_expected;
     if (build_ok && rg_need_packaging(&g)) {
         if (!rg_package_release(&g)) build_ok = false;
+        else if (g.have_fast_key) {
+            RgLinkTarget *plt = rg_primary_link(&g);
+            const char *fapp = plt ? rg_resolve_app_dir(&g, plt, NULL) : NULL;
+            uint8_t dest_d[32];
+            if (fapp && fs_gen_output(fapp, dest_d)) {
+                char key_hex[65], dest_hex[65];
+                rb_digest_hex(g.fast_key.bytes, 32, key_hex);
+                rb_digest_hex(dest_d, 32, dest_hex);
+                const char *fast_p = rg_fmt(&g, "%s/.rapidc-graph-fast", g.o.output_dir);
+                const char *body = rg_fmt(&g, "rapidc-graph-fast 1\n%s\n%s\n", key_hex, dest_hex);
+                if (fast_p && body) rb_write_atomic_text(fast_p, body);
+            }
+        }
     }
 
+    bool any_dylib_hit = false;
+    for (size_t i = 0; i < g.link_count; ++i)
+        if (g.links[i].rapid_deps_hit) { any_dylib_hit = true; break; }
     g.total_ms = rb_now() - t0;
     printf("GRAPH_DONE targets=%zu/%zu files=%zu/%zu rmi=%zu/%zu c_libs=%zu/%zu c_files=%zu/%zu "
            "res=%zu/%zu links=%zu/%zu total_ms=%.1f c_ms=%.1f swift_ms=%.1f swift_sum_ms=%.1f "
-           "res_ms=%.1f link_ms=%.1f pkg_ms=%.1f\n",
+           "res_ms=%.1f link_ms=%.1f pkg_ms=%.1f product_hit=0 skeleton_hit=%d dylib_hit=%d "
+           "sw_cached=%zu c_cached=%zu\n",
            g.sw_targets_ok, g.sw_count, g.sw_files_ok, g.sw_files_total,
            g.sw_rmis_ok, g.sw_count, g.c_libs_ok, c_active, g.c_files_ok, g.c_files_total,
            g.res_ok, g.res_count, g.links_ok, link_expected,
-           g.total_ms, g.c_ms, g.swift_ms, g.swift_sum_ms, g.res_ms, g.link_ms, g.package_ms);
+           g.total_ms, g.c_ms, g.swift_ms, g.swift_sum_ms, g.res_ms, g.link_ms, g.package_ms,
+           g.skeleton_hit ? 1 : 0, any_dylib_hit ? 1 : 0, g.sw_targets_cached, g.c_targets_cached);
     fflush(stdout);
     if (build_ok) {
         rc = 0;
@@ -6582,7 +7596,7 @@ static int rb_usage(FILE *stream) {
           "       [--compiler PATH] [--linker PATH] [--cache DIR] [-j 1..4]\n"
           "       [--triple TRIPLE] [--minimum-os VERSION] [--symmap PATH]\n"
           "       [--info-plist PATH] [--entitlements PATH] [-Xswiftc ARG] [-Xlinker ARG]\n"
-          "       [--swiftc | --native-only] [--verbose]\n"
+          "       [--swiftc | --native-only] [--dynamic-deps] [--cold] [--verbose]\n"
           "   or: rapid build --graph GRAPH.tsv --output DIR [OPTIONS]\n"
           "       [--sdk DIR] [--sdk-version VERSION] [--minimum-os VERSION]\n"
           "       [--configuration Debug|Release]\n"
@@ -6590,7 +7604,7 @@ static int rb_usage(FILE *stream) {
           "       [--sdk-table PATH] [--sdk-image PATH]\n"
           "       [--cc PATH] [--cxx PATH] [--ar PATH] [--one only|auto|off]\n"
           "       [--one-open MODE] [--max-procs N] [--budget N] [--c-jobs N]\n"
-          "       [--timeout SEC] [--dry-run] [--keep-going] [--verbose]\n"
+          "       [--timeout SEC] [--dry-run] [--keep-going] [--dynamic-deps] [--cold] [--verbose]\n"
           "       [--provisioning-profile PATH] [--dsym] [--archive DIR.xcarchive]\n"
           "       [--ipa OUT.ipa] [--sign-identity ID|PATH.p12] [--app-bundle DIR.app]\n"
           "       [--sign-p12 PATH] [--sign-p12-password PASS]\n"
@@ -6625,6 +7639,8 @@ int rb_cli(int argc, const char *const argv[]) {
         if (!strcmp(arg, "--verbose") || !strcmp(arg, "-v")) { opts.verbose = gopts.verbose = true; continue; }
         if (!strcmp(arg, "--swiftc")) { opts.swiftc = true; continue; }
         if (!strcmp(arg, "--native-only")) { opts.native_only = true; continue; }
+        if (!strcmp(arg, "--dynamic-deps")) { opts.dynamic_deps = gopts.dynamic_deps = true; continue; }
+        if (!strcmp(arg, "--cold")) { opts.no_fast_hit = gopts.cold = true; continue; }
         if (!strcmp(arg, "--dry-run")) { gopts.dry_run = true; continue; }
         if (!strcmp(arg, "--keep-going")) { gopts.keep_going = true; continue; }
         if (!strcmp(arg, "--link")) { gopts.enable_link = true; continue; }
@@ -6660,7 +7676,7 @@ int rb_cli(int argc, const char *const argv[]) {
         else if (!strcmp(arg, "--triple")) opts.triple = gopts.target_triple = value;
         else if (!strcmp(arg, "--compiler")) opts.compiler = gopts.compiler = value;
         else if (!strcmp(arg, "--linker")) opts.linker = gopts.linker = value;
-        else if (!strcmp(arg, "--cache")) opts.cache_dir = value;
+        else if (!strcmp(arg, "--cache")) opts.cache_dir = gopts.cache_dir = value;
         else if (!strcmp(arg, "--symmap")) opts.symbol_map = value;
         else if (!strcmp(arg, "--info-plist")) opts.info_plist = gopts.info_plist = value;
         else if (!strcmp(arg, "--entitlements")) opts.entitlements = gopts.entitlements = value;
@@ -6736,9 +7752,11 @@ int rb_cli(int argc, const char *const argv[]) {
     }
     printf("app=%s\ndsym=%s\nipa=%s\n", result.app, result.dsym, result.ipa);
     printf("targets=%zu compiled=%zu restored=%zu resources=%zu plan_ms=%.3f compile_ms=%.3f "
-           "link_ms=%.3f debug_ms=%.3f package_ms=%.3f total_ms=%.3f\n",
+           "link_ms=%.3f debug_ms=%.3f package_ms=%.3f total_ms=%.3f "
+           "product_hit=%d skeleton_hit=%d dylib_hit=%d\n",
            result.targets, result.compiled, result.restored, result.resources, result.plan_ms,
-           result.compile_ms, result.link_ms, result.debug_ms, result.package_ms, result.total_ms);
+           result.compile_ms, result.link_ms, result.debug_ms, result.package_ms, result.total_ms,
+           result.product_hit ? 1 : 0, result.skeleton_hit ? 1 : 0, result.dylib_hit ? 1 : 0);
     rc = 0;
     goto done;
 usage:

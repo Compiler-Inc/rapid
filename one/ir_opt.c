@@ -3733,10 +3733,14 @@ bool ir_opt_func_phase1(IrModule *m, IrFunc *f) {
     arena_init(&arena, 64u * 1024u);
 
     if (ir_array_specialize_count(m, f)) VERIFY_PASS("array-count");
+    if (ir_array_endpoints(m, f)) VERIFY_PASS("array-endpoints");
     if (ir_sequence_reuse(m, f, &arena)) VERIFY_PASS("sequence-reuse");
     if (ir_sequence_distances(m, f, &arena)) VERIFY_PASS("sequence-distances");
     if (ir_sequence_forward_copy(m, f)) VERIFY_PASS("sequence-forward-copy");
     if (ir_sequence_expand(m, f)) VERIFY_PASS("sequence-expand");
+    if (ir_array_expand_appends(m, f)) VERIFY_PASS("array-append");
+    if (ir_sequence_filter_counts(m, f, &arena)) VERIFY_PASS("filter-count");
+    if (ir_array_collect(m, f, &arena)) VERIFY_PASS("array-collect");
 
     uint32_t block_count = 0;
     IrBlock *const *order = ir_order(f, &arena, &block_count);

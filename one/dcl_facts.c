@@ -1319,7 +1319,9 @@ const Ty *dcl_type(OneCx *cx, const Dcl *d) {
     if (asked == DCL_ASK_BUSY) return not_known(cx, d, "a type that depends on itself");
     if (asked == DCL_ASK_NEW) {
         f->type_answer = type_of(cx, d);
-        dcl_told(dcl_table(cx), &f->type, ty_known(f->type_answer));
+        const bool known = ty_known(f->type_answer);
+        dcl_told(dcl_table(cx), &f->type, known);
+        if (!known && d->kind == DCL_VAR && tq_in_progress(cx)) f->type.state = DCL_ASK_NEW;
     }
     return f->type_answer ? f->type_answer : ty_unknown(cx);
 }

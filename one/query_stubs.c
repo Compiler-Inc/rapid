@@ -436,6 +436,7 @@ STUB(const Ty *, tq_infer_binding,
      (OneCx *cx, const AstDecl *var, uint32_t sub, const Dcl *scope)) {
     TODO(cx); return &unknown_ty;
 }
+STUB(bool, tq_in_progress, (OneCx *cx)) { (void)cx; return false; }
 STUB(const Ty *, tq_default_type, (OneCx *cx, const Dcl *func, uint32_t number)) {
     const DclParam *params;
     uint32_t count;

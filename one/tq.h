@@ -231,6 +231,8 @@ const TqApi *tq_check_expr(OneCx *cx, const AstExpr *e, const Ty *want, const Dc
  * before any body is checked, for dcl_type. TY_UNKNOWN if it is not decided. Answers are the same as later, when the
  * initial value itself is compiled. */
 const Ty *tq_infer_binding(OneCx *cx, const AstDecl *var, uint32_t sub, const Dcl *scope);
+/* True while check_module is still running on this module (so re-entrant tq_infer_binding calls must not be cached). */
+bool tq_in_progress(OneCx *cx);
 /* What the function for a default argument gives, in terms of the signature of `func`: the type of the parameter, or, if the
  * default says what a type parameter is where it is left out (`x: T = Cat()`), that type. TY_UNKNOWN if it is not decided. */
 const Ty *tq_default_type(OneCx *cx, const Dcl *func, uint32_t number);

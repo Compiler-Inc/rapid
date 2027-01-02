@@ -191,6 +191,10 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
     X(STRING, "Swift", "String") X(SUBSTRING, "Swift", "Substring") X(CHARACTER, "Swift", "Character") \
     X(STATIC_STRING, "Swift", "StaticString") X(NEVER, "Swift", "Never") X(OPTIONAL, "Swift", "Optional") \
     X(ARRAY, "Swift", "Array") X(DICTIONARY, "Swift", "Dictionary") X(SET, "Swift", "Set") \
+    X(REPEATED, "Swift", "Repeated") X(STRIDE_TO, "Swift", "StrideTo") \
+    X(RANGE, "Swift", "Range") X(LAZY_MAP, "Swift", "LazyMapSequence") \
+    X(LAZY_FILTER, "Swift", "LazyFilterSequence") \
+    X(ANY_COLLECTION, "Swift", "AnyCollection") \
     X(RESULT, "Swift", "Result") X(ERROR, "Swift", "Error") X(ANY_HASHABLE, "Swift", "AnyHashable") \
     X(HASHER, "Swift", "Hasher") \
     X(EQUATABLE, "Swift", "Equatable") X(HASHABLE, "Swift", "Hashable") X(COMPARABLE, "Swift", "Comparable") \
@@ -240,6 +244,11 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
     X(ALLOC_ARRAY, "Swift", "", "_allocateUninitializedArray(_:)", NULL) \
     X(FINALIZE_ARRAY, "Swift", "", "_finalizeUninitializedArray(_:)", NULL) \
     X(DEALLOC_ARRAY, "Swift", "", "_deallocateUninitializedArray(_:)", NULL) \
+    X(ARRAY_ADD_ASSIGN, "Swift", "Array", "+=(_:_:)", NULL) \
+    X(ARRAY_FROM_SEQUENCE, "Swift", "Array", "init(_:)", NULL) \
+    X(COLLECTION_ADD_ASSIGN, "Swift", "RangeReplaceableCollection", "+=(_:_:)", NULL) \
+    X(ARRAY_APPEND, "Swift", "Array", "append(_:)", NULL) \
+    X(ARRAY_RESERVE_APPEND, "Swift", "Array", "reserveCapacityForAppend(newElementsCount:)", NULL) \
     X(ARRAY_FORCE_CAST, "Swift", "", "_arrayForceCast(_:)", NULL) \
     X(ARRAY_TRY_CAST, "Swift", "", "_arrayConditionalCast(_:)", NULL) \
     X(DICT_UPCAST, "Swift", "", "_dictionaryUpCast(_:)", NULL) \
@@ -289,6 +298,15 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
     X(IS_OS_AT_LEAST, "Swift", "", "_stdlib_isOSVersionAtLeast(_:_:_:)", NULL) \
     /* loops */ \
     X(MAKE_ITERATOR, "Swift", "Sequence", "makeIterator()", NULL) \
+    X(SEQUENCE_FIRST_NEXT, "Swift", "", "sequence(first:next:)", NULL) \
+    X(SEQUENCE_REDUCE, "Swift", "Sequence", "reduce(_:_:)", NULL) \
+    X(SEQUENCE_MAP, "Swift", "Sequence", "map(_:)", NULL) \
+    X(COLLECTION_MAP, "Swift", "Collection", "map(_:)", NULL) \
+    X(SEQUENCE_LAZY, "Swift", "Sequence", "lazy", NULL) \
+    X(LAZY_SEQUENCE_MAP, "Swift", "LazySequenceProtocol", "map(_:)", NULL) \
+    X(ANY_COLLECTION_MAP, "Swift", "AnyCollection", "map(_:)", NULL) \
+    X(COLLECTION_FIRST, "Swift", "Collection", "first", NULL) \
+    X(COLLECTION_LAST, "Swift", "BidirectionalCollection", "last", NULL) \
     X(NEXT, "Swift", "IteratorProtocol", "next()", NULL) \
     X(MAKE_ASYNC_ITERATOR, "_Concurrency", "AsyncSequence", "makeAsyncIterator()", NULL) \
     X(ASYNC_NEXT, "_Concurrency", "AsyncIteratorProtocol", "next()", NULL) \

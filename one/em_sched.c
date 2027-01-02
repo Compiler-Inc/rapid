@@ -14,7 +14,6 @@
 #include "abi_internal.h"
 
 #include <limits.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define NOP_WORD 0xd503201fu
@@ -962,17 +961,46 @@ static uint32_t abi_ret_live_x0_x7_mask(const EmFn *e) {
     return mask;
 }
 
+/* Most liveness walks visit only a few adjacent instructions. Reset
+ * one word per 4096 instructions and initialize each 64-bit group on
+ * first use. The walks capped at 8192 words fit in two stack blocks. */
+enum { VISIT_BLOCK_WORDS = 64 * 64 };
+typedef struct VisitBlock {
+    uint64_t active, seen[64];
+} VisitBlock;
+
+static void reset_visits(VisitBlock *blocks, uint32_t nw) {
+    for (uint32_t i = 0; i < nw; i += VISIT_BLOCK_WORDS)
+        blocks[i / VISIT_BLOCK_WORDS].active = 0;
+}
+
+static VisitBlock *new_visits(Arena *scratch, uint32_t nw) {
+    return ONE_NEW_N(scratch, VisitBlock, (nw + VISIT_BLOCK_WORDS - 1u) / VISIT_BLOCK_WORDS);
+}
+
+static inline bool test_and_set_visited(VisitBlock *blocks, uint32_t p) {
+    VisitBlock *block = &blocks[p / VISIT_BLOCK_WORDS];
+    uint32_t group = (p / 64u) % 64u;
+    uint64_t active = UINT64_C(1) << group;
+    uint64_t bit = UINT64_C(1) << (p % 64u);
+    if (!(block->active & active)) {
+        block->active |= active;
+        block->seen[group] = bit;
+        return false;
+    }
+    if (block->seen[group] & bit) return true;
+    block->seen[group] |= bit;
+    return false;
+}
+
 static bool reg_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_idx, uint32_t idx,
                          uint32_t r, const EmLabelTarget *targets, uint32_t target_count,
                          const EmJumpEntry *jumps, uint32_t jump_count,
-                         bool dynamic_sp, uint8_t *visited, uint32_t *steps_left) {
+                         bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint64_t mask = UINT64_C(1) << r;
     uint32_t p = idx;
     while (p < end_idx) {
-        if (visited) {
-            if (visited[p]) return true;
-            visited[p] = 1;
-        }
+        if (visited && test_and_set_visited(visited, p)) return true;
         if (*steps_left == 0u) return false;
         (*steps_left)--;
         uint32_t w = code[p];
@@ -1114,21 +1142,12 @@ static bool reg_dead_from(const uint32_t *code, uint32_t base_pc, uint32_t end_i
     (void)is_label;
     (void)depth;
     if (r >= 29u || r == 18u || idx >= end_idx) return false;
-    uint8_t stack_vis[1024];
-    uint8_t *heap_vis = NULL;
-    uint8_t *visited = NULL;
-    if (end_idx <= sizeof(stack_vis)) {
-        memset(stack_vis, 0, end_idx);
-        visited = stack_vis;
-    } else if (end_idx <= 8192u) {
-        heap_vis = calloc(end_idx, 1u);
-        visited = heap_vis;
-    }
+    VisitBlock buffer[2];
+    VisitBlock *visited = end_idx <= 8192u ? buffer : NULL;
+    if (visited) reset_visits(visited, end_idx);
     uint32_t steps = 2048u;
-    bool res = reg_dead_dfs(code, base_pc, end_idx, idx, r, targets, target_count,
-                            jumps, jump_count, dynamic_sp, visited, &steps);
-    free(heap_vis);
-    return res;
+    return reg_dead_dfs(code, base_pc, end_idx, idx, r, targets, target_count,
+                        jumps, jump_count, dynamic_sp, visited, &steps);
 }
 
 static uint32_t abi_ret_live_v0_v7_mask(const EmFn *e) {
@@ -1151,17 +1170,14 @@ static uint32_t abi_ret_live_v0_v7_mask(const EmFn *e) {
 static bool fpr_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_idx, uint32_t idx,
                          uint32_t fr, const EmLabelTarget *targets, uint32_t target_count,
                          const EmJumpEntry *jumps, uint32_t jump_count,
-                         bool dynamic_sp, uint8_t *visited, uint32_t *steps_left) {
+                         bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint32_t mask = 1u << fr;
     bool caller_fp = (fr < 8u || fr >= 16u);
     uint32_t p = idx;
     while (p < end_idx) {
         if (*steps_left == 0u) return false;
         (*steps_left)--;
-        if (visited) {
-            if (visited[p]) return true;
-            visited[p] = 1u;
-        }
+        if (visited && test_and_set_visited(visited, p)) return true;
         uint32_t w = code[p];
         if (is_nop(w)) { p++; continue; }
         if (w == 0x910003bfu || w == 0xa8c17bfdu) { p++; continue; }
@@ -1224,21 +1240,12 @@ static bool fpr_dead_from(const uint32_t *code, uint32_t base_pc, uint32_t end_i
                           const EmJumpEntry *jumps, uint32_t jump_count,
                           bool dynamic_sp) {
     if (fr >= 32u || idx >= end_idx) return false;
-    uint8_t stack_vis[1024];
-    uint8_t *heap_vis = NULL;
-    uint8_t *visited = NULL;
-    if (end_idx <= sizeof(stack_vis)) {
-        memset(stack_vis, 0, end_idx);
-        visited = stack_vis;
-    } else if (end_idx <= 8192u) {
-        heap_vis = calloc(end_idx, 1u);
-        visited = heap_vis;
-    }
+    VisitBlock buffer[2];
+    VisitBlock *visited = end_idx <= 8192u ? buffer : NULL;
+    if (visited) reset_visits(visited, end_idx);
     uint32_t steps = 512u;
-    bool res = fpr_dead_dfs(code, base_pc, end_idx, idx, fr, targets, target_count,
-                            jumps, jump_count, dynamic_sp, visited, &steps);
-    free(heap_vis);
-    return res;
+    return fpr_dead_dfs(code, base_pc, end_idx, idx, fr, targets, target_count,
+                        jumps, jump_count, dynamic_sp, visited, &steps);
 }
 
 static inline bool is_fmov_reg_scalar(uint32_t w, bool *is64_out, uint32_t *rd_out, uint32_t *rn_out) {
@@ -1291,21 +1298,15 @@ static inline bool is_safe_fpr_rd_rewrite(uint32_t w, bool is64) {
     return false;
 }
 
-static int cmp_u32(const void *a, const void *b) {
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return (x > y) - (x < y);
-}
-
 /* ---- Pass 1: Peephole & Branch Fusion ---- */
 
 static bool nzcv_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_idx, uint32_t idx,
                           const EmLabelTarget *targets, uint32_t target_count,
                           const EmJumpEntry *jumps, uint32_t jump_count,
-                          bool dynamic_sp, uint8_t *visited, uint32_t *steps_left) {
+                          bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint32_t p = idx;
     while (p < end_idx) {
-        if (visited && visited[p]) return true;
-        if (visited) visited[p] = 1;
+        if (visited && test_and_set_visited(visited, p)) return true;
         if (*steps_left == 0u) return false;
         (*steps_left)--;
         uint32_t w = code[p];
@@ -1383,127 +1384,188 @@ static bool check_dead_on_branch_and_fall(const uint32_t *code, uint32_t base_pc
 static bool slot_is_strictly_home(const EmFn *e, int64_t sp_off, uint32_t sz,
                                   const uint8_t *home_mask, const uint8_t *unsafe_mask,
                                   uint32_t fb);
-static void build_frame_slot_masks(const EmFn *e, uint32_t fb,
-                                   uint8_t *home_mask, uint8_t *unsafe_mask,
-                                   uint8_t *frame_addr_mask);
+
+/* Frame layout is fixed across scheduling, but the instructions taking
+ * addresses can change in every pass. Index the layout once and rebuild
+ * only the escape mask. All offsets fit the 16 KiB frame limit below. */
+typedef struct FrameSpan {
+    uint16_t lo, hi;
+} FrameSpan;
+
+typedef struct FrameSlots {
+    uint32_t size;
+    bool has_slots;
+    FrameSpan *values;  /* explicitly sized slots and addresses */
+    FrameSpan *objects; /* also default-sized address homes */
+    FrameSpan *forward; /* includes argument and metadata homes */
+    uint16_t *slot_end;
+    uint16_t *escape_end; /* reused by successive escape analyses */
+    uint8_t *home, *addr, *reserved, *reserved_or_addr;
+    uint8_t *unsafe; /* private to the current pass */
+} FrameSlots;
+
+static void record_span(FrameSpan *spans, uint32_t start, uint32_t end) {
+    if (spans[start].hi < end) spans[start].hi = (uint16_t)end;
+}
+
+/* Initially hi is the farthest end among spans starting at this byte.
+ * Both the first still-active start and the farthest end move only
+ * forward. The resulting interval covers precisely the homes containing
+ * the queried byte, even when different lifetimes share frame space. */
+static void index_spans(FrameSpan *spans, uint32_t fb) {
+    uint32_t first = 0, end = 0;
+    for (uint32_t b = 0; b < fb; ++b) {
+        if (spans[b].hi > end) end = spans[b].hi;
+        if (end <= b) continue;
+        while (spans[first].hi <= b) ++first;
+        spans[b] = (FrameSpan){(uint16_t)first, (uint16_t)end};
+    }
+}
+
+static void record_metadata(FrameSlots *frame, FrameSpan *spans, uint32_t top,
+                            uint32_t off, bool reserved) {
+    if (!off || (off & EM_BUFFER) || off > top) return;
+    uint32_t start = top - off, end = start + 8u;
+    if (end > frame->size) end = frame->size;
+    if (reserved) memset(frame->reserved + start, 1, end - start);
+    if (spans) record_span(spans, start, end);
+}
+
+static FrameSlots index_frame_slots(const EmFn *e, Arena *scratch) {
+    const EmPlan *p = e->plan;
+    if (!p || p->dynamic_sp || p->frame_bytes > 16384u || p->save_bytes >= p->frame_bytes)
+        return (FrameSlots){0};
+    uint32_t fb = p->frame_bytes, top = fb - p->save_bytes;
+    FrameSlots frame = {
+        .size = fb,
+        .values = ONE_NEW_N(scratch, FrameSpan, fb),
+        .objects = ONE_NEW_N(scratch, FrameSpan, fb),
+        .forward = ONE_NEW_N(scratch, FrameSpan, fb),
+        .slot_end = ONE_NEW_N(scratch, uint16_t, fb),
+        .home = ONE_NEW_N(scratch, uint8_t, fb),
+        .addr = ONE_NEW_N(scratch, uint8_t, fb),
+        .reserved = ONE_NEW_N(scratch, uint8_t, fb),
+        .reserved_or_addr = ONE_NEW_N(scratch, uint8_t, fb),
+        .unsafe = ONE_NEW_N(scratch, uint8_t, fb),
+    };
+    uint16_t *addr_end = ONE_NEW_N(scratch, uint16_t, fb);
+    frame.escape_end = addr_end; /* available once the address mask is built */
+    FrameSpan *metadata = ONE_NEW_N(scratch, FrameSpan, fb);
+    for (uint32_t v = 0; v < e->f->value_count; ++v) {
+        const EmHome *h = &e->homes[v];
+        bool buffered = (h->offset & EM_BUFFER) != 0;
+        if (h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) {
+            if (buffered) {
+                uint32_t start = h->offset & ~EM_BUFFER;
+                if (start < fb && h->size) {
+                    uint32_t end = h->size < fb - start ? start + h->size : fb;
+                    record_span(frame.forward, start, end);
+                }
+            } else if (h->offset && h->offset <= top && (h->size || h->kind == EM_HOME_FRAME_ADDR)) {
+                uint32_t start = top - h->offset;
+                uint32_t size = h->size ? h->size : 8u;
+                uint32_t end = size < fb - start ? start + size : fb;
+                uint16_t *ends = h->kind == EM_HOME_SLOT ? frame.slot_end : addr_end;
+                if (ends[start] < end) ends[start] = (uint16_t)end;
+                /* Only frame-store elimination assigns a default span to
+                 * an address without an explicit size. */
+                if (h->size) record_span(frame.values, start, end);
+                record_span(frame.objects, start, end);
+            }
+        }
+        if (p->owners) record_metadata(&frame, metadata, top, p->owners[v], !buffered);
+        if (p->accesses) record_metadata(&frame, metadata, top, p->accesses[v], !buffered);
+        if (p->lent_arguments) record_metadata(&frame, metadata, top, p->lent_arguments[v], !buffered);
+    }
+    record_metadata(&frame, frame.forward, top, p->result_address, true);
+    record_metadata(&frame, frame.forward, top, p->error_address, true);
+    record_metadata(&frame, frame.forward, top, p->yielded, true);
+    if (p->arguments && e->abi) {
+        for (uint32_t i = 0; i < e->abi->arg_count; ++i)
+            record_metadata(&frame, frame.forward, top, p->arguments[i], true);
+    }
+    for (uint32_t i = 0; i < p->opened_count; ++i)
+        record_metadata(&frame, NULL, top, p->opened[i].offset, true);
+
+    uint16_t slot = 0, addr = 0;
+    for (uint32_t b = 0; b < fb; ++b) {
+        if (frame.slot_end[b] > slot) slot = frame.slot_end[b];
+        if (addr_end[b] > addr) addr = addr_end[b];
+        frame.slot_end[b] = b < slot ? slot : 0;
+        frame.home[b] = b < slot;
+        frame.addr[b] = b < addr;
+        frame.reserved_or_addr[b] = frame.reserved[b] || frame.addr[b];
+        record_span(frame.forward, b, frame.values[b].hi);
+    }
+    frame.has_slots = slot != 0;
+    index_spans(frame.values, fb);
+    index_spans(frame.objects, fb);
+    index_spans(frame.forward, fb);
+    index_spans(metadata, fb);
+    /* Forwarding consults ownership records only outside known objects,
+     * argument homes and result slots. */
+    for (uint32_t b = 0; b < fb; ++b) {
+        if (!frame.forward[b].hi) frame.forward[b] = metadata[b];
+    }
+    return frame;
+}
+
+/* A pass can expose many overlapping homes or suffixes of the same
+ * frame. Accumulate the furthest end at each start, then take their
+ * union once. Without escapes the fixed mask can be used directly. */
+static void expose_bytes(const FrameSlots *frame, uint16_t **ends, uint32_t lo, uint32_t hi) {
+    if (!*ends) {
+        *ends = frame->escape_end;
+        memset(*ends, 0, frame->size * sizeof(uint16_t));
+    }
+    if ((*ends)[lo] < hi) (*ends)[lo] = (uint16_t)hi;
+}
+
+static const uint8_t *escape_mask(const FrameSlots *frame, const uint16_t *ends, const uint8_t *fixed) {
+    if (!ends) return fixed;
+    uint32_t end = 0;
+    for (uint32_t b = 0; b < frame->size; ++b) {
+        if (ends[b] > end) end = ends[b];
+        frame->unsafe[b] = fixed[b] || b < end;
+    }
+    return frame->unsafe;
+}
 
 static bool build_stlf_home_masks(const EmFn *e, const uint32_t *code, uint32_t nw,
-                                  bool dynamic_sp, Arena *scratch,
-                                  uint8_t **home_out, uint8_t **unsafe_out,
-                                  uint32_t *fb_out) {
-    if (!e || !e->plan || e->plan->base != 29 ||
-        e->plan->frame_bytes == 0u || e->plan->frame_bytes > 16384u ||
-        e->plan->save_bytes >= e->plan->frame_bytes || dynamic_sp || !scratch)
-        return false;
+                                  const FrameSlots *frame, const uint8_t **home_out,
+                                  const uint8_t **unsafe_out, uint32_t *fb_out) {
+    if (!frame->size || e->plan->base != 29) return false;
+    uint32_t fb = frame->size;
+    uint16_t *escapes = NULL;
     for (uint32_t p = 0; p < nw; ++p) {
         uint32_t w = code[p];
-        if (w != 0x910003bfu && describe_insn(w, dynamic_sp).writes_sp) return false;
-        if (w != 0x910003bfu &&
-            ((w & 0xff800000u) == 0x91000000u || (w & 0xff800000u) == 0xd1000000u) &&
-            bits(w, 9, 5) == 29u)
+        if (w == 0x910003bfu) continue;
+        /* SP writes have either SP as destination or a writeback base. */
+        if ((bits(w, 4, 0) == 31u || bits(w, 9, 5) == 31u) && describe_insn(w, false).writes_sp)
             return false;
-    }
-    uint32_t fb = e->plan->frame_bytes;
-    uint32_t data_top = fb - e->plan->save_bytes;
-    uint8_t *home_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *unsafe_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    build_frame_slot_masks(e, fb, home_mask, unsafe_mask, NULL);
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
         if ((w & 0xff800000u) != 0x91000000u && (w & 0xff800000u) != 0xd1000000u) continue;
+        if (bits(w, 9, 5) == 29u) return false;
         if (bits(w, 9, 5) != 31u) continue;
         int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
         if ((w & 0xff800000u) == 0xd1000000u) imm = -imm;
         if (imm < 0 || imm >= (int64_t)fb) return false;
-        uint32_t span_lo = 0u, span_hi = 0u;
-        if (e->f) {
-            for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                const EmHome *h = &e->homes[v];
-                if ((h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) && h->size > 0u) {
-                    int64_t hs = -1, he = -1;
-                    if (h->offset & EM_BUFFER) {
-                        uint32_t boff = h->offset & ~EM_BUFFER;
-                        if (boff < fb) {
-                            hs = (int64_t)boff;
-                            he = hs + (int64_t)h->size;
-                        }
-                    } else if (h->offset > 0u && h->offset <= data_top) {
-                        hs = (int64_t)(data_top - h->offset);
-                        he = hs + (int64_t)h->size;
-                    }
-                    if (hs >= 0 && hs <= imm && imm < he) {
-                        uint32_t lo = (uint32_t)hs;
-                        uint32_t hi = (uint32_t)he < fb ? (uint32_t)he : fb;
-                        if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                        if (hi > span_hi) span_hi = hi;
-                    }
-                }
-            }
-        }
-        /* Match plan metadata slots (owners/accesses/lent/args/singles/opened) so
-         * taking their address does not poison the entire upper frame [imm..fb). */
-        const EmPlan *pl = e->plan;
-        uint32_t singles[3] = {pl->result_address, pl->error_address, pl->yielded};
-        for (int j = 0; j < 3; ++j) {
-            uint32_t off = singles[j];
-            if (!off || (off & EM_BUFFER) || off > data_top) continue;
-            int64_t hs = (int64_t)(data_top - off);
-            if (hs <= imm && imm < hs + 8) {
-                uint32_t lo = (uint32_t)hs, hi = (uint32_t)(hs + 8) < fb ? (uint32_t)(hs + 8) : fb;
-                if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                if (hi > span_hi) span_hi = hi;
-            }
-        }
-        if (pl->arguments && e->abi) {
-            for (uint32_t j = 0; j < e->abi->arg_count; ++j) {
-                uint32_t off = pl->arguments[j];
-                if (!off || (off & EM_BUFFER) || off > data_top) continue;
-                int64_t hs = (int64_t)(data_top - off);
-                if (hs <= imm && imm < hs + 8) {
-                    uint32_t lo = (uint32_t)hs, hi = (uint32_t)(hs + 8) < fb ? (uint32_t)(hs + 8) : fb;
-                    if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                    if (hi > span_hi) span_hi = hi;
-                }
-            }
-        }
-        if (span_hi == 0u && e->f) {
-            for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                uint32_t pslots[3] = {
-                    pl->owners ? pl->owners[v] : 0u,
-                    pl->accesses ? pl->accesses[v] : 0u,
-                    pl->lent_arguments ? pl->lent_arguments[v] : 0u,
-                };
-                for (int j = 0; j < 3; ++j) {
-                    uint32_t off = pslots[j];
-                    if (!off || (off & EM_BUFFER) || off > data_top) continue;
-                    int64_t hs = (int64_t)(data_top - off);
-                    if (hs <= imm && imm < hs + 8) {
-                        uint32_t lo = (uint32_t)hs, hi = (uint32_t)(hs + 8) < fb ? (uint32_t)(hs + 8) : fb;
-                        if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                        if (hi > span_hi) span_hi = hi;
-                    }
-                }
-            }
-        }
-        if (span_hi > span_lo) {
-            for (uint32_t k = span_lo; k < span_hi; ++k) unsafe_mask[k] = 1u;
-        } else {
-            for (uint32_t k = (uint32_t)imm; k < fb; ++k) unsafe_mask[k] = 1u;
-        }
+        FrameSpan span = frame->forward[imm];
+        if (span.hi) expose_bytes(frame, &escapes, span.lo, span.hi);
+        else expose_bytes(frame, &escapes, (uint32_t)imm, fb);
     }
-    *home_out = home_mask;
-    *unsafe_out = unsafe_mask;
+    *home_out = frame->home;
+    *unsafe_out = escape_mask(frame, escapes, frame->reserved_or_addr);
     *fb_out = fb;
     return true;
 }
 
 static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
                           const bool *is_br_target, const bool *has_reloc,
-                          bool dynamic_sp, Arena *scratch, bool bypass_src,
+                          bool dynamic_sp, const FrameSlots *frame, bool bypass_src,
                           const uint32_t *prologue, uint32_t prologue_len) {
-    uint8_t *home_mask = NULL, *unsafe_mask = NULL;
+    const uint8_t *home_mask = NULL, *unsafe_mask = NULL;
     uint32_t fb = 0u;
-    bool have_home = build_stlf_home_masks(g_dead_fn, code, nw, dynamic_sp, scratch,
+    bool have_home = build_stlf_home_masks(g_dead_fn, code, nw, frame,
                                            &home_mask, &unsafe_mask, &fb);
     typedef struct GprSlot {
         bool valid;
@@ -1695,35 +1757,24 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
         }
     }
 
+    /* A run of labels, branches, or relocations needs only one reset,
+     * just before the next instruction that consults the tables. */
+    bool reset = false;
     for (uint32_t i = 0; i < nw; ++i) {
-        if (is_br_target[i] || has_reloc[i]) {
-            memset(slots, 0, sizeof(slots));
-            memset(fp_slots, 0, sizeof(fp_slots));
-            memset(reg_src, 0, sizeof(reg_src));
-            memset(ptrs, 0, sizeof(ptrs));
-            memset(cvalid, 0, sizeof(cvalid));
-            memset(reg_vid, 0, sizeof(reg_vid));
-            reg_vid[31] = 1u;
-            zext8_mask = (1u << 31);
-            if (has_reloc[i]) continue;
-        }
         uint32_t w = code[i];
-        if (is_nop(w)) continue;
+        if (is_br_target[i] || has_reloc[i]) reset = true;
+        if (has_reloc[i] || is_nop(w) || is_cond_branch(w)) continue;
         if (is_bl(w) || is_br(w) || is_b(w) || is_ret(w) || is_brk(w) ||
             (w & 0xfffffc1fu) == 0xd63f0000u) {
-            memset(slots, 0, sizeof(slots));
-            memset(fp_slots, 0, sizeof(fp_slots));
-            memset(reg_src, 0, sizeof(reg_src));
-            memset(ptrs, 0, sizeof(ptrs));
-            memset(cvalid, 0, sizeof(cvalid));
-            memset(reg_vid, 0, sizeof(reg_vid));
-            reg_vid[31] = 1u;
-            zext8_mask = (1u << 31);
+            reset = true;
             continue;
         }
-        if (is_cond_branch(w)) continue; /* fallthrough preserves all regs, slots, and frame pointers */
         InsnDesc d = describe_insn(w, dynamic_sp);
         if (d.barrier || d.writes_sp) {
+            reset = true;
+            continue;
+        }
+        if (reset) {
             memset(slots, 0, sizeof(slots));
             memset(fp_slots, 0, sizeof(fp_slots));
             memset(reg_src, 0, sizeof(reg_src));
@@ -1732,7 +1783,7 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
             memset(reg_vid, 0, sizeof(reg_vid));
             reg_vid[31] = 1u;
             zext8_mask = (1u << 31);
-            continue;
+            reset = false;
         }
 
         /* Track `add/sub rd, sp/x29/#ptr, #imm` and `mov rd, ptr` for non-aliasing frame accesses. */
@@ -2671,9 +2722,6 @@ static uint32_t *compute_u8_regs_at_insn(const uint32_t *code, uint32_t base_pc,
     uint32_t *pcnt = ONE_NEW_N(scratch, uint32_t, nb);
     uint32_t *pcap = ONE_NEW_N(scratch, uint32_t, nb);
     uint32_t **preds = ONE_NEW_N(scratch, uint32_t *, nb);
-    memset(pcnt, 0, sizeof(uint32_t) * nb);
-    memset(pcap, 0, sizeof(uint32_t) * nb);
-    memset(preds, 0, sizeof(uint32_t *) * nb);
 
     for (uint32_t b = 0; b < nb; ++b) {
         uint32_t end = bb_start[b + 1u];
@@ -2751,7 +2799,6 @@ static uint32_t *compute_u8_regs_at_insn(const uint32_t *code, uint32_t base_pc,
     /* Greatest fixed point can leave self-loop-only unreachable blocks all-1s; zero them. */
     bool *reach = ONE_NEW_N(scratch, bool, nb);
     uint32_t *q = ONE_NEW_N(scratch, uint32_t, nb);
-    memset(reach, 0, sizeof(bool) * nb);
     uint32_t qh = 0u, qt = 0u;
     reach[0] = true; q[qt++] = 0u;
     while (qh < qt) {
@@ -3109,7 +3156,7 @@ static bool reg_dead_strict_rec(const EmFn *e, const MeSec *sec,
                                 const bool *is_label,
                                 const EmLabelTarget *targets, uint32_t target_count,
                                 const EmJumpEntry *jumps, uint32_t jump_count,
-                                bool dynamic_sp, uint8_t *visited, uint32_t *steps_left);
+                                bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left);
 static bool compute_blr_gpr_read_mask(EmFn *e, uint32_t *mask_out);
 
 static uint32_t compute_ret_dead_mask(const EmFn *e) {
@@ -3213,8 +3260,9 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
                                      const bool *has_reloc,
                                      const EmLabelTarget *targets, uint32_t target_count,
                                      EmJumpEntry *jumps, uint32_t *jump_count_p,
-                                     bool dynamic_sp, Arena *scratch) {
+                                     bool dynamic_sp, const FrameSlots *frame, Arena *scratch) {
     uint32_t jump_count = *jump_count_p;
+    VisitBlock *strict_visits = NULL;
     /* 1.0z Normalize 64-bit non-reloc identity `add xR, xR, #0` / `mov xR, xR` -> NOP
      *      and `add xD, xS, #0` (non-SP) -> `mov xD, xS` so copy/STLF/pairing folds see them. */
     for (uint32_t i = 0; i < nw; ++i) {
@@ -3233,7 +3281,7 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
     pass_fold_sp_add_ldst(code, base_pc, nw, is_label, has_reloc,
                           targets, target_count, jumps, jump_count, dynamic_sp);
     /* 1.0 General GPR store-to-load forwarding across known frame slots. */
-    pass_gpr_stlf(code, nw, is_br_target, has_reloc, dynamic_sp, scratch, false, NULL, 0u);
+    pass_gpr_stlf(code, nw, is_br_target, has_reloc, dynamic_sp, frame, false, NULL, 0u);
     /* 1.0b Fold known constant GPR operands into immediate instructions. */
     pass_fold_const_imm(code, nw, is_br_target, has_reloc, dynamic_sp);
     pass_strength_reduce_mul_const(code, base_pc, nw, is_br_target, has_reloc,
@@ -3502,9 +3550,9 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
         }
         if (!ok_tgt || tgt_idx >= nw) continue;
         /* Ensure NZCV is dead at tgt_idx (original lo-path had flags from cmp rn, #lo). */
-        uint8_t nvis_buf[1024];
-        uint8_t *nvis = NULL;
-        if (nw <= sizeof(nvis_buf)) { memset(nvis_buf, 0, nw); nvis = nvis_buf; }
+        VisitBlock nvis_buf;
+        nvis_buf.active = 0;
+        VisitBlock *nvis = nw <= 1024u ? &nvis_buf : NULL;
         uint32_t steps = 64u;
         if (!nzcv_dead_dfs(code, base_pc, nw, tgt_idx, targets, target_count,
                            jumps, jump_count, dynamic_sp, nvis, &steps))
@@ -4651,13 +4699,13 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
             uint32_t blr_read_mask = 0x1fcu;
             bool blr_exact = compute_blr_gpr_read_mask(g_dead_fn, &blr_read_mask);
             if (ret_dead_mask || blr_exact) {
-                uint8_t *vis = ONE_NEW_N(scratch, uint8_t, nw);
-                memset(vis, 0, nw);
+                if (!strict_visits) strict_visits = new_visits(scratch, nw);
+                else reset_visits(strict_visits, nw);
                 uint32_t steps = 512u;
                 ms_dead = reg_dead_strict_rec(g_dead_fn, g_dead_sec, code, base_pc, nw,
                                               i + 1u, ms, ret_dead_mask, blr_exact, blr_read_mask,
                                               is_label, targets, target_count, jumps, jump_count,
-                                              dynamic_sp, vis, &steps);
+                                              dynamic_sp, strict_visits, &steps);
             }
         }
         if (!ms_dead) continue;
@@ -5468,7 +5516,6 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
                     if (hopped) break;
                     if (!pred_cnt_1q4) {
                         pred_cnt_1q4 = ONE_NEW_N(scratch, uint32_t, nw + 1u);
-                        memset(pred_cnt_1q4, 0, sizeof(uint32_t) * (nw + 1u));
                         for (uint32_t pp = 0u; pp < nw; ++pp) {
                             uint32_t ww = code[pp];
                             if (is_b(ww) || is_cond_branch(ww)) {
@@ -6129,37 +6176,154 @@ static bool const_survives_ext(uint64_t val, bool is64, bool has_ext,
     return reext == v;
 }
 
-static bool inst_dominates(const uint32_t *code, uint32_t base_pc, uint32_t nw,
-                           const EmLabelTarget *targets, uint32_t target_count,
-                           const EmJumpEntry *jumps, uint32_t jump_count,
-                           uint32_t def_idx, uint32_t use_idx, Arena *scratch);
+/* A branch may still name a label, or already carry its displacement.
+ * Index the first jump at each word, just as find_jump_at does. */
+static void index_jumps(uint32_t *at, uint32_t base_pc, uint32_t nw,
+                        const EmJumpEntry *jumps, uint32_t jump_count) {
+    for (uint32_t j = jump_count; j--;) {
+        uint32_t off = jumps[j].at - base_pc;
+        if (!(off & 3u) && off / 4u < nw) at[off / 4u] = j + 1u;
+    }
+}
 
-static bool find_unique_movz_const(const uint32_t *code, uint32_t base_pc, uint32_t nw,
+static uint32_t inline_branch_target(uint32_t w, uint32_t p) {
+    int32_t delta = is_b(w) ? (int32_t)(w << 6) >> 6 :
+                    is_tb(w) ? (int32_t)(w << 13) >> 18 : (int32_t)(w << 8) >> 13;
+    return p + (uint32_t)delta;
+}
+
+typedef struct SchedEdges {
+    uint32_t next[2]; /* fallthrough, then taken */
+    bool tracked;
+} SchedEdges;
+
+static SchedEdges sched_edges(uint32_t w, uint32_t p, uint32_t base_pc, uint32_t nw,
+                              const EmLabelTarget *targets, uint32_t target_count,
+                              const EmJumpEntry *jumps, uint32_t jump) {
+    bool stop = is_b(w) || is_ret(w) || is_brk(w) || is_br(w);
+    SchedEdges edges = {.next = {stop ? nw : p + 1u, nw}};
+    if (!is_b(w) && !is_cond_branch(w)) return edges;
+    uint32_t label = jump ? jumps[jump - 1u].label : UINT32_MAX;
+    if (label < target_count && targets[label].placed) {
+        uint32_t dest = targets[label].pc;
+        edges.tracked = dest >= base_pc && !((dest - base_pc) & 3u);
+        if (edges.tracked) edges.next[1] = (dest - base_pc) / 4u;
+    } else {
+        edges.next[1] = inline_branch_target(w, p);
+    }
+    return edges;
+}
+
+typedef struct SchedFlow {
+    SchedEdges edges;
+    bool queued;
+    uint64_t defined, blocked;
+} SchedFlow;
+
+static void build_sched_flow(SchedFlow *flow, const uint32_t *code, uint32_t base_pc, uint32_t nw,
+                             const EmLabelTarget *targets, uint32_t target_count,
+                             const EmJumpEntry *jumps, const uint32_t *at) {
+    for (uint32_t p = 0; p < nw; ++p) {
+        SchedEdges edges = sched_edges(code[p], p, base_pc, nw, targets, target_count, jumps, at[p]);
+        flow[p] = (SchedFlow){.edges = edges};
+    }
+}
+
+/* A bit at a use means some path from entry or a clobber avoids its
+ * definition. This answers both strict dominance and the backward store
+ * check. Seed stores even in unreachable blocks, since their edges into
+ * a reachable join also count. Each bit crosses each edge at most once
+ * as new information. No iteration limit is needed for loops. */
+static void propagate_blocked(SchedFlow *flow, uint32_t nw, uint32_t *work, uint64_t active) {
+    uint32_t count = 0;
+    flow[0].blocked = active;
+    for (uint32_t p = nw; p--;) {
+        if (!flow[p].blocked) continue;
+        flow[p].queued = true;
+        work[count++] = p;
+    }
+    while (count) {
+        SchedFlow *from = &flow[work[--count]];
+        from->queued = false;
+        uint64_t out = from->blocked & ~from->defined;
+        for (unsigned i = 0; i < 2; ++i) {
+            uint32_t p = from->edges.next[i];
+            if (p >= nw || !(out & ~flow[p].blocked)) continue;
+            flow[p].blocked |= out;
+            if (!flow[p].queued) {
+                flow[p].queued = true;
+                work[count++] = p;
+            }
+        }
+    }
+}
+
+/* Each client already knows one definition per register of interest.
+ * Solve all of their dominance queries together, lazily, for this CFG.
+ * A rewrite that changes an edge must invalidate the solution. */
+typedef struct RegDominance {
+    SchedFlow *flow;
+    uint32_t *work;
+    bool ready;
+} RegDominance;
+
+static bool reg_def_dominates(RegDominance *dom, const uint32_t defs[32], uint32_t reg, uint32_t use,
+                              const uint32_t *code, uint32_t base_pc, uint32_t nw,
+                              const EmLabelTarget *targets, uint32_t target_count,
+                              const EmJumpEntry *jumps, uint32_t jump_count, Arena *scratch) {
+    if (defs[reg] == use) return false;
+    if (!defs[reg]) return true;
+    if (!dom->ready) {
+        if (!dom->flow) {
+            dom->flow = ONE_NEW_N(scratch, SchedFlow, nw);
+            dom->work = ONE_NEW_N(scratch, uint32_t, nw);
+        } else {
+            memset(dom->work, 0, sizeof(uint32_t) * nw);
+        }
+        index_jumps(dom->work, base_pc, nw, jumps, jump_count);
+        build_sched_flow(dom->flow, code, base_pc, nw, targets, target_count, jumps, dom->work);
+        for (uint32_t r = 0; r < 32u; ++r) dom->flow[defs[r]].defined |= UINT64_C(1) << r;
+        propagate_blocked(dom->flow, nw, dom->work, UINT32_MAX);
+        dom->ready = true;
+    }
+    return !(dom->flow[use].blocked & (UINT64_C(1) << reg));
+}
+
+typedef struct MovzDefs {
+    RegDominance dom;
+    uint32_t at[32], value[32], valid;
+    bool scanned;
+} MovzDefs;
+
+static bool find_unique_movz_const(MovzDefs *defs, const uint32_t *code, uint32_t base_pc, uint32_t nw,
                                    const EmLabelTarget *targets, uint32_t target_count,
                                    const EmJumpEntry *jumps, uint32_t jump_count,
                                    uint32_t reg, uint32_t use_idx, bool dynamic_sp,
                                    uint64_t *val_out, Arena *scratch) {
     if (reg >= 31u) return false;
-    uint64_t rmask = UINT64_C(1) << reg;
-    uint32_t def_idx = UINT32_MAX;
-    uint64_t val = 0;
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (is_nop(w)) continue;
-        InsnDesc d = describe_insn(w, dynamic_sp);
-        if (!(d.gpr_write & rmask)) continue;
-        bool sf = false;
-        uint32_t rd = 0, imm = 0;
-        if (!is_movz_imm16(w, &sf, &rd, &imm) || rd != reg || def_idx != UINT32_MAX)
-            return false;
-        def_idx = p;
-        val = (uint64_t)imm;
+    if (!defs->scanned) {
+        defs->scanned = true;
+        defs->dom.ready = false;
+        defs->valid = 0;
+        uint32_t written = 0;
+        for (uint32_t p = 0; p < nw; ++p) {
+            uint32_t w = code[p];
+            uint32_t writes = (uint32_t)describe_insn(w, dynamic_sp).gpr_write;
+            if (!writes) continue;
+            defs->valid &= ~writes;
+            uint32_t rd, imm;
+            if ((writes & ~written) && is_movz_imm16(w, NULL, &rd, &imm)) {
+                defs->valid |= 1u << rd;
+                defs->at[rd] = p;
+                defs->value[rd] = imm;
+            }
+            written |= writes;
+        }
     }
-    if (def_idx == UINT32_MAX) return false;
-    if (!inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                        def_idx, use_idx, scratch))
-        return false;
-    *val_out = val;
+    if (!(defs->valid & (1u << reg)) ||
+        !reg_def_dominates(&defs->dom, defs->at, reg, use_idx, code, base_pc, nw,
+                           targets, target_count, jumps, jump_count, scratch)) return false;
+    *val_out = defs->value[reg];
     return true;
 }
 
@@ -6206,6 +6370,7 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
 
     count_preds(base_pc, nw, targets, target_count, jumps, *jump_count, pred_count);
 
+    MovzDefs movz = {0};
     /* Try Shape 2 (contiguous 3-way clamp -> in-place, zero expansion). */
     for (uint32_t p = 0; p + 5u <= nw; ++p) {
         if (has_reloc[p] || has_reloc[p + 1u] || has_reloc[p + 2u] ||
@@ -6259,11 +6424,11 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
         if (!match_clamp_arm(code[hi], r1, &v1_imm, &v1_r, &v1_val)) continue;
         if (!match_clamp_arm(code[lo], r1, &v2_imm, &v2_r, &v2_val)) continue;
         if (!match_clamp_mid_ext(code[mid], r1, &has_ext, &ext_signed, &ext_bits)) continue;
-        if (!v1_imm && !find_unique_movz_const(code, base_pc, nw, targets, target_count,
+        if (!v1_imm && !find_unique_movz_const(&movz, code, base_pc, nw, targets, target_count,
                                               jumps, *jump_count, v1_r, p, dynamic_sp,
                                               &v1_val, scratch))
             continue;
-        if (!v2_imm && !find_unique_movz_const(code, base_pc, nw, targets, target_count,
+        if (!v2_imm && !find_unique_movz_const(&movz, code, base_pc, nw, targets, target_count,
                                               jumps, *jump_count, v2_r, p, dynamic_sp,
                                               &v2_val, scratch))
             continue;
@@ -6305,6 +6470,7 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
         if (nout > span_len) continue;
         for (uint32_t k = 0; k < nout; ++k) code[p + k] = out_w[k];
         for (uint32_t k = nout; k < span_len; ++k) code[p + k] = NOP_WORD;
+        movz.scanned = false;
         jumps[j_hi].label = UINT32_MAX;
         jumps[j_lo].label = UINT32_MAX;
         jumps[j_mid].label = UINT32_MAX;
@@ -6323,6 +6489,7 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
         *jump_count = out;
     }
 
+    movz.scanned = false;
     /* Shape 1 (split hot/cold 3-way clamp -> expand at [p..p+3] and NOP cold arms). */
     if (!allow_expand) return true;
     count_preds(base_pc, nw, targets, target_count, jumps, *jump_count, pred_count);
@@ -6332,9 +6499,6 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
     uint32_t *rep_len = ONE_NEW_N(scratch, uint32_t, nw);
     ClampRep *rep_words = ONE_NEW_N(scratch, ClampRep, nw);
     uint8_t *killed = ONE_NEW_N(scratch, uint8_t, nw);
-    memset(extra, 0, sizeof(uint32_t) * nw);
-    memset(rep_len, 0, sizeof(uint32_t) * nw);
-    memset(killed, 0, sizeof(uint8_t) * nw);
     uint32_t total_extra = 0;
     bool any_exp = false;
 
@@ -6381,10 +6545,10 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
         if (!match_clamp_mid_ext(code[mid], r1, &has_ext, &ext_signed, &ext_bits)) continue;
         if (v1_imm || v2_imm) continue; /* only expand when bounds are already in regs */
         if (v1_r == r1 || v2_r == r1) continue;
-        if (!find_unique_movz_const(code, base_pc, nw, targets, target_count,
+        if (!find_unique_movz_const(&movz, code, base_pc, nw, targets, target_count,
                                     jumps, *jump_count, v1_r, p, dynamic_sp, &v1_val, scratch))
             continue;
-        if (!find_unique_movz_const(code, base_pc, nw, targets, target_count,
+        if (!find_unique_movz_const(&movz, code, base_pc, nw, targets, target_count,
                                     jumps, *jump_count, v2_r, p, dynamic_sp, &v2_val, scratch))
             continue;
         uint32_t c1_sel = c1_br ^ 1u;
@@ -6404,6 +6568,7 @@ static bool pass_range_clamp_ifconv(EmFn *e, MeSec **sec_p, uint32_t base_pc, ui
         total_extra += (nout - 3u);
         for (uint32_t k = 0; k < 4u; ++k) killed[el + k] = 1u;
         for (uint32_t k = 0; k < 2u; ++k) killed[mid + k] = 1u;
+        movz.scanned = false;
         jumps[j_e].label = UINT32_MAX;
         jumps[j_m].label = UINT32_MAX;
         jumps[j_ej].label = UINT32_MAX;
@@ -6536,21 +6701,20 @@ static void pass_peephole_combine(uint32_t *code, uint32_t base_pc, uint32_t nw,
 
 /* ---- Pass 3: Latency-Aware Post-RA Basic-Block List Scheduler ---- */
 
-static bool schedule_window(uint32_t *win, uint32_t n, bool dynamic_sp, Arena *scratch) {
+/* Each edge costs either one cycle or the producer's result latency.
+ * Two masks per instruction encode both the successors and that subset
+ * of true dependencies, without a separate latency matrix. */
+static bool schedule_window(uint32_t *win, uint32_t n, bool dynamic_sp) {
     if (n < 3u || n > 64u) return false;
-    InsnDesc *descs = ONE_NEW_N(scratch, InsnDesc, n);
+    InsnDesc descs[64];
+    uint64_t succ[64], raw_succ[64];
+    uint32_t indeg[64];
     for (uint32_t i = 0; i < n; ++i) {
         descs[i] = describe_insn(win[i], dynamic_sp);
         if (descs[i].barrier) return false;
+        succ[i] = raw_succ[i] = 0;
+        indeg[i] = 0;
     }
-
-    /* Dependency adjacency matrix (n <= 64 -> uint64_t bitmask per node!). */
-    uint64_t *succ = ONE_NEW_N(scratch, uint64_t, n);
-    uint32_t *indeg = ONE_NEW_N(scratch, uint32_t, n);
-    uint8_t *edge_lat = ONE_NEW_N(scratch, uint8_t, n * n);
-    memset(succ, 0, sizeof(uint64_t) * n);
-    memset(indeg, 0, sizeof(uint32_t) * n);
-    memset(edge_lat, 0, n * n);
 
     for (uint32_t i = 0; i < n; ++i) {
         for (uint32_t j = i + 1u; j < n; ++j) {
@@ -6572,34 +6736,36 @@ static bool schedule_window(uint32_t *win, uint32_t n, bool dynamic_sp, Arena *s
             if (raw || war || waw || mem || trap_ord || store_trap) {
                 succ[i] |= UINT64_C(1) << j;
                 indeg[j]++;
-                edge_lat[i * n + j] = raw ? descs[i].latency : (uint8_t)1u;
+                if (raw) raw_succ[i] |= UINT64_C(1) << j;
             }
         }
     }
 
     /* Longest latency-weighted critical path to sink. */
-    uint32_t *crit = ONE_NEW_N(scratch, uint32_t, n);
+    uint32_t crit[64], ready_at[64];
+    uint64_t candidates = 0;
     for (int i = (int)n - 1; i >= 0; --i) {
         uint32_t best = descs[i].latency;
         uint64_t mask = succ[i];
         while (mask) {
             uint32_t j = (uint32_t)__builtin_ctzll(mask);
             mask &= mask - 1u;
-            uint32_t cand = (uint32_t)edge_lat[(uint32_t)i * n + j] + crit[j];
+            uint32_t delay = (raw_succ[i] & (UINT64_C(1) << j)) ? descs[i].latency : 1u;
+            uint32_t cand = delay + crit[j];
             if (cand > best) best = cand;
         }
         crit[i] = best;
+        ready_at[i] = 0;
+        if (!indeg[i]) candidates |= UINT64_C(1) << i;
     }
 
-    uint32_t *order = ONE_NEW_N(scratch, uint32_t, n);
-    uint32_t *ready_at = ONE_NEW_N(scratch, uint32_t, n);
-    uint64_t scheduled = 0;
-    memset(ready_at, 0, sizeof(uint32_t) * n);
+    bool changed = false;
+    uint32_t order[64];
 
     for (uint32_t step = 0; step < n; ++step) {
         uint32_t best = UINT32_MAX;
-        for (uint32_t i = 0; i < n; ++i) {
-            if ((scheduled & (UINT64_C(1) << i)) || indeg[i] != 0u) continue;
+        for (uint64_t mask = candidates; mask; mask &= mask - 1u) {
+            uint32_t i = (uint32_t)__builtin_ctzll(mask);
             if (best == UINT32_MAX) { best = i; continue; }
             bool bi_ready = ready_at[i] <= step;
             bool bb_ready = ready_at[best] <= step;
@@ -6610,31 +6776,27 @@ static bool schedule_window(uint32_t *win, uint32_t n, bool dynamic_sp, Arena *s
             /* Tie-break by original program order for determinism. */
         }
         if (best == UINT32_MAX) return false;
-        order[step] = best;
-        scheduled |= UINT64_C(1) << best;
+        order[step] = win[best];
+        if (best != step) changed = true;
+        candidates &= ~(UINT64_C(1) << best);
         uint64_t mask = succ[best];
         while (mask) {
             uint32_t j = (uint32_t)__builtin_ctzll(mask);
             mask &= mask - 1u;
-            indeg[j]--;
-            uint32_t r = step + (uint32_t)edge_lat[best * n + j];
+            uint64_t bit = UINT64_C(1) << j;
+            if (!--indeg[j]) candidates |= bit;
+            uint32_t r = step + ((raw_succ[best] & bit) ? descs[best].latency : 1u);
             if (r > ready_at[j]) ready_at[j] = r;
         }
     }
 
-    bool changed = false;
-    uint32_t *tmp = ONE_NEW_N(scratch, uint32_t, n);
-    for (uint32_t i = 0; i < n; ++i) {
-        tmp[i] = win[order[i]];
-        if (order[i] != i) changed = true;
-    }
-    if (changed) memcpy(win, tmp, sizeof(uint32_t) * n);
+    if (changed) memcpy(win, order, sizeof(uint32_t) * n);
     return changed;
 }
 
 static void pass_schedule_blocks(uint32_t *code, uint32_t nw,
                                  const bool *is_label, const bool *has_reloc,
-                                 bool dynamic_sp, Arena *scratch) {
+                                 bool dynamic_sp) {
     uint32_t start = 0;
     for (uint32_t i = 0; i <= nw; ++i) {
         bool end_here = (i == nw) || is_label[i] || has_reloc[i];
@@ -6645,7 +6807,7 @@ static void pass_schedule_blocks(uint32_t *code, uint32_t nw,
             while (pos < i) {
                 uint32_t chunk = i - pos;
                 if (chunk > 64u) chunk = 64u;
-                schedule_window(code + pos, chunk, dynamic_sp, scratch);
+                schedule_window(code + pos, chunk, dynamic_sp);
                 pos += chunk;
             }
         }
@@ -6664,20 +6826,28 @@ typedef struct LayoutBlock {
     bool is_cold;          /* ends in brk or only traps */
     bool is_loop_header;   /* target of a backward edge */
     bool has_jt;           /* contains an adr; add; br jump table */
-    bool has_inline_br;    /* contains an inline branch not tracked in jumps[] */
+    uint16_t first_pred;  /* zero ends the predecessor list */
     bool must_follow_prev; /* previous block has an inline skip landing at this block's entry */
     bool placed;
 } LayoutBlock;
 
-static int find_block_for_word(const LayoutBlock *blks, uint32_t nblks, uint32_t widx) {
-    int lo = 0, hi = (int)nblks - 1;
-    while (lo <= hi) {
-        int mid = lo + (hi - lo) / 2;
-        if (blks[mid].start_w == widx) return mid;
-        if (blks[mid].start_w < widx) lo = mid + 1;
-        else hi = mid - 1;
-    }
-    return -1;
+/* Layout handles at most 16384 words and 1024 blocks. */
+typedef struct LayoutWord {
+    uint16_t block, keep_end;
+} LayoutWord;
+
+typedef struct LayoutPred {
+    uint16_t block, next;
+} LayoutPred;
+
+static int32_t layout_target(const LayoutWord *words, uint32_t base_pc, uint32_t nw,
+                             const EmLabelTarget *targets, uint32_t target_count,
+                             const EmJumpEntry *jumps, uint32_t jump) {
+    if (!jump) return -1;
+    uint32_t l = jumps[jump - 1u].label;
+    if (l >= target_count || !targets[l].placed) return -1;
+    uint32_t off = targets[l].pc - base_pc;
+    return off < nw * 4u ? words[off / 4u].block : -1;
 }
 
 static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t end_pc,
@@ -6701,37 +6871,37 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
     }
 
     Arena *scratch = e->cx->scratch;
-    uint32_t *splits = ONE_NEW_N(scratch, uint32_t, target_count + 2u);
-    uint32_t ns = 0;
-    splits[ns++] = 0u;
+    /* Mark distinct block starts, then number them in source order.
+     * Every placed target inside the function is a block start. */
+    LayoutWord *layout = ONE_NEW_N(scratch, LayoutWord, nw);
+    layout[0].block = 1;
+    uint32_t nblks = 1;
     for (uint32_t i = 0; i < target_count; ++i) {
         if (!targets[i].placed) continue;
-        if (targets[i].pc < base_pc || targets[i].pc > end_pc) continue;
-        if ((targets[i].pc - base_pc) & 3u) return true;
-        splits[ns++] = (targets[i].pc - base_pc) / 4u;
+        uint32_t off = targets[i].pc - base_pc;
+        if (off >= nw * 4u) continue;
+        if (off & 3u) return true;
+        if (!layout[off / 4u].block) {
+            layout[off / 4u].block = 1;
+            ++nblks;
+        }
     }
-    splits[ns++] = nw;
-    qsort(splits, ns, sizeof(uint32_t), cmp_u32);
-    uint32_t uniq = 0;
-    for (uint32_t i = 0; i < ns; ++i) {
-        if (uniq == 0 || splits[i] != splits[uniq - 1u]) splits[uniq++] = splits[i];
-    }
-    if (uniq < 3u) return true;
-    uint32_t nblks = uniq - 1u;
-    if (nblks > 1024u) return true;
-
+    if (nblks < 2u || nblks > 1024u) return true;
     const uint32_t *code = (const uint32_t *)(sec->data + base_pc);
     LayoutBlock *blks = ONE_NEW_N(scratch, LayoutBlock, nblks);
-    /* Initialize all block bounds before any find_block_for_word() binary search. */
-    for (uint32_t b = 0; b < nblks; ++b) {
-        blks[b] = (LayoutBlock){
-            .start_w = splits[b],
-            .end_w = splits[b + 1u],
-            .fall_succ = -1,
-            .br_succ = -1,
-            .cond_succ = -1,
-        };
+    uint32_t next_block = 0;
+    for (uint32_t p = 0; p < nw; ++p) {
+        if (layout[p].block) {
+            if (next_block) blks[next_block - 1u].end_w = p;
+            blks[next_block++] = (LayoutBlock){
+                .start_w = p, .fall_succ = -1, .br_succ = -1, .cond_succ = -1,
+            };
+        }
+        layout[p].block = (uint16_t)(next_block - 1u);
     }
+    blks[nblks - 1u].end_w = nw;
+    uint32_t *jump_at = ONE_NEW_N(scratch, uint32_t, nw);
+    index_jumps(jump_at, base_pc, nw, jumps, *jump_count);
     for (uint32_t b = 0; b < nblks; ++b) {
         /* Skip layout if any block contains an `adr` whose offset leaves the block. */
         for (uint32_t p = blks[b].start_w; p < blks[b].end_w; ++p) {
@@ -6750,46 +6920,30 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
             if (is_brk(lw)) {
                 blks[b].is_cold = true;
             } else if (is_b(lw)) {
-                int ji = find_jump_at(jumps, *jump_count, base_pc + last_idx * 4u);
-                if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                    uint32_t tpc = targets[jumps[ji].label].pc;
-                    if (tpc >= base_pc && tpc <= end_pc)
-                        blks[b].br_succ = find_block_for_word(blks, nblks, (tpc - base_pc) / 4u);
-                }
+                blks[b].br_succ = layout_target(layout, base_pc, nw, targets, target_count,
+                                                jumps, jump_at[last_idx]);
                 /* Also record a preceding conditional branch (`b.cond L_cont; b L_exit`)
                  * so natural-loop layout sees short-circuit continuation edges. */
                 if (last_idx > blks[b].start_w) {
                     uint32_t prev_idx = last_idx - 1u;
                     while (prev_idx > blks[b].start_w && is_nop(code[prev_idx])) prev_idx--;
-                    if (is_cond_branch(code[prev_idx])) {
-                        int jc = find_jump_at(jumps, *jump_count, base_pc + prev_idx * 4u);
-                        if (jc >= 0 && jumps[jc].label < target_count && targets[jumps[jc].label].placed) {
-                            uint32_t cpc = targets[jumps[jc].label].pc;
-                            if (cpc >= base_pc && cpc <= end_pc)
-                                blks[b].cond_succ = find_block_for_word(blks, nblks, (cpc - base_pc) / 4u);
-                        }
-                    }
+                    if (is_cond_branch(code[prev_idx]))
+                        blks[b].cond_succ = layout_target(layout, base_pc, nw, targets, target_count,
+                                                          jumps, jump_at[prev_idx]);
                 }
             } else if (is_cond_branch(lw)) {
                 if (b + 1u < nblks) blks[b].fall_succ = (int32_t)(b + 1u);
-                int ji = find_jump_at(jumps, *jump_count, base_pc + last_idx * 4u);
-                if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                    uint32_t tpc = targets[jumps[ji].label].pc;
-                    if (tpc >= base_pc && tpc <= end_pc)
-                        blks[b].cond_succ = find_block_for_word(blks, nblks, (tpc - base_pc) / 4u);
-                }
+                blks[b].cond_succ = layout_target(layout, base_pc, nw, targets, target_count,
+                                                  jumps, jump_at[last_idx]);
             } else if (!is_ret(lw) && !is_br(lw) && b + 1u < nblks) {
                 blks[b].fall_succ = (int32_t)(b + 1u);
             }
         }
     }
 
-    /* Safety check: every jump inside [base_pc, end_pc) must sit inside a valid block. */
-    bool *has_cold = ONE_NEW_N(scratch, bool, 1);
-    *has_cold = false;
-    bool has_loop = false;
+    bool has_cold = false, has_loop = false;
     for (uint32_t b = 0; b < nblks; ++b) {
-        if (blks[b].is_cold) *has_cold = true;
+        if (blks[b].is_cold) has_cold = true;
         /* Mark loop headers (targets of backward edges). */
         if (blks[b].br_succ >= 0 && (uint32_t)blks[b].br_succ <= b) {
             blks[blks[b].br_succ].is_loop_header = true;
@@ -6799,56 +6953,39 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
             blks[blks[b].cond_succ].is_loop_header = true;
             has_loop = true;
         }
-        /* Check jump-table targets too. */
-        if (blks[b].has_jt) {
-            for (uint32_t j = 0; j < *jump_count; ++j) {
-                uint32_t apc = jumps[j].at;
-                if (apc < base_pc + blks[b].start_w * 4u || apc >= base_pc + blks[b].end_w * 4u) continue;
-                uint32_t l = jumps[j].label;
-                if (l < target_count && targets[l].placed && targets[l].pc >= base_pc && targets[l].pc <= end_pc) {
-                    int tb = find_block_for_word(blks, nblks, (targets[l].pc - base_pc) / 4u);
-                    if (tb >= 0 && (uint32_t)tb <= b) {
-                        blks[tb].is_loop_header = true;
-                        has_loop = true;
-                    }
-                }
-            }
+    }
+    /* Include all jumps in blocks containing a jump table. */
+    for (uint32_t j = 0; j < *jump_count; ++j) {
+        uint32_t off = jumps[j].at - base_pc;
+        if (off >= nw * 4u) continue;
+        uint32_t b = layout[off / 4u].block;
+        if (!blks[b].has_jt) continue;
+        int32_t tb = layout_target(layout, base_pc, nw, targets, target_count, jumps, j + 1u);
+        if (tb >= 0 && (uint32_t)tb <= b) {
+            blks[tb].is_loop_header = true;
+            has_loop = true;
         }
     }
 
-    /* Track words spanned by inline branches (not in jumps[]) so NOP compaction never shifts
-     * their relative displacements, and handle skip trampolines falling into the next block. */
-    bool *no_drop = ONE_NEW_N(scratch, bool, nw);
-    memset(no_drop, 0, sizeof(bool) * nw);
+    /* Record spans that cannot shrink, including skips into the next block. */
     for (uint32_t p = 0; p < nw; ++p) {
         uint32_t w = code[p];
-        if (!is_cond_branch(w) && !is_b(w)) continue;
-        if (find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-        int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                      : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                 : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-        int64_t dest = (int64_t)p * 4 + delta;
-        if (dest < 0 || dest > (int64_t)nw * 4) return true;
-        uint32_t dw = (uint32_t)dest / 4u;
-        int sb = -1, db = -1;
-        for (uint32_t b = 0; b < nblks; ++b) {
-            if (p >= blks[b].start_w && p < blks[b].end_w) sb = (int)b;
-            if (dw >= blks[b].start_w && dw < blks[b].end_w) db = (int)b;
-        }
-        if (dw == nw) db = (int)nblks;
-        if (sb < 0 || db < 0) return true;
+        if (jump_at[p] || (!is_cond_branch(w) && !is_b(w))) continue;
+        uint32_t dw = inline_branch_target(w, p);
+        if (dw > nw) return true;
+        uint32_t sb = layout[p].block;
+        uint32_t db = dw == nw ? nblks : layout[dw].block;
         if (sb != db) {
-            if (dw == blks[sb].end_w && sb + 1 < (int)nblks && db == sb + 1) {
+            if (dw == blks[sb].end_w && sb + 1u < nblks && db == sb + 1) {
                 blks[sb].fall_succ = sb + 1;
                 blks[sb + 1].must_follow_prev = true;
             } else {
                 return true; /* inline branch crosses an unrelated block boundary */
             }
         }
-        blks[sb].has_inline_br = true;
         uint32_t lo = p < dw ? p : dw;
         uint32_t hi = p < dw ? dw : p;
-        for (uint32_t k = lo; k < hi && k < nw; ++k) no_drop[k] = true;
+        if (layout[lo].keep_end < hi) layout[lo].keep_end = (uint16_t)hi;
     }
 
     /* Only reorder/compact/align when there is a real benefit (cold block, loop header, or dead NOPs). */
@@ -6856,7 +6993,7 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
     for (uint32_t p = 0; p < nw; ++p) {
         if (is_nop(code[p])) { has_nop = true; break; }
     }
-    if (!*has_cold && !has_loop && !has_nop) return true;
+    if (!has_cold && !has_loop && !has_nop) return true;
     /* Skip 16B loop-header NOP padding: saves ~4.5 KiB in -O __text and ~2.9 KiB in -Osize
      * with neutral runtime cost across the benchmarks. */
     bool allow_align = false;
@@ -6869,38 +7006,47 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
         loop_hdr[b] = UINT32_MAX;
         loop_size[b] = UINT32_MAX;
     }
-    uint32_t *stack = ONE_NEW_N(scratch, uint32_t, nblks);
-    bool *in_cur = ONE_NEW_N(scratch, bool, nblks);
-    for (uint32_t b = 0; b < nblks; ++b) {
-        int32_t backs[2] = {blks[b].br_succ, blks[b].cond_succ};
-        for (int bi = 0; bi < 2; ++bi) {
-            int32_t h = backs[bi];
-            if (h < 0 || (uint32_t)h > b) continue;
-            memset(in_cur, 0, sizeof(bool) * nblks);
-            in_cur[h] = true;
-            uint32_t sp = 0, cnt = 1u;
-            if (!in_cur[b]) {
-                in_cur[b] = true;
-                stack[sp++] = b;
-                cnt++;
+    /* Walk only actual predecessors. Keep discovered members in the
+     * queue for the size update, with the header first and never expanded. */
+    LayoutPred *preds = NULL;
+    if (has_loop) {
+        preds = ONE_NEW_N(scratch, LayoutPred, 3u * nblks + 1u);
+        uint16_t count = 0;
+        for (uint32_t b = 0; b < nblks; ++b) {
+            int32_t succ[] = {blks[b].fall_succ, blks[b].br_succ, blks[b].cond_succ};
+            for (uint32_t i = 0; i < 3u; ++i) {
+                if (succ[i] < 0) continue;
+                LayoutBlock *to = &blks[succ[i]];
+                preds[++count] = (LayoutPred){(uint16_t)b, to->first_pred};
+                to->first_pred = count;
             }
-            while (sp > 0u) {
-                uint32_t x = stack[--sp];
-                for (uint32_t p = 0; p < nblks; ++p) {
-                    if (in_cur[p]) continue;
-                    if (blks[p].fall_succ == (int32_t)x ||
-                        blks[p].br_succ == (int32_t)x ||
-                        blks[p].cond_succ == (int32_t)x) {
-                        in_cur[p] = true;
-                        stack[sp++] = p;
-                        cnt++;
+        }
+        uint16_t *members = ONE_NEW_N(scratch, uint16_t, nblks);
+        bool *seen = ONE_NEW_N(scratch, bool, nblks);
+        for (uint32_t b = 0; b < nblks; ++b) {
+            int32_t backs[] = {blks[b].br_succ, blks[b].cond_succ};
+            for (uint32_t i = 0; i < 2u; ++i) {
+                uint32_t h = (uint32_t)backs[i];
+                if (h > b) continue;
+                uint32_t n = 0;
+                members[n++] = (uint16_t)h;
+                if (b != h) members[n++] = (uint16_t)b;
+                seen[h] = seen[b] = true;
+                for (uint32_t q = 1; q < n; ++q) {
+                    for (uint16_t k = blks[members[q]].first_pred; k; k = preds[k].next) {
+                        uint16_t p = preds[k].block;
+                        if (seen[p]) continue;
+                        seen[p] = true;
+                        members[n++] = p;
                     }
                 }
-            }
-            for (uint32_t k = 0; k < nblks; ++k) {
-                if (in_cur[k] && cnt < loop_size[k]) {
-                    loop_size[k] = cnt;
-                    loop_hdr[k] = (uint32_t)h;
+                for (uint32_t q = 0; q < n; ++q) {
+                    uint16_t p = members[q];
+                    seen[p] = false;
+                    if (n < loop_size[p]) {
+                        loop_size[p] = n;
+                        loop_hdr[p] = h;
+                    }
                 }
             }
         }
@@ -6909,7 +7055,6 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
     /* Mark blocks that are entered by fallthrough or an inline skip so they are never placed
      * detached from their predecessor (which would otherwise force a full layout fallback). */
     bool *has_fall_pred = ONE_NEW_N(scratch, bool, nblks);
-    memset(has_fall_pred, 0, sizeof(bool) * nblks);
     for (uint32_t b = 0; b < nblks; ++b) {
         if (blks[b].fall_succ >= 0) has_fall_pred[blks[b].fall_succ] = true;
         if (blks[b].must_follow_prev) has_fall_pred[b] = true;
@@ -6989,13 +7134,12 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
                     loop_hdr[b] != loop_hdr[cur])
                     continue;
                 bool has_unplaced_pred = false;
-                for (uint32_t p = 0; p < nblks; ++p) {
+                for (uint16_t k = blks[b].first_pred; k; k = preds[k].next) {
+                    uint16_t p = preds[k].block;
                     if (blks[p].placed || blks[p].is_cold || loop_hdr[p] != loop_hdr[cur] || p == b)
                         continue;
-                    if (blks[p].br_succ == (int32_t)b || blks[p].cond_succ == (int32_t)b) {
-                        has_unplaced_pred = true;
-                        break;
-                    }
+                    has_unplaced_pred = true;
+                    break;
                 }
                 if (!has_unplaced_pred) {
                     next = (int32_t)b;
@@ -7045,12 +7189,10 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
 
     /* Mark NOPs safe to compact out (never touch NOP inside a jump-table block or inline-branch span). */
     bool *drop = ONE_NEW_N(scratch, bool, nw);
-    memset(drop, 0, sizeof(bool) * nw);
-    for (uint32_t b = 0; b < nblks; ++b) {
-        if (blks[b].has_jt) continue;
-        for (uint32_t p = blks[b].start_w; p < blks[b].end_w; ++p) {
-            if (is_nop(code[p]) && !no_drop[p]) drop[p] = true;
-        }
+    uint32_t keep_end = 0;
+    for (uint32_t p = 0; p < nw; ++p) {
+        if (layout[p].keep_end > keep_end) keep_end = layout[p].keep_end;
+        if (p >= keep_end && is_nop(code[p]) && !blks[layout[p].block].has_jt) drop[p] = true;
     }
     for (size_t r = 0; r < sec->nrels; ++r) {
         uint32_t addr = (uint32_t)sec->rels[r].r_address;
@@ -7148,6 +7290,11 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
     if (cursor) memcpy(sec->data + base_pc, new_code, cursor * 4u);
     if (cursor < nw) sec->len = base_pc + cursor * 4u;
 
+    /* Jump sites have moved, but remain fixed through the two folds below. */
+    if (cursor > nw) jump_at = ONE_NEW_N(scratch, uint32_t, cursor);
+    else memset(jump_at, 0, sizeof(uint32_t) * cursor);
+    index_jumps(jump_at, base_pc, cursor, jumps, *jump_count);
+
     /* Invert `cond_br T; b F` when `T` is now the immediately following block -> `inv_cond_br F; nop`. */
     for (uint32_t idx = 0; idx + 1u < nblks; ++idx) {
         uint32_t b = order[idx];
@@ -7160,9 +7307,8 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
         uint32_t br_w = b_end - 1u;
         uint32_t cb_w = b_end - 2u;
         if (!is_b(words[br_w]) || !is_cond_branch(words[cb_w])) continue;
-        int j_cb = find_jump_at(jumps, *jump_count, base_pc + cb_w * 4u);
-        int j_br = find_jump_at(jumps, *jump_count, base_pc + br_w * 4u);
-        if (j_cb < 0 || j_br < 0) continue;
+        if (!jump_at[cb_w] || !jump_at[br_w]) continue;
+        uint32_t j_cb = jump_at[cb_w] - 1u, j_br = jump_at[br_w] - 1u;
         uint32_t l_t = jumps[j_cb].label, l_f = jumps[j_br].label;
         if (l_t >= target_count || !targets[l_t].placed ||
             l_f >= target_count || !targets[l_f].placed)
@@ -7193,9 +7339,9 @@ static bool pass_layout_hot_cold(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t
         if (b_end == new_blk_start[next_b] && b_end > new_blk_start[b]) {
             uint32_t last_w = b_end - 1u;
             uint32_t *words = (uint32_t *)(sec->data + base_pc);
-            if (is_b(words[last_w])) {
-                int ji = find_jump_at(jumps, *jump_count, base_pc + last_w * 4u);
-                if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed &&
+            if (is_b(words[last_w]) && jump_at[last_w]) {
+                uint32_t ji = jump_at[last_w] - 1u;
+                if (jumps[ji].label < target_count && targets[jumps[ji].label].placed &&
                     targets[jumps[ji].label].pc == base_pc + new_blk_start[next_b] * 4u) {
                     words[last_w] = NOP_WORD;
                     jumps[ji].label = UINT32_MAX;
@@ -7342,68 +7488,6 @@ static uint32_t const_chunk_count(uint64_t val, uint32_t out_w[2], bool is64, ui
     return n < nn ? n : nn;
 }
 
-static bool inst_dominates(const uint32_t *code, uint32_t base_pc, uint32_t nw,
-                           const EmLabelTarget *targets, uint32_t target_count,
-                           const EmJumpEntry *jumps, uint32_t jump_count,
-                           uint32_t def_idx, uint32_t use_idx, Arena *scratch) {
-    if (def_idx == use_idx) return false;
-    if (def_idx > nw || use_idx >= nw) return false;
-    bool *vis = ONE_NEW_N(scratch, bool, nw);
-    uint32_t *work = ONE_NEW_N(scratch, uint32_t, nw);
-    memset(vis, 0, sizeof(bool) * nw);
-    uint32_t sp = 0;
-    if (0u == def_idx) return true;
-    vis[0] = true;
-    work[sp++] = 0u;
-    while (sp > 0u) {
-        uint32_t p = work[--sp];
-        if (p == use_idx) return false;
-        uint32_t w = code[p];
-        if (is_ret(w) || is_brk(w) || is_br(w)) continue;
-        if (is_b(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) {
-                    uint32_t ti = (tpc - base_pc) / 4u;
-                    if (ti < nw && ti != def_idx && !vis[ti]) { vis[ti] = true; work[sp++] = ti; }
-                }
-            } else {
-                int64_t delta = (int64_t)((int32_t)(w << 6) >> 6) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) {
-                    uint32_t ti = (uint32_t)dest / 4u;
-                    if (ti < nw && ti != def_idx && !vis[ti]) { vis[ti] = true; work[sp++] = ti; }
-                }
-            }
-            continue;
-        }
-        if (is_cond_branch(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) {
-                    uint32_t ti = (tpc - base_pc) / 4u;
-                    if (ti < nw && ti != def_idx && !vis[ti]) { vis[ti] = true; work[sp++] = ti; }
-                }
-            } else {
-                int64_t delta = is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                         : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) {
-                    uint32_t ti = (uint32_t)dest / 4u;
-                    if (ti < nw && ti != def_idx && !vis[ti]) { vis[ti] = true; work[sp++] = ti; }
-                }
-            }
-        }
-        if (p + 1u < nw && p + 1u != def_idx && !vis[p + 1u]) {
-            vis[p + 1u] = true;
-            work[sp++] = p + 1u;
-        }
-    }
-    return true;
-}
-
 static bool slot_is_strictly_home(const EmFn *e, int64_t sp_off, uint32_t sz,
                                   const uint8_t *home_mask, const uint8_t *unsafe_mask,
                                   uint32_t fb) {
@@ -7414,69 +7498,6 @@ static bool slot_is_strictly_home(const EmFn *e, int64_t sp_off, uint32_t sz,
         if (!home_mask[idx] || unsafe_mask[idx]) return false;
     }
     return true;
-}
-
-static void build_frame_slot_masks(const EmFn *e, uint32_t fb,
-                                   uint8_t *home_mask, uint8_t *unsafe_mask,
-                                   uint8_t *frame_addr_mask) {
-    memset(home_mask, 0, fb);
-    memset(unsafe_mask, 0, fb);
-    if (frame_addr_mask) memset(frame_addr_mask, 0, fb);
-    const EmPlan *p = e->plan;
-    if (!p || !e->f || p->save_bytes > fb) return;
-    /* em_slot(e, off) = (frame_bytes - save_bytes) - off for EM_SYNC with !dynamic_sp. */
-    uint32_t data_top = fb - p->save_bytes;
-    uint32_t vc = e->f->value_count;
-    for (uint32_t v = 0; v < vc; ++v) {
-        const EmHome *h = &e->homes[v];
-        if (h->offset & EM_BUFFER) continue;
-        if (h->kind == EM_HOME_SLOT && h->offset > 0u && h->offset <= data_top && h->size > 0u) {
-            uint32_t start = data_top - h->offset;
-            for (uint32_t k = 0; k < h->size && start + k < fb; ++k)
-                home_mask[start + k] = 1u;
-        } else if (h->kind == EM_HOME_FRAME_ADDR && h->offset > 0u && h->offset <= data_top) {
-            uint32_t start = data_top - h->offset;
-            uint32_t sz = h->size ? h->size : 8u;
-            uint8_t *dst = frame_addr_mask ? frame_addr_mask : unsafe_mask;
-            for (uint32_t k = 0; k < sz && start + k < fb; ++k)
-                dst[start + k] = 1u;
-        }
-        if (p->owners && p->owners[v] && !(p->owners[v] & EM_BUFFER) && p->owners[v] <= data_top) {
-            uint32_t s = data_top - p->owners[v];
-            for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-        }
-        if (p->accesses && p->accesses[v] && !(p->accesses[v] & EM_BUFFER) && p->accesses[v] <= data_top) {
-            uint32_t s = data_top - p->accesses[v];
-            for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-        }
-        if (p->lent_arguments && p->lent_arguments[v] && !(p->lent_arguments[v] & EM_BUFFER) && p->lent_arguments[v] <= data_top) {
-            uint32_t s = data_top - p->lent_arguments[v];
-            for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-        }
-    }
-    uint32_t singles[3] = {p->result_address, p->error_address, p->yielded};
-    for (int j = 0; j < 3; ++j) {
-        if (singles[j] && !(singles[j] & EM_BUFFER) && singles[j] <= data_top) {
-            uint32_t s = data_top - singles[j];
-            for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-        }
-    }
-    if (p->arguments && e->abi) {
-        for (uint32_t j = 0; j < e->abi->arg_count; ++j) {
-            uint32_t off = p->arguments[j];
-            if (off && !(off & EM_BUFFER) && off <= data_top) {
-                uint32_t s = data_top - off;
-                for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-            }
-        }
-    }
-    for (uint32_t j = 0; j < p->opened_count; ++j) {
-        uint32_t off = p->opened[j].offset;
-        if (off && !(off & EM_BUFFER) && off <= data_top) {
-            uint32_t s = data_top - off;
-            for (uint32_t k = 0; k < 8u && s + k < fb; ++k) unsafe_mask[s + k] = 1u;
-        }
-    }
 }
 
 /* Returns true if `add x8, sp, #imm` at `p` feeds strictly a call's indirect result (x8). */
@@ -7496,388 +7517,254 @@ static bool is_clean_sret_sp_add(const uint32_t *code, uint32_t nw, uint32_t p,
     return false;
 }
 
-/* Return true if no store overlapping [sp_off, sp_off+sz) is reachable on any CFG path
- * strictly between def_idx and use_idx (without re-passing through def_idx). */
-static bool slot_unclobbered_between(const uint32_t *code, uint32_t base_pc, uint32_t nw,
-                                     const EmLabelTarget *targets, uint32_t target_count,
-                                     const EmJumpEntry *jumps, uint32_t jump_count,
-                                     bool dynamic_sp, uint32_t def_idx, uint32_t use_idx,
-                                     int64_t sp_off, uint32_t sz, Arena *scratch) {
-    if (def_idx == use_idx || use_idx >= nw || def_idx >= nw) return false;
-    /* Build compact predecessor lists for [0..nw). */
-    uint32_t *pred_deg = ONE_NEW_N(scratch, uint32_t, nw);
-    uint32_t *pred_off = ONE_NEW_N(scratch, uint32_t, nw + 1u);
-    memset(pred_deg, 0, sizeof(uint32_t) * nw);
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (is_ret(w) || is_brk(w) || is_br(w)) continue;
-        if (is_b(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            uint32_t ti = nw;
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) ti = (tpc - base_pc) / 4u;
-            } else {
-                int64_t delta = (int64_t)((int32_t)(w << 6) >> 6) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) ti = (uint32_t)dest / 4u;
-            }
-            if (ti < nw) pred_deg[ti]++;
-            continue;
-        }
-        if (is_cond_branch(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            uint32_t ti = nw;
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) ti = (tpc - base_pc) / 4u;
-            } else {
-                int64_t delta = is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                         : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) ti = (uint32_t)dest / 4u;
-            }
-            if (ti < nw) pred_deg[ti]++;
-        }
-        if (p + 1u < nw) pred_deg[p + 1u]++;
-    }
-    pred_off[0] = 0u;
-    for (uint32_t p = 0; p < nw; ++p) pred_off[p + 1u] = pred_off[p] + pred_deg[p];
-    uint32_t total_edges = pred_off[nw];
-    uint32_t *preds = ONE_NEW_N(scratch, uint32_t, total_edges ? total_edges : 1u);
-    uint32_t *cur = ONE_NEW_N(scratch, uint32_t, nw);
-    memcpy(cur, pred_off, sizeof(uint32_t) * nw);
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (is_ret(w) || is_brk(w) || is_br(w)) continue;
-        if (is_b(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            uint32_t ti = nw;
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) ti = (tpc - base_pc) / 4u;
-            } else {
-                int64_t delta = (int64_t)((int32_t)(w << 6) >> 6) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) ti = (uint32_t)dest / 4u;
-            }
-            if (ti < nw) preds[cur[ti]++] = p;
-            continue;
-        }
-        if (is_cond_branch(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            uint32_t ti = nw;
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) ti = (tpc - base_pc) / 4u;
-            } else {
-                int64_t delta = is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                         : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest >= 0 && (dest & 3) == 0) ti = (uint32_t)dest / 4u;
-            }
-            if (ti < nw) preds[cur[ti]++] = p;
-        }
-        if (p + 1u < nw) preds[cur[p + 1u]++] = p;
-    }
+/* The pass handles at most 8192 words and a 16 KiB frame. Sizes of
+ * candidate scalar loads are powers of two, so they double as mask bits. */
+typedef struct RematByte {
+    uint16_t last_store, last_other;
+    uint8_t load_sizes;
+    uint64_t covers;
+} RematByte;
 
-    /* Walk backward from use_idx stopping at def_idx. */
-    bool *vis = ONE_NEW_N(scratch, bool, nw);
-    uint32_t *work = ONE_NEW_N(scratch, uint32_t, nw);
-    memset(vis, 0, sizeof(bool) * nw);
-    uint32_t sp = 0u;
-    for (uint32_t e = pred_off[use_idx]; e < pred_off[use_idx + 1u]; ++e) {
-        uint32_t pr = preds[e];
-        if (pr == def_idx) continue;
-        if (!vis[pr]) { vis[pr] = true; work[sp++] = pr; }
-    }
-    while (sp > 0u) {
-        uint32_t p = work[--sp];
-        if (p == 0u) return false; /* escaped past def_idx without hitting def_idx */
-        uint32_t w = code[p];
-        if (!is_nop(w)) {
-            InsnDesc d = describe_insn(w, dynamic_sp);
-            if (d.mem_store && d.mem_known && d.mem_base_sp) {
-                if (d.mem_off < sp_off + (int64_t)sz && sp_off < d.mem_off + (int64_t)d.mem_size)
-                    return false;
+typedef struct RematWord {
+    uint16_t off, no_expand_end, replacement;
+    uint8_t size;
+    bool load;
+} RematWord;
+
+typedef struct ConstSlotDef {
+    uint64_t val;
+    uint32_t at, words[2];
+    uint8_t length;
+    bool entry;
+} ConstSlotDef;
+
+/* Process up to 64 stores together, in original order. The same frame-byte
+ * index supplies overlapping writes and exact-width load candidates. */
+static uint32_t select_remat_loads(RematWord *ins, uint32_t nw, RematByte *bytes,
+                                   const ConstSlotDef *defs, uint32_t ndefs,
+                                   SchedFlow *flow, uint32_t *work) {
+    uint32_t extra = 0;
+    for (uint32_t base = 0; base < ndefs; base += 64u) {
+        uint32_t end = base + 64u < ndefs ? base + 64u : ndefs;
+        uint64_t sizes[9] = {0}, expands = 0, needs_flow = 0;
+        for (uint32_t k = base; k < end; ++k) {
+            const RematWord *st = &ins[defs[k].at];
+            uint64_t bit = UINT64_C(1) << (k - base);
+            sizes[st->size] |= bit;
+            if (defs[k].length == 2u) expands |= bit;
+            for (uint32_t b = st->off; b < st->off + st->size; ++b)
+                bytes[b].covers |= bit;
+            if (!defs[k].entry) {
+                flow[defs[k].at].defined = bit;
+                needs_flow |= bit;
             }
         }
-        for (uint32_t e = pred_off[p]; e < pred_off[p + 1u]; ++e) {
-            uint32_t pr = preds[e];
-            if (pr == def_idx) continue;
-            if (!vis[pr]) { vis[pr] = true; work[sp++] = pr; }
+        if (needs_flow) {
+            for (uint32_t p = 0; p < nw; ++p) {
+                const RematWord *st = &ins[p];
+                uint64_t mask = 0;
+                if (!st->load) {
+                    for (uint32_t b = st->off; b < st->off + st->size; ++b)
+                        mask |= bytes[b].covers;
+                }
+                flow[p].blocked = mask & needs_flow & ~flow[p].defined;
+            }
+            propagate_blocked(flow, nw, work, needs_flow);
+        }
+
+        uint32_t next = base;
+        uint64_t entry = 0;
+        for (uint32_t p = 0; p < nw; ++p) {
+            RematWord *ld = &ins[p];
+            if (next < end && defs[next].at == p) {
+                if (defs[next].entry) entry |= UINT64_C(1) << (next - base);
+                ++next;
+            }
+            if (!ld->load || ld->replacement) continue;
+            /* Unsigned offsets are width-aligned, so equal width and a
+             * shared first byte imply the same start and end. */
+            uint64_t candidates = bytes[ld->off].covers & sizes[ld->size];
+            if (ld->no_expand_end) candidates &= ~expands;
+            candidates &= entry | (needs_flow ? needs_flow & ~flow[p].blocked : 0);
+            if (!candidates) continue;
+            uint32_t k = base + (uint32_t)__builtin_ctzll(candidates);
+            ld->replacement = (uint16_t)(k + 1u);
+            extra += defs[k].length - 1u;
+        }
+        for (uint32_t k = base; k < end; ++k) {
+            const RematWord *st = &ins[defs[k].at];
+            for (uint32_t b = st->off; b < st->off + st->size; ++b)
+                bytes[b].covers = 0;
+            if (!defs[k].entry) flow[defs[k].at].defined = 0;
         }
     }
-    return true;
+    return extra;
 }
 
 static bool pass_remat_const_slots(EmFn *e, MeSec **sec_p, uint32_t base_pc, uint32_t *end_pc_p,
                                    EmLabelTarget *targets, uint32_t target_count,
                                    EmJumpEntry *jumps, uint32_t jump_count,
-                                   bool dynamic_sp, Arena *scratch) {
-    if (dynamic_sp || !e->plan || e->plan->base != 29 ||
-        e->plan->frame_bytes == 0u || e->plan->frame_bytes > 16384u)
-        return true;
+                                   bool dynamic_sp, const FrameSlots *frame, Arena *scratch) {
+    if (!frame->has_slots || e->plan->base != 29) return true;
     MeSec *sec = *sec_p;
     uint32_t end_pc = *end_pc_p;
     uint32_t nw = (end_pc - base_pc) / 4u;
     if (nw < 2u || nw > 8192u) return true;
-    const uint32_t *code = (const uint32_t *)(sec->data + base_pc);
+    uint32_t *code = (uint32_t *)(sec->data + base_pc);
 
+    uint32_t fb = frame->size;
     bool *is_lbl = ONE_NEW_N(scratch, bool, nw + 1u);
-    memset(is_lbl, 0, sizeof(bool) * (nw + 1u));
     for (uint32_t i = 0; i < target_count; ++i) {
         if (targets[i].placed && targets[i].pc >= base_pc && targets[i].pc <= end_pc)
             is_lbl[(targets[i].pc - base_pc) / 4u] = true;
     }
-
-    bool allow_expand = (nw <= 2048u);
-    bool *no_expand = ONE_NEW_N(scratch, bool, nw);
-    memset(no_expand, 0, sizeof(bool) * nw);
-
-    /* Bail conservatively on sp adjustments (excluding epilogue `mov sp, x29`) or x29 address-taking. */
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (w != 0x910003bfu && describe_insn(w, dynamic_sp).writes_sp) return true;
-        if (w != 0x910003bfu && ((w & 0xff800000u) == 0x91000000u || (w & 0xff800000u) == 0xd1000000u)) {
-            if (bits(w, 9, 5) == 29u) return true;
-        }
-        if (is_adr(w)) {
-            int64_t off = adr_offset(w);
-            if (off != 12 || p + 3u > nw || !is_br(code[p + 2u])) {
-                allow_expand = false;
-            } else {
-                for (uint32_t k = p; k < p + 3u; ++k) no_expand[k] = true;
-            }
-        }
-        if ((is_b(w) || is_cond_branch(w)) && find_jump_at(jumps, jump_count, base_pc + p * 4u) < 0) {
-            int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                          : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                     : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-            int64_t dest = (int64_t)p * 4 + delta;
-            if (dest < 0 || dest > (int64_t)nw * 4 || (dest & 3) != 0) {
-                allow_expand = false;
-            } else {
-                uint32_t dw = (uint32_t)dest / 4u;
-                uint32_t lo = p < dw ? p : dw;
-                uint32_t hi = p < dw ? dw : p;
-                for (uint32_t k = lo; k <= hi && k < nw; ++k) no_expand[k] = true;
-            }
-        }
-    }
-
-    uint32_t fb = e->plan->frame_bytes;
-    if (e->plan->save_bytes >= fb) return true;
-    uint32_t data_top = fb - e->plan->save_bytes;
-    uint8_t *home_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *unsafe_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    build_frame_slot_masks(e, fb, home_mask, unsafe_mask, NULL);
-
-    /* Any add/sub rd, sp, #imm marks its full home/object span unsafe (or conservatively to fb if unknown).
-     * Clean `add x8, sp, #imm` feeding only bl/blr (sret) only marks its own home/scratch span. */
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if ((w & 0xff800000u) == 0x91000000u || (w & 0xff800000u) == 0xd1000000u) {
-            if (bits(w, 9, 5) == 31u) {
-                int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
-                if ((w & 0xff800000u) == 0xd1000000u) imm = -imm;
-                if (imm >= 0 && imm < (int64_t)fb) {
-                    if (is_clean_sret_sp_add(code, nw, p, is_lbl, dynamic_sp)) {
-                        if (!home_mask[(uint32_t)imm]) {
-                            for (uint32_t k = (uint32_t)imm; k < fb && !home_mask[k]; ++k)
-                                unsafe_mask[k] = 1u;
-                            continue;
-                        }
-                        uint32_t send_max = 0u;
-                        if (e->f) {
-                            for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                                const EmHome *h = &e->homes[v];
-                                if (h->kind == EM_HOME_SLOT && !(h->offset & EM_BUFFER) &&
-                                    h->offset > 0u && h->offset <= data_top && h->size > 0u) {
-                                    int64_t hs = (int64_t)(data_top - h->offset);
-                                    int64_t he = hs + (int64_t)h->size;
-                                    if (hs <= imm && imm < he && (uint32_t)he > send_max)
-                                        send_max = (uint32_t)he;
-                                }
-                            }
-                        }
-                        if (send_max > (uint32_t)imm) {
-                            uint32_t send = send_max < fb ? send_max : fb;
-                            for (uint32_t k = (uint32_t)imm; k < send; ++k) unsafe_mask[k] = 1u;
-                            continue;
-                        }
-                    }
-                    uint32_t span_lo = 0u, span_hi = 0u;
-                    if (e->f) {
-                        for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                            const EmHome *h = &e->homes[v];
-                            if ((h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) &&
-                                !(h->offset & EM_BUFFER) &&
-                                h->offset > 0u && h->offset <= data_top && h->size > 0u) {
-                                int64_t hs = (int64_t)(data_top - h->offset);
-                                int64_t he = hs + (int64_t)h->size;
-                                if (hs <= imm && imm < he) {
-                                    uint32_t lo = (uint32_t)hs;
-                                    uint32_t hi = (uint32_t)he < fb ? (uint32_t)he : fb;
-                                    if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                                    if (hi > span_hi) span_hi = hi;
-                                }
-                            }
-                        }
-                    }
-                    if (span_hi > span_lo) {
-                        for (uint32_t k = span_lo; k < span_hi; ++k) unsafe_mask[k] = 1u;
-                    } else {
-                        for (uint32_t k = (uint32_t)imm; k < fb; ++k) unsafe_mask[k] = 1u;
-                    }
-                }
-            }
-        }
-    }
-
-    typedef struct ConstSlotDef {
-        int64_t off;
-        uint32_t size;
-        uint32_t def_idx;
-        uint64_t val;
-        bool single;
-        bool is_const;
-    } ConstSlotDef;
-    uint32_t max_defs = 512u;
-    ConstSlotDef *defs = ONE_NEW_N(scratch, ConstSlotDef, max_defs);
-    uint32_t ndefs = 0;
-    bool reg_valid[32];
-    uint64_t reg_val[32];
-    memset(reg_valid, 0, sizeof(reg_valid));
-    memset(reg_val, 0, sizeof(reg_val));
-    reg_valid[31] = true;
-    reg_val[31] = 0u;
+    uint32_t *at = ONE_NEW_N(scratch, uint32_t, nw);
+    index_jumps(at, base_pc, nw, jumps, jump_count);
+    RematWord *ins = ONE_NEW_N(scratch, RematWord, nw);
+    RematByte *bytes = ONE_NEW_N(scratch, RematByte, fb);
+    enum { MAX_DEFS = 512 };
+    ConstSlotDef *defs = ONE_NEW_N(scratch, ConstSlotDef, nw < MAX_DEFS ? nw : MAX_DEFS);
+    uint32_t ndefs = 0, seen = 0, entry_end = nw;
+    bool has_br_or_adr = false, has_load = false, allow_expand = nw <= 2048u;
+    bool reg_valid[32] = {[31] = true};
+    uint64_t reg_val[32] = {0};
 
     for (uint32_t p = 0; p < nw; ++p) {
-        if (is_lbl[p]) {
-            memset(reg_valid, 0, sizeof(reg_valid));
-            reg_valid[31] = true;
-            reg_val[31] = 0u;
-        }
         uint32_t w = code[p];
-        if (is_nop(w)) continue;
         InsnDesc d = describe_insn(w, dynamic_sp);
-        if (d.barrier) {
+        if (w != 0x910003bfu && d.writes_sp) return true;
+        if (w != 0x910003bfu && ((w & 0xff800000u) == 0x91000000u || (w & 0xff800000u) == 0xd1000000u) &&
+            bits(w, 9, 5) == 29u) return true;
+        if (entry_end == nw && ((p && is_lbl[p]) || is_b(w) || is_cond_branch(w) ||
+                                is_br(w) || is_ret(w) || is_brk(w))) entry_end = p;
+        if (is_br(w) || is_adr(w)) has_br_or_adr = true;
+
+        /* Record the union of spans that must keep their byte length.
+         * A prefix maximum below avoids rescanning nested branch spans. */
+        if (allow_expand && is_adr(w)) {
+            if (adr_offset(w) != 12 || p + 3u > nw || !is_br(code[p + 2u])) {
+                allow_expand = false;
+            } else if (ins[p].no_expand_end < p + 3u) {
+                ins[p].no_expand_end = (uint16_t)(p + 3u);
+            }
+        }
+        if (allow_expand && (is_b(w) || is_cond_branch(w)) && !at[p]) {
+            uint32_t dest = inline_branch_target(w, p);
+            if (dest > nw) {
+                allow_expand = false;
+            } else {
+                uint32_t lo = p < dest ? p : dest, hi = p < dest ? dest : p;
+                if (ins[lo].no_expand_end <= hi) ins[lo].no_expand_end = (uint16_t)(hi + 1u);
+            }
+        }
+
+        if (is_lbl[p] || d.barrier) {
             memset(reg_valid, 0, sizeof(reg_valid));
             reg_valid[31] = true;
-            reg_val[31] = 0u;
-            continue;
         }
-        if (track_mov_const(w, reg_valid, reg_val)) {
-            continue;
-        }
-        bool is_gpr_uimm = (w & 0x3f800000u) == 0x39000000u;
-        if (is_gpr_uimm && d.mem_known && d.mem_base_sp && d.mem_store && bits(w, 23, 22) == 0u) {
+        if (d.barrier || is_nop(w) || track_mov_const(w, reg_valid, reg_val)) continue;
+        if (d.mem_known && d.mem_base_sp) {
+            int64_t end = d.mem_off + d.mem_size;
             uint32_t rt = bits(w, 4, 0);
-            uint64_t mask = (d.mem_size == 8u) ? ~UINT64_C(0) : ((UINT64_C(1) << (d.mem_size * 8u)) - 1u);
-            for (uint32_t k = 0; k < ndefs; ++k) {
-                if (d.mem_off < defs[k].off + (int64_t)defs[k].size &&
-                    defs[k].off < d.mem_off + (int64_t)d.mem_size) {
-                    defs[k].single = false;
-                }
-            }
-            if (rt < 32u && reg_valid[rt] && ndefs < max_defs) {
-                defs[ndefs++] = (ConstSlotDef){
-                    .off = d.mem_off,
-                    .size = d.mem_size,
-                    .def_idx = p,
-                    .val = reg_val[rt] & mask,
-                    .single = true,
-                    .is_const = true,
-                };
-            }
-            continue;
-        }
-        if (d.mem_store) {
-            for (uint32_t k = 0; k < ndefs; ++k) {
-                if (d.mem_known && d.mem_base_sp) {
-                    if (d.mem_off < defs[k].off + (int64_t)defs[k].size &&
-                        defs[k].off < d.mem_off + (int64_t)d.mem_size) {
-                        defs[k].single = false;
-                        defs[k].is_const = false;
+            if (d.mem_store) {
+                bool scalar = (w & 0x3fc00000u) == 0x39000000u;
+                if (d.mem_off < fb && end > 0) {
+                    uint32_t lo = d.mem_off < 0 ? 0u : (uint32_t)d.mem_off;
+                    uint32_t hi = end > fb ? fb : (uint32_t)end;
+                    ins[p].off = (uint16_t)lo;
+                    ins[p].size = (uint8_t)(hi - lo);
+                    for (uint32_t b = lo; b < hi; ++b) {
+                        bytes[b].last_store = (uint16_t)p;
+                        if (!scalar) bytes[b].last_other = (uint16_t)p;
                     }
-                } else if (!slot_is_strictly_home(e, defs[k].off, defs[k].size,
-                                                  home_mask, unsafe_mask, fb)) {
-                    defs[k].single = false;
-                    defs[k].is_const = false;
                 }
+                /* Count even out-of-frame constants against the original limit. */
+                if (scalar && reg_valid[rt] && seen++ < MAX_DEFS && end <= fb) {
+                    uint64_t mask = UINT64_MAX >> (64u - d.mem_size * 8u);
+                    defs[ndefs++] = (ConstSlotDef){.at = p, .val = reg_val[rt] & mask};
+                }
+            } else if (d.mem_load && (w & 0x3fc00000u) == 0x39400000u && rt < 31u && end <= fb) {
+                ins[p].off = (uint16_t)d.mem_off;
+                ins[p].size = (uint8_t)d.mem_size;
+                ins[p].load = true;
+                bytes[ins[p].off].load_sizes |= ins[p].size;
+                has_load = true;
             }
         }
-        for (uint32_t r = 0; r < 31u; ++r) {
-            if (d.gpr_write & (UINT64_C(1) << r)) reg_valid[r] = false;
-        }
+        for (uint64_t mask = d.gpr_write & 0x7fffffffu; mask; mask &= mask - 1u)
+            reg_valid[__builtin_ctzll(mask)] = false;
     }
+    if (!ndefs || !has_load) return true;
 
-    /* Compute end of straight-line entry block (before first branch or label). */
-    uint32_t entry_end = nw;
-    bool has_br_or_adr = false;
-    for (uint32_t p = 0; p < nw; ++p) {
-        if (p > 0u && is_lbl[p]) { entry_end = p; break; }
-        if (is_b(code[p]) || is_cond_branch(code[p]) || is_br(code[p]) || is_ret(code[p]) || is_brk(code[p])) {
-            entry_end = p;
-            break;
-        }
-    }
-    for (uint32_t p = 0; p < nw; ++p) {
-        if (is_adr(code[p]) || is_br(code[p])) { has_br_or_adr = true; break; }
-    }
-
-    /* Replace matching loads with 1-word movz (or 2-word movz+movk for small functions).
-     * Handles both single-def slots and multi-def compacted slots where a dominating
-     * constant store reaches `p` with no intervening overlapping store on any path. */
-    uint32_t *extra = ONE_NEW_N(scratch, uint32_t, nw);
-    uint32_t *rep0 = ONE_NEW_N(scratch, uint32_t, nw);
-    uint32_t *rep1 = ONE_NEW_N(scratch, uint32_t, nw);
-    memset(extra, 0, sizeof(uint32_t) * nw);
-    uint32_t total_extra = 0;
-    bool any = false;
-
+    uint16_t *escapes = NULL;
     for (uint32_t p = 0; p < nw; ++p) {
         uint32_t w = code[p];
-        if ((w & 0x3f800000u) != 0x39000000u) continue;
-        InsnDesc d = describe_insn(w, dynamic_sp);
-        if (!d.mem_known || !d.mem_base_sp || !d.mem_load || bits(w, 23, 22) != 1u) continue;
-        uint32_t rt = bits(w, 4, 0);
-        if (rt >= 31u) continue;
-        if (!slot_is_strictly_home(e, d.mem_off, d.mem_size, home_mask, unsafe_mask, fb))
-            continue;
-        for (uint32_t k = 0; k < ndefs; ++k) {
-            if (!defs[k].is_const) continue;
-            if (defs[k].off != d.mem_off || defs[k].size != d.mem_size) continue;
-            if (defs[k].def_idx == p) continue;
-            uint32_t words[2] = {0, 0};
-            uint32_t need = const_chunk_count(defs[k].val, words, d.mem_size == 8u, rt);
-            if (need > 2u || (need == 2u && (!allow_expand || no_expand[p]))) continue;
-            bool ok = false;
-            if (defs[k].single && defs[k].def_idx < entry_end && defs[k].def_idx < p) {
-                ok = true;
-            } else if (!has_br_or_adr &&
-                       inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                                      defs[k].def_idx, p, scratch)) {
-                if (slot_unclobbered_between(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                                             dynamic_sp, defs[k].def_idx, p, d.mem_off, d.mem_size, scratch))
-                    ok = true;
-            }
-            if (!ok) continue;
-            rep0[p] = words[0];
-            rep1[p] = words[1];
-            extra[p] = need; /* 1 = in-place, 2 = expand 1->2 */
-            total_extra += (need - 1u);
-            any = true;
-            break;
+        if ((w & 0xff800000u) != 0x91000000u && (w & 0xff800000u) != 0xd1000000u) continue;
+        if (bits(w, 9, 5) != 31u) continue;
+        int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
+        if ((w & 0xff800000u) == 0xd1000000u) imm = -imm;
+        if (imm < 0 || imm >= fb) continue;
+        if (is_clean_sret_sp_add(code, nw, p, is_lbl, dynamic_sp)) {
+            /* Only the tail of the result home is exposed. Bytes outside
+             * a home cannot be candidates for rematerialization. */
+            if (frame->slot_end[imm]) expose_bytes(frame, &escapes, (uint32_t)imm, frame->slot_end[imm]);
+        } else {
+            FrameSpan span = frame->values[imm];
+            if (span.hi) expose_bytes(frame, &escapes, span.lo, span.hi);
+            else expose_bytes(frame, &escapes, (uint32_t)imm, fb);
         }
     }
-    if (!any) return true;
 
-    if (total_extra == 0u) {
-        uint32_t *mcode = (uint32_t *)(sec->data + base_pc);
+    const uint8_t *unsafe_mask = escape_mask(frame, escapes, frame->reserved_or_addr);
+
+    /* Only strict homes can be loaded here. Unknown stores cannot alias
+     * those homes. For a known write, the last index per byte tells us
+     * whether a later store disqualifies this definition altogether or
+     * only rules out the straight-line entry shortcut. */
+    uint32_t kept = 0;
+    bool needs_flow = false;
+    for (uint32_t k = 0; k < ndefs; ++k) {
+        ConstSlotDef def = defs[k];
+        const RematWord *st = &ins[def.at];
+        if (!(bytes[st->off].load_sizes & st->size) ||
+            !slot_is_strictly_home(e, st->off, st->size, frame->home, unsafe_mask, fb)) continue;
+        bool other = false;
+        def.entry = def.at < entry_end;
+        for (uint32_t b = st->off; b < st->off + st->size; ++b) {
+            if (bytes[b].last_store > def.at) def.entry = false;
+            if (bytes[b].last_other > def.at) other = true;
+        }
+        if (other || (has_br_or_adr && !def.entry)) continue;
+        def.length = (uint8_t)const_chunk_count(def.val, def.words, st->size == 8u, 0);
+        if (def.length > (allow_expand ? 2u : 1u)) continue;
+        if (!def.entry) needs_flow = true;
+        defs[kept++] = def;
+    }
+    if (!kept) return true;
+    if (allow_expand) {
+        uint16_t end = 0;
         for (uint32_t p = 0; p < nw; ++p) {
-            if (extra[p] == 1u) mcode[p] = rep0[p];
+            if (ins[p].no_expand_end > end) end = ins[p].no_expand_end;
+            ins[p].no_expand_end = p < end ? end : 0;
+        }
+    }
+
+    SchedFlow *flow = NULL;
+    uint32_t *work = NULL;
+    if (needs_flow) {
+        flow = ONE_NEW_N(scratch, SchedFlow, nw);
+        build_sched_flow(flow, code, base_pc, nw, targets, target_count, jumps, at);
+        work = at;
+    }
+    uint32_t total_extra = select_remat_loads(ins, nw, bytes, defs, kept, flow, work);
+
+    /* The low five bits of each materialization encode the destination.
+     * Only rewrite in place when the layout stays fixed. */
+    if (!total_extra) {
+        for (uint32_t p = 0; p < nw; ++p) {
+            if (!ins[p].replacement) continue;
+            const ConstSlotDef *def = &defs[ins[p].replacement - 1u];
+            code[p] = def->words[0] | bits(code[p], 4, 0);
         }
         return true;
     }
@@ -7889,14 +7776,13 @@ static bool pass_remat_const_slots(EmFn *e, MeSec **sec_p, uint32_t base_pc, uin
     uint32_t cur = 0;
     for (uint32_t p = 0; p < nw; ++p) {
         old_to_new[p] = cur;
-        if (extra[p] == 1u) {
-            new_code[cur++] = rep0[p];
-        } else if (extra[p] == 2u) {
-            new_code[cur++] = rep0[p];
-            new_code[cur++] = rep1[p];
-        } else {
+        if (!ins[p].replacement) {
             new_code[cur++] = code[p];
+            continue;
         }
+        const ConstSlotDef *def = &defs[ins[p].replacement - 1u];
+        for (uint32_t i = 0; i < def->length; ++i)
+            new_code[cur++] = def->words[i] | bits(code[p], 4, 0);
     }
     old_to_new[nw] = cur;
 
@@ -8232,20 +8118,16 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
                                  const bool *is_label, const bool *has_reloc,
                                  const EmLabelTarget *targets, uint32_t target_count,
                                  const EmJumpEntry *jumps, uint32_t jump_count,
-                                 bool dynamic_sp, Arena *scratch) {
-    if (dynamic_sp || !e->plan || e->plan->base != 29 ||
-        e->plan->frame_bytes == 0u || e->plan->frame_bytes > 16384u)
-        return;
-    uint32_t fb = e->plan->frame_bytes;
-    if (e->plan->save_bytes >= fb) return;
+                                 bool dynamic_sp, const FrameSlots *frame, Arena *scratch) {
+    if (!frame->size || e->plan->base != 29) return;
+    uint32_t fb = frame->size;
     uint32_t data_top = fb - e->plan->save_bytes;
-    uint8_t *home_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *unsafe_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *frame_addr_mask = ONE_NEW_N(scratch, uint8_t, fb);
+    uint8_t *home_mask = frame->home;
+    /* The write-only checks observe earlier escapes in instruction order. */
+    uint8_t *unsafe_mask = memcpy(frame->unsafe, frame->reserved, fb);
+    const uint8_t *frame_addr_mask = frame->addr;
     uint8_t *read_mask = ONE_NEW_N(scratch, uint8_t, fb);
     uint8_t *indirect = ONE_NEW_N(scratch, uint8_t, fb);
-    build_frame_slot_masks(e, fb, home_mask, unsafe_mask, frame_addr_mask);
-    memset(read_mask, 0, fb);
 
     /* First pass: bail on sp adjustments, non-add/sub sp reads, x29 address-taking,
      * or non-save x29 loads; record all sp reads (including constant-offset [sp, x16]). */
@@ -8350,7 +8232,6 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
     /* Pass 1b: record read ranges for local inline copy_bytes `add rd, sp, #imm` pointers
      * before write-only / DSE checks inspect `read_mask`. */
     bool *local_copy_ok = ONE_NEW_N(scratch, bool, nw);
-    memset(local_copy_ok, 0, sizeof(bool) * nw);
     for (uint32_t p = 0; p < nw; ++p) {
         uint32_t w = code[p];
         if (is_nop(w) || w == 0x910003bfu) continue;
@@ -8451,30 +8332,9 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
                     int64_t eo = extra_offs[ei];
                     if (eo < 0 || eo >= (int64_t)fb) return;
                     if (home_mask[(uint32_t)eo] || frame_addr_mask[(uint32_t)eo]) {
-                        uint32_t sl = 0u, sh = 0u;
-                        if (e->f) {
-                            for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                                const EmHome *h = &e->homes[v];
-                                uint32_t hsz = (h->kind == EM_HOME_FRAME_ADDR && h->size == 0u) ? 8u : h->size;
-                                if ((h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) &&
-                                    !(h->offset & EM_BUFFER) &&
-                                    h->offset > 0u && h->offset <= data_top && hsz > 0u) {
-                                    int64_t hs = (int64_t)(data_top - h->offset);
-                                    int64_t he = hs + (int64_t)hsz;
-                                    if (hs <= eo && eo < he) {
-                                        uint32_t lo = (uint32_t)hs;
-                                        uint32_t hi = (uint32_t)he < fb ? (uint32_t)he : fb;
-                                        if (sh == 0u || lo < sl) sl = lo;
-                                        if (hi > sh) sh = hi;
-                                    }
-                                }
-                            }
-                        }
-                        if (sh > sl) {
-                            for (uint32_t k = sl; k < sh; ++k) unsafe_mask[k] = 1u;
-                        } else {
-                            return;
-                        }
+                        FrameSpan span = frame->objects[eo];
+                        if (!span.hi) return;
+                        memset(unsafe_mask + span.lo, 1, span.hi - span.lo);
                     } else {
                         any_frame_addr_escape = true;
                     }
@@ -8498,24 +8358,9 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
                     unsafe_mask[k] = 1u;
                 continue;
             }
-            uint32_t send_max = 0u;
-            if (e->f) {
-                for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                    const EmHome *h = &e->homes[v];
-                    if (h->kind == EM_HOME_SLOT && !(h->offset & EM_BUFFER) &&
-                        h->offset > 0u && h->offset <= data_top && h->size > 0u) {
-                        int64_t hs = (int64_t)(data_top - h->offset);
-                        int64_t he = hs + (int64_t)h->size;
-                        if (hs <= imm && imm < he && (uint32_t)he > send_max)
-                            send_max = (uint32_t)he;
-                    }
-                }
-            }
-            if (send_max > (uint32_t)imm) {
-                uint32_t send = send_max < fb ? send_max : fb;
-                for (uint32_t k = (uint32_t)imm; k < send; ++k) unsafe_mask[k] = 1u;
-                continue;
-            }
+            uint32_t end = frame->slot_end[imm];
+            memset(unsafe_mask + imm, 1, end - imm);
+            continue;
         }
         if (is_write_only_sp_add(code, base_pc, nw, p, is_label, targets, target_count,
                                  jumps, jump_count, dynamic_sp, read_mask, home_mask,
@@ -8523,30 +8368,10 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
             continue;
         }
         if (home_mask[(uint32_t)imm] || frame_addr_mask[(uint32_t)imm]) {
-            uint32_t span_lo = 0u, span_hi = 0u;
-            if (e->f) {
-                for (uint32_t v = 0; v < e->f->value_count; ++v) {
-                    const EmHome *h = &e->homes[v];
-                    uint32_t hsz = (h->kind == EM_HOME_FRAME_ADDR && h->size == 0u) ? 8u : h->size;
-                    if ((h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) &&
-                        !(h->offset & EM_BUFFER) &&
-                        h->offset > 0u && h->offset <= data_top && hsz > 0u) {
-                        int64_t hs = (int64_t)(data_top - h->offset);
-                        int64_t he = hs + (int64_t)hsz;
-                        if (hs <= imm && imm < he) {
-                            uint32_t lo = (uint32_t)hs;
-                            uint32_t hi = (uint32_t)he < fb ? (uint32_t)he : fb;
-                            if (span_hi == 0u || lo < span_lo) span_lo = lo;
-                            if (hi > span_hi) span_hi = hi;
-                        }
-                    }
-                }
-            }
-            if (span_hi > span_lo) {
-                for (uint32_t k = span_lo; k < span_hi; ++k) unsafe_mask[k] = 1u;
-                continue;
-            }
-            return; /* Unknown escaping address span of an EM_HOME_SLOT: conservatively bail. */
+            FrameSpan span = frame->objects[imm];
+            if (!span.hi) return;
+            memset(unsafe_mask + span.lo, 1, span.hi - span.lo);
+            continue;
         }
         any_frame_addr_escape = true;
     }
@@ -8555,7 +8380,11 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
             if (frame_addr_mask[k]) unsafe_mask[k] = 1u;
         }
     }
-    if (direct_temps) memset(home_mask + temp_start, 1, temp_size);
+    if (direct_temps) {
+        home_mask = ONE_NEW_N(scratch, uint8_t, fb);
+        memcpy(home_mask, frame->home, fb);
+        memset(home_mask + temp_start, 1, temp_size);
+    }
 
     memset(cvalid, 0, sizeof(cvalid));
     for (uint32_t p = 0; p < nw; ++p) {
@@ -8707,17 +8536,11 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
                                       uint32_t nw, const bool *is_label, const bool *has_reloc,
                                       const EmLabelTarget *targets, uint32_t target_count,
                                       const EmJumpEntry *jumps, uint32_t jump_count,
-                                      bool dynamic_sp, Arena *scratch) {
-    if (dynamic_sp || !e || !e->plan || !e->f || e->plan->dynamic_sp ||
-        e->plan->frame_bytes == 0u || e->plan->frame_bytes > 16384u)
-        return;
-    uint32_t fb = e->plan->frame_bytes;
-    if (e->plan->save_bytes >= fb) return;
-    uint32_t data_top = fb - e->plan->save_bytes;
-    uint8_t *home_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *unsafe_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    uint8_t *frame_addr_mask = ONE_NEW_N(scratch, uint8_t, fb);
-    build_frame_slot_masks(e, fb, home_mask, unsafe_mask, frame_addr_mask);
+                                      bool dynamic_sp, const FrameSlots *frame) {
+    if (!frame->size) return;
+    uint32_t fb = frame->size;
+    const uint8_t *home_mask = frame->home;
+    uint16_t *escapes = NULL;
     /* Mark exact home/frame_addr spans touched by any `add/sub rd, sp, #imm` unsafe so
      * unrelated address-taken slots (e.g. local structs) do not block local overwrite DSE. */
     for (uint32_t p = 0; p < nw; ++p) {
@@ -8728,22 +8551,12 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
         int64_t imm = (int64_t)bits(w, 21, 10) << (bits(w, 22, 22) ? 12 : 0);
         if ((w & 0xff800000u) == 0xd1000000u) imm = -imm;
         if (imm < 0 || imm >= (int64_t)fb) return;
-        uint32_t send_max = 0u;
-        for (uint32_t v = 0; v < e->f->value_count; ++v) {
-            const EmHome *h = &e->homes[v];
-            if ((h->kind == EM_HOME_SLOT || h->kind == EM_HOME_FRAME_ADDR) &&
-                !(h->offset & EM_BUFFER) && h->offset > 0u && h->offset <= data_top && h->size > 0u) {
-                int64_t hs = (int64_t)(data_top - h->offset);
-                int64_t he = hs + (int64_t)h->size;
-                if (hs <= imm && imm < he && (uint32_t)he > send_max) send_max = (uint32_t)he;
-            }
-        }
-        uint32_t end = send_max > (uint32_t)imm ? (send_max < fb ? send_max : fb) : fb;
-        for (uint32_t k = (uint32_t)imm; k < end; ++k) unsafe_mask[k] = 1u;
+        uint32_t end = frame->values[imm].hi;
+        expose_bytes(frame, &escapes, (uint32_t)imm, end ? end : fb);
     }
+    const uint8_t *unsafe_mask = escape_mask(frame, escapes, frame->reserved);
 
     typedef struct PendStore {
-        bool valid;
         int64_t off;
         uint32_t size;
         uint32_t idx;
@@ -8752,25 +8565,25 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
     PendStore pend[MAX_PEND];
     bool cvalid[32];
     uint64_t cval[32];
-    memset(pend, 0, sizeof(pend));
+    uint32_t pending = 0;
     memset(cvalid, 0, sizeof(cvalid));
     memset(cval, 0, sizeof(cval));
 
     for (uint32_t p = 0; p < nw; ++p) {
         if ((is_label && is_label[p]) || has_reloc[p]) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
             memset(cvalid, 0, sizeof(cvalid));
             if (has_reloc[p]) continue;
         }
         if (is_will_throw_seq(e, code, base_pc, nw, p, is_label, has_reloc)) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
             memset(cvalid, 0, sizeof(cvalid));
             p += 3u;
             continue;
         }
         uint32_t w = code[p];
         if (is_nop(w)) continue;
-        if (is_b(w) && !has_reloc[p]) {
+        if (is_b(w) && pending) {
             int j_b = find_jump_at(jumps, jump_count, base_pc + p * 4u);
             uint32_t tgt = nw;
             if (j_b >= 0 && jumps[j_b].label < target_count && targets[jumps[j_b].label].placed &&
@@ -8778,11 +8591,7 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
                 tgt = (targets[jumps[j_b].label].pc - base_pc) / 4u;
             }
             if (tgt < nw) {
-                bool killed_mask[MAX_PEND];
-                bool read_mask_p[MAX_PEND];
-                memset(killed_mask, 0, sizeof(killed_mask));
-                memset(read_mask_p, 0, sizeof(read_mask_p));
-                for (uint32_t q = tgt; q < nw && q < tgt + 24u; ++q) {
+                for (uint32_t q = tgt; pending && q < nw && q < tgt + 24u; ++q) {
                     if (q > tgt && is_label && is_label[q]) break;
                     if (has_reloc[q]) break;
                     uint32_t wq = code[q];
@@ -8795,11 +8604,11 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
                     if (dq.reads_sp && !dq.mem_load && !dq.mem_store) break;
                     if (dq.reads_sp && dq.mem_load && !dq.mem_known) break;
                     if (dq.mem_load && dq.mem_known && dq.mem_base_sp && dq.mem_off >= 0) {
-                        for (uint32_t s = 0; s < MAX_PEND; ++s) {
-                            if (!pend[s].valid || killed_mask[s] || read_mask_p[s]) continue;
+                        for (uint32_t live = pending; live; live &= live - 1u) {
+                            uint32_t s = (uint32_t)__builtin_ctz(live);
                             if (dq.mem_off < pend[s].off + (int64_t)pend[s].size &&
                                 dq.mem_off + (int64_t)dq.mem_size > pend[s].off)
-                                read_mask_p[s] = true;
+                                pending &= ~(1u << s);
                         }
                     } else if (dq.mem_store && dq.mem_known && dq.mem_base_sp && dq.mem_off >= 0 &&
                                (((wq & 0x3f800000u) == 0x39000000u) ||
@@ -8808,33 +8617,33 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
                                 (((wq & 0x3fc00000u) == 0x3d000000u ||
                                   (wq & 0x3fe00c00u) == 0x3c000000u) &&
                                  (bits(wq, 31, 30) == 2u || bits(wq, 31, 30) == 3u)))) {
-                        for (uint32_t s = 0; s < MAX_PEND; ++s) {
-                            if (!pend[s].valid || killed_mask[s] || read_mask_p[s]) continue;
+                        for (uint32_t live = pending; live; live &= live - 1u) {
+                            uint32_t s = (uint32_t)__builtin_ctz(live);
                             if (dq.mem_off <= pend[s].off &&
                                 dq.mem_off + (int64_t)dq.mem_size >= pend[s].off + (int64_t)pend[s].size) {
                                 code[pend[s].idx] = NOP_WORD;
-                                killed_mask[s] = true;
+                                pending &= ~(1u << s);
                             } else if (dq.mem_off < pend[s].off + (int64_t)pend[s].size &&
                                        dq.mem_off + (int64_t)dq.mem_size > pend[s].off) {
-                                read_mask_p[s] = true;
+                                pending &= ~(1u << s);
                             }
                         }
                     }
                 }
             }
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
             memset(cvalid, 0, sizeof(cvalid));
             continue;
         }
-        if (is_cond_branch(w) || is_br(w) || is_bl(w) || is_ret(w) || is_brk(w) ||
+        if (is_b(w) || is_cond_branch(w) || is_br(w) || is_bl(w) || is_ret(w) || is_brk(w) ||
             (w & 0xfffffc1fu) == 0xd63f0000u) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
             memset(cvalid, 0, sizeof(cvalid));
             continue;
         }
         InsnDesc d = describe_insn(w, dynamic_sp);
         if (d.barrier || d.writes_sp || (d.reads_sp && !d.mem_load && !d.mem_store)) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
             memset(cvalid, 0, sizeof(cvalid));
             continue;
         }
@@ -8862,13 +8671,13 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
             }
         }
         if (d.reads_sp && d.mem_load && !eff_known) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
         } else if (d.mem_load && eff_known && eff_base_sp && eff_off >= 0) {
-            for (uint32_t s = 0; s < MAX_PEND; ++s) {
-                if (!pend[s].valid) continue;
+            for (uint32_t live = pending; live; live &= live - 1u) {
+                uint32_t s = (uint32_t)__builtin_ctz(live);
                 if (eff_off < pend[s].off + (int64_t)pend[s].size &&
                     eff_off + (int64_t)eff_size > pend[s].off)
-                    pend[s].valid = false;
+                    pending &= ~(1u << s);
             }
         } else if (d.mem_store && eff_known && eff_base_sp && eff_off >= 0 &&
                    (((is_gpr_uimm || is_gpr_unsc || is_gpr_reg) && bits(w, 23, 22) == 0u) ||
@@ -8879,27 +8688,25 @@ static void pass_dse_overwrite_local(const EmFn *e, uint32_t *code, uint32_t bas
                 uint32_t idx = (uint32_t)eff_off + k;
                 if (!home_mask[idx] || unsafe_mask[idx]) { safe_home = false; break; }
             }
-            for (uint32_t s = 0; s < MAX_PEND; ++s) {
-                if (!pend[s].valid) continue;
+            for (uint32_t live = pending; live; live &= live - 1u) {
+                uint32_t s = (uint32_t)__builtin_ctz(live);
                 if (safe_home && eff_off <= pend[s].off &&
                     eff_off + (int64_t)eff_size >= pend[s].off + (int64_t)pend[s].size) {
                     code[pend[s].idx] = NOP_WORD;
-                    pend[s].valid = false;
+                    pending &= ~(1u << s);
                 } else if (eff_off < pend[s].off + (int64_t)pend[s].size &&
                            eff_off + (int64_t)eff_size > pend[s].off) {
-                    pend[s].valid = false;
+                    pending &= ~(1u << s);
                 }
             }
-            if (safe_home) {
-                uint32_t slot = MAX_PEND;
-                for (uint32_t s = 0; s < MAX_PEND; ++s) {
-                    if (!pend[s].valid) { slot = s; break; }
-                }
-                if (slot < MAX_PEND)
-                    pend[slot] = (PendStore){.valid = true, .off = eff_off, .size = eff_size, .idx = p};
+            uint32_t free_slots = ~pending & ((1u << MAX_PEND) - 1u);
+            if (safe_home && free_slots) {
+                uint32_t slot = (uint32_t)__builtin_ctz(free_slots);
+                pend[slot] = (PendStore){.off = eff_off, .size = eff_size, .idx = p};
+                pending |= 1u << slot;
             }
         } else if (d.mem_store && d.reads_sp && !eff_known) {
-            memset(pend, 0, sizeof(pend));
+            pending = 0;
         }
         if (!track_mov_const(w, cvalid, cval) && d.gpr_write) {
             for (uint32_t r = 0; r < 31u; ++r) {
@@ -8952,12 +8759,11 @@ static bool reg_dead_strict_rec(const EmFn *e, const MeSec *sec,
                                 const bool *is_label,
                                 const EmLabelTarget *targets, uint32_t target_count,
                                 const EmJumpEntry *jumps, uint32_t jump_count,
-                                bool dynamic_sp, uint8_t *visited, uint32_t *steps_left) {
+                                bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint64_t mask = UINT64_C(1) << r;
     uint32_t p = idx;
     while (p < nw) {
-        if (visited[p]) return true;
-        visited[p] = 1;
+        if (test_and_set_visited(visited, p)) return true;
         if (*steps_left == 0u) return false;
         (*steps_left)--;
         uint32_t w = code[p];
@@ -9135,7 +8941,7 @@ static bool pass_dead_scratch(EmFn *e, const MeSec *sec,
     }
     uint32_t blr_read_mask = 0x1fcu;
     bool blr_exact = compute_blr_gpr_read_mask(e, &blr_read_mask);
-    uint8_t *visited = (ret_dead_mask || blr_exact) ? ONE_NEW_N(scratch, uint8_t, nw) : NULL;
+    VisitBlock *visited = (ret_dead_mask || blr_exact) ? new_visits(scratch, nw) : NULL;
     bool changed = false;
     for (int iter = 0; iter < 3; ++iter) {
         bool any = false;
@@ -9217,7 +9023,7 @@ static bool pass_dead_scratch(EmFn *e, const MeSec *sec,
                     changed = true;
                 }
             } else if (rd >= 2u && rd <= 8u && visited) {
-                memset(visited, 0, nw);
+                reset_visits(visited, nw);
                 uint32_t steps = 256u;
                 if (reg_dead_strict_rec(e, sec, code, base_pc, nw, p + 1u, rd, ret_dead_mask,
                                         blr_exact, blr_read_mask, is_label,
@@ -10033,34 +9839,106 @@ static void pass_pair_ldst_rename_fp(uint32_t *code, uint32_t nw,
     }
 }
 
-static bool sink_path_safe_dfs(const uint32_t *code, uint32_t base_pc, uint32_t nw,
-                               uint32_t idx, uint32_t st_idx, uint32_t use_idx, uint32_t base_r,
-                               const uint8_t *can_reach_use,
-                               const uint8_t *home_mask, const uint8_t *unsafe_mask,
-                               uint32_t fb, const EmLabelTarget *targets, uint32_t target_count,
-                               const EmJumpEntry *jumps, uint32_t jump_count,
-                               bool dynamic_sp, uint8_t *vis, uint32_t *steps) {
+/* Count all accesses touching each aligned eight-byte slot. The load
+ * and store of a successful rewrite are the only two touching their
+ * slot, so removing them cannot affect any later candidate. */
+typedef struct SinkSlot {
+    uint16_t accesses, load;
+} SinkSlot;
+
+static SinkSlot *index_sink_slots(const uint32_t *code, uint32_t nw, uint32_t fb, Arena *scratch) {
+    SinkSlot *slots = ONE_NEW_N(scratch, SinkSlot, (fb + 7u) / 8u);
+    for (uint32_t p = 0; p < nw; ++p) {
+        InsnDesc d = describe_insn(code[p], false);
+        if (!d.mem_known || !d.mem_base_sp || (!d.mem_load && !d.mem_store)) continue;
+        int64_t end = d.mem_off + d.mem_size;
+        if (end <= 0 || d.mem_off >= fb) continue;
+        uint32_t lo = d.mem_off < 0 ? 0u : (uint32_t)d.mem_off;
+        uint32_t hi = end > fb ? fb : (uint32_t)end;
+        for (uint32_t b = lo / 8u; b * 8u < hi; ++b) ++slots[b].accesses;
+        if (d.mem_load && d.mem_size == 8u && d.mem_off >= 0 && !(lo & 7u))
+            slots[lo / 8u].load = (uint16_t)(p + 1u);
+    }
+    return slots;
+}
+
+typedef struct SinkNode {
+    SchedEdges edges;
+    uint32_t first_jump, next_jump; /* one-based incoming branch list */
+    uint16_t reached[2], visited;
+} SinkNode;
+
+static SinkNode *build_sink_graph(const uint32_t *code, uint32_t base_pc, uint32_t nw,
+                                  const EmLabelTarget *targets, uint32_t target_count,
+                                  const EmJumpEntry *jumps, uint32_t jump_count,
+                                  uint32_t *work, Arena *scratch) {
+    index_jumps(work, base_pc, nw, jumps, jump_count);
+    SinkNode *nodes = ONE_NEW_N(scratch, SinkNode, nw);
+    for (uint32_t p = 0; p < nw; ++p) {
+        nodes[p].edges = sched_edges(code[p], p, base_pc, nw, targets, target_count, jumps, work[p]);
+        uint32_t dest = nodes[p].edges.next[1];
+        if (dest < nw) {
+            nodes[p].next_jump = nodes[dest].first_jump;
+            nodes[dest].first_jump = p + 1u;
+        }
+    }
+    return nodes;
+}
+
+/* The safety walk uses only tracked edges. Dominance includes inline
+ * branches too, so repeat with those edges only if one was encountered.
+ * Each candidate has a distinct nonzero store index, used as a visit stamp. */
+static bool sink_dominates(SinkNode *nodes, uint32_t st, uint32_t use, uint32_t *work) {
+    for (unsigned all = 0; all < 2; ++all) {
+        bool skipped = false;
+        uint32_t count = 0;
+        nodes[use].reached[all] = (uint16_t)st;
+        work[count++] = use;
+        while (count) {
+            uint32_t p = work[--count];
+            if (!p) return false;
+            if (p - 1u != st && nodes[p - 1u].edges.next[0] == p &&
+                nodes[p - 1u].reached[all] != st) {
+                nodes[p - 1u].reached[all] = (uint16_t)st;
+                work[count++] = p - 1u;
+            }
+            for (uint32_t j = nodes[p].first_jump; j; j = nodes[j - 1u].next_jump) {
+                SinkNode *pred = &nodes[j - 1u];
+                if (j - 1u == st || pred->reached[all] == st) continue;
+                if (!all && !pred->edges.tracked) {
+                    skipped = true;
+                    continue;
+                }
+                pred->reached[all] = (uint16_t)st;
+                work[count++] = j - 1u;
+            }
+        }
+        if (!skipped) break;
+    }
+    return true;
+}
+
+static bool sink_path_safe_dfs(const uint32_t *code, uint32_t nw, uint32_t idx,
+                               uint32_t st_idx, uint32_t use_idx, uint32_t base_r,
+                               SinkNode *nodes, const uint8_t *home_mask, const uint8_t *unsafe_mask,
+                               uint32_t fb, bool dynamic_sp, uint32_t *steps) {
     uint64_t bmask = UINT64_C(1) << base_r;
     uint32_t p = idx;
     while (p < nw) {
         if (p == use_idx || p == st_idx) return true;
-        if (!can_reach_use[p]) return true;
+        if (nodes[p].reached[0] != st_idx) return true;
         if (*steps == 0u) return false;
         (*steps)--;
-        if (vis[p]) return true;
-        vis[p] = 1u;
+        if (nodes[p].visited == st_idx) return true;
+        nodes[p].visited = (uint16_t)st_idx;
         uint32_t w = code[p];
         if (is_nop(w)) { p++; continue; }
         if (w == 0x910003bfu || w == 0xa8c17bfdu) { p++; continue; } /* epilogue mov sp, x29 / ldp x29, x30, [sp], #16 */
         if (is_ret(w) || is_brk(w)) return true;
         if (is_bl(w) || is_br(w) || (w & 0xfffffc1fu) == 0xd63f0000u) return false;
         if (is_b(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            if (ji < 0 || jumps[ji].label >= target_count || !targets[jumps[ji].label].placed)
-                return false;
-            uint32_t tpc = targets[jumps[ji].label].pc;
-            if (tpc < base_pc || ((tpc - base_pc) & 3u) != 0u) return false;
-            p = (tpc - base_pc) / 4u;
+            if (!nodes[p].edges.tracked) return false;
+            p = nodes[p].edges.next[1];
             continue;
         }
         InsnDesc d = describe_insn(w, dynamic_sp);
@@ -10075,79 +9953,15 @@ static bool sink_path_safe_dfs(const uint32_t *code, uint32_t base_pc, uint32_t 
             }
         }
         if (is_cond_branch(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            if (ji < 0 || jumps[ji].label >= target_count || !targets[jumps[ji].label].placed)
-                return false;
-            uint32_t tpc = targets[jumps[ji].label].pc;
-            if (tpc < base_pc || ((tpc - base_pc) & 3u) != 0u) return false;
-            uint32_t tidx = (tpc - base_pc) / 4u;
-            if (!sink_path_safe_dfs(code, base_pc, nw, tidx, st_idx, use_idx, base_r,
-                                    can_reach_use, home_mask, unsafe_mask, fb, targets,
-                                    target_count, jumps, jump_count, dynamic_sp, vis, steps))
+            if (!nodes[p].edges.tracked) return false;
+            if (!sink_path_safe_dfs(code, nw, nodes[p].edges.next[1], st_idx, use_idx, base_r,
+                                    nodes, home_mask, unsafe_mask, fb, dynamic_sp, steps))
                 return false;
             p++;
             continue;
         }
         if (d.barrier || d.writes_sp) return false;
         p++;
-    }
-    return true;
-}
-
-static bool build_can_reach_before_st(const uint32_t *code, uint32_t base_pc, uint32_t nw,
-                                      uint32_t st_idx, uint32_t use_idx,
-                                      const EmLabelTarget *targets, uint32_t target_count,
-                                      const EmJumpEntry *jumps, uint32_t jump_count,
-                                      uint8_t *can_reach, Arena *scratch) {
-    /* Build flat reverse adjacency list (fallthrough + direct branches). */
-    uint32_t *pdeg = ONE_NEW_N(scratch, uint32_t, nw);
-    uint32_t *tgt_of = ONE_NEW_N(scratch, uint32_t, nw);
-    memset(pdeg, 0, (size_t)nw * sizeof(uint32_t));
-    for (uint32_t p = 0; p < nw; ++p) {
-        tgt_of[p] = UINT32_MAX;
-        uint32_t w = code[p];
-        if (!is_b(w) && !is_ret(w) && !is_br(w) && !is_brk(w) && p + 1u < nw)
-            pdeg[p + 1u]++;
-        if (is_b(w) || is_cond_branch(w)) {
-            int ji = find_jump_at(jumps, jump_count, base_pc + p * 4u);
-            if (ji >= 0 && jumps[ji].label < target_count && targets[jumps[ji].label].placed) {
-                uint32_t tpc = targets[jumps[ji].label].pc;
-                if (tpc >= base_pc && ((tpc - base_pc) & 3u) == 0u) {
-                    uint32_t tidx = (tpc - base_pc) / 4u;
-                    if (tidx < nw) {
-                        tgt_of[p] = tidx;
-                        pdeg[tidx]++;
-                    }
-                }
-            }
-        }
-    }
-    uint32_t *poff = ONE_NEW_N(scratch, uint32_t, nw + 1u);
-    poff[0] = 0u;
-    for (uint32_t p = 0; p < nw; ++p) poff[p + 1u] = poff[p] + pdeg[p];
-    uint32_t total = poff[nw];
-    uint32_t *preds = ONE_NEW_N(scratch, uint32_t, total ? total : 1u);
-    uint32_t *cur = ONE_NEW_N(scratch, uint32_t, nw);
-    memcpy(cur, poff, (size_t)nw * sizeof(uint32_t));
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (!is_b(w) && !is_ret(w) && !is_br(w) && !is_brk(w) && p + 1u < nw)
-            preds[cur[p + 1u]++] = p;
-        if (tgt_of[p] != UINT32_MAX) preds[cur[tgt_of[p]]++] = p;
-    }
-    memset(can_reach, 0, nw);
-    uint32_t *q = ONE_NEW_N(scratch, uint32_t, nw);
-    uint32_t qh = 0u, qt = 0u;
-    can_reach[use_idx] = 1u;
-    q[qt++] = use_idx;
-    while (qh < qt) {
-        uint32_t u = q[qh++];
-        for (uint32_t ei = poff[u]; ei < poff[u + 1u]; ++ei) {
-            uint32_t pr = preds[ei];
-            if (pr == st_idx || can_reach[pr]) continue;
-            can_reach[pr] = 1u;
-            q[qt++] = pr;
-        }
     }
     return true;
 }
@@ -10159,14 +9973,15 @@ static void pass_sink_single_slot_fp_load(const EmFn *e, uint32_t *code, uint32_
                                           const bool *has_reloc,
                                           const EmLabelTarget *targets, uint32_t target_count,
                                           const EmJumpEntry *jumps, uint32_t jump_count,
-                                          bool dynamic_sp, Arena *scratch) {
+                                          bool dynamic_sp, const FrameSlots *frame, Arena *scratch) {
     if (!e || dynamic_sp || nw < 4u || nw > 8192u) return;
-    uint8_t *home_mask = NULL, *unsafe_mask = NULL;
+    const uint8_t *home_mask = NULL, *unsafe_mask = NULL;
     uint32_t fb = 0u;
-    if (!build_stlf_home_masks(e, code, nw, dynamic_sp, scratch, &home_mask, &unsafe_mask, &fb))
+    if (!build_stlf_home_masks(e, code, nw, frame, &home_mask, &unsafe_mask, &fb))
         return;
-    uint8_t *vis = ONE_NEW_N(scratch, uint8_t, nw);
-    uint8_t *can_reach = ONE_NEW_N(scratch, uint8_t, nw);
+    SinkSlot *slots = NULL;
+    SinkNode *nodes = NULL;
+    uint32_t *work = NULL;
     for (uint32_t st = 1u; st < nw; ++st) {
         if (has_reloc[st]) continue;
         uint32_t ws = code[st];
@@ -10174,14 +9989,7 @@ static void pass_sink_single_slot_fp_load(const EmFn *e, uint32_t *code, uint32_
         uint32_t rx = bits(ws, 4, 0);
         int64_t soff = (int64_t)bits(ws, 21, 10) * 8;
         if (rx >= 29u || rx == 18u || soff < 0 || soff + 8 > (int64_t)fb) continue;
-        bool safe_slot = true;
-        for (uint32_t k = 0; k < 8u; ++k) {
-            if (!home_mask[(uint32_t)soff + k] || unsafe_mask[(uint32_t)soff + k]) {
-                safe_slot = false;
-                break;
-            }
-        }
-        if (!safe_slot) continue;
+        if (!slot_is_strictly_home(e, soff, 8u, home_mask, unsafe_mask, fb)) continue;
         /* Locate immediately preceding `ldr xR, [xB, #src_off]` in the same straight-line block. */
         uint32_t ld = st;
         while (ld > 0u) {
@@ -10195,29 +10003,11 @@ static void pass_sink_single_slot_fp_load(const EmFn *e, uint32_t *code, uint32_
         uint32_t rb = bits(wl, 9, 5);
         uint32_t imm12 = bits(wl, 21, 10);
         if (rb >= 29u || rb == 18u || rb == rx) continue;
-        /* Require st to be the sole store and a single `ldr xU, [sp, #soff]` sole read. */
-        uint32_t n_reads = 0u, n_writes = 0u, use_i = UINT32_MAX;
-        bool slot_clean = true;
-        for (uint32_t p = 0; p < nw; ++p) {
-            if (is_nop(code[p])) continue;
-            InsnDesc dp = describe_insn(code[p], dynamic_sp);
-            if (!dp.mem_load && !dp.mem_store) continue;
-            if (!dp.mem_known || !dp.mem_base_sp) continue;
-            if (dp.mem_off < soff + 8 && soff < dp.mem_off + (int64_t)dp.mem_size) {
-                if (dp.mem_off != soff || dp.mem_size != 8u) { slot_clean = false; break; }
-                if (dp.mem_store) {
-                    n_writes++;
-                    if (p != st) { slot_clean = false; break; }
-                }
-                if (dp.mem_load) {
-                    n_reads++;
-                    use_i = p;
-                }
-            }
-        }
-        if (!slot_clean || n_writes != 1u || n_reads != 1u || use_i == UINT32_MAX ||
-            use_i == st || has_reloc[use_i])
-            continue;
+        if (!slots) slots = index_sink_slots(code, nw, fb, scratch);
+        SinkSlot slot = slots[soff / 8];
+        if (slot.accesses != 2u || !slot.load) continue;
+        uint32_t use_i = slot.load - 1u;
+        if (has_reloc[use_i]) continue;
         uint32_t wu = code[use_i];
         if ((wu & 0xffc00000u) != 0xf9400000u || bits(wu, 9, 5) != 31u) continue;
         uint32_t ru = bits(wu, 4, 0);
@@ -10231,18 +10021,15 @@ static void pass_sink_single_slot_fp_load(const EmFn *e, uint32_t *code, uint32_
         if (!reg_dead_from(code, base_pc, nw, fm + 1u, ru, is_br_target,
                            targets, target_count, jumps, jump_count, dynamic_sp, 0))
             continue;
-        if (!inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                            st, use_i, scratch))
-            continue;
-        if (!build_can_reach_before_st(code, base_pc, nw, st, use_i,
-                                       targets, target_count, jumps, jump_count,
-                                       can_reach, scratch))
-            continue;
-        memset(vis, 0, nw);
+        if (!nodes) {
+            work = ONE_NEW_N(scratch, uint32_t, nw);
+            nodes = build_sink_graph(code, base_pc, nw, targets, target_count, jumps, jump_count,
+                                     work, scratch);
+        }
+        if (!sink_dominates(nodes, st, use_i, work)) continue;
         uint32_t steps = 256u;
-        if (!sink_path_safe_dfs(code, base_pc, nw, st + 1u, st, use_i, rb, can_reach,
-                                home_mask, unsafe_mask, fb, targets, target_count,
-                                jumps, jump_count, dynamic_sp, vis, &steps))
+        if (!sink_path_safe_dfs(code, nw, st + 1u, st, use_i, rb, nodes,
+                                home_mask, unsafe_mask, fb, dynamic_sp, &steps))
             continue;
         code[use_i] = 0xfd400000u | (imm12 << 10) | (rb << 5) | vt;
         code[fm] = NOP_WORD;
@@ -10347,8 +10134,9 @@ static void pass_fold_global_fp_zero_fcmp(uint32_t *code, uint32_t base_pc, uint
                                           const EmLabelTarget *targets, uint32_t target_count,
                                           const EmJumpEntry *jumps, uint32_t jump_count,
                                           bool dynamic_sp, Arena *scratch) {
+    RegDominance dom = {0};
     uint32_t def_cnt[32];
-    uint32_t def_idx[32];
+    uint32_t def_idx[32] = {0};
     uint8_t def_is64[32];
     bool has_call = false;
     memset(def_cnt, 0, sizeof(def_cnt));
@@ -10382,8 +10170,8 @@ static void pass_fold_global_fp_zero_fcmp(uint32_t *code, uint32_t base_pc, uint
         uint32_t rm = bits(w, 20, 16);
         if (def_cnt[rm] != 1u || def_is64[rm] != (ft == 1u ? 2u : 1u)) continue;
         if (has_call && !(rm >= 8u && rm <= 15u)) continue;
-        if (!inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                            def_idx[rm], p, scratch))
+        if (!reg_def_dominates(&dom, def_idx, rm, p, code, base_pc, nw,
+                               targets, target_count, jumps, jump_count, scratch))
             continue;
         code[p] = (w & 0xffe0ffffu) | 0x08u;
     }
@@ -10519,8 +10307,9 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
 
     /* Collect dominating global constants in x19..x28 via track_mov_const
      * (handles movz with any hw, movn, and orr xD, xzr, #log_imm; ignores epilogue ldp restores). */
+    RegDominance dom = {0};
     bool gconst_ok[32];
-    bool gconst_last[32];
+    bool gconst_last[32]; /* last non-restore writer is the constant definition */
     uint64_t gconst_val[32];
     uint32_t gconst_cnt[32];
     uint32_t gconst_def[32];
@@ -10557,6 +10346,8 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
     uint32_t *pred_cnt = ONE_NEW_N(scratch, uint32_t, nw + 1u);
     count_preds(base_pc, nw, targets, target_count, jumps, jump_count, pred_cnt);
 
+    VisitBlock *in_loop = NULL;
+    uint32_t *work = NULL;
     for (uint32_t tail = 4u; tail < nw; ++tail) {
         if (!is_bcond(code[tail]) || has_reloc[tail]) continue;
         int j_back = -1;
@@ -10594,16 +10385,8 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
             if (is_mov_reg(wp, &m64, &md, &ms) && md == ridx) {
                 if (gconst_ok[ms] && gconst_val[ms] == 0u) { idx_zero = true; break; }
                 if (ms >= 19u && ms <= 28u && gconst_last[ms] && gconst_val[ms] == 0u) {
-                    bool clean_ms = true;
-                    for (uint32_t q = gconst_def[ms] + 1u; q < nw; ++q) {
-                        if (is_nop(code[q]) || (code[q] & 0xffc003e0u) == 0xa94003a0u) continue;
-                        if (describe_insn(code[q], dynamic_sp).gpr_write & (UINT64_C(1) << ms)) {
-                            clean_ms = false;
-                            break;
-                        }
-                    }
-                    if (clean_ms && inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                                                   gconst_def[ms], p, scratch)) {
+                    if (reg_def_dominates(&dom, gconst_def, ms, p, code, base_pc, nw,
+                                          targets, target_count, jumps, jump_count, scratch)) {
                         idx_zero = true;
                         break;
                     }
@@ -10630,16 +10413,8 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
                 if (gconst_ok[step_r] && gconst_val[step_r] == 1u) {
                     is_inc1 = true;
                 } else if (step_r >= 19u && step_r <= 28u && gconst_last[step_r] && gconst_val[step_r] == 1u) {
-                    bool clean_ms = true;
-                    for (uint32_t q = gconst_def[step_r] + 1u; q < nw; ++q) {
-                        if (is_nop(code[q]) || (code[q] & 0xffc003e0u) == 0xa94003a0u) continue;
-                        if (describe_insn(code[q], dynamic_sp).gpr_write & (UINT64_C(1) << step_r)) {
-                            clean_ms = false;
-                            break;
-                        }
-                    }
-                    if (clean_ms && inst_dominates(code, base_pc, nw, targets, target_count, jumps, jump_count,
-                                                   gconst_def[step_r], inc_idx, scratch))
+                    if (reg_def_dominates(&dom, gconst_def, step_r, inc_idx, code, base_pc, nw,
+                                          targets, target_count, jumps, jump_count, scratch))
                         is_inc1 = true;
                 }
             }
@@ -10650,11 +10425,14 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
 
         /* Find all instructions inside the natural loop body (reachable from hdr+2, stopping at
          * inc_idx, allowing out-of-line blocks like hit handlers that branch back to inc_idx). */
-        bool *in_loop = ONE_NEW_N(scratch, bool, nw);
-        uint32_t *work = ONE_NEW_N(scratch, uint32_t, nw);
-        memset(in_loop, 0, sizeof(bool) * nw);
+        if (!in_loop) {
+            in_loop = new_visits(scratch, nw);
+            work = ONE_NEW_N(scratch, uint32_t, nw);
+        } else {
+            reset_visits(in_loop, nw);
+        }
         uint32_t sp = 0u;
-        in_loop[hdr + 2u] = true;
+        test_and_set_visited(in_loop, hdr + 2u);
         work[sp++] = hdr + 2u;
         bool safe = true;
         uint64_t ptr_m = UINT64_C(1) << rptr;
@@ -10673,7 +10451,7 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
                     if (ji < 0 || jumps[ji].label >= target_count || !targets[jumps[ji].label].placed) { safe = false; break; }
                     uint32_t ti = (targets[jumps[ji].label].pc - base_pc) / 4u;
                     if (ti >= nw || ti == hdr || ti == hdr + 1u) { safe = false; break; }
-                    if (!in_loop[ti]) { in_loop[ti] = true; work[sp++] = ti; }
+                    if (!test_and_set_visited(in_loop, ti)) work[sp++] = ti;
                     continue;
                 }
                 if (is_cond_branch(wp)) {
@@ -10683,7 +10461,7 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
                     if (ji < 0 || jumps[ji].label >= target_count || !targets[jumps[ji].label].placed) { safe = false; break; }
                     uint32_t ti = (targets[jumps[ji].label].pc - base_pc) / 4u;
                     if (ti >= nw || ti == hdr || ti == hdr + 1u) { safe = false; break; }
-                    if (!in_loop[ti]) { in_loop[ti] = true; work[sp++] = ti; }
+                    if (!test_and_set_visited(in_loop, ti)) work[sp++] = ti;
                 } else {
                     InsnDesc dp = describe_insn(wp, dynamic_sp);
                     if (dp.barrier) { safe = false; break; }
@@ -10692,7 +10470,7 @@ static bool pass_strength_reduce_loop_madd(EmFn *e, MeSec **sec_p, uint32_t base
                 }
             }
             if (p + 1u >= nw) { safe = false; break; }
-            if (!in_loop[p + 1u]) { in_loop[p + 1u] = true; work[sp++] = p + 1u; }
+            if (!test_and_set_visited(in_loop, p + 1u)) work[sp++] = p + 1u;
         }
         if (!safe) continue;
         /* Also ensure rk is dead after tail (exit) and rptr is not clobbered at cmp_idx/tail. */
@@ -11562,8 +11340,6 @@ static bool pass_hoist_loop_movzk(EmFn *e, MeSec **sec_p, uint32_t base_pc, uint
         uint32_t nw = (end_pc - base_pc) / 4u;
         bool *nlbl = ONE_NEW_N(scratch, bool, nw + 1u);
         bool *nrel = ONE_NEW_N(scratch, bool, nw + 1u);
-        memset(nlbl, 0, sizeof(bool) * (nw + 1u));
-        memset(nrel, 0, sizeof(bool) * (nw + 1u));
         for (uint32_t i = 0; i < jump_count; ++i) {
             uint32_t l = jumps[i].label;
             if (l >= target_count || !targets[l].placed) continue;
@@ -11839,30 +11615,28 @@ static bool pass_compact_nops(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t en
     }
     Arena *scratch = e->cx->scratch;
     bool *drop = ONE_NEW_N(scratch, bool, nw);
-    bool *no_drop = ONE_NEW_N(scratch, bool, nw);
-    memset(drop, 0, sizeof(bool) * nw);
-    memset(no_drop, 0, sizeof(bool) * nw);
+    /* The jump index becomes the old-to-new word map after marking. */
+    uint32_t *old_to_new_w = ONE_NEW_N(scratch, uint32_t, nw + 1u);
+    index_jumps(old_to_new_w, base_pc, nw, jumps, jump_count);
+    uint16_t *keep_end = ONE_NEW_N(scratch, uint16_t, nw);
     for (uint32_t p = 0; p < nw; ++p) {
         uint32_t w = code[p];
-        if (!is_cond_branch(w) && !is_b(w)) continue;
-        if (find_jump_at(jumps, jump_count, base_pc + p * 4u) >= 0) continue;
-        int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                      : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                 : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-        int64_t dest = (int64_t)p * 4 + delta;
-        if (dest < 0 || (dest & 3) != 0 || dest > (int64_t)nw * 4) return true;
-        uint32_t dw = (uint32_t)dest / 4u;
-        uint32_t lo = p < dw ? p : dw;
-        uint32_t hi = p < dw ? dw : p;
-        for (uint32_t k = lo; k < hi && k < nw; ++k) no_drop[k] = true;
+        if (old_to_new_w[p] || (!is_cond_branch(w) && !is_b(w))) continue;
+        uint32_t dw = inline_branch_target(w, p);
+        if (dw > nw) return true;
+        uint32_t lo = p < dw ? p : dw, hi = p < dw ? dw : p;
+        if (keep_end[lo] < hi) keep_end[lo] = (uint16_t)hi;
     }
     for (size_t r = 0; r < sec->nrels; ++r) {
         uint32_t addr = (uint32_t)sec->rels[r].r_address;
-        if (addr >= base_pc && addr < end_pc) no_drop[(addr - base_pc) / 4u] = true;
+        if (addr < base_pc || addr >= end_pc) continue;
+        uint32_t p = (addr - base_pc) / 4u;
+        if (keep_end[p] <= p) keep_end[p] = (uint16_t)(p + 1u);
     }
-    uint32_t drop_count = 0u;
+    uint32_t drop_count = 0u, end = 0;
     for (uint32_t p = 0; p < nw; ++p) {
-        if (is_nop(code[p]) && !no_drop[p]) {
+        if (keep_end[p] > end) end = keep_end[p];
+        if (p >= end && is_nop(code[p])) {
             drop[p] = true;
             drop_count++;
         }
@@ -11874,7 +11648,6 @@ static bool pass_compact_nops(EmFn *e, MeSec *sec, uint32_t base_pc, uint32_t en
         drop_count--;
         if (!drop_count) return true;
     }
-    uint32_t *old_to_new_w = ONE_NEW_N(scratch, uint32_t, nw + 1u);
     uint32_t cursor = 0u;
     for (uint32_t p = 0; p < nw; ++p) {
         old_to_new_w[p] = cursor;
@@ -12147,11 +11920,10 @@ static bool slot_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_i
                           uint32_t idx, int64_t off, uint32_t sz,
                           const EmLabelTarget *targets, uint32_t target_count,
                           const EmJumpEntry *jumps, uint32_t jump_count,
-                          bool dynamic_sp, uint8_t *visited, uint32_t *steps_left) {
+                          bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint32_t p = idx;
     while (p < end_idx) {
-        if (visited[p]) return true;
-        visited[p] = 1;
+        if (test_and_set_visited(visited, p)) return true;
         if (*steps_left == 0u) return false;
         (*steps_left)--;
         uint32_t w = code[p];
@@ -12225,23 +11997,12 @@ static bool slot_dead_from(const uint32_t *code, uint32_t base_pc, uint32_t nw,
                            const EmJumpEntry *jumps, uint32_t jump_count,
                            bool dynamic_sp) {
     if (idx >= nw || nw > 8192u) return false;
-    uint8_t stack_vis[1024];
-    uint8_t *heap_vis = NULL;
-    uint8_t *visited = NULL;
-    if (nw <= sizeof(stack_vis)) {
-        memset(stack_vis, 0, nw);
-        visited = stack_vis;
-    } else {
-        heap_vis = calloc(nw, 1u);
-        if (!heap_vis) return false;
-        visited = heap_vis;
-    }
+    VisitBlock visited[2];
+    reset_visits(visited, nw);
     uint32_t steps = 512u;
-    bool res = slot_dead_dfs(code, base_pc, nw, idx, off, sz,
-                             targets, target_count, jumps, jump_count,
-                             dynamic_sp, visited, &steps);
-    free(heap_vis);
-    return res;
+    return slot_dead_dfs(code, base_pc, nw, idx, off, sz,
+                         targets, target_count, jumps, jump_count,
+                         dynamic_sp, visited, &steps);
 }
 
 static bool rewrite_ldst_base_reg(uint32_t *w_io, uint32_t old_r, uint32_t new_r) {
@@ -12271,10 +12032,10 @@ static void pass_promote_local_slots(const EmFn *e, uint32_t *code, uint32_t bas
                                      const bool *is_label, const bool *has_reloc,
                                      const EmLabelTarget *targets, uint32_t target_count,
                                      const EmJumpEntry *jumps, uint32_t jump_count,
-                                     bool dynamic_sp, Arena *scratch) {
-    uint8_t *home_mask = NULL, *unsafe_mask = NULL;
+                                     bool dynamic_sp, const FrameSlots *frame) {
+    const uint8_t *home_mask = NULL, *unsafe_mask = NULL;
     uint32_t fb = 0u;
-    if (!build_stlf_home_masks(e, code, nw, dynamic_sp, scratch, &home_mask, &unsafe_mask, &fb))
+    if (!build_stlf_home_masks(e, code, nw, frame, &home_mask, &unsafe_mask, &fb))
         return;
 
     uint32_t i = 0u;
@@ -12902,7 +12663,7 @@ static void pass_post_layout_scalar_folds(const EmFn *e, uint32_t *code, uint32_
                                           const bool *is_br_target, const bool *has_reloc,
                                           const EmLabelTarget *targets, uint32_t target_count,
                                           const EmJumpEntry *jumps, uint32_t jump_count,
-                                          bool dynamic_sp, Arena *scratch) {
+                                          bool dynamic_sp, const FrameSlots *frame) {
     /* R1: Drop redundant `ubfx xR, xR, #0, #32` immediately before `and wD, wR, #imm`. */
     for (uint32_t i = 0; i + 1u < nw; ++i) {
         if (has_reloc[i] || has_reloc[i + 1u] || is_br_target[i + 1u]) continue;
@@ -13137,9 +12898,9 @@ static void pass_post_layout_scalar_folds(const EmFn *e, uint32_t *code, uint32_
 
     /* R5: Bypass 32-bit stack-slot spill/reload (`str wS, [sp, #off]; ...; ldr wD, [sp, #off]`)
      *     in hot straight-line windows (crossing trap-only `b.cc brk #1` or cold `b.cc`). */
-    uint8_t *home_mask = NULL, *unsafe_mask = NULL;
+    const uint8_t *home_mask = NULL, *unsafe_mask = NULL;
     uint32_t fb = 0u;
-    bool have_home = build_stlf_home_masks(e, code, nw, dynamic_sp, scratch,
+    bool have_home = build_stlf_home_masks(e, code, nw, frame,
                                            &home_mask, &unsafe_mask, &fb);
     for (uint32_t i = 0; have_home && i + 2u < nw; ++i) {
         if (has_reloc[i]) continue;
@@ -13311,6 +13072,35 @@ static void pass_post_layout_scalar_folds(const EmFn *e, uint32_t *code, uint32_
     }
 }
 
+/* Map placed destinations and inline displacements in one pass each.
+ * The destination mask and index of jump sites start zeroed. Before
+ * the first rewrite, inline destinations also start basic blocks.
+ * Later, relocated instructions no longer supply inline displacements. */
+static bool mark_branch_targets(const uint32_t *code, uint32_t base_pc, uint32_t nw,
+                                const EmLabelTarget *targets, uint32_t target_count,
+                                const EmJumpEntry *jumps, uint32_t jump_count,
+                                uint32_t *at, bool *dest, bool *labels, const bool *relocs) {
+    index_jumps(at, base_pc, nw, jumps, jump_count);
+    for (uint32_t j = 0; j < jump_count; ++j) {
+        uint32_t l = jumps[j].label;
+        if (l >= target_count || !targets[l].placed) continue;
+        uint32_t off = targets[l].pc - base_pc;
+        if (off <= nw * 4u) dest[off / 4u] = true;
+    }
+    bool in_range = true;
+    for (uint32_t p = 0; p < nw; ++p) {
+        if (at[p] || (relocs && relocs[p]) || (!is_b(code[p]) && !is_cond_branch(code[p]))) continue;
+        uint32_t target = inline_branch_target(code[p], p);
+        if (target > nw) {
+            in_range = false;
+            continue;
+        }
+        dest[target] = true;
+        if (labels) labels[target] = true;
+    }
+    return in_range;
+}
+
 /* ---- Top-level entry point ---- */
 
 bool em_sched_optimize(EmFn *e,
@@ -13338,9 +13128,11 @@ bool em_sched_optimize(EmFn *e,
     Arena *scratch = e->cx->scratch;
     bool dynamic_sp = e->plan && e->plan->dynamic_sp;
 
+    FrameSlots frame = index_frame_slots(e, scratch);
+
     /* Rematerialize single-def immutable constant frame-slot loads before peepholes. */
     if (!pass_remat_const_slots(e, &sec, base_pc, &end_pc, targets, target_count,
-                                jumps, *jump_count, dynamic_sp, scratch))
+                                jumps, *jump_count, dynamic_sp, &frame, scratch))
         return false;
     nw = (end_pc - base_pc) / 4u;
     if (nw < 2u || nw > 16384u) return true;
@@ -13348,36 +13140,17 @@ bool em_sched_optimize(EmFn *e,
     bool *is_label = ONE_NEW_N(scratch, bool, nw + 1u);
     bool *is_br_target = ONE_NEW_N(scratch, bool, nw + 1u);
     bool *has_reloc = ONE_NEW_N(scratch, bool, nw + 1u);
-    uint32_t *pred_count = ONE_NEW_N(scratch, uint32_t, nw + 1u);
-    memset(is_label, 0, sizeof(bool) * (nw + 1u));
-    memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-    memset(has_reloc, 0, sizeof(bool) * (nw + 1u));
+    /* If-conversion reuses the jump index for predecessor counts. */
+    uint32_t *branch_work = ONE_NEW_N(scratch, uint32_t, nw + 1u);
 
     for (uint32_t i = 0; i < target_count; ++i) {
         if (!targets[i].placed || targets[i].pc < base_pc || targets[i].pc > end_pc) continue;
         is_label[(targets[i].pc - base_pc) / 4u] = true;
     }
-    for (uint32_t i = 0; i < *jump_count; ++i) {
-        uint32_t l = jumps[i].label;
-        if (l >= target_count || !targets[l].placed) continue;
-        if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-        is_br_target[(targets[l].pc - base_pc) / 4u] = true;
-    }
     uint32_t *code = (uint32_t *)(sec->data + base_pc);
-    /* Also mark targets of inline branches emitted directly via em_word() without em_label(). */
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (!is_b(w) && !is_cond_branch(w)) continue;
-        if (find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-        int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                      : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                 : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-        int64_t dest_bytes = (int64_t)p * 4 + delta;
-        if (dest_bytes < 0 || (dest_bytes & 3) != 0 || dest_bytes > (int64_t)nw * 4)
-            return true; /* external/untracked inline branch: conservatively skip */
-        is_label[(uint32_t)dest_bytes / 4u] = true;
-        is_br_target[(uint32_t)dest_bytes / 4u] = true;
-    }
+    if (!mark_branch_targets(code, base_pc, nw, targets, target_count, jumps, *jump_count,
+                             branch_work, is_br_target, is_label, NULL))
+        return true; /* Inline branch outside this function. */
     for (size_t r = 0; r < sec->nrels; ++r) {
         uint32_t addr = (uint32_t)sec->rels[r].r_address;
         if (addr >= base_pc && addr < end_pc)
@@ -13388,18 +13161,18 @@ bool em_sched_optimize(EmFn *e,
     g_dead_fn = e;
     g_dead_sec = sec;
     pass_peephole_and_fusion(code, base_pc, nw, is_label, is_br_target, has_reloc,
-                             targets, target_count, jumps, jump_count, dynamic_sp, scratch);
+                             targets, target_count, jumps, jump_count, dynamic_sp, &frame, scratch);
     pass_dse_frame_slots(e, code, base_pc, nw, is_label, has_reloc,
-                         targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                         targets, target_count, jumps, *jump_count, dynamic_sp, &frame, scratch);
     pass_dse_overwrite_local(e, code, base_pc, nw, is_label, has_reloc,
-                             targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                             targets, target_count, jumps, *jump_count, dynamic_sp, &frame);
     pass_if_conversion(code, base_pc, nw, is_label, has_reloc,
-                       targets, target_count, jumps, jump_count, pred_count);
+                       targets, target_count, jumps, jump_count, branch_work);
     {
         bool clamp_expanded = false;
         if (!pass_range_clamp_ifconv(e, &sec, base_pc, &end_pc, is_label, has_reloc,
                                      targets, target_count, jumps, jump_count,
-                                     pred_count, dynamic_sp, scratch, &clamp_expanded)) {
+                                     branch_work, dynamic_sp, scratch, &clamp_expanded)) {
             g_dead_fn = NULL;
             g_dead_sec = NULL;
             return false;
@@ -13411,79 +13184,42 @@ bool em_sched_optimize(EmFn *e,
             is_label = ONE_NEW_N(scratch, bool, nw + 1u);
             is_br_target = ONE_NEW_N(scratch, bool, nw + 1u);
             has_reloc = ONE_NEW_N(scratch, bool, nw + 1u);
-            pred_count = ONE_NEW_N(scratch, uint32_t, nw + 1u);
-            memset(is_label, 0, sizeof(bool) * (nw + 1u));
-            memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-            memset(has_reloc, 0, sizeof(bool) * (nw + 1u));
+            branch_work = ONE_NEW_N(scratch, uint32_t, nw + 1u);
             for (uint32_t i = 0; i < target_count; ++i) {
                 if (!targets[i].placed || targets[i].pc < base_pc || targets[i].pc > end_pc) continue;
                 is_label[(targets[i].pc - base_pc) / 4u] = true;
-            }
-            for (uint32_t i = 0; i < *jump_count; ++i) {
-                uint32_t l = jumps[i].label;
-                if (l >= target_count || !targets[l].placed) continue;
-                if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-                is_br_target[(targets[l].pc - base_pc) / 4u] = true;
             }
             for (size_t r = 0; r < sec->nrels; ++r) {
                 uint32_t addr = (uint32_t)sec->rels[r].r_address;
                 if (addr >= base_pc && addr < end_pc)
                     has_reloc[(addr - base_pc) / 4u] = true;
             }
+        } else {
+            memset(branch_work, 0, sizeof(uint32_t) * nw);
+            memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
         }
-        /* Rebuild live branch targets after if-conversion/range-clamp so 1l/1m/1n
-         * fold across newly flattened diamond/clamp interiors. */
-        memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-        for (uint32_t i = 0; i < *jump_count; ++i) {
-            uint32_t l = jumps[i].label;
-            if (l >= target_count || !targets[l].placed) continue;
-            if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-            is_br_target[(targets[l].pc - base_pc) / 4u] = true;
-        }
-        for (uint32_t p = 0; p < nw; ++p) {
-            uint32_t w = code[p];
-            if (!is_b(w) && !is_cond_branch(w)) continue;
-            if (has_reloc[p] || find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-            int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                          : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                     : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-            int64_t dest_bytes = (int64_t)p * 4 + delta;
-            if (dest_bytes >= 0 && (dest_bytes & 3) == 0 && dest_bytes <= (int64_t)nw * 4)
-                is_br_target[(uint32_t)dest_bytes / 4u] = true;
-        }
+        /* Recompute live targets after flattening diamonds and clamps. */
+        mark_branch_targets(code, base_pc, nw, targets, target_count, jumps, *jump_count,
+                            branch_work, is_br_target, NULL, has_reloc);
         pass_peephole_and_fusion(code, base_pc, nw, is_br_target, is_br_target, has_reloc,
-                                 targets, target_count, jumps, jump_count, dynamic_sp, scratch);
+                                 targets, target_count, jumps, jump_count, dynamic_sp, &frame, scratch);
     }
     pass_peephole_combine(code, base_pc, nw, is_label, has_reloc,
                           targets, target_count, jumps, *jump_count, dynamic_sp);
-    pass_schedule_blocks(code, nw, is_label, has_reloc, dynamic_sp, scratch);
+    pass_schedule_blocks(code, nw, is_label, has_reloc, dynamic_sp);
     pass_thread_jumps(code, base_pc, nw, has_reloc, targets, target_count, jumps, *jump_count);
     /* Rebuild live branch targets after pass_thread_jumps, then fuse exposed
      * `cset r, cond; tbnz/tbz r, #0, L` into `b.cc L` (and drop dead `cset`). */
+    memset(branch_work, 0, sizeof(uint32_t) * nw);
     memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-    for (uint32_t j = 0; j < *jump_count; ++j) {
-        uint32_t l = jumps[j].label;
-        if (l >= target_count || !targets[l].placed) continue;
-        if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-        is_br_target[(targets[l].pc - base_pc) / 4u] = true;
-    }
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (!is_b(w) && !is_cond_branch(w)) continue;
-        if (has_reloc[p] || find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-        int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                      : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                 : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-        int64_t dest_bytes = (int64_t)p * 4 + delta;
-        if (dest_bytes >= 0 && (dest_bytes & 3) == 0 && dest_bytes <= (int64_t)nw * 4)
-            is_br_target[(uint32_t)dest_bytes / 4u] = true;
-    }
+    mark_branch_targets(code, base_pc, nw, targets, target_count, jumps, *jump_count,
+                        branch_work, is_br_target, NULL, has_reloc);
     for (uint32_t i = 0; i < nw; ++i) {
         if (has_reloc[i]) continue;
         uint32_t wb = code[i];
         if (!is_tb(wb) || (((bits(wb, 31, 31) << 5) | bits(wb, 23, 19)) != 0u)) continue;
-        int ji = find_jump_at(jumps, *jump_count, base_pc + i * 4u);
-        if (ji < 0) continue;
+        if (!branch_work[i]) continue;
+        uint32_t ji = branch_work[i] - 1u;
         uint32_t label = jumps[ji].label;
         if (label >= target_count || !targets[label].placed) continue;
         uint32_t target_idx = (targets[label].pc >= base_pc) ? (targets[label].pc - base_pc) / 4u : nw;
@@ -13520,26 +13256,7 @@ bool em_sched_optimize(EmFn *e,
             if (dk.barrier || dk.writes_nzcv || (dk.gpr_write & rmask) || (dk.gpr_read & rmask)) break;
         }
     }
-    /* Refresh branch targets after 1i/thread_jumps and run a second GPR STLF pass
-     * to forward across newly single-predecessor fallthroughs. */
-    memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-    for (uint32_t i = 0; i < *jump_count; ++i) {
-        uint32_t l = jumps[i].label;
-        if (l >= target_count || !targets[l].placed) continue;
-        if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-        is_br_target[(targets[l].pc - base_pc) / 4u] = true;
-    }
-    for (uint32_t p = 0; p < nw; ++p) {
-        uint32_t w = code[p];
-        if (!is_b(w) && !is_cond_branch(w)) continue;
-        if (has_reloc[p] || find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-        int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                      : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                 : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-        int64_t dest_bytes = (int64_t)p * 4 + delta;
-        if (dest_bytes >= 0 && (dest_bytes & 3) == 0 && dest_bytes <= (int64_t)nw * 4)
-            is_br_target[(uint32_t)dest_bytes / 4u] = true;
-    }
+    /* The preceding fold changes branch kinds but preserves all targets. */
     /* Fold `cset rd, cond; b L` where L is a single-predecessor `tbnz/tbz rd, #0, T; b F`
      * into `b.cc T; b F` (2 words -> 2 words, reusing j_tb and j_f, removing j_b). */
     for (uint32_t i = 0; i + 1u < nw; ++i) {
@@ -13652,7 +13369,7 @@ bool em_sched_optimize(EmFn *e,
             pro_len = end_w - start_w;
         }
     }
-    pass_gpr_stlf(code, nw, is_br_target, has_reloc, dynamic_sp, scratch, false,
+    pass_gpr_stlf(code, nw, is_br_target, has_reloc, dynamic_sp, &frame, false,
                   pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
     pass_fold_const_imm(code, nw, is_br_target, has_reloc, dynamic_sp);
     /* Post-STLF overflow-check fold: `cset rA, vs; uxtb rB, rA; tbnz rB, #0, L` -> `b.vs L`
@@ -13754,18 +13471,18 @@ bool em_sched_optimize(EmFn *e,
     pass_dedup_cmp_branches(code, base_pc, nw, is_br_target, has_reloc,
                             targets, target_count, jumps, jump_count, dynamic_sp);
     pass_promote_local_slots(e, code, base_pc, nw, is_br_target, has_reloc,
-                             targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                             targets, target_count, jumps, *jump_count, dynamic_sp, &frame);
     for (int dse_iter = 0; dse_iter < 3; ++dse_iter) {
         pass_dse_frame_slots(e, code, base_pc, nw, is_label, has_reloc,
-                             targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                             targets, target_count, jumps, *jump_count, dynamic_sp, &frame, scratch);
         pass_dse_overwrite_local(e, code, base_pc, nw, is_label, has_reloc,
-                                 targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                                 targets, target_count, jumps, *jump_count, dynamic_sp, &frame);
         if (!pass_dead_scratch(e, sec, code, base_pc, nw, is_br_target, has_reloc,
                                targets, target_count, jumps, *jump_count, dynamic_sp, scratch))
             break;
     }
     pass_sink_single_slot_fp_load(e, code, base_pc, nw, is_br_target, has_reloc,
-                                  targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                                  targets, target_count, jumps, *jump_count, dynamic_sp, &frame, scratch);
     pass_fold_fneg_fmul(code, base_pc, nw, is_br_target, has_reloc,
                         targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
     pass_fold_global_fp_zero_fcmp(code, base_pc, nw, has_reloc,
@@ -13793,8 +13510,6 @@ bool em_sched_optimize(EmFn *e,
             code = (uint32_t *)(sec->data + base_pc);
             is_br_target = ONE_NEW_N(scratch, bool, nw + 1u);
             has_reloc = ONE_NEW_N(scratch, bool, nw + 1u);
-            memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-            memset(has_reloc, 0, sizeof(bool) * (nw + 1u));
             for (uint32_t i = 0; i < *jump_count; ++i) {
                 uint32_t l = jumps[i].label;
                 if (l >= target_count || !targets[l].placed) continue;
@@ -13821,8 +13536,6 @@ bool em_sched_optimize(EmFn *e,
             nw = (end_pc - base_pc) / 4u;
             is_br_target = ONE_NEW_N(scratch, bool, nw + 1u);
             has_reloc = ONE_NEW_N(scratch, bool, nw + 1u);
-            memset(is_br_target, 0, sizeof(bool) * (nw + 1u));
-            memset(has_reloc, 0, sizeof(bool) * (nw + 1u));
             for (uint32_t i = 0; i < *jump_count; ++i) {
                 uint32_t l = jumps[i].label;
                 if (l >= target_count || !targets[l].placed) continue;
@@ -13870,36 +13583,16 @@ bool em_sched_optimize(EmFn *e,
             uint32_t *pcode = (uint32_t *)(sec->data + base_pc);
             bool *pbr = ONE_NEW_N(scratch, bool, nw + 1u);
             bool *prel = ONE_NEW_N(scratch, bool, nw + 1u);
-            memset(pbr, 0, sizeof(bool) * (nw + 1u));
-            memset(prel, 0, sizeof(bool) * (nw + 1u));
-            bool inline_ok = true;
-            for (uint32_t i = 0; i < *jump_count; ++i) {
-                uint32_t l = jumps[i].label;
-                if (l >= target_count || !targets[l].placed) continue;
-                if (targets[l].pc < base_pc || targets[l].pc > end_pc) continue;
-                pbr[(targets[l].pc - base_pc) / 4u] = true;
-            }
-            for (uint32_t p = 0; p < nw; ++p) {
-                uint32_t w = pcode[p];
-                if (!is_b(w) && !is_cond_branch(w)) continue;
-                if (find_jump_at(jumps, *jump_count, base_pc + p * 4u) >= 0) continue;
-                int64_t delta = is_b(w) ? (int64_t)((int32_t)(w << 6) >> 6) * 4
-                              : is_tb(w) ? (int64_t)((int32_t)(w << 13) >> 18) * 4
-                                         : (int64_t)((int32_t)(w << 8) >> 13) * 4;
-                int64_t dest = (int64_t)p * 4 + delta;
-                if (dest < 0 || (dest & 3) != 0 || dest > (int64_t)nw * 4) {
-                    inline_ok = false;
-                    break;
-                }
-                pbr[(uint32_t)dest / 4u] = true;
-            }
+            uint32_t *at = ONE_NEW_N(scratch, uint32_t, nw);
+            bool inline_ok = mark_branch_targets(pcode, base_pc, nw, targets, target_count,
+                                                 jumps, *jump_count, at, pbr, NULL, NULL);
             for (size_t r = 0; r < sec->nrels; ++r) {
                 uint32_t addr = (uint32_t)sec->rels[r].r_address;
                 if (addr >= base_pc && addr < end_pc) prel[(addr - base_pc) / 4u] = true;
             }
             if (inline_ok) {
                 g_dead_sec = sec;
-                pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, scratch, false,
+                pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, &frame, false,
                               pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
                 pass_fold_const_imm(pcode, nw, pbr, prel, dynamic_sp);
                 pass_fold_addsub_ovf(pcode, base_pc, nw, pbr, prel,
@@ -13936,10 +13629,10 @@ bool em_sched_optimize(EmFn *e,
                     if (addr >= base_pc && addr < end_pc) prel[(addr - base_pc) / 4u] = true;
                 }
                 pass_post_layout_scalar_folds(e, pcode, base_pc, nw, pbr, prel,
-                                              targets, target_count, jumps, *jump_count, dynamic_sp, scratch);
+                                              targets, target_count, jumps, *jump_count, dynamic_sp, &frame);
                 pass_dse_frame_slots(e, pcode - pro_len, base_pc - pro_len * 4u, nw + pro_len,
                                      pbr - pro_len, prel - pro_len, targets, target_count,
-                                     jumps, *jump_count, dynamic_sp, scratch);
+                                     jumps, *jump_count, dynamic_sp, &frame, scratch);
                 pass_fold_addsub_ovf(pcode, base_pc, nw, pbr, prel,
                                      targets, target_count, jumps, *jump_count, dynamic_sp);
                 pass_fold_fccmp(pcode, base_pc, nw, pbr, prel,
@@ -13958,8 +13651,6 @@ bool em_sched_optimize(EmFn *e,
                     pcode = (uint32_t *)(sec->data + base_pc);
                     pbr = ONE_NEW_N(scratch, bool, nw + 1u);
                     prel = ONE_NEW_N(scratch, bool, nw + 1u);
-                    memset(pbr, 0, sizeof(bool) * (nw + 1u));
-                    memset(prel, 0, sizeof(bool) * (nw + 1u));
                     for (uint32_t i = 0; i < *jump_count; ++i) {
                         uint32_t l = jumps[i].label;
                         if (l >= target_count || !targets[l].placed) continue;
@@ -14027,7 +13718,7 @@ bool em_sched_optimize(EmFn *e,
                         ci++;
                     }
                 }
-                pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, scratch, true,
+                pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, &frame, true,
                               pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
                 pass_pair_ldst_window(pcode, nw, pbr, prel, dynamic_sp);
                 pass_pair_ldst_rename_fp(pcode, nw, pbr, prel, dynamic_sp);

@@ -656,9 +656,11 @@ static bool run_guarded_dot(EmModule *em, unsigned width, unsigned size, bool sa
     unsigned mla = 0, reduce = 0, groups = lanes == 1 ? 1 : size / 16;
     unsigned unroll = compact || groups >= 8 ? groups : 8;
     unsigned batch = lanes == 1 ? 16 * unroll / width : unroll / groups;
-    unsigned decrements = 0;
+    bool pair = !compact && same && groups < 8;
+    unsigned decrements = 0, full = 0;
     bool memory = false;
     for (size_t k = 0; k < count; ++k) {
+        if (code[k] == (0xf100016bu | (batch * 2 << 10))) ++full;
         if (code[k] == (0xf100016bu | (batch << 10))) ++decrements; /* subs x11, x11, batch */
         if ((code[k] & 0xff20fc00u) == 0x4e209400u) { ++mla; memory = false; }
         /* No loads or stores between the final multiply-add and reduction. */
@@ -667,7 +669,8 @@ static bool run_guarded_dot(EmModule *em, unsigned width, unsigned size, bool sa
     }
     /* Only an independently observed large zero seed needs a fill loop. */
     unsigned fill = mode == DOT_ZERO_LIVE && size == 256;
-    if (decrements != 2 + fill || mla != unroll + (unroll > groups ? groups : 0) ||
+    if (decrements != 2 + fill + pair || full != pair ||
+        mla != (pair ? 3 : 1) * unroll + (unroll > groups ? groups : 0) ||
         reduce != (lanes == 1 || mode != DOT_LANES) ||
         (memory && (mode == DOT_SUM || mode == DOT_ZERO_SUM))) {
         fprintf(stderr, "FAIL %s product %u reduce %u memory %d decrements %u\n",
@@ -676,7 +679,9 @@ static bool run_guarded_dot(EmModule *em, unsigned width, unsigned size, bool sa
     }
     ++*checks;
 
-    for (unsigned n = 0; n <= 320 / size + 3; ++n) {
+    /* Include multiple full batches, then half and single groups, with
+     * the input ending exactly at the guard for every remainder. */
+    for (unsigned n = 0; n <= (pair ? 768 : 320) / size + 3; ++n) {
         alignas(16) unsigned char init_bytes[256], actual[288], expected[288];
         unsigned char *a = end_a - n * size, *c = same ? a : end_b - n * size;
         memset(actual, 0xa5, sizeof actual);
@@ -887,6 +892,76 @@ static bool run_compare_chain(EmModule *em, unsigned bits, unsigned pred, unsign
 
 /* Exercise bit extraction across both sides of the word boundary, then
  * widen to expose any unwanted upper bits in the result register. */
+/* Store a tested bit at a fixed or variable lane of a local vector.
+ * A second use of the extended bit must keep its ordinary value. */
+static bool run_bit_store(EmModule *em, unsigned width, unsigned mode, int *checks) {
+    OneCx *cx = em->cx;
+    bool dynamic = mode & 1, sign = mode & 2, invert = mode & 4, shared = mode & 8;
+    unsigned lanes = 16 / width, by = mode & 2 ? 63 : 5;
+    const Ty *vec = vector_type(cx, false, width, lanes);
+    const Ty *wide = ty_builtin(cx, "Int64"), *word = ty_builtin(cx, "Word");
+    const Ty *elt = ty_builtin(cx, one_printf(cx->arena, "Int%u", width * 8));
+    const char *name = one_printf(cx->arena, "bit_store_%u_%u", width, mode);
+    IrB b = buffer_function(em, name);
+    IrValue **p = b.block->params.items;
+    IrValue *out = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[2], vec);
+    IrValue *slot = irb_alloc_stack(&b, vec, NULL);
+    irb_store(&b, irb_load(&b, out, IR_F_TRIVIAL), slot, IR_F_TRIVIAL);
+    IrValue *ptr = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &slot, 1, NULL, NULL, 0)->results[0];
+    IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, ptr, elt);
+    IrBlock *body = irb_block(&b);
+    irb_br(&b, body, NULL, 0);
+    irb_at(&b, body);
+    IrValue *index = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[1], wide);
+    IrValue *lane = dynamic ? irb_load(&b, index, IR_F_TRIVIAL) : NULL;
+    IrValue *x = irb_load(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[0], wide), IR_F_TRIVIAL);
+    IrValue *shift = irb_builtin(&b, "lshr_Int64", NULL, wide, (IrValue *[]){x, irb_int(&b, wide, by)}, 2);
+    IrValue *bit = irb_builtin(&b, "and_Int64", NULL, wide, (IrValue *[]){shift, irb_int(&b, wide, 1)}, 2);
+    IrValue *cmp = irb_builtin(&b, invert ? "cmp_eq_Int64" : "cmp_ne_Int64", NULL, ty_builtin(cx, "Int1"),
+                               (IrValue *[]){bit, irb_int(&b, wide, 0)}, 2);
+    const char *ext = one_printf(cx->arena, "%sext_Int1_Int%u", sign ? "s" : "z", width * 8);
+    IrValue *v = irb_builtin(&b, ext, NULL, elt, &cmp, 1);
+    IrValue *offset = dynamic ? irb_builtin(&b, "truncOrBitCast_Int64_Word", NULL, word, &lane, 1) :
+                                irb_int(&b, word, lanes - 1);
+    irb_store(&b, v, irb_index_addr(&b, base, offset), IR_F_TRIVIAL);
+    if (shared) irb_store(&b, v, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[1], elt), IR_F_TRIVIAL);
+    irb_store(&b, irb_load(&b, slot, IR_F_TRIVIAL), out, IR_F_TRIVIAL);
+    irb_dealloc_stack(&b, slot);
+    irb_return(&b, NULL);
+    size_t count;
+    const uint32_t *code = emit_test(em, b.f, &count);
+    if (!code) return false;
+    uint32_t size = (uint32_t)__builtin_ctz(width) << 30;
+    uint32_t form = size | (dynamic ? 0x38206809u | (width > 1 ? 0x1000u : 0) : 0x390003e9u);
+    bool direct = false;
+    for (size_t k = 0; k < count; ++k)
+        direct |= (code[k] & (dynamic ? 0xffe0fc1fu : 0xffc003ffu)) == form;
+    if (direct == shared) {
+        fprintf(stderr, "FAIL %s direct store %d\n", name, direct);
+        return false;
+    }
+    ++*checks;
+    for (unsigned j = 0; j < lanes * 2; ++j) {
+        uint64_t input = (uint64_t)(j / lanes) << by, pos = dynamic ? j % lanes : lanes - 1;
+        uint64_t value = ((input >> by) ^ invert) ? (sign ? UINT64_MAX : 1) : 0;
+        alignas(16) unsigned char actual[48], expected[48];
+        memset(actual, 0xa6, sizeof actual);
+        memcpy(actual, &pos, 8);
+        memcpy(expected, actual, sizeof actual);
+        if (shared) memcpy(expected, &value, width);
+        memcpy(expected + 16 + width * pos, &value, width);
+        uint64_t argv[8] = {(uintptr_t)&input, (uintptr_t)actual, (uintptr_t)(actual + 16)};
+        int ran = pm_cpu_call(code, count, argv);
+        if (ran < 0) break;
+        if (!ran || memcmp(actual, expected, sizeof actual)) {
+            fprintf(stderr, "FAIL %s position %u\n", name, j);
+            return false;
+        }
+        ++*checks;
+    }
+    return true;
+}
+
 static bool run_bit_test(EmModule *em, unsigned bits, unsigned by, unsigned out, unsigned mode, int *checks) {
     OneCx *cx = em->cx;
     const char *name = one_printf(cx->arena, "bit_%u_%u_%u_%u", bits, by, out, mode);
@@ -1185,6 +1260,65 @@ static bool check_guarded_products(EmModule *em, int *checks) {
 
 /* Exercise both input aliases and a separate destination. Deliberately
  * misalign each record, reverse the walk and check every byte of padding. */
+/* Update a nonzero field of a local record in place. With a second
+ * row, the map must advance from the middle field to the last field. */
+static bool run_local_map(EmModule *em, unsigned bytes, unsigned rows, unsigned dst, int *checks) {
+    OneCx *cx = em->cx;
+    const Ty *vec = vector_type(cx, false, 1, bytes);
+    const Ty *word = ty_builtin(cx, "Int64");
+    const Ty *record = ty_tuple(cx, (TyElem[]){{.type = vec}, {.type = vec}, {.type = vec}}, 3);
+    const char *name = one_printf(cx->arena, "local_map_%u_%u_%u", bytes, rows, dst);
+    IrB b = buffer_function(em, name);
+    IrValue **p = b.block->params.items;
+    IrValue *slot[2], *ptr[2];
+    for (unsigned k = 0; k < 2; ++k) {
+        slot[k] = irb_alloc_stack(&b, record, NULL);
+        IrValue *src = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[k], record);
+        irb_store(&b, irb_load(&b, src, IR_F_TRIVIAL), slot[k], IR_F_TRIVIAL);
+        IrValue *field = irb_inst(&b, IR_TUPLE_ELEMENT_ADDR_OP, &slot[k], 1,
+                                  &(IrAttrs){.index = 1}, NULL, 0)->results[0];
+        ptr[k] = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &field, 1, NULL, NULL, 0)->results[0];
+    }
+    const char *bi = one_printf(cx->arena, "rapid_fp_affine_map_binary_sub_Vec%uxInt8", bytes);
+    IrValue *args[] = {ptr[0], ptr[1], ptr[dst], irb_int(&b, word, rows), irb_int(&b, word, bytes)};
+    irb_builtin(&b, bi, NULL, NULL, args, 5);
+    IrValue *out = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[2], record);
+    irb_store(&b, irb_load(&b, slot[dst], IR_F_TRIVIAL), out, IR_F_TRIVIAL);
+    irb_dealloc_stack(&b, slot[1]);
+    irb_dealloc_stack(&b, slot[0]);
+    irb_return(&b, NULL);
+    size_t count;
+    const uint32_t *code = emit_test(em, b.f, &count);
+    if (!code) return false;
+    unsigned direct = 0;
+    for (size_t j = 0; j < count; ++j)
+        if ((code[j] & 0xffc003ffu) == 0x3dc003e1u) ++direct; /* ldr q1 from frame */
+    if (direct != (rows == 1 ? bytes / 16 : 0)) {
+        fprintf(stderr, "FAIL %s direct loads %u\n", name, direct);
+        return false;
+    }
+    ++*checks;
+    alignas(16) unsigned char input[2][192], actual[224], expected[224];
+    for (unsigned k = 0; k < sizeof input[0]; ++k) {
+        input[0][k] = 17 * k + 103;
+        input[1][k] = 19 * k + 41;
+    }
+    memset(actual, 0xa5, sizeof actual);
+    memcpy(expected, actual, sizeof actual);
+    memcpy(expected + 16, input[dst], bytes * 3);
+    for (unsigned k = bytes; k < (1 + rows) * bytes; ++k)
+        expected[16 + k] = input[0][k] - input[1][k];
+    uint64_t argv[8] = {(uintptr_t)input[0], (uintptr_t)input[1], (uintptr_t)(actual + 16)};
+    int ran = pm_cpu_call(code, count, argv);
+    if (ran < 0) return true;
+    if (!ran || memcmp(actual, expected, sizeof actual)) {
+        fprintf(stderr, "FAIL %s local record\n", name);
+        return false;
+    }
+    ++*checks;
+    return true;
+}
+
 static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
                            bool single, unsigned form, int *checks) {
     OneCx *cx = em->cx;
@@ -1466,6 +1600,10 @@ bool pm_check_vectors(EmModule *em, int *checks) {
         if (!run_shuffle(em, width, 32, 16, 4, false, false, checks)) return false;
     }
     if (!check_guarded_products(em, checks)) return false;
+    for (unsigned bytes = 16; bytes <= 64; bytes *= 2)
+        for (unsigned dst = 0; dst < 2; ++dst)
+            for (unsigned rows = 1; rows <= 2; ++rows)
+                if (!run_local_map(em, bytes, rows, dst, checks)) return false;
     const Op maps[] = {ADD, SUB, MUL, AND, OR, XOR, FADD, FSUB, FMUL, FDIV};
     for (unsigned j = 0; j < sizeof maps / sizeof *maps; ++j) {
         Op op = maps[j];
@@ -1483,6 +1621,9 @@ bool pm_check_vectors(EmModule *em, int *checks) {
     }
     for (unsigned mode = 0; mode < 16; ++mode)
         if (!run_paired_map(em, 4, mode, checks) || !run_paired_map(em, 8, mode, checks)) return false;
+    for (unsigned width = 1; width <= 8; width *= 2)
+        for (unsigned mode = 0; mode < 16; ++mode)
+            if (!run_bit_store(em, width, mode, checks)) return false;
     for (unsigned bits = 32; bits <= 64; bits *= 2) {
         for (unsigned pred = 0; pred < 10; ++pred)
             for (unsigned mode = 0; mode < 6; ++mode)

@@ -40,7 +40,7 @@ const Ty *rec_look_behind(OneCx *cx, const Ty *t, const GenSig *in);
  * on, where em_recover finds what plan->arguments says is there. The type and the tables that it needs come from
  * em_witness_table and em_metadata, in terms of e->f->generics. */
 void rec_code_begin(EmFn *e, const char *symbol, uint32_t words);
-void rec_code_end(EmFn *e);
+bool rec_code_end(EmFn *e);
 
 /* The table for the default of an associated type, in the generic context of the protocol. */
 bool rec_default_table(EmModule *em, SrcLoc loc, const char *symbol, const Dcl *proto, const GenSig *sig, const Conf *table);

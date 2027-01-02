@@ -116,10 +116,12 @@ static void check_witness_access(OneCx *cx, const DclConf *conf, const Dcl *req,
                        ck_name(cx, w), ck_access_name(needed), ck_access_name(of_proto), NAME(conf->proto));
 }
 
-static bool func_actor_matches(OneCx *cx, const Ty *want, const Ty *have) {
+static bool func_actor_matches(OneCx *cx, const Ty *want, const Ty *have, bool can_erase) {
     if (!ty_known(want) || !ty_known(have)) return true;
     const Ty *w_opt = ty_wrapped(cx, want), *h_opt = ty_wrapped(cx, have);
-    if (w_opt && h_opt) return func_actor_matches(cx, w_opt, h_opt);
+    if (w_opt && h_opt) return func_actor_matches(cx, w_opt, h_opt, can_erase);
+    /* A witness can carry the requirement's actor inside a callback, including an optional payload. */
+    if (can_erase && ty_is(want, TY_FUNC) && ty_is(have, TY_FUNC) && have->as.func.iso == TY_ISO_ERASED) return true;
     if (w_opt) want = w_opt;
     if (h_opt) have = h_opt;
     if (want->kind != TY_FUNC || have->kind != TY_FUNC) return true;
@@ -129,16 +131,14 @@ static bool func_actor_matches(OneCx *cx, const Ty *want, const Ty *have) {
 }
 
 static bool keeps_func_actor(OneCx *cx, const Dcl *req, const Ty *own, const Ty *wanted) {
-    if (req->kind == DCL_VAR) return func_actor_matches(cx, wanted, own);
+    if (req->kind == DCL_VAR) return func_actor_matches(cx, wanted, own, false);
     if (!ty_is(own, TY_FUNC) || !ty_is(wanted, TY_FUNC) || own->as.func.param_count != wanted->as.func.param_count) return true;
     for (uint32_t i = 0; i < own->as.func.param_count; i++) {
         const TyParam *param = &own->as.func.params[i];
-        /* The witness can accept the requirement's actor as part of the callback value. */
-        if (param->own != TY_OWN_INOUT && !param->variadic && ty_is(param->type, TY_FUNC) &&
-            param->type->as.func.iso == TY_ISO_ERASED) continue;
-        if (!func_actor_matches(cx, wanted->as.func.params[i].type, param->type)) return false;
+        const bool can_erase = param->own != TY_OWN_INOUT && !param->variadic;
+        if (!func_actor_matches(cx, wanted->as.func.params[i].type, param->type, can_erase)) return false;
     }
-    return func_actor_matches(cx, wanted->as.func.result, own->as.func.result);
+    return func_actor_matches(cx, wanted->as.func.result, own->as.func.result, false);
 }
 
 static void check_witness(OneCx *cx, const DclConf *conf, const Dcl *req, const Dcl *w) {

@@ -145,8 +145,8 @@ static void emit_ro_preheader(IrB *b, const LfpEnv *e, IrValue *arr_slot,
 }
 
 /* Build a preheader unique Array native+unique check diamond returning (base_rp, count). */
-static void emit_mut_guard(IrB *b, const LfpEnv *e, IrValue *arr_slot, IrBlock *slow,
-                           IrValue **base_out, IrValue **cnt_out, bool native) {
+static void emit_mut_guard_form(IrB *b, const LfpEnv *e, IrValue *arr_slot, IrBlock *slow,
+                                IrValue **base_out, IrValue **cnt_out, bool native, bool split) {
     IrBlock *nat = irb_block(b);
     IrValue *ba = irb_field(b, arr_slot, e->f_buf);
     IrValue *sa = irb_field(b, ba, e->f_stor);
@@ -164,6 +164,10 @@ static void emit_mut_guard(IrB *b, const LfpEnv *e, IrValue *arr_slot, IrBlock *
         IrValue *nn = emit_bi(b, "or_Int1", e->i1_ty, (IrValue *const[]){ht, isn}, 2);
         irb_cond_br(b, nn, slow, uniq);
         irb_at(b, uniq);
+    } else if (split) {
+        IrBlock *check = irb_block(b);
+        irb_br(b, check, NULL, 0);
+        irb_at(b, check);
     }
     IrValue *iu = irb_inst(b, IR_IS_UNIQUE_OP, &ra, 1, NULL, NULL, 0)->results[0];
     irb_cond_br(b, iu, nat, slow);
@@ -180,6 +184,11 @@ static void emit_mut_guard(IrB *b, const LfpEnv *e, IrValue *arr_slot, IrBlock *
     IrValue *brp = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *const[]){ptr, o32}, 2, NULL, NULL, 0)->results[0];
     *base_out = brp;
     *cnt_out = cnt;
+}
+
+static void emit_mut_guard(IrB *b, const LfpEnv *e, IrValue *arr_slot, IrBlock *slow,
+                           IrValue **base_out, IrValue **cnt_out, bool native) {
+    emit_mut_guard_form(b, e, arr_slot, slow, base_out, cnt_out, native, false);
 }
 
 static void emit_mut_preheader(IrB *b, const LfpEnv *e, IrValue *arr_slot,
@@ -704,7 +713,11 @@ static void check_guarded_dot(TvArrayOptStats *stats, RowCase test) {
 enum StrideCase {
     STRIDE_SUM, STRIDE_UPDATE, STRIDE_SQUARE, STRIDE_EFFECT, STRIDE_TRAP, STRIDE_OTHER_FLAG,
     STRIDE_STEP, STRIDE_MIXED, STRIDE_WRONG_INDEX, STRIDE_ESCAPE, STRIDE_DYNAMIC,
-    STRIDE_OVERWRITE, STRIDE_WRONG_SUM, STRIDE_SIZE
+    STRIDE_OVERWRITE, STRIDE_WRONG_SUM, STRIDE_FIELD, STRIDE_BORROW, STRIDE_BAD_MASK,
+    STRIDE_BAD_COUNT, STRIDE_BAD_INDEX, STRIDE_BAD_OFFSET, STRIDE_REPLACE,
+    STRIDE_SIDE_EFFECT, STRIDE_EXTRA_TRAP, STRIDE_UNINITIALIZED,
+    STRIDE_WRITE, STRIDE_INVARIANT, STRIDE_OTHER_GUARD,
+    STRIDE_BAD_DST, STRIDE_WRITE_EFFECT, STRIDE_WRITE_TRAP, STRIDE_SIZE
 };
 
 static IrValue *stride_arith(IrB *b, LfpEnv e, const char *name, IrValue *x, IrValue *y, bool extra) {
@@ -716,15 +729,39 @@ static IrValue *stride_arith(IrB *b, LfpEnv e, const char *name, IrValue *x, IrV
     return irb_elem(b, pair, 0);
 }
 
+static IrValue *checked_field_read(IrB *b, LfpEnv e, IrValue *arr, IrValue *idx,
+                                   IrValue *check, enum StrideCase test) {
+    IrValue *buf = irb_field(b, arr, e.f_buf);
+    IrValue *raw = irb_field(b, irb_field(b, buf, e.f_stor), e.f_raw);
+    IrValue *bits = emit_bi(b, "castBitPatternFromBridgeObject", e.i64_ty, &raw, 1);
+    IrValue *mask = irb_int(b, e.i64_ty, test == STRIDE_BAD_MASK ? 7 : INT64_C(0x0ffffffffffffff8));
+    IrValue *addr = emit_bi(b, "and_Int64", e.i64_ty, (IrValue *[]){bits, mask}, 2);
+    IrValue *obj = emit_bi(b, "inttoptr_RawPointer", e.rp_ty, &addr, 1);
+    IrValue *off = irb_int(b, e.i64_ty, test == STRIDE_BAD_COUNT ? 24 : 16);
+    IrValue *cp = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){obj, off}, 2, NULL, NULL, 0)->results[0];
+    IrValue *n = irb_load(b, irb_cast(b, IR_POINTER_TO_ADDRESS_OP, cp, e.i64_ty), IR_F_TRIVIAL);
+    IrValue *bad = emit_bi(b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){check, n}, 2);
+    irb_cond_fail(b, bad, "range");
+    off = irb_int(b, e.i64_ty, test == STRIDE_BAD_OFFSET ? 40 : 32);
+    IrValue *bp = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){obj, off}, 2, NULL, NULL, 0)->results[0];
+    IrValue *ptr = irb_cast(b, IR_POINTER_TO_ADDRESS_OP, bp, e.dbl_ty);
+    IrValue *val = irb_load(b, irb_index_addr(b, ptr, idx), IR_F_TRIVIAL);
+    return irb_field(b, val, e.f_dbl);
+}
+
 static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) {
     World *w = world_new();
     tv_set_opt_level(w, test == STRIDE_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
     LfpEnv e = make_env(w);
     bool update = test == STRIDE_UPDATE;
+    bool write = test >= STRIDE_WRITE && test < STRIDE_SIZE;
+    bool native = test >= STRIDE_FIELD && test < STRIDE_SIZE;
+    const Dcl *first, *second;
+    const Ty *pair = tv_trivial_pair_struct(w, "Columns", e.arr_f64, &first, &second);
     const Ty *lane = update ? e.f32_ty : e.f64_ty, *elem = update ? e.flt_ty : lane;
     IrB b = begin(w, "strided_product", make_sig(w, &(SigText){
         .rep = IR_REP_THIN,
-        .params = {slot(e.rp_ty, IR_IN_TRIVIAL), slot(e.i64_ty, IR_IN_TRIVIAL),
+        .params = {slot(native ? pair : e.rp_ty, IR_IN_TRIVIAL), slot(e.i64_ty, IR_IN_TRIVIAL),
                    slot(e.i64_ty, IR_IN_TRIVIAL), slot(e.i64_ty, IR_IN_TRIVIAL),
                    slot(e.i64_ty, IR_IN_TRIVIAL), slot(elem, IR_IN_TRIVIAL)},
         .results = {slot(elem, IR_OUT_TRIVIAL)}
@@ -735,6 +772,11 @@ static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) 
     IrValue *cnt = irb_alloc_stack(&b, e.i64_ty, NULL), *acc = irb_alloc_stack(&b, elem, NULL);
     irb_store(&b, zero, cnt, IR_F_TRIVIAL);
     irb_store(&b, a[5], acc, IR_F_TRIVIAL);
+    IrValue *local = NULL;
+    if (native) {
+        local = irb_alloc_stack(&b, pair, NULL);
+        if (test != STRIDE_UNINITIALIZED) irb_store(&b, a[0], local, IR_F_TRIVIAL);
+    }
     IrValue *base = test == STRIDE_ESCAPE ?
         irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &acc, 1, NULL, NULL, 0)->results[0] : a[0];
     irb_br(&b, head, NULL, 0);
@@ -746,15 +788,28 @@ static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) 
     IrValue *step = irb_int(&b, e.i64_ty, test == STRIDE_STEP ? 2 : 1);
     IrValue *next = emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){iv, step}, 2);
     irb_store(&b, next, cnt, IR_F_TRIVIAL);
-    IrValue *values[2], *dst = NULL;
+    IrValue *values[2], *dst = NULL, *target = NULL;
     for (int k = 0; k < 2; ++k) {
-        IrBlock *slow = irb_block(&b), *fast = irb_block(&b), *join = irb_block(&b);
         IrValue *stride = test == STRIDE_MIXED && k ? a[3] : a[1];
         IrValue *mul = stride_arith(&b, e, "smul_with_overflow_Int64", k ? stride : iv,
                                     k ? iv : stride, k && test == STRIDE_OTHER_FLAG);
         IrValue *idx = k && test != STRIDE_SQUARE ?
             stride_arith(&b, e, "sadd_with_overflow_Int64", a[4], mul, false) : mul;
         IrValue *use = test == STRIDE_WRONG_INDEX && k ? mul : idx;
+        if (native) {
+            IrValue *borrow = test == STRIDE_FIELD ? NULL : irb_load_borrow(&b, local);
+            IrValue *arr = irb_field(&b, borrow ? borrow : a[0], first);
+            IrValue *check = k && test == STRIDE_BAD_INDEX ? mul : idx;
+            values[k] = checked_field_read(&b, e, arr, idx, check, test);
+            target = idx;
+            if (borrow) irb_end_borrow(&b, borrow);
+            if (test == STRIDE_REPLACE) irb_store(&b, a[0], local, IR_F_TRIVIAL);
+            if (test == STRIDE_SIDE_EFFECT)
+                irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "observe")), NULL, NULL, 0, 0);
+            if (test == STRIDE_EXTRA_TRAP) irb_cond_fail(&b, run, "stop");
+            continue;
+        }
+        IrBlock *slow = irb_block(&b), *fast = irb_block(&b), *join = irb_block(&b);
         IrValue *bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){use, a[3]}, 2);
         irb_cond_br(&b, bad, slow, fast);
         irb_at(&b, slow);
@@ -773,19 +828,47 @@ static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) 
     if (test == STRIDE_TRAP) irb_cond_fail(&b, run, "stop");
     if (test == STRIDE_OVERWRITE) irb_store(&b, a[5], acc, IR_F_TRIVIAL);
     IrValue *scope = irb_begin_access(&b, acc, IR_ACCESS_MODIFY, test == STRIDE_DYNAMIC);
-    IrValue *old = irb_load(&b, scope, IR_F_TRIVIAL);
-    IrValue *x = update ? irb_field(&b, old, e.f_flt) : values[1];
+    IrValue *old = test == STRIDE_INVARIANT ? a[5] : irb_load(&b, scope, IR_F_TRIVIAL);
+    IrValue *x = update ? irb_field(&b, old, e.f_flt) : write ? old : values[1];
     IrValue *mul = emit_bi(&b, update ? "fmul_FPIEEE32" : "fmul_FPIEEE64", lane,
                            (IrValue *[]){values[0], x}, 2);
-    IrValue *left = update || test == STRIDE_WRONG_SUM ? values[1] : old;
+    IrValue *left = update || write || test == STRIDE_WRONG_SUM ? values[1] : old;
     IrValue *sum = emit_bi(&b, update ? "fsub_FPIEEE32" : "fadd_FPIEEE64", lane,
                            (IrValue *[]){left, mul}, 2);
     if (update) irb_store(&b, irb_struct(&b, elem, &sum, 1), dst, IR_F_TRIVIAL);
-    else irb_store(&b, sum, scope, IR_F_TRIVIAL);
+    else if (!write) irb_store(&b, sum, scope, IR_F_TRIVIAL);
     irb_end_access(&b, scope);
+    if (write) {
+        IrBlock *slow = irb_block(&b), *join = irb_block(&b);
+        IrValue *other = irb_field(&b, irb_field(&b, irb_field(&b,
+            irb_field(&b, local, second), e.f_buf), e.f_stor), e.f_raw);
+        IrValue *data, *count;
+        IrBlock *check = b.block;
+        emit_mut_guard(&b, &e, irb_field(&b, local, first), slow, &data, &count, true);
+        if (test == STRIDE_OTHER_GUARD) {
+            IrInst *unique = check->last->operands[0]->def;
+            unique->operands[0]->uses--;
+            unique->operands[0] = other;
+            other->uses++;
+        }
+        IrValue *bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){target, count}, 2);
+        irb_cond_fail(&b, bad, "range");
+        if (test == STRIDE_WRITE_EFFECT)
+            irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "observe")), NULL, NULL, 0, 0);
+        if (test == STRIDE_WRITE_TRAP) irb_cond_fail(&b, run, "stop");
+        IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, data, e.dbl_ty);
+        IrValue *at = irb_index_addr(&b, base, test == STRIDE_BAD_DST ? iv : target);
+        irb_store(&b, irb_struct(&b, e.dbl_ty, &sum, 1), at, IR_F_TRIVIAL);
+        irb_br(&b, join, NULL, 0);
+        irb_at(&b, slow);
+        irb_cond_fail(&b, run, "shared");
+        irb_br(&b, join, NULL, 0);
+        irb_at(&b, join);
+    }
     irb_br(&b, head, NULL, 0);
     irb_at(&b, exit);
     IrValue *result = irb_load(&b, acc, IR_F_TRIVIAL);
+    if (local) irb_dealloc_stack(&b, local);
     irb_dealloc_stack(&b, acc);
     irb_dealloc_stack(&b, cnt);
     irb_return(&b, result);
@@ -794,7 +877,13 @@ static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) 
     bool ok = ir_verify_func(w->m, b.f) && run_pass_and_verify(w, b.f, "strided_product") &&
               run_pass_and_verify(w, b.f, "strided_product_again");
     unsigned products = count_bi(b.f, update ? "fmul_FPIEEE32" : "fmul_FPIEEE64");
-    if (test <= STRIDE_SQUARE) {
+    if (test == STRIDE_FIELD || test == STRIDE_BORROW ||
+        test == STRIDE_WRITE || test == STRIDE_INVARIANT) {
+        stats->hand_total++;
+        ok &= products == 2 && count_bi(b.f, "cmp_ult_Int64") == 1 &&
+              count_bi(b.f, "smul_with_overflow_Int64") == 3;
+        if (ok) stats->hand_passed++;
+    } else if (test <= STRIDE_SQUARE) {
         stats->hand_total++;
         ok &= pre->last->op == IR_COND_BR_OP && pre->last->at.succs[1].block == head &&
               head->preds.count == 3 && products == 2 && count_bi(b.f, "cmp_ult_Int64") == 1 &&
@@ -806,6 +895,110 @@ static void check_strided_product(TvArrayOptStats *stats, enum StrideCase test) 
         if (ok) stats->planted_rejected++;
     }
     if (!ok) fprintf(stderr, "FAIL strided product %d (%u products) %s\n", test, products,
+                     w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
+    world_free(w);
+}
+
+enum FieldMapCase {
+    FIELD_LINEAR, FIELD_BOX, FIELD_SEPARATE, FIELD_TOP, FIELD_TOP_BAD, FIELD_TOP_STEP,
+    FIELD_SIDE_EFFECT, FIELD_INDEX,
+    FIELD_TRAP, FIELD_COUNT, FIELD_LIVE_OUT, FIELD_REPLACE, FIELD_SIZE
+};
+
+static void check_field_map(TvArrayOptStats *stats, enum FieldMapCase test) {
+    World *w = world_new();
+    tv_set_opt_level(w, test == FIELD_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    const Dcl *column;
+    const Ty *record = tv_trivial_pair_struct(w, "Rows", e.arr_f64, &column, NULL);
+    IrB b = begin(w, "field_map", make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(record, IR_IN_TRIVIAL), slot(record, IR_IN_TRIVIAL),
+                   slot(e.i64_ty, IR_IN_TRIVIAL), slot(e.i64_ty, IR_IN_TRIVIAL),
+                   slot(e.i64_ty, IR_IN_TRIVIAL), slot(e.f64_ty, IR_IN_TRIVIAL)},
+        .results = {slot(e.i64_ty, IR_OUT_TRIVIAL)}
+    }), NULL);
+    IrBlock *pre = b.block, *head = irb_block(&b), *exit = irb_block(&b);
+    IrBlock *slow = irb_block(&b), *tail = irb_block(&b);
+    IrValue **a = pre->params.items;
+    IrValue *r = irb_alloc_stack(&b, record, NULL);
+    irb_store(&b, a[0], r, IR_F_TRIVIAL);
+    IrValue *zero = irb_int(&b, e.i64_ty, 0);
+    irb_br(&b, head, &zero, 1);
+    irb_at(&b, head);
+    IrValue *iv = irb_param(&b, head, e.i64_ty, false, IR_NONE);
+    bool top = test >= FIELD_TOP && test <= FIELD_TOP_STEP;
+    if (top) {
+        IrBlock *step = irb_block(&b);
+        IrValue *run = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){iv, a[2]}, 2);
+        irb_cond_br(&b, run, step, exit);
+        irb_at(&b, step);
+    }
+    IrValue *one = irb_int(&b, e.i64_ty, test == FIELD_TOP_STEP ? 2 : 1);
+    IrValue *next = emit_bi(&b, "add_Int64", e.i64_ty, (IrValue *[]){iv, one}, 2);
+    IrValue *idx = iv;
+    if (test == FIELD_BOX || test == FIELD_SEPARATE || top) {
+        IrValue *box = irb_struct(&b, e.int_ty, &iv, 1);
+        if (test == FIELD_SEPARATE || top) {
+            IrBlock *body = irb_block(&b);
+            irb_br(&b, body, &box, 1);
+            irb_at(&b, body);
+            box = irb_param(&b, body, e.int_ty, false, IR_NONE);
+        }
+        idx = irb_field(&b, box, e.f_int);
+    }
+    IrValue *src = stride_arith(&b, e, "sadd_with_overflow_Int64", idx, a[3], false);
+    IrValue *dst = stride_arith(&b, e, "sadd_with_overflow_Int64", idx, a[4], false);
+    IrValue *x = checked_field_read(&b, e, irb_field(&b, a[1], column), src,
+                                    test == FIELD_INDEX || test == FIELD_TOP_BAD ? dst : src, STRIDE_FIELD);
+    IrValue *borrow = irb_load_borrow(&b, r);
+    IrValue *old = checked_field_read(&b, e, irb_field(&b, borrow, column), dst, dst,
+                                      test == FIELD_COUNT ? STRIDE_BAD_COUNT : STRIDE_BORROW);
+    irb_end_borrow(&b, borrow);
+    IrValue *prod = emit_bi(&b, "fmul_FPIEEE64", e.f64_ty, (IrValue *[]){a[5], x}, 2);
+    IrValue *sum = emit_bi(&b, "fadd_FPIEEE64", e.f64_ty, (IrValue *[]){old, prod}, 2);
+    if (test == FIELD_SIDE_EFFECT)
+        irb_apply(&b, irb_func_ref(&b, decl_ext_call(w, "observe")), NULL, NULL, 0, 0);
+    if (test == FIELD_REPLACE) irb_store(&b, a[1], r, IR_F_TRIVIAL);
+    IrValue *data, *count;
+    emit_mut_guard(&b, &e, irb_field(&b, r, column), slow, &data, &count, true);
+    IrValue *bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){dst, count}, 2);
+    irb_cond_fail(&b, bad, "range");
+    if (test == FIELD_TRAP)
+        irb_cond_fail(&b, emit_bi(&b, "cmp_eq_Int64", e.i1_ty, (IrValue *[]){iv, a[2]}, 2), "stop");
+    IrValue *addr = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, data, e.dbl_ty);
+    irb_store(&b, irb_struct(&b, e.dbl_ty, &sum, 1), irb_index_addr(&b, addr, dst), IR_F_TRIVIAL);
+    irb_br(&b, tail, NULL, 0);
+    irb_at(&b, slow);
+    irb_br(&b, tail, NULL, 0);
+    irb_at(&b, tail);
+    if (top) irb_br(&b, head, &next, 1);
+    else {
+        IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){next, a[2]}, 2);
+        IrSucc end[] = {{head, 1, 1}, {exit, 2, 1}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, next, test == FIELD_LIVE_OUT ? iv : a[2]},
+                 3, &(IrAttrs){.succs = end, .succ_count = 2}, NULL, 0);
+    }
+    irb_at(&b, exit);
+    IrValue *out = top ? iv : irb_param(&b, exit, e.i64_ty, false, IR_NONE);
+    irb_dealloc_stack(&b, r);
+    irb_return(&b, out);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f) && run_pass_and_verify(w, b.f, "field_map") &&
+              run_pass_and_verify(w, b.f, "field_map_again");
+    bool lowered = ir_find_func(w->m, "__one_map_v1_d_0x1ma") != NULL;
+    if (test <= FIELD_TOP) {
+        stats->hand_total++;
+        ok &= lowered && count_bi(b.f, "cmp_ule_Int64") >= 3;
+        if (top) ok &= pre->last->op == IR_COND_BR_OP && pre->last->at.succs[1].block == head;
+        if (ok) stats->hand_passed++;
+    } else {
+        stats->planted_total++;
+        ok &= !lowered;
+        if (ok) stats->planted_rejected++;
+    }
+    if (!ok) fprintf(stderr, "FAIL field map %d (%s)\n", test,
                      w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
     world_free(w);
 }
@@ -2244,7 +2437,26 @@ enum WordCase {
     WORD_TRAP, WORD_CALL, WORD_DYNAMIC, WORD_SIZE
 };
 
-static bool check_word_update(enum WordCase mode) {
+enum WordGuard { WG_TAGGED, WG_DIRECT, WG_COUNT, WG_SPLIT, WG_MASK, WG_OFFSET, WG_OTHER, WG_GUARD };
+
+static IrValue *word_limit(IrB *b, const LfpEnv *e, IrValue *array, enum WordGuard guard) {
+    const Ty *i64 = e->i64_ty;
+    const Ty *word = ty_builtin(b->m->cx, "Word");
+    IrValue *v = irb_load_borrow(b, array);
+    IrValue *buf = irb_field(b, v, e->f_buf);
+    IrValue *raw = irb_field(b, irb_field(b, buf, e->f_stor), e->f_raw);
+    IrValue *bits = emit_bi(b, "castBitPatternFromBridgeObject", word, &raw, 1);
+    IrValue *mask = irb_int(b, word, guard == WG_MASK ? 7 : INT64_C(0x0ffffffffffffff8));
+    IrValue *masked = emit_bi(b, "and_Word", word, (IrValue *[]){bits, mask}, 2);
+    IrValue *ptr = emit_bi(b, "inttoptr_Word", e->rp_ty, &masked, 1);
+    IrValue *off = irb_int(b, word, guard == WG_OFFSET ? 24 : 16);
+    IrValue *cp = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){ptr, off}, 2, NULL, NULL, 0)->results[0];
+    IrValue *end = irb_load(b, irb_cast(b, IR_POINTER_TO_ADDRESS_OP, cp, i64), IR_F_TRIVIAL);
+    irb_end_borrow(b, v);
+    return end;
+}
+
+static bool check_word_update(enum WordCase mode, enum WordGuard guard) {
     World *w = world_new();
     tv_set_opt_level(w, mode == WORD_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
     LfpEnv e = make_env(w);
@@ -2256,7 +2468,7 @@ static bool check_word_update(enum WordCase mode) {
     IrB b = begin(w, "apply_slices", make_sig(w, &(SigText){.rep = IR_REP_THIN, .params = {
         slot(arr, mode == WORD_SHARED ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
         slot(i64, mode == WORD_ALIAS ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
-        slot(i64, IR_IN_TRIVIAL), slot(i64, IR_IN_TRIVIAL)}}), NULL);
+        slot(i64, IR_IN_TRIVIAL), slot(i64, IR_IN_TRIVIAL), slot(arr, IR_INDIRECT_INOUT)}}), NULL);
     IrValue **args = b.block->params.items;
     IrBlock *head = irb_block(&b), *test = irb_block(&b), *body = irb_block(&b);
     IrBlock *slow = irb_block(&b), *back = irb_block(&b), *done = irb_block(&b);
@@ -2269,7 +2481,9 @@ static bool check_word_update(enum WordCase mode) {
     irb_br(&b, head, (IrValue *[]){zero, initial}, 1 + carry);
     irb_at(&b, head);
     IrValue *cursor = carry ? state : irb_load(&b, args[1], IR_F_TRIVIAL);
-    IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){cursor, args[2]}, 2);
+    IrValue *end = args[2];
+    if (guard >= WG_COUNT) end = word_limit(&b, &e, guard == WG_OTHER ? args[4] : args[0], guard);
+    IrValue *more = emit_bi(&b, "cmp_slt_Int64", e.i1_ty, (IrValue *[]){cursor, end}, 2);
     irb_cond_br(&b, more, test, done);
     irb_at(&b, test);
     IrValue *limit = mode == WORD_COUNT ? one : two;
@@ -2283,7 +2497,18 @@ static bool check_word_update(enum WordCase mode) {
     IrValue *part = emit_bi(&b, carry ? "truncOrBitCast_Int64_Int32" : "trunc_Int64_Int32", i32, &bits, 1);
     IrValue *access = irb_begin_access(&b, args[0], IR_ACCESS_MODIFY, mode == WORD_DYNAMIC);
     IrValue *base, *count;
-    emit_mut_guard(&b, &e, access, slow, &base, &count, false);
+    IrValue *other = NULL;
+    if (guard == WG_GUARD) {
+        IrValue *buf = irb_field(&b, args[4], e.f_buf);
+        other = irb_field(&b, irb_field(&b, buf, e.f_stor), e.f_raw);
+    }
+    emit_mut_guard_form(&b, &e, access, slow, &base, &count, guard != WG_TAGGED, guard == WG_SPLIT);
+    if (other) {
+        IrInst *u = body->last->operands[0]->def;
+        u->operands[0]->uses--;
+        u->operands[0] = other;
+        other->uses++;
+    }
     IrBlock *fast = b.block;
     IrValue *idx = mode == WORD_STALE ? initial : cursor;
     IrValue *bad = emit_bi(&b, "cmp_uge_Int64", e.i1_ty, (IrValue *[]){idx, count}, 2);
@@ -2319,7 +2544,7 @@ static bool check_word_update(enum WordCase mode) {
         ir_opt_loop_pass_with(w->m, b.f, w->cx->arena, IR_LOOP_IDIOM);
         ok = ir_verify_func(w->m, b.f) && !b.f->refused;
     }
-    bool fold = mode <= WORD_CARRY;
+    bool fold = mode <= WORD_CARRY && guard <= WG_SPLIT;
     ok = ok && back->params.count == (unsigned)fold + carry &&
          count_bi(b.f, "cmp_ule_Int64") == (fold ? 2u : 0u);
     if (ok && fold) {
@@ -2332,7 +2557,121 @@ static bool check_word_update(enum WordCase mode) {
              sv_eq_cstr(narrow->last->operands[carry]->def->at.text, "1") &&
              slow->last->operands[carry] == narrow->last->operands[carry];
     }
-    if (!ok) fprintf(stderr, "FAIL word update mode %d\n", mode);
+    if (!ok) fprintf(stderr, "FAIL word update mode %d guard %d\n", mode, guard);
+    world_free(w);
+    return ok;
+}
+
+enum RunCase {
+    RUN_XOR, RUN_OR, RUN_AND, RUN_ORDER, RUN_MIX, RUN_SHORT, RUN_COUNT, RUN_START, RUN_LINK, RUN_EXIT,
+    RUN_CALL, RUN_ALIAS, RUN_OTHER, RUN_STEP, RUN_INDEX, RUN_ALIGN, RUN_MASK, RUN_TAIL, RUN_OBSERVER, RUN_SIZE
+};
+
+/* Two successive checked updates of an exclusive buffer. The native
+ * edge stores one full word when its alignment and limits permit it. */
+static bool check_word_run(enum RunCase mode) {
+    World *w = world_new();
+    tv_set_opt_level(w, mode == RUN_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
+    LfpEnv e = make_env(w);
+    const Ty *i64 = e.i64_ty, *i32 = ty_builtin(w->cx, "Int32"), *bit = e.i1_ty;
+    const Dcl *member;
+    const Ty *elt = tv_ref_record(w, "Int32", i32, &member);
+    const Ty *arr = ty_nominal(w->cx, ty_decl(e.arr_f64), &elt, 1);
+    TyElem fields[] = {{.type = i64}, {.type = i64}, {.type = i64}};
+    const Ty *record = ty_tuple(w->cx, fields, mode == RUN_SHORT ? 3 : 2);
+    IrFunc *observe = decl_ext_call(w, "observe");
+    IrB b = begin(w, "apply_record", make_sig(w, &(SigText){.rep = IR_REP_THIN, .params = {
+        slot(arr, mode == RUN_ALIAS ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
+        slot(i64, IR_INDIRECT_INOUT), slot(record, IR_IN_TRIVIAL), slot(arr, IR_INDIRECT_INOUT)}}), NULL);
+    IrValue **args = b.block->params.items;
+    IrValue *zero = irb_int(&b, i64, 0), *one = irb_int(&b, i64, 1), *two = irb_int(&b, i64, 2);
+    IrBlock *done = irb_block(&b);
+    IrValue *start = NULL;
+    for (unsigned k = 0; k < 2; ++k) {
+        IrBlock *head = irb_block(&b), *test = irb_block(&b), *gate = irb_block(&b), *wide = irb_block(&b);
+        IrBlock *tail = irb_block(&b), *slow = irb_block(&b), *back = irb_block(&b), *exit = irb_block(&b);
+        IrValue *iv = irb_param(&b, head, i64, false, IR_NONE);
+        IrValue *cur = irb_param(&b, head, i64, false, IR_NONE);
+        IrValue *step = irb_param(&b, back, i64, false, IR_NONE);
+        IrValue *prev = irb_param(&b, back, i64, false, IR_NONE);
+        IrValue *word = irb_elem(&b, args[2], mode == RUN_ORDER ? 1 - k : k);
+        IrValue *array = irb_begin_access(&b, args[k && mode == RUN_OTHER ? 3 : 0], IR_ACCESS_MODIFY, false);
+        IrValue *pos = irb_begin_access(&b, args[1], IR_ACCESS_MODIFY, false);
+        if (!k) start = irb_load(&b, pos, IR_F_TRIVIAL);
+        IrValue *initial[] = {k && mode == RUN_START ? one : zero, k && mode == RUN_LINK ? zero : start};
+        irb_br(&b, head, initial, 2);
+        irb_at(&b, head);
+        IrValue *limit = word_limit(&b, &e, array, WG_COUNT);
+        IrValue *more = emit_bi(&b, "cmp_slt_Int64", bit, (IrValue *[]){cur, limit}, 2);
+        irb_cond_br(&b, more, test, exit);
+        irb_at(&b, test);
+        IrValue *again = emit_bi(&b, "cmp_slt_Int64", bit, (IrValue *[]){iv, two}, 2);
+        irb_cond_br(&b, again, gate, exit);
+        irb_at(&b, gate);
+        IrValue *base, *count;
+        emit_mut_guard_form(&b, &e, array, slow, &base, &count, true, false);
+        IrValue *index = k && mode == RUN_INDEX ? start : cur;
+        IrValue *bad = emit_bi(&b, "cmp_uge_Int64", bit, (IrValue *[]){index, count}, 2);
+        irb_cond_fail(&b, bad, "index");
+        IrValue *a = irb_index_addr(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, base, elt), index);
+        IrValue *rp = irb_inst(&b, IR_ADDRESS_TO_POINTER_OP, &a, 1, NULL, NULL, 0)->results[0];
+        IrValue *ptr = emit_bi(&b, "ptrtoint_Int64", i64, &rp, 1);
+        IrValue *mask = irb_int(&b, i64, k && mode == RUN_MASK ? 15 : 7);
+        IrValue *low = emit_bi(&b, "and_Int64", i64, (IrValue *[]){ptr, mask}, 2);
+        IrValue *flags = emit_bi(&b, "or_Int64", i64, (IrValue *[]){low, iv}, 2);
+        IrValue *ok = emit_bi(&b, "cmp_eq_Int64", bit, (IrValue *[]){flags, k && mode == RUN_ALIGN ? one : zero}, 2);
+        IrValue *end = emit_bi(&b, "add_Int64", i64, (IrValue *[]){cur, k && mode == RUN_TAIL ? one : two}, 2);
+        IrValue *limits[] = {limit, k && mode == RUN_COUNT ? one : count};
+        for (unsigned j = 0; j < 2; ++j) {
+            IrValue *fits = emit_bi(&b, "cmp_ule_Int64", bit, (IrValue *[]){end, limits[j]}, 2);
+            ok = emit_bi(&b, "and_Int1", bit, (IrValue *[]){ok, fits}, 2);
+        }
+        irb_cond_br(&b, ok, wide, tail);
+        irb_at(&b, wide);
+        IrValue *dst = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, rp, i64);
+        IrValue *x = irb_load(&b, dst, IR_F_TRIVIAL);
+        const char *op = mode == RUN_AND ? "and_Int64" : mode == RUN_OR || (k && mode == RUN_MIX) ?
+                         "or_Int64" : "xor_Int64";
+        IrValue *result = emit_bi(&b, op, i64, (IrValue *[]){x, word}, 2);
+        irb_store(&b, result, dst, IR_F_TRIVIAL);
+        if (k && mode == RUN_OBSERVER) irb_apply(&b, irb_func_ref(&b, observe), NULL, NULL, 0, 0);
+        irb_br(&b, back, (IrValue *[]){k && mode == RUN_STEP ? one : two, cur}, 2);
+        irb_at(&b, tail);
+        irb_br(&b, back, (IrValue *[]){one, cur}, 2);
+        irb_at(&b, slow);
+        irb_apply(&b, irb_func_ref(&b, observe), NULL, NULL, 0, 0);
+        irb_br(&b, back, (IrValue *[]){one, cur}, 2);
+        irb_at(&b, back);
+        IrValue *advance = emit_bi(&b, "add_Int64", i64, (IrValue *[]){prev, step}, 2);
+        irb_store(&b, advance, pos, IR_F_TRIVIAL);
+        IrValue *next = emit_bi(&b, "add_Int64", i64, (IrValue *[]){iv, step}, 2);
+        irb_br(&b, head, (IrValue *[]){next, advance}, 2);
+        irb_at(&b, exit);
+        irb_end_access(&b, pos);
+        irb_end_access(&b, array);
+        if (k) irb_br(&b, done, NULL, 0);
+        else {
+            if (mode == RUN_CALL) irb_apply(&b, irb_func_ref(&b, observe), NULL, NULL, 0, 0);
+            start = irb_load(&b, args[1], IR_F_TRIVIAL);
+            IrValue *stop = emit_bi(&b, "cmp_eq_Int64", bit, (IrValue *[]){start, mode == RUN_EXIT ? two : limit}, 2);
+            IrBlock *link = irb_block(&b);
+            irb_cond_br(&b, stop, done, link);
+            irb_at(&b, link);
+        }
+    }
+    irb_at(&b, done);
+    irb_return(&b, NULL);
+    b.f->stage = IR_CANONICAL;
+    ir_preds(b.f);
+    bool ok = ir_verify_func(w->m, b.f);
+    for (int k = 0; k < 2 && ok; ++k) {
+        ir_opt_loop_pass_with(w->m, b.f, w->cx->arena, IR_LOOP_IDIOM);
+        ok = ir_verify_func(w->m, b.f) && !b.f->refused;
+    }
+    const char *name = mode == RUN_AND ? "and" : mode == RUN_OR ? "or" : "xor";
+    const char *map = one_printf(w->cx->arena, "rapid_fp_affine_map_binary_%s_Vec2xInt64", name);
+    ok = ok && count_bi(b.f, map) == (mode <= RUN_AND) && count_bi(b.f, "cmp_ule_Int64") == 4u + (mode <= RUN_AND);
+    if (!ok) fprintf(stderr, "FAIL word run mode %d maps %u\n", mode, count_bi(b.f, map));
     world_free(w);
     return ok;
 }
@@ -2341,25 +2680,52 @@ enum UpdateCase {
     UP_PAIR, UP_ALIASABLE, UP_CALL, UP_INDEX, UP_COUNT, UP_HEADER, UP_DYNAMIC, UP_SIZE
 };
 
-static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test) {
+enum UpdateMode { UP_TAGGED, UP_DIRECT, UP_LOCAL, UP_MIXED, UP_NO_INIT, UP_OTHER_FIELD };
+
+static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test, enum UpdateMode mode) {
     World *w = world_new();
     tv_set_opt_level(w, test == UP_SIZE ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED);
     LfpEnv e = make_env(w);
     IrFunc *observe = declare(w, "observe", make_sig(w, &(SigText){.rep = IR_REP_THIN}), NULL);
+    bool local = mode >= UP_LOCAL;
+    const Dcl *column;
+    const Ty *record = tv_trivial_pair_struct(w, "Columns", e.arr_f64, &column, NULL);
     IrB b = begin(w, "paired", make_sig(w, &(SigText){
-        .rep = IR_REP_THIN, .params = {slot(e.arr_f64, IR_INDIRECT_INOUT),
-            slot(e.arr_f64, test == UP_ALIASABLE ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
+        .rep = IR_REP_THIN, .params = {slot(e.arr_f64, local ? IR_IN_TRIVIAL : IR_INDIRECT_INOUT),
+            slot(local ? record : e.arr_f64, local ? IR_IN_TRIVIAL :
+                 test == UP_ALIASABLE ? IR_INDIRECT_ALIASABLE : IR_INDIRECT_INOUT),
             slot(e.i64_ty, IR_IN_TRIVIAL), slot(e.i1_ty, IR_IN_TRIVIAL)}
     }), NULL);
     IrValue **args = b.block->params.items;
+    IrValue *roots[] = {args[0], args[1]}, *storage = NULL;
+    if (local) {
+        roots[0] = irb_alloc_stack(&b, e.arr_f64, NULL);
+        storage = irb_alloc_stack(&b, record, NULL);
+        if (mode != UP_NO_INIT) irb_store(&b, args[0], roots[0], IR_F_TRIVIAL);
+        irb_store(&b, args[1], storage, IR_F_TRIVIAL);
+        roots[1] = irb_field(&b, storage, column);
+    }
     IrBlock *head = irb_block(&b), *done = irb_block(&b);
     irb_br(&b, head, NULL, 0);
     irb_at(&b, head);
     for (uint32_t n = 0; n < 2; ++n) {
         IrBlock *slow = irb_block(&b), *join = irb_block(&b);
         IrValue *base, *count;
-        IrValue *arr = irb_begin_access(&b, args[n], IR_ACCESS_MODIFY, n && test == UP_DYNAMIC);
-        emit_mut_guard(&b, &e, arr, slow, &base, &count, false);
+        IrValue *arr = irb_begin_access(&b, roots[n], IR_ACCESS_MODIFY, n && test == UP_DYNAMIC);
+        bool direct = mode != UP_TAGGED && (mode != UP_MIXED || n);
+        IrBlock *check = b.block;
+        IrValue *other = NULL;
+        if (mode == UP_OTHER_FIELD && n) {
+            IrValue *buf = irb_field(&b, roots[0], e.f_buf);
+            other = irb_field(&b, irb_field(&b, buf, e.f_stor), e.f_raw);
+        }
+        emit_mut_guard(&b, &e, arr, slow, &base, &count, direct);
+        if (other) {
+            IrInst *u = check->last->operands[0]->def;
+            u->operands[0]->uses--;
+            u->operands[0] = other;
+            other->uses++;
+        }
         IrValue *zero = irb_int(&b, e.i64_ty, 0);
         IrValue *idx = n && test == UP_INDEX ? zero : args[2];
         IrValue *bound = n && test == UP_COUNT ? args[2] : count;
@@ -2381,6 +2747,10 @@ static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test) {
     }
     irb_cond_br(&b, args[3], head, done);
     irb_at(&b, done);
+    if (local) {
+        irb_dealloc_stack(&b, storage);
+        irb_dealloc_stack(&b, roots[0]);
+    }
     irb_return(&b, NULL);
     b.f->stage = IR_CANONICAL;
     ir_preds(b.f);
@@ -2399,7 +2769,7 @@ static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test) {
         }
         if (stores == 2 && checks == 2) ++paths;
     }
-    if (test == UP_PAIR) {
+    if (test == UP_PAIR && mode <= UP_MIXED) {
         stats->hand_total++;
         ok &= paths == 1;
         if (ok) stats->hand_passed++;
@@ -2408,19 +2778,31 @@ static void check_update_path(TvArrayOptStats *stats, enum UpdateCase test) {
         ok &= paths == 0;
         if (ok) stats->planted_rejected++;
     }
-    if (!ok) fprintf(stderr, "FAIL paired update %u paths %u %s\n", test, paths,
+    if (!ok) fprintf(stderr, "FAIL paired update %u mode %u paths %u %s\n", test, mode, paths,
                      w->cx->refusals.count ? w->cx->refusals.items[0].text : "");
     world_free(w);
 }
 
 bool tv_run_loop_fp_opt_suite(TvArrayOptStats *stats) {
     memset(stats, 0, sizeof *stats);
-    for (enum WordCase t = WORD_XOR; t <= WORD_SIZE; ++t) {
-        bool ok = check_word_update(t);
-        if (t <= WORD_CARRY) { stats->hand_total++; stats->hand_passed += ok; }
+    for (enum RunCase t = RUN_XOR; t <= RUN_SIZE; ++t) {
+        bool ok = check_word_run(t);
+        if (t <= RUN_AND) { stats->hand_total++; stats->hand_passed += ok; }
         else { stats->planted_total++; stats->planted_rejected += ok; }
     }
-    for (enum UpdateCase t = UP_PAIR; t <= UP_SIZE; ++t) check_update_path(stats, t);
+    for (enum WordCase t = WORD_XOR; t <= WORD_SIZE; ++t) {
+        for (enum WordGuard g = WG_TAGGED; g <= (t == WORD_CARRY ? WG_GUARD : WG_SPLIT); ++g) {
+            bool ok = check_word_update(t, g);
+            if (t <= WORD_CARRY && g <= WG_SPLIT) { stats->hand_total++; stats->hand_passed += ok; }
+            else { stats->planted_total++; stats->planted_rejected += ok; }
+        }
+    }
+    for (enum UpdateCase t = UP_PAIR; t <= UP_SIZE; ++t) {
+        check_update_path(stats, t, UP_TAGGED);
+        check_update_path(stats, t, UP_DIRECT);
+        if (t != UP_ALIASABLE) check_update_path(stats, t, UP_LOCAL);
+    }
+    for (enum UpdateMode m = UP_MIXED; m <= UP_OTHER_FIELD; ++m) check_update_path(stats, UP_PAIR, m);
     for (enum OutputCase t = OUTPUT_PRIVATE; t <= OUTPUT_SIZE; ++t) {
         for (unsigned direct = 0; direct < 4; ++direct) check_output_store(stats, t, direct, false);
         check_output_store(stats, t, 0, true);
@@ -2460,6 +2842,7 @@ bool tv_run_loop_fp_opt_suite(TvArrayOptStats *stats) {
     check_maps(stats);
     for (GuardCase t = GUARD_IV; t <= GUARD_WRONG_EDGE; ++t) check_guarded_map(stats, t);
     for (RowCase t = ROW_RAW; t <= ROW_SIZE; ++t) check_guarded_dot(stats, t);
+    for (enum FieldMapCase t = FIELD_LINEAR; t <= FIELD_SIZE; ++t) check_field_map(stats, t);
     for (enum StrideCase t = STRIDE_SUM; t <= STRIDE_SIZE; ++t) check_strided_product(stats, t);
     for (enum DotPath t = DOT_DIRECT_FIRST; t <= DOT_HEADER_EFFECT; ++t) check_indexed_dot(stats, t);
     check_affine_index(stats, false);

@@ -8874,7 +8874,7 @@ static bool lp_is_nonnative_null_of(const IrValue *cond, const IrValue *bits) {
 
 /* Check whether an instruction inside a loop/region preserves uniqueness and
  * rawValue header bits of `raw_addr` (an array's BridgeStorage.rawValue field). */
-static bool lp_is_dom_uniq_safe_call(const IrInst *ins) {
+static bool lp_is_dom_uniq_safe_call(const IrInst *ins, bool allow_getter) {
     if (!ins || ins->op != IR_APPLY_OP || !ins->operand_count ||
         !ins->operands[0] || !ins->operands[0]->def ||
         ins->operands[0]->def->op != IR_FUNCTION_REF_OP ||
@@ -8882,13 +8882,13 @@ static bool lp_is_dom_uniq_safe_call(const IrInst *ins) {
         return false;
     const char *sym = ins->operands[0]->def->at.func->symbol;
     return strcmp(sym, "swift_isUniquelyReferenced_nonNull_native") == 0 ||
-           strcmp(sym, "$sSayxSicig") == 0;
+           (allow_getter && strcmp(sym, "$sSayxSicig") == 0);
 }
 
 static bool lp_inst_safe_for_dom_unique(const IrFunc *f, const IrInst *ins,
                                         const IrValue *raw_addr) {
     if (!ins) return true;
-    if (lp_is_dom_uniq_safe_call(ins)) return true;
+    if (lp_is_dom_uniq_safe_call(ins, true)) return true;
     if (ins->op == IR_BUILTIN_OP) {
         StrView bt = ins->at.text;
         if (is_pure_nontrapping_builtin(ins) ||
@@ -14893,12 +14893,31 @@ typedef struct UpdateBuffer {
 
 typedef struct UpdatePath {
     IrBlock *blocks[48];
+    const NatLoop *loop;
     UpdateBuffer buffers[4];
     uint32_t nblocks, nbufs;
     UpdateBuffer **bits, **counts;
     struct { UpdateBuffer *buf; const IrValue *idx; } checked[32];
     uint32_t nchecked;
 } UpdatePath;
+
+/* A private slot must already contain a record or array at loop entry.
+ * All effects on the selected path are checked by update_inst. In
+ * particular, an accessor that could detach a buffer stays on the slow path. */
+static bool update_root(const UpdatePath *p, IrFunc *f, IrValue *v) {
+    if (!v || !v->is_addr) return false;
+    if (v->def) {
+        if (!p->loop || v->def->op != IR_ALLOC_STACK_OP || is_in_loop(p->loop, v->def->block))
+            return false;
+        for (IrInst *i = v->def->next; i; i = i->next)
+            if (i->op == IR_STORE_OP && i->operands[1] == v &&
+                (i->at.flags & (IR_F_INIT | IR_F_TRIVIAL))) return true;
+        return false;
+    }
+    if (v->block != f->blocks.items[0]) return false;
+    uint32_t k = v->index - ir_sig_first_param(f->sig);
+    return k < f->sig->param_count && f->sig->params[k].conv == IR_INDIRECT_INOUT;
+}
 
 static UpdateBuffer *update_buffer(UpdatePath *p, IrFunc *f, IrValue *bits) {
     IrValue *root = NULL;
@@ -14914,6 +14933,8 @@ static UpdateBuffer *update_buffer(UpdatePath *p, IrFunc *f, IrValue *bits) {
             if (i->op == IR_STRUCT_ELEMENT_ADDR_OP && i->at.decl && depth < LP_MAX_PATH_DEPTH) {
                 fields[depth++] = i->at.decl;
                 if (depth == 3) array = i->operands[0];
+            } else if (i->op == IR_ALLOC_STACK_OP) {
+                break;
             } else if (i->op != IR_BEGIN_ACCESS_OP || (i->at.flags & IR_F_DYNAMIC)) {
                 return NULL;
             }
@@ -14925,10 +14946,7 @@ static UpdateBuffer *update_buffer(UpdatePath *p, IrFunc *f, IrValue *bits) {
             !is_builtin_ty(bits->def->operands[0]->ty, "BridgeObject")) return NULL;
     }
     if (!array || !lp_is_array_type(array->ty) || array->ty->as.nominal.arg_count != 1 ||
-        depth < 3 || !root || !root->is_addr || root->def || root->block != f->blocks.items[0])
-        return NULL;
-    uint32_t index = root->index - ir_sig_first_param(f->sig);
-    if (index >= f->sig->param_count || f->sig->params[index].conv != IR_INDIRECT_INOUT) return NULL;
+        depth < 3 || !update_root(p, f, root)) return NULL;
     for (uint32_t k = 0; k < p->nbufs; ++k) {
         UpdateBuffer *buf = &p->buffers[k];
         if (root == buf->root && same_dcl_chain(fields, depth, buf->fields, buf->depth)) return buf;
@@ -14939,6 +14957,9 @@ static UpdateBuffer *update_buffer(UpdatePath *p, IrFunc *f, IrValue *bits) {
         t->is.address_only || t->addressable || t->align > 16) return NULL;
     UpdateBuffer *buf = &p->buffers[p->nbufs++];
     buf->root = root;
+    /* Multi-buffer dispatch checks every tag before entering the clone,
+     * including headers whose original checks have already folded away. */
+    buf->native = p->loop != NULL;
     buf->depth = depth;
     buf->elem = array->ty->as.nominal.args[0];
     memcpy(buf->fields, fields, depth * sizeof(fields[0]));
@@ -14947,19 +14968,32 @@ static UpdateBuffer *update_buffer(UpdatePath *p, IrFunc *f, IrValue *bits) {
 
 /* Accept only a masked object pointer derived from a header read on this
  * path. A raw pointer from outside the loop could refer to stale storage. */
-static UpdateBuffer *update_base(UpdatePath *p, const IrValue *addr, int64_t offset) {
+static IrValue *update_object_bits(const IrValue *ptr) {
+    const IrInst *i = ptr->def;
+    int64_t n;
+    if (!i || i->op != IR_BUILTIN_OP || i->operand_count != 1) return NULL;
+    bool word = sv_eq_lit(i->at.text, "inttoptr_Word");
+    if (!word && !sv_eq_lit(i->at.text, "inttoptr_RawPointer")) return NULL;
+    i = i->operands[0]->def;
+    if (!i || i->op != IR_BUILTIN_OP || i->operand_count != 2 ||
+        !sv_eq_lit(i->at.text, word ? "and_Word" : "and_Int64") ||
+        !parse_i64_lit(i->operands[1], &n) || n != INT64_C(0x0ffffffffffffff8)) return NULL;
+    return i->operands[0];
+}
+
+static IrValue *update_base_bits(const IrValue *addr, int64_t offset) {
     const IrInst *i = addr->def;
     if (!i || i->op != IR_POINTER_TO_ADDRESS_OP) return NULL;
     i = i->operands[0]->def;
     int64_t n;
     if (!i || i->op != IR_INDEX_RAW_POINTER_OP || !parse_i64_lit(i->operands[1], &n) ||
         n != offset) return NULL;
-    i = i->operands[0]->def;
-    if (!i || i->op != IR_BUILTIN_OP || !sv_eq_lit(i->at.text, "inttoptr_RawPointer")) return NULL;
-    i = i->operands[0]->def;
-    if (!i || i->op != IR_BUILTIN_OP || !sv_eq_lit(i->at.text, "and_Int64") ||
-        !parse_i64_lit(i->operands[1], &n) || n != INT64_C(0x0ffffffffffffff8)) return NULL;
-    return p->bits[i->operands[0]->id];
+    return update_object_bits(i->operands[0]);
+}
+
+static UpdateBuffer *update_base(UpdatePath *p, const IrValue *addr, int64_t offset) {
+    IrValue *bits = update_base_bits(addr, offset);
+    return bits ? p->bits[bits->id] : NULL;
 }
 
 static bool update_access(UpdatePath *p, IrFunc *f, IrInst *i) {
@@ -15019,6 +15053,26 @@ static bool update_inst(UpdatePath *p, IrFunc *f, IrInst *i) {
     }
 }
 
+/* A folded native-storage test leaves a single uniqueness branch. Match
+ * its address or the exact masked pointer, never just its result type. */
+static IrInst *update_unique_test(IrInst *t) {
+    if (t->op != IR_COND_BR_OP || t->operand_count != 1 || t->operands[0]->uses != 1)
+        return NULL;
+    IrInst *i = t->operands[0]->def;
+    if (!i || i != t->prev || i->result_count != 1) return NULL;
+    if (i->op == IR_IS_UNIQUE_OP && i->operand_count == 1) return i;
+    return i->operand_count == 2 && !(i->at.flags & IR_F_AWAIT) &&
+           lp_is_dom_uniq_safe_call(i, false) ? i : NULL;
+}
+
+static IrValue *update_unique_bits(IrInst *test, IrInst *before) {
+    if (test->op == IR_APPLY_OP) return update_object_bits(test->operands[1]);
+    for (IrInst *i = before->prev; i; i = i->prev)
+        if (i->op == IR_LOAD_OP && lp_bridge_bits_slot(i->operands[0]) == test->operands[0])
+            return i->results[0];
+    return NULL;
+}
+
 static bool update_plan(IrFunc *f, NatLoop *l, UpdatePath *p) {
     IrBlock *bb = l->header;
     for (;;) {
@@ -15029,19 +15083,28 @@ static bool update_plan(IrFunc *f, NatLoop *l, UpdatePath *p) {
         for (uint32_t k = 0; k < bb->params.count; ++k)
             if (bb->params.items[k]->own != IR_NONE || bb->params.items[k]->is_addr) return false;
         IrInst *t = bb->last;
+        IrInst *test = update_unique_test(t);
         for (IrInst *i = bb->first; i != t; i = i->next)
-            if (!update_inst(p, f, i)) return false;
+            if (i != test && !update_inst(p, f, i)) return false;
         if (t->op == IR_BR_OP) {
             bb = t->at.succs[0].block;
             continue;
         }
         if (t->op != IR_COND_BR_OP) return false;
         IrBlock *yes = t->at.succs[0].block, *no = t->at.succs[1].block;
-        if ((yes == l->header && !is_in_loop(l, no)) ||
-            (no == l->header && !is_in_loop(l, yes))) break;
+        if (!test && ((yes == l->header && !is_in_loop(l, no)) ||
+                      (no == l->header && !is_in_loop(l, yes)))) break;
+        if (t->operand_count != 1 || !is_in_loop(l, yes) || !is_in_loop(l, no)) return false;
+        if (test) {
+            IrValue *raw = update_unique_bits(test, test);
+            UpdateBuffer *buf = raw ? p->bits[raw->id] : NULL;
+            if (!buf || yes == no) return false;
+            buf->unique = true;
+            bb = yes;
+            continue;
+        }
         const IrValue *bits;
-        if (t->operand_count != 1 || !is_in_loop(l, yes) || !is_in_loop(l, no) ||
-            !is_nonnative_or_cond(t->operands[0], &bits)) return false;
+        if (!is_nonnative_or_cond(t->operands[0], &bits)) return false;
         UpdateBuffer *buf = p->bits[bits->id];
         if (!buf) return false;
         buf->native = true;
@@ -15074,7 +15137,7 @@ static bool update_plan(IrFunc *f, NatLoop *l, UpdatePath *p) {
     return true;
 }
 
-static void update_guard(IrB *b, UpdateBuffer *buf, IrBlock *slow) {
+static IrValue *update_guard(IrB *b, UpdateBuffer *buf, IrBlock *slow) {
     const Ty *i64 = ty_builtin(b->m->cx, "Int64"), *i1 = ty_builtin(b->m->cx, "Int1");
     IrValue *raw = buf->root;
     for (uint32_t n = buf->depth; n; --n) raw = irb_field(b, raw, buf->fields[n - 1]);
@@ -15100,6 +15163,7 @@ static void update_guard(IrB *b, UpdateBuffer *buf, IrBlock *slow) {
                           NULL, NULL, 0)->results[0];
     buf->count = irb_load(b, irb_cast(b, IR_POINTER_TO_ADDRESS_OP, a, i64), IR_F_TRIVIAL);
     buf->bits = bits;
+    return base;
 }
 
 static bool version_multi_update(IrModule *m, IrFunc *f, NatLoop *l, Arena *arena) {
@@ -15108,18 +15172,15 @@ static bool version_multi_update(IrModule *m, IrFunc *f, NatLoop *l, Arena *aren
         f->sig->coro != IR_CORO_NONE || !l->preheader || l->latches.count != 1 ||
         l->blocks.count < 6 || l->inst_count > 512 || f->block_count + 12 >= LP_MAX_BLOCKS)
         return false;
-    bool inout = false;
-    for (uint32_t k = 0; k < f->sig->param_count; ++k)
-        if (f->sig->params[k].conv == IR_INDIRECT_INOUT) { inout = true; break; }
-    if (!inout) return false;
     uint32_t guards = 0;
     for (uint32_t k = 0; k < l->blocks.count; ++k) {
         IrInst *t = l->blocks.items[k]->last;
-        if (t->op == IR_COND_BR_OP && is_nonnative_or_cond(t->operands[0], NULL)) ++guards;
+        if (t->op == IR_COND_BR_OP &&
+            (is_nonnative_or_cond(t->operands[0], NULL) || update_unique_test(t))) ++guards;
     }
     if (guards < 2) return false;
     uint32_t vc = f->value_count, bc = f->block_count;
-    UpdatePath p = {.bits = ONE_NEW_N(arena, UpdateBuffer *, vc),
+    UpdatePath p = {.loop = l, .bits = ONE_NEW_N(arena, UpdateBuffer *, vc),
                     .counts = ONE_NEW_N(arena, UpdateBuffer *, vc)};
     if (!update_plan(f, l, &p)) return false;
     IrBlock *head = l->header;
@@ -15417,11 +15478,13 @@ static IrValue *chunk_source(IrValue *part, IrValue *iv, uint32_t trips) {
 }
 
 typedef struct {
-    IrValue *iv, *index, *limit, *count, *cursor, *carried, *addr, *word;
-    IrInst *advance, *next, *overflow, *read;
-    IrBlock *head, *test, *gate, *mid, *fast, *slow, *back;
-    const char *op;
-    unsigned trips;
+    UpdateBuffer buffer;
+    IrValue *iv, *index, *limit, *count, *cursor, *carried, *addr, *word, *step;
+    IrInst *advance, *next, *overflow, *read, *limit_bits, *limit_root;
+    IrBlock *head, *test, *gate, *mid, *fast, *slow, *back, *wide;
+    IrBuiltin op;
+    unsigned trips, carry;
+    bool packed;
 } WordUpdate;
 
 static IrValue *static_root(IrValue *a) {
@@ -15446,28 +15509,51 @@ static bool plus_one(IrInst *add, IrValue *v) {
 
 /* A bound can be invariant in its own right, or a read of a stored
  * header field of the very same buffer. Only the tail elements change. */
-static bool stable_update_limit(NatLoop *l, IrValue *limit, UpdateBuffer *buf) {
+static bool stable_update_limit(NatLoop *l, WordUpdate *u, UpdateBuffer *buf) {
+    IrValue *limit = u->limit;
     if (is_val_invariant(l, limit)) return true;
     IrInst *read = scalar_load(limit);
     if (!read || read->block != l->header) return false;
     IrValue *v = static_root(read->operands[0]);
-    while (v->def && v->def->op == IR_STRUCT_ELEMENT_ADDR_OP)
-        v = static_root(v->def->operands[0]);
-    if (!v->def || v->def->op != IR_REF_ELEMENT_ADDR_OP || !v->def->at.decl) return false;
-    const Dcl *field = v->def->at.decl, *owner = field->parent;
-    if (!owner || owner->kind != DCL_CLASS || owner->parent != ty_decl(buf->root->ty)->parent ||
-        !sv_eq_lit(owner->name, "__ContiguousArrayStorageBase") ||
-        !sv_eq_lit(field->name, "countAndCapacity")) return false;
-    IrInst *cast = v->def->operands[0]->def;
-    if (!cast || cast->op != IR_UNCHECKED_REF_CAST_OP) return false;
-    v = cast->operands[0];
+    IrValue *bits = update_base_bits(v, 16);
+    if (bits) {
+        if (!update_bi(bits->def, "castBitPatternFromBridgeObject") ||
+            bits->def->operand_count != 1) return false;
+        u->limit_bits = bits->def;
+        v = bits->def->operands[0];
+    } else {
+        while (v->def && v->def->op == IR_STRUCT_ELEMENT_ADDR_OP)
+            v = static_root(v->def->operands[0]);
+        if (!v->def || v->def->op != IR_REF_ELEMENT_ADDR_OP || !v->def->at.decl) return false;
+        const Dcl *field = v->def->at.decl, *owner = field->parent;
+        if (!owner || owner->kind != DCL_CLASS || owner->parent != ty_decl(buf->root->ty)->parent ||
+            !sv_eq_lit(owner->name, "__ContiguousArrayStorageBase") ||
+            !sv_eq_lit(field->name, "countAndCapacity")) return false;
+        IrInst *cast = v->def->operands[0]->def;
+        if (!cast || cast->op != IR_UNCHECKED_REF_CAST_OP) return false;
+        v = cast->operands[0];
+    }
     for (unsigned i = 0; i < buf->depth; ++i) {
         if (!v->def || v->def->op != IR_STRUCT_EXTRACT_OP || v->def->at.decl != buf->fields[i])
             return false;
         v = v->def->operands[0];
     }
-    return v->def && v->def->op == IR_LOAD_BORROW_OP &&
-           static_root(v->def->operands[0]) == buf->root;
+    if (!v->def || (v->def->op != IR_LOAD_BORROW_OP &&
+        !(v->def->op == IR_LOAD_OP && (v->def->at.flags & IR_F_TRIVIAL))) ||
+        static_root(v->def->operands[0]) != buf->root) return false;
+    u->limit_root = v->def;
+    return true;
+}
+
+static bool word_op(WordUpdate *u, const IrInst *op) {
+    if (!op || op->op != IR_BUILTIN_OP || op->operand_count != 2 || op->result_count != 1) return false;
+    u->op = ir_find_builtin(op->at.text);
+    return u->op == IR_BI_AND || u->op == IR_BI_OR || u->op == IR_BI_XOR;
+}
+
+static bool word_delta(const WordUpdate *u, const IrValue *step) {
+    int64_t n;
+    return u->step ? step == u->step : parse_i64_lit(step, &n) && n == 1;
 }
 
 static bool match_word_store(NatLoop *l, WordUpdate *u, IrInst *store) {
@@ -15475,13 +15561,7 @@ static bool match_word_store(NatLoop *l, WordUpdate *u, IrInst *store) {
     if (out->def && out->def->op == IR_STRUCT_OP && out->def->operand_count == 1)
         out = out->def->operands[0];
     IrInst *op = out->def;
-    if (!op || op->op != IR_BUILTIN_OP || op->operand_count != 2) return false;
-    switch (ir_find_builtin(op->at.text)) {
-    case IR_BI_AND: u->op = "and_"; break;
-    case IR_BI_OR: u->op = "or_"; break;
-    case IR_BI_XOR: u->op = "xor_"; break;
-    default: return false;
-    }
+    if (!word_op(u, op)) return false;
     u->addr = store->operands[1];
     for (unsigned k = 0; k < 2; ++k) {
         IrInst *load = scalar_load(op->operands[k]);
@@ -15507,9 +15587,11 @@ static bool match_word_store(NatLoop *l, WordUpdate *u, IrInst *store) {
 static bool chunk_blocks(NatLoop *l, WordUpdate *u, UpdatePath *p) {
     IrBlock *head = l->header;
     IrFunc *f = head->func;
-    /* Two possible exits followed by a native/unique guard diamond
-     * and a common latch. Every successful path must reach this latch. */
-    if (l->blocks.count != 7 || l->latches.count != 1 || l->inst_count > 200 ||
+    /* An already packed loop has a second branch for whole words.
+     * Both forms must return to the same latch. */
+    uint32_t blocks = l->blocks.count;
+    if ((u->packed ? blocks != 8 : blocks != 7 && blocks != 6) ||
+        l->latches.count != 1 || l->inst_count > 200 ||
         (head->params.count != 1 && head->params.count != 2) || head->last->op != IR_COND_BR_OP)
         return false;
     if (head->params.count == 2) u->carried = head->params.items[1];
@@ -15518,27 +15600,45 @@ static bool chunk_blocks(NatLoop *l, WordUpdate *u, UpdatePath *p) {
     u->test = head->last->at.succs[0].block;
     if (!is_in_loop(l, u->test) || is_in_loop(l, head->last->at.succs[1].block) ||
         u->test->last->op != IR_COND_BR_OP || is_in_loop(l, u->test->last->at.succs[1].block) ||
-        u->back->preds.count != 2 || u->back->last->op != IR_BR_OP) return false;
+        u->back->last->op != IR_BR_OP) return false;
     u->gate = u->test->last->at.succs[0].block;
     IrInst *t = u->gate->last;
+    if (!is_in_loop(l, u->gate)) return false;
+    /* Simplifying a tag check can leave a plain edge to the uniqueness
+     * test until the next control-flow pass joins the two blocks. */
+    if (t->op == IR_BR_OP && !t->operand_count) {
+        u->mid = t->at.succs[0].block;
+        if (!is_in_loop(l, u->mid)) return false;
+        t = u->mid->last;
+    }
+    if (t->op != IR_COND_BR_OP) return false;
     const IrValue *bits;
-    if (!is_in_loop(l, u->gate) || t->op != IR_COND_BR_OP ||
-        !is_nonnative_or_cond(t->operands[0], &bits) || !bits->def ||
-        bits->def->op != IR_LOAD_OP || bits->def->block != u->gate) return false;
-    u->slow = t->at.succs[0].block;
-    u->mid = t->at.succs[1].block;
-    IrValue *raw;
-    if (u->slow->params.count > (unsigned)(u->carried != NULL) ||
-        !match_is_unique_mid_bb(u->mid, u->slow, bits, &raw, &u->fast, u->slow->params.count) ||
-        (raw && lp_bridge_bits_slot(bits->def->operands[0]) != raw) ||
-        u->fast->last->op != IR_BR_OP || u->fast->last->at.succs[0].block != u->back ||
+    IrInst *direct = update_unique_test(t);
+    if (direct) {
+        bits = update_unique_bits(direct, u->mid ? u->gate->last : direct);
+        u->fast = t->at.succs[0].block;
+        u->slow = t->at.succs[1].block;
+    } else {
+        if (u->mid || !is_nonnative_or_cond(t->operands[0], &bits) ||
+            !bits->def || bits->def->op != IR_LOAD_OP) return false;
+        u->slow = t->at.succs[0].block;
+        u->mid = t->at.succs[1].block;
+        IrValue *raw;
+        if (!match_is_unique_mid_bb(u->mid, u->slow, bits, &raw, &u->fast, u->slow->params.count) ||
+            (raw && lp_bridge_bits_slot(bits->def->operands[0]) != raw)) return false;
+    }
+    if (!bits || !bits->def || bits->def->op != IR_LOAD_OP || bits->def->block != u->gate ||
+        u->slow->params.count > (unsigned)(u->carried != NULL) ||
+        (!u->packed && (u->fast->last->op != IR_BR_OP || u->fast->last->at.succs[0].block != u->back)) ||
         u->slow->last->op != IR_BR_OP || u->slow->last->at.succs[0].block != u->back)
         return false;
     IrBlock *body[] = {u->test, u->gate, u->mid, u->fast, u->slow, u->back};
     for (unsigned k = 0; k < 6; ++k) {
         IrBlock *bb = body[k];
+        if (!bb) continue;
+        unsigned preds = bb == u->back ? 2u + u->packed : (bb == u->slow && !direct) ? 2u : 1u;
         if (!is_in_loop(l, bb) || bb == head || (k < 4 && bb->params.count) ||
-            bb->preds.count != (k < 4 ? 1u : 2u)) return false;
+            bb->preds.count != preds) return false;
         for (unsigned j = 0; j < k; ++j) if (bb == body[j]) return false;
     }
     IrInst *range = head->last->operands[0]->def, *bound = u->test->last->operands[0]->def;
@@ -15551,14 +15651,27 @@ static bool chunk_blocks(NatLoop *l, WordUpdate *u, UpdatePath *p) {
     u->index = range->operands[0];
     u->limit = range->operands[1];
     u->next = lp_unwrap_int(u->back->last->operands[0])->def;
-    if (lp_unwrap_int(u->iv) != head->params.items[0] || !plus_one(u->next, u->iv) ||
+    if (u->packed) {
+        if (u->mid || !direct || direct->op != IR_IS_UNIQUE_OP || !u->carried || u->back->params.count != 2 ||
+            u->fast->last->op != IR_COND_BR_OP) return false;
+        u->wide = u->fast->last->at.succs[0].block;
+        IrInst *br = u->wide->last;
+        if (!is_in_loop(l, u->wide) || u->wide->params.count || u->wide->preds.count != 1 ||
+            br->op != IR_BR_OP || br->at.succs[0].block != u->back || br->operand_count != 2) return false;
+        u->carry = br->operands[0] == u->carried ? 0 : 1;
+        if (br->operands[u->carry] != u->carried || !parse_i64_lit(br->operands[1 - u->carry], &trips) ||
+            trips != u->trips) return false;
+        u->step = u->back->params.items[1 - u->carry];
+    }
+    if (lp_unwrap_int(u->iv) != head->params.items[0] || !update_bi(u->next, "add_Int64") ||
+        u->next->operands[0] != u->iv || !word_delta(u, u->next->operands[1]) ||
         u->next->block != u->back || u->next->results[0]->uses != 1) return false;
-    if (u->back->params.count != (unsigned)(u->carried != NULL)) return false;
+    if (u->back->params.count != (unsigned)(u->carried != NULL) + u->packed) return false;
     if (u->carried) {
         /* The promoted cursor is passed by value on the checked edge,
          * written through at the latch, and carried back to the test. */
         IrValue *updated = u->back->last->operands[1];
-        if (lp_unwrap_int(u->index) != u->carried || u->fast->last->operands[0] != u->carried ||
+        if (lp_unwrap_int(u->index) != u->carried || (!u->packed && u->fast->last->operands[0] != u->carried) ||
             updated->own != IR_NONE || updated->is_addr || !updated->def ||
             updated->def->block != u->back) return false;
         for (IrInst *i = u->back->first; i; i = i->next)
@@ -15573,9 +15686,56 @@ static bool chunk_blocks(NatLoop *l, WordUpdate *u, UpdatePath *p) {
     uint32_t n = u->cursor->index - ir_sig_first_param(f->sig);
     if (n >= f->sig->param_count || f->sig->params[n].conv != IR_INDIRECT_INOUT) return false;
     UpdateBuffer *buf = update_buffer(p, f, (IrValue *)bits);
-    if (!buf || buf->depth != 3 || !stable_update_limit(l, u->limit, buf)) return false;
+    if (!buf || buf->depth != 3 || !stable_update_limit(l, u, buf)) return false;
     buf->native = buf->unique = true;
+    u->buffer = *buf;
     return true;
+}
+
+/* A previously packed word contributes one complete store. The record
+ * check implies both bounds, a zero initial lane and natural alignment. */
+static bool packed_word_store(WordUpdate *u, UpdatePath *p) {
+    IrBlock *wide = u->wide;
+    IrInst *cast = wide->first;
+    if (!cast || cast->op != IR_POINTER_TO_ADDRESS_OP ||
+        !unary_use(cast->next, IR_LOAD_OP, cast->results[0]) || !(cast->next->at.flags & IR_F_TRIVIAL))
+        return false;
+    IrValue *rp = cast->operands[0];
+    IrInst *op = cast->next->next, *store = wide->last->prev;
+    if (!word_op(u, op) || op->operands[0] != cast->next->results[0] ||
+        op->next != store || store->op != IR_STORE_OP || !(store->at.flags & IR_F_TRIVIAL) ||
+        store->operands[0] != op->results[0] || store->operands[1] != cast->results[0] ||
+        !rp->def || rp->def->op != IR_ADDRESS_TO_POINTER_OP) return false;
+    u->read = cast->next;
+    u->word = op->operands[1];
+    u->addr = rp->def->operands[0];
+    IrInst *idx = u->addr->def;
+    if (!idx || idx->op != IR_INDEX_ADDR_OP || u->addr->ty != u->buffer.elem ||
+        p->checked[0].idx != idx->operands[1] || update_base(p, idx->operands[0], 32) != p->checked[0].buf)
+        return false;
+    unsigned bits;
+    const TlInfo *elt = tl_info(wide->func->module->cx, u->addr->ty, wide->func->generics);
+    if (!builtin_int_bits(u->word->ty, &bits) || !elt || !elt->fixed || elt->raw_layout ||
+        elt->size != elt->stride || bits != u->trips * elt->size * 8) return false;
+    IrInst *guard = u->fast->last->operands[0]->def;
+    int64_t n;
+    IrValue *limits[] = {u->count, u->limit};
+    for (unsigned k = 0; k < 2; ++k) {
+        if (!update_bi(guard, "and_Int1")) return false;
+        IrInst *cmp = guard->operands[1]->def;
+        if (!update_bi(cmp, "cmp_ule_Int64") || cmp->operands[1] != limits[k]) return false;
+        IrInst *add = cmp->operands[0]->def;
+        if (!update_bi(add, "add_Int64") || add->operands[0] != u->index ||
+            !parse_i64_lit(add->operands[1], &n) || n != u->trips) return false;
+        guard = guard->operands[0]->def;
+    }
+    if (!update_bi(guard, "cmp_eq_Int64") || !parse_i64_lit(guard->operands[1], &n) || n) return false;
+    IrInst *flags = guard->operands[0]->def;
+    if (!update_bi(flags, "or_Int64") || flags->operands[1] != u->iv) return false;
+    IrInst *mask = flags->operands[0]->def;
+    if (!update_bi(mask, "and_Int64") || !parse_i64_lit(mask->operands[1], &n) || n != bits / 8 - 1) return false;
+    IrInst *ptr = mask->operands[0]->def;
+    return update_bi(ptr, "ptrtoint_Int64") && ptr->operands[0] == rp;
 }
 
 /* The scalar cursor must be exclusive and independent of the buffer.
@@ -15592,8 +15752,10 @@ static bool match_word_update(NatLoop *l, WordUpdate *u, Arena *arena) {
     IrBlock *path[] = {u->head, u->test, u->gate, u->mid, u->fast, u->back};
     for (unsigned k = 0; k < 6; ++k) {
         IrBlock *bb = path[k];
+        if (!bb) continue;
         for (IrInst *i = bb->first; i != bb->last; i = i->next) {
-            if (bb == u->mid && i == bb->last->operands[0]->def) continue;
+            if (i == u->limit_bits || i == u->limit_root) continue;
+            if (bb == (u->mid ? u->mid : u->gate) && i == bb->last->operands[0]->def) continue;
             if (i->op == IR_REF_ELEMENT_ADDR_OP || i->op == IR_UNCHECKED_REF_CAST_OP ||
                 i->op == IR_WITNESS_METHOD_OP) {
                 if (i->result_count != 1 || i->results[0]->own == IR_OWNED) return false;
@@ -15633,8 +15795,10 @@ static bool match_word_update(NatLoop *l, WordUpdate *u, Arena *arena) {
             if (!update_inst(&p, f, i)) return false;
         }
     }
-    if (!cursor || !store || !u->count || p.nbufs != 1 || p.nchecked != 1 ||
-        !match_word_store(l, u, store)) return false;
+    if (!cursor || !u->count || p.nbufs != 1 || p.nchecked != 1) return false;
+    if (u->packed) {
+        if (store || !packed_word_store(u, &p)) return false;
+    } else if (!store || !match_word_store(l, u, store)) return false;
     IrValue *subscript = u->addr->def->operands[1];
     if (!u->carried || lp_unwrap_int(subscript) != u->carried) {
         IrInst *index = scalar_load(subscript);
@@ -15643,11 +15807,11 @@ static bool match_word_update(NatLoop *l, WordUpdate *u, Arena *arena) {
             (u->carried || static_root(index->operands[0]) != u->cursor)) return false;
     }
     u->advance = lp_unwrap_int(cursor->operands[0])->def;
-    if (!u->advance || u->advance->block != u->back || !u->advance->operand_count ||
-        !plus_one(u->advance, u->advance->operands[0])) return false;
+    if (!update_bi(u->advance, "add_Int64") || u->advance->block != u->back ||
+        !word_delta(u, u->advance->operands[1])) return false;
     IrValue *current = u->advance->operands[0];
     if (u->carried) {
-        if (lp_unwrap_int(current) != u->back->params.items[0] ||
+        if (lp_unwrap_int(current) != u->back->params.items[u->carry] ||
             cursor->operands[0] != u->back->last->operands[1]) return false;
     } else {
         IrInst *load = scalar_load(current);
@@ -15655,12 +15819,184 @@ static bool match_word_update(NatLoop *l, WordUpdate *u, Arena *arena) {
     }
     if (checked) {
         u->overflow = checked->operands[0]->def;
-        int64_t n;
         if (!update_bi(u->overflow, "sadd_with_overflow_Int64") ||
             u->overflow->block != u->back || u->overflow->operands[0] != current ||
-            !parse_i64_lit(u->overflow->operands[1], &n) || n != 1 ||
+            !word_delta(u, u->overflow->operands[1]) ||
             u->overflow->results[0]->uses != 1) return false;
     }
+    return true;
+}
+
+/* A run of updates may consume consecutive words of one value. Require
+ * the exact representation before reading that value as packed lanes. */
+static IrValue *word_record(IrFunc *f, WordUpdate *u, unsigned index, unsigned width) {
+    IrInst *i = u->word->def;
+    if (i && i->op == IR_STRUCT_EXTRACT_OP) {
+        if (!vector_record_layout(f->module->cx, f->generics, i->operands[0]->ty,
+                                  i->at.decl, width)) return NULL;
+        i = i->operands[0]->def;
+    }
+    if (!i || i->op != IR_TUPLE_EXTRACT_OP || i->at.index != index) return NULL;
+    IrValue *v = i->operands[0];
+    if (!ty_is(v->ty, TY_TUPLE) || v->own != IR_NONE || v->is_addr || def_block(v) != f->blocks.items[0])
+        return NULL;
+    const TlInfo *t = tl_info(f->module->cx, v->ty, f->generics);
+    uint32_t off, n = v->ty->as.tuple.count;
+    if (!t || !t->fixed || !t->is.known || !t->is.trivial || t->is.address_only ||
+        t->addressable || t->raw_layout || n < 2 || n > 64 || t->size != n * width ||
+        t->size != t->stride || t->size % 16 || t->size > 128 ||
+        !tl_field_offset(f->module->cx, v->ty, NULL, index, f->generics, &off) ||
+        off != index * width) return NULL;
+    return v;
+}
+
+/* Account for the accesses between two updates. The only data flowing
+ * into the next loop is a fresh read of the same exclusive cursor. */
+static bool word_link(WordUpdate *u, IrBlock *pre, IrBlock *exit, IrValue **cursor) {
+    IrInst *i = exit->first;
+    if (!i || i->op != IR_END_ACCESS_OP || !i->operands[0]->def || i->operands[0]->def->block != pre ||
+        !static_access_of(i->operands[0]->def, u->cursor, IR_ACCESS_MODIFY)) return false;
+    IrValue *pos = i->operands[0];
+    i = i->next;
+    if (!i || i->op != IR_END_ACCESS_OP || !i->operands[0]->def || i->operands[0]->def->block != pre ||
+        !static_access_of(i->operands[0]->def, u->buffer.root, IR_ACCESS_MODIFY)) return false;
+    IrValue *array = i->operands[0];
+    bool first = pre == pre->func->blocks.items[0];
+    for (IrInst *p = pre->first; p != pre->last; p = p->next) {
+        if (p == pos->def || p == array->def) continue;
+        if (first && unary_use(p, IR_LOAD_OP, pos) && (p->at.flags & IR_F_TRIVIAL) && !*cursor) {
+            *cursor = p->results[0];
+            continue;
+        }
+        if (p->result_count != 1 || p->results[0]->own != IR_NONE ||
+            (p->op != IR_INTEGER_LITERAL_OP && p->op != IR_STRUCT_OP &&
+             p->op != IR_STRUCT_EXTRACT_OP && p->op != IR_TUPLE_EXTRACT_OP)) return false;
+    }
+    if (!*cursor || pre->last->operands[1] != *cursor) return false;
+    *cursor = NULL;
+    if (exit->last->op == IR_BR_OP) return i->next == exit->last;
+    if (exit->last->op != IR_COND_BR_OP || exit->last->operand_count != 1) return false;
+    for (i = i->next; i != exit->last; i = i->next) {
+        if (i->result_count && i->results[0]->own == IR_OWNED) return false;
+        switch (i->op) {
+        case IR_BEGIN_ACCESS_OP:
+            if (!static_access_of(i, u->cursor, IR_ACCESS_READ) &&
+                !static_access_of(i, u->buffer.root, IR_ACCESS_READ)) return false;
+            break;
+        case IR_END_ACCESS_OP: case IR_END_BORROW_OP:
+            if (def_block(i->operands[0]) != exit) return false;
+            break;
+        case IR_LOAD_OP:
+            if (*cursor || !(i->at.flags & IR_F_TRIVIAL) || static_root(i->operands[0]) != u->cursor)
+                return false;
+            *cursor = i->results[0];
+            break;
+        case IR_LOAD_BORROW_OP:
+            if (static_root(i->operands[0]) != u->buffer.root) return false;
+            break;
+        case IR_STRUCT_EXTRACT_OP: case IR_INTEGER_LITERAL_OP:
+        case IR_INDEX_RAW_POINTER_OP: case IR_POINTER_TO_ADDRESS_OP: break;
+        case IR_BUILTIN_OP:
+            if (!update_bi(i, "castBitPatternFromBridgeObject") && !is_pure_nontrapping_builtin(i)) return false;
+            break;
+        default: return false;
+        }
+    }
+    IrInst *test = exit->last->operands[0]->def;
+    return *cursor && update_bi(test, "cmp_eq_Int64") && test->operands[1] == u->limit &&
+           lp_unwrap_int(test->operands[0]) == *cursor;
+}
+
+/* If every slice fits, a single native storage check covers the whole
+ * record. Keep the original loops for partial and shared destinations. */
+static bool version_word_run(IrModule *m, IrFunc *f, NatLoop *loops, uint32_t count, Arena *arena) {
+    if (count < 2 || f->sig->async || f->sig->coro != IR_CORO_NONE || f->sig->error ||
+        f->block_count + 4 >= LP_MAX_BLOCKS) return false;
+    IrBlock *entry = f->blocks.items[0], *pre = entry, *done = NULL;
+    IrValue *tuple = NULL, *cursor = NULL;
+    WordUpdate first = {0};
+    unsigned width = 0, n = 0;
+    for (;;) {
+        if (pre->last->op != IR_BR_OP || pre->last->operand_count != 2) return false;
+        int64_t start;
+        if (!parse_i64_lit(lp_unwrap_int(pre->last->operands[0]), &start) || start) return false;
+        IrBlock *head = pre->last->at.succs[0].block;
+        NatLoop *l = NULL;
+        for (unsigned k = 0; k < count; ++k)
+            if (loops[k].header == head) l = &loops[k];
+        WordUpdate u = {.packed = true};
+        if (!l || head->preds.count != 2 || !match_word_update(l, &u, arena) ||
+            !u.limit_bits || u.buffer.root == u.cursor) return false;
+        IrBlock *exit = head->last->at.succs[1].block;
+        if (exit != u.test->last->at.succs[1].block || exit->params.count || exit->preds.count != 2 ||
+            !word_link(&u, pre, exit, &cursor)) return false;
+        if (!n) {
+            unsigned bits;
+            if (!builtin_int_bits(u.word->ty, &bits) || (bits != 16 && bits != 32 && bits != 64)) return false;
+            width = bits / 8;
+            first = u;
+            tuple = word_record(f, &u, n, width);
+            if (!tuple || !cursor) return false;
+            done = exit->last->at.succs[0].block;
+            if (done->params.count || done->first != done->last || done->last->op != IR_RETURN_OP ||
+                done->last->operand_count) return false;
+        } else if (u.cursor != first.cursor || u.buffer.root != first.buffer.root ||
+                   !same_dcl_chain(u.buffer.fields, u.buffer.depth, first.buffer.fields, first.buffer.depth) ||
+                   u.trips != first.trips || u.word->ty != first.word->ty || u.op != first.op ||
+                   word_record(f, &u, n, width) != tuple || exit->last->at.succs[0].block != done)
+            return false;
+        ++n;
+        if (!cursor) break;
+        if (n >= tuple->ty->as.tuple.count) return false;
+        pre = exit->last->at.succs[1].block;
+        if (pre->preds.count != 1 || pre->params.count) return false;
+    }
+    if (tuple->ty->as.tuple.count != n) return false;
+
+    IrValue *initial = entry->last->operands[1];
+    const Ty *i64 = ty_builtin(m->cx, "Int64"), *bit = ty_builtin(m->cx, "Int1");
+    const Dcl *field = NULL;
+    if (initial->ty != i64 && (!is_single_field_trivial_struct(m->cx, initial->ty, &field) ||
+        ty_of_member(m->cx, initial->ty, field, NULL) != i64)) return false;
+    IrInst *cleanup = first.head->last->at.succs[1].block->first;
+    IrValue *pos = cleanup->operands[0], *array = cleanup->next->operands[0];
+    IrB b = {.f = f, .m = m, .loc = first.read->loc, .implicit = true};
+    IrBlock *slow = irb_block(&b), *fast = irb_block(&b);
+    append_inst_to_block(entry->last, slow);
+    irb_at(&b, entry);
+    UpdateBuffer buf = first.buffer;
+    buf.root = array;
+    IrValue *storage = update_guard(&b, &buf, slow);
+    /* Comparing both endpoints as unsigned rejects a negative cursor
+     * even if adding the record length would wrap it back into range. */
+    IrValue *start = field ? irb_field(&b, initial, field) : initial;
+    IrValue *len = irb_int(&b, i64, n * first.trips);
+    IrValue *end = emit_bi(&b, NULL, "add_Int64", i64, (IrValue *[]){start, len}, 2);
+    IrValue *lo = emit_bi(&b, NULL, "cmp_ult_Int64", bit, (IrValue *[]){start, buf.count}, 2);
+    IrValue *hi = emit_bi(&b, NULL, "cmp_ule_Int64", bit, (IrValue *[]){end, buf.count}, 2);
+    IrValue *ok = emit_bi(&b, NULL, "and_Int1", bit, (IrValue *[]){lo, hi}, 2);
+    /* The payload starts on a word boundary and all subsequent offsets
+     * are whole words. One alignment test covers every packed edge. */
+    IrValue *mask = irb_int(&b, i64, first.trips - 1);
+    IrValue *low = emit_bi(&b, NULL, "and_Int64", i64, (IrValue *[]){start, mask}, 2);
+    IrValue *aligned = emit_bi(&b, NULL, "cmp_eq_Int64", bit, (IrValue *[]){low, irb_int(&b, i64, 0)}, 2);
+    ok = emit_bi(&b, NULL, "and_Int1", bit, (IrValue *[]){ok, aligned}, 2);
+    irb_cond_br(&b, ok, fast, slow);
+    irb_at(&b, fast);
+    IrValue *off = irb_int(&b, i64, 32);
+    IrValue *data = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){storage, off}, 2,
+                             NULL, NULL, 0)->results[0];
+    IrValue *base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, data, buf.elem);
+    IrValue *addr[] = {irb_index_addr(&b, base, start), irb_alloc_stack(&b, tuple->ty, NULL)};
+    irb_store(&b, tuple, addr[1], IR_F_TRIVIAL);
+    irb_dealloc_stack(&b, addr[1]);
+    /* Insert the packed read and write immediately before deallocation. */
+    emit_local_map(m, fast->last, addr, 0, n * width, width, false, first.op, "");
+    IrValue *next = field ? irb_struct(&b, initial->ty, &end, 1) : end;
+    irb_store(&b, next, pos, IR_F_TRIVIAL);
+    irb_end_access(&b, pos);
+    irb_end_access(&b, array);
+    irb_br(&b, done, NULL, 0);
     return true;
 }
 
@@ -15714,7 +16050,8 @@ static bool version_word_update(IrModule *m, IrFunc *f, NatLoop *l, Arena *arena
     irb_at(&b, group);
     IrValue *a = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, rp, u.word->ty);
     IrValue *old = irb_load(&b, a, IR_F_TRIVIAL);
-    IrValue *v = emit_bi(&b, NULL, bi_int_name(m->cx->arena, u.op, width), u.word->ty,
+    const char *op = u.op == IR_BI_XOR ? "xor_" : u.op == IR_BI_AND ? "and_" : "or_";
+    IrValue *v = emit_bi(&b, NULL, bi_int_name(m->cx->arena, op, width), u.word->ty,
                          (IrValue *[]){old, u.word}, 2);
     irb_store(&b, v, a, IR_F_TRIVIAL);
     args[carry] = n;
@@ -16319,6 +16656,7 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
             const IrSlotTy *s = &f->sig->params[j];
             if (s->conv != IR_INDIRECT_INOUT || !lp_is_array_type(s->ty)) continue;
             uint32_t n = find_loops(f, arena, loops, LP_MAX_LOOPS);
+            if (version_word_run(m, f, loops, n, arena)) any = true;
             for (uint32_t k = 0; k < n; ++k)
                 if (version_word_update(m, f, &loops[k], arena)) any = true;
             ir_preds(f);
@@ -16387,6 +16725,7 @@ bool ir_opt_loop_pass_with(IrModule *m, IrFunc *f, Arena *arena, uint32_t flags)
             const IrSlotTy *s = &f->sig->params[j];
             if (s->conv != IR_INDIRECT_INOUT || !lp_is_array_type(s->ty)) continue;
             uint32_t n = find_loops(f, arena, loops, LP_MAX_LOOPS);
+            if (version_word_run(m, f, loops, n, arena)) any = true;
             for (uint32_t k = 0; k < n; ++k)
                 if (version_word_update(m, f, &loops[k], arena)) any = true;
             ir_preds(f);

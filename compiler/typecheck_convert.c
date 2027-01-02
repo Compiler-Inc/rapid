@@ -615,7 +615,14 @@ static bool bind_var_to(TcContext *ctx, uint32_t var_id, TcType *target,
             }
             return false;
         }
+        if (ctx->tvars[var_id].tuple_arity && ctx->tvars[tid].tuple_arity &&
+            ctx->tvars[var_id].tuple_arity != ctx->tvars[tid].tuple_arity)
+            return false;
         tc_trail_push(ctx, var_id);
+        if (ctx->tvars[var_id].tuple_arity && !ctx->tvars[tid].tuple_arity) {
+            tc_trail_push(ctx, tid);
+            ctx->tvars[tid].tuple_arity = ctx->tvars[var_id].tuple_arity;
+        }
         if (lk == TC_LIT_STRING && tlk == TC_LIT_STRING) {
             /* ["a", "bc"]: the type has to take both. */
             tc_trail_push(ctx, tid);
@@ -642,6 +649,10 @@ static bool bind_var_to(TcContext *ctx, uint32_t var_id, TcType *target,
         }
         return true;
     }
+
+    if (ctx->tvars[var_id].tuple_arity && target->kind != TC_TY_ERROR &&
+        (target->kind != TC_TY_TUPLE || target->as.tuple.count != ctx->tvars[var_id].tuple_arity))
+        return false;
 
     int32_t lcost = 0;
     const bool collection = lk == TC_LIT_EMPTY_ARRAY || lk == TC_LIT_EMPTY_DICT;

@@ -60,6 +60,7 @@ typedef struct TbFn {
                                      * the variable of that name while it is in scope. NULL: none */
     bool in_list;                   /* inside a value of a capture list */
     bool bound;                     /* P12: an OPT_BIND waits for its OPT_SCOPE */
+    uint32_t write_depth;           /* >0 while building an assignment LHS or inout place (allows weak optional writeback) */
     struct TbOpen *opens;           /* P12: existentials opened for a place, their OPEN still to be written */
     TbGiven given;
     const SrcLoc *call_place;       /* inside what a default argument like `#line` stands for: the call that left it out */

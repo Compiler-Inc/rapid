@@ -271,8 +271,7 @@ static bool write_function(Opaque *w, const char *name, const Wanted *what) {
         em_store(e, 8, em_slot(e, plan.arguments[i]), WORD);
     }
     bool ok = give_by_system(w, what);
-    rec_code_end(e);
-    ok = ok && em_patch_branches(e);       /* the systems, and the loops over parameter packs */
+    ok = ok && rec_code_end(e);       /* patches the systems, and the loops over parameter packs */
     e->plan = NULL;
     e->abi = NULL;
     return ok && em_range(em, (EmRange){.kind = EM_RANGE_CODE, .section = text, .start = start, .end = em_pc(e), .symbol = name});

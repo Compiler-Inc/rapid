@@ -387,10 +387,34 @@ static bool int_dot(const Bi *b, BiType rhs, BiType t) {
     a_put(b, subs | (batch << 10));
     em_jump_cond(e, A_LO, rest);
     for (unsigned j = groups; j < unroll; ++j) a_put(b, 0x4f00e400u | j);
+    /* Squares share their input stream. Use a second bank of partial
+     * sums for long runs, then merge corresponding lanes before the
+     * ordinary reduction. Short runs never initialize the second bank. */
+    bool pair = same && !compact && groups < 8;
+    int half = 0, fold = 0;
+    if (pair) {
+        half = em_label(e);
+        fold = em_label(e);
+        a_put(b, subs | (batch << 10));
+        em_jump_cond(e, A_LO, half);
+        for (unsigned j = 8; j < 16; ++j) a_put(b, 0x4f00e400u | dot_acc(j));
+    }
     em_place(e, loop);
-    dot_products(b, same, scaled, fmt, unroll);
-    a_put(b, subs | (batch << 10));
+    dot_products(b, same, scaled, fmt, pair ? 16 : unroll);
+    a_put(b, subs | ((pair ? 2 * batch : batch) << 10));
     em_jump_cond(e, A_HS, loop);
+    if (pair) {
+        for (unsigned j = 0; j < 8; ++j)
+            a_rrr(b, 0x4e208400u | fmt, j, j, dot_acc(j + 8));
+        /* Both entry paths leave the count biased by two batches.
+         * Restore one before testing and consuming a final half. */
+        em_place(e, half);
+        a_put(b, 0xb1000000u | (batch << 10) | a_rd(11, 11));
+        em_jump_cond(e, A_LO, fold);
+        dot_products(b, same, scaled, fmt, 8);
+        a_put(b, subs | (batch << 10));
+        em_place(e, fold);
+    }
     for (unsigned stride = unroll / 2; stride >= groups; stride >>= 1)
         for (unsigned j = 0; j < stride; ++j)
             a_rrr(b, 0x4e208400u | fmt, j, j, j + stride);

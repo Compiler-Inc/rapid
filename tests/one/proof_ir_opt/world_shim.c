@@ -266,6 +266,11 @@ static bool object_pair(const Ty *ty) {
            (ty->as.tuple.elems[1].type == the_world->Int64 || ty->as.tuple.elems[1].type == the_world->Obj);
 }
 
+static bool word_pair(const Ty *ty) {
+    return ty_is(ty, TY_TUPLE) && ty->as.tuple.count == 2 &&
+           ty->as.tuple.elems[0].type == the_world->Int64 && ty->as.tuple.elems[1].type == the_world->Int64;
+}
+
 bool tl_field_offset(OneCx *cx, const Ty *ty, const Dcl *field, uint32_t index,
                      const GenSig *sig, uint32_t *offset) {
     (void)cx; (void)sig;
@@ -293,7 +298,7 @@ bool tl_field_offset(OneCx *cx, const Ty *ty, const Dcl *field, uint32_t index,
         *offset = index * 8;
         return true;
     }
-    if (field || !object_pair(ty) || index >= 2) return false;
+    if (field || (!object_pair(ty) && !word_pair(ty)) || index >= 2) return false;
     *offset = index * 8;
     return true;
 }
@@ -319,6 +324,13 @@ const TlInfo *tl_info(OneCx *cx, const Ty *lowered, const GenSig *sig) {
             .fixed = true, .size = 8, .stride = 8, .align = 8,
         };
         return &word;
+    }
+    if (word_pair(lowered)) {
+        static const TlInfo words = {
+            .is = {.known = true, .trivial = true, .copyable = true},
+            .fixed = true, .takable = true, .size = 16, .stride = 16, .align = 8,
+        };
+        return &words;
     }
     if (object_pair(lowered)) return &pair_info;
     static const TlInfo class_info = {

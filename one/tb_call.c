@@ -115,7 +115,10 @@ SrcLoc tb_start_of(const AstExpr *e) {
 
 static TtExpr *inout_of(TbFn *f, const AstExpr *place, const Ty *want, bool to_c) {
     const AstExpr *inner = place->kind == EXPR_INOUT ? place->as.unary.inner : place;
-    return pass_inout(f, place_of(f, inner, want), want, tb_start_of(place), to_c);
+    f->write_depth++;
+    TtExpr *p = place_of(f, inner, want);
+    f->write_depth--;
+    return pass_inout(f, p, want, tb_start_of(place), to_c);
 }
 
 TtExpr *tb_inout(TbFn *f, const AstExpr *place, const Ty *want) { return inout_of(f, place, want, false); }
@@ -810,7 +813,9 @@ static TtExpr *open_argument(TbFn *f, const TqCall *q, uint32_t number, uint32_t
     const bool is_inout = x->kind == EXPR_INOUT || is_inout_param(q, number);
     const Ty *type = f->tq->type(f->tq->ctx, x), *box = a->opened->as.opened.exist;
     if (ty_known(type) && type->kind == TY_EXIST_META) box = ty_metatype(f->cx, box);
+    if (is_inout) f->write_depth++;
     TtExpr *value = is_inout ? place_of(f, x->kind == EXPR_INOUT ? x->as.unary.inner : x, box) : tb_value_as(f, x, box);
+    if (is_inout) f->write_depth--;
     if (value && is_inout && !value->lvalue) {
         tb_refuse(f, UNKNOWN, ACCESSORS, x->loc, "an argument is passed inout and is no place");
         return NULL;

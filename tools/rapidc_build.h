@@ -56,6 +56,7 @@ typedef struct RbOptions {
     uint64_t cache_limit;
     unsigned jobs;
     bool swiftc, native_only, verbose;
+    bool dynamic_deps, no_fast_hit;
 } RbOptions;
 
 /* The result owns all its strings. The resources count covers bundle files,
@@ -66,6 +67,7 @@ typedef struct RbOptions {
 typedef struct RbResult {
     size_t targets, compiled, restored, resources;
     double plan_ms, compile_ms, link_ms, debug_ms, package_ms, total_ms;
+    bool product_hit, skeleton_hit, dylib_hit;
     char app[4096], dsym[4096], ipa[4096];
     RbStatus status;
     char message[1024];

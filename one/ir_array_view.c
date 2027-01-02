@@ -84,6 +84,72 @@ static bool uses_one(const IrInst *i, IrOp op, const IrValue *v) {
     return i && i->op == op && i->operand_count == 1 && i->operands[0] == v;
 }
 
+bool ir_native_array(OneCx *cx, const Ty *ty, IrNativeArray *layout) {
+    return native_array(cx, ty) && ir_array_layout(cx, ty, layout);
+}
+
+bool ir_array_layout(OneCx *cx, const Ty *ty, IrNativeArray *layout) {
+    if (!array_element(cx, ty) || !ty_known(ty) || ty_is_dependent(ty)) return false;
+    const TlInfo *word = tl_info(cx, ty_builtin(cx, "Word"), NULL);
+    if (!word || !word->is.known || !word->fixed || word->size != 8) return false;
+    for (unsigned k = 0; k < 3; ++k) {
+        DclList fields;
+        if (!ty_is(ty, TY_NOMINAL) || ty_decl(ty)->kind != DCL_STRUCT ||
+            !dcl_fields(cx, ty_decl(ty), &fields) || fields.count != 1) return false;
+        layout->path[k] = fields.items[0];
+        ty = tl_field_type(cx, ty, fields.items[0], NULL);
+    }
+    return ty == ty_builtin(cx, "BridgeObject");
+}
+
+IrValue *ir_native_storage(IrB *b, IrValue *array, const IrNativeArray *layout) {
+    return ir_checked_storage(b, array, layout, NULL);
+}
+
+IrValue *ir_checked_storage(IrB *b, IrValue *array, const IrNativeArray *layout, IrValue **slow) {
+    IrValue *raw = array;
+    for (unsigned k = 0; k < 3; ++k) raw = irb_field(b, raw, layout->path[k]);
+    if (array->is_addr) raw = irb_load_borrow(b, raw);
+    const Ty *word = ty_builtin(b->m->cx, "Word");
+    IrValue *bits = irb_builtin(b, "castBitPatternFromBridgeObject", NULL, word, &raw, 1);
+    if (array->is_addr) irb_end_borrow(b, raw);
+    IrValue *mask = irb_int(b, word, 0x0FFFFFFFFFFFFFF8LL);
+    IrValue *base = irb_builtin(b, "and_Word", NULL, word, (IrValue *[]){bits, mask}, 2);
+    if (slow) {
+        /* Only an unflagged, non-null native pointer can be used directly.
+         * A flagged buffer may still require a checked element cast. */
+        const Ty *bit = ty_builtin(b->m->cx, "Int1");
+        IrValue *zero = irb_int(b, word, 0);
+        IrValue *tag = irb_builtin(b, "cmp_ne_Word", NULL, bit, (IrValue *[]){bits, base}, 2);
+        IrValue *nil = irb_builtin(b, "cmp_eq_Word", NULL, bit, (IrValue *[]){bits, zero}, 2);
+        *slow = irb_builtin(b, "or_Int1", NULL, bit, (IrValue *[]){tag, nil}, 2);
+    }
+    return irb_builtin(b, "inttoptr_Word", NULL, ty_builtin(b->m->cx, "RawPointer"), &base, 1);
+}
+
+static IrValue *native_address(IrB *b, IrValue *base, uint32_t bytes, const Ty *ty) {
+    IrValue *off = irb_int(b, ty_builtin(b->m->cx, "Word"), bytes);
+    IrValue *ptr = irb_inst(b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){base, off}, 2,
+                            NULL, NULL, 0)->results[0];
+    return irb_cast(b, IR_POINTER_TO_ADDRESS_OP, ptr, ty);
+}
+
+/* Two heap words followed by count and capacity. */
+IrValue *ir_native_count(IrB *b, IrValue *storage) {
+    return native_address(b, storage, 16, ty_builtin(b->m->cx, "Int64"));
+}
+
+IrValue *ir_native_capacity(IrB *b, IrValue *storage) {
+    const Ty *i64 = ty_builtin(b->m->cx, "Int64");
+    IrValue *bits = irb_load(b, native_address(b, storage, 24, i64), IR_F_TRIVIAL);
+    IrValue *one = irb_int(b, i64, 1);
+    return irb_builtin(b, "lshr_Int64", NULL, i64, (IrValue *[]){bits, one}, 2);
+}
+
+IrValue *ir_native_elements(IrB *b, IrValue *storage, const Ty *element) {
+    return native_address(b, storage, 32, element);
+}
+
 /* A count can be reached through an index accessor, without ever making
  * a direct call to the count getter. Specialize the annotated forwarding
  * method while its concrete argument and buffer projection are explicit.
@@ -114,36 +180,115 @@ bool ir_array_specialize_count(IrModule *m, IrFunc *f) {
         call->operands[0]->def->op != IR_FUNCTION_REF_OP || call->next != bb->last ||
         !uses_one(bb->last, IR_RETURN_OP, call->results[0])) return false;
 
-    const Ty *word = ty_builtin(cx, "Word"), *i64 = ty_builtin(cx, "Int64");
-    const TlInfo *layout = tl_info(cx, word, NULL);
+    IrNativeArray layout;
     DclList fields;
-    if (!layout->is.known || !layout->fixed || layout->size != 8 ||
+    if (!ir_native_array(cx, ty, &layout) || layout.path[0] != field->at.decl ||
         !dcl_fields(cx, ty_decl(result), &fields) || fields.count != 1 ||
-        tl_field_type(cx, result, fields.items[0], NULL) != i64) return false;
-    const Dcl *chain[3];
-    for (unsigned k = 0; k < 3; ++k) {
-        if (!ty_is(ty, TY_NOMINAL) || ty_decl(ty)->kind != DCL_STRUCT ||
-            !dcl_fields(cx, ty_decl(ty), &fields) || fields.count != 1) return false;
-        chain[k] = fields.items[0];
-        ty = tl_field_type(cx, ty, chain[k], NULL);
-    }
-    if (chain[0] != field->at.decl || ty != ty_builtin(cx, "BridgeObject")) return false;
+        tl_field_type(cx, result, fields.items[0], NULL) != ty_builtin(cx, "Int64")) return false;
 
-    while (bb->last != field) ir_remove(bb->last);
+    while (bb->last) ir_remove(bb->last);
     IrB b = { .m = m, .f = f, .block = bb, .implicit = true };
-    IrValue *storage = irb_field(&b, field->results[0], chain[1]);
-    IrValue *raw = irb_field(&b, storage, chain[2]);
-    IrValue *bits = irb_builtin(&b, "castBitPatternFromBridgeObject", NULL, word, &raw, 1);
-    /* Same bridge flags and two-word heap header as native array subscripts. */
-    IrValue *mask = irb_int(&b, word, 0x0FFFFFFFFFFFFFF8LL);
-    IrValue *base = irb_builtin(&b, "and_Word", NULL, word, (IrValue *[]){bits, mask}, 2);
-    IrValue *ptr = irb_builtin(&b, "inttoptr_Word", NULL, ty_builtin(cx, "RawPointer"), &base, 1);
-    IrValue *off = irb_int(&b, word, 2 * layout->size);
-    IrValue *address = irb_inst(&b, IR_INDEX_RAW_POINTER_OP, (IrValue *[]){ptr, off}, 2,
-                                NULL, NULL, 0)->results[0];
-    IrValue *count = irb_load(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, address, i64), IR_F_TRIVIAL);
+    IrValue *storage = ir_native_storage(&b, bb->params.items[0], &layout);
+    IrValue *count = irb_load(&b, ir_native_count(&b, storage), IR_F_TRIVIAL);
     irb_return(&b, irb_struct(&b, result, &count, 1));
     return true;
+}
+
+/* Some indirect receivers have an extra owned snapshot around the
+ * getter. The guaranteed source stays live throughout this exact read
+ * and there are no intervening mutations or arbitrary calls. */
+static void drop_endpoint_snapshot(IrInst *call, IrValue *array, IrValue *out) {
+    IrInst *slot = out->def;
+    if (!slot || slot->op != IR_ALLOC_STACK_OP || slot != call->prev || out->uses != 3 ||
+        !slot->prev || slot->prev != call->operands[0]->def) return;
+    IrInst *copy = slot->prev->prev, *read = call->next;
+    if (!copy || copy->op != IR_LOAD_OP || copy->at.flags != IR_F_COPY ||
+        copy->operands[0] != array || copy->results[0]->uses != 1 ||
+        !uses_one(read, IR_LOAD_OP, out) || read->at.flags != IR_F_TRIVIAL ||
+        !uses_one(read->next, IR_DEALLOC_STACK_OP, out) ||
+        !uses_one(read->next->next, IR_DESTROY_VALUE_OP, copy->results[0])) return;
+    ir_remove(read->next->next);
+    ir_remove(copy);
+}
+
+/* Project the first or last element of a native array into the result
+ * slot. Both optional cases are part of the original getter's contract. */
+static bool endpoint(IrModule *m, IrFunc *f, IrInst *call) {
+    if (call->op != IR_APPLY_OP || call->operand_count != 3 || call->result_count ||
+        !call->at.subs || call->at.flags || call->at.sig) return false;
+    IrValue *out = call->operands[1], *array = call->operands[2];
+    OneCx *cx = m->cx;
+    if (!out->is_addr || !array->is_addr || !ty_is(out->ty, TY_NOMINAL) ||
+        !dcl_is_known(cx, ty_decl(out->ty), DCL_K_OPTIONAL) || out->ty->as.nominal.arg_count != 1)
+        return false;
+    const IrInst *ref = call->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    if (!fn || fn->spec_origin || fn->is_dynamic_replaceable || !fn->decl || !fn->decl->image ||
+        fn->decl->kind != DCL_ACCESSOR || fn->decl->acc != DCL_GET ||
+        fn->sig->param_count != 1 || fn->sig->params[0].conv != IR_INDIRECT_IN_GUARANTEED ||
+        fn->sig->result_count != 1 || fn->sig->results[0].conv != IR_INDIRECT_OUT) return false;
+    const Dcl *property = fn->decl->parent;
+    bool last = dcl_is_known(cx, property, DCL_K_COLLECTION_LAST);
+    if (!last && !dcl_is_known(cx, property, DCL_K_COLLECTION_FIRST)) return false;
+    IrNativeArray layout;
+    if (!ir_native_array(cx, array->ty, &layout)) return false;
+    const Ty *element = array_element(cx, array->ty);
+    if (element != out->ty->as.nominal.args[0]) return false;
+    const TlInfo *t = tl_info(cx, element, NULL);
+    if (!t || !t->is.known || !t->is.trivial || !t->is.copyable || t->is.address_only ||
+        !t->fixed || !t->stride || t->align > 16 || t->addressable) return false;
+    DclList cases;
+    if (!dcl_cases(cx, ty_decl(out->ty), &cases) || cases.count != 2) return false;
+    const Dcl *some = NULL, *none = NULL;
+    for (unsigned k = 0; k < 2; ++k) {
+        const DclParam *params;
+        uint32_t count;
+        if (!dcl_params(cx, cases.items[k], &params, &count)) return false;
+        if (count == 1) some = cases.items[k];
+        if (!count) none = cases.items[k];
+    }
+    if (!some || !none) return false;
+
+    drop_endpoint_snapshot(call, array, out);
+    IrB b = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+    IrBlock *hit = irb_block(&b), *empty = irb_block(&b), *join = irb_block(&b);
+    ir_sequence_split(call->next, join);
+    ir_remove(call);
+    const Ty *i64 = ty_builtin(cx, "Int64");
+    IrValue *storage = ir_native_storage(&b, array, &layout);
+    IrValue *n = irb_load(&b, ir_native_count(&b, storage), IR_F_TRIVIAL);
+    IrValue *zero = irb_int(&b, i64, 0);
+    IrValue *has = irb_builtin(&b, "cmp_ne_Int64", NULL, ty_builtin(cx, "Int1"),
+                               (IrValue *[]){n, zero}, 2);
+    irb_cond_br(&b, has, hit, empty);
+    irb_at(&b, hit);
+    IrValue *slot = ir_native_elements(&b, storage, element);
+    if (last) {
+        IrValue *one = irb_int(&b, i64, 1);
+        IrValue *index = irb_builtin(&b, "sub_Int64", NULL, i64, (IrValue *[]){n, one}, 2);
+        slot = irb_index_addr(&b, slot, index);
+    }
+    IrValue *value = irb_load(&b, slot, IR_F_TRIVIAL);
+    irb_store(&b, irb_enum(&b, out->ty, some, value), out, IR_F_INIT);
+    irb_br(&b, join, NULL, 0);
+    irb_at(&b, empty);
+    irb_store(&b, irb_enum(&b, out->ty, none, NULL), out, IR_F_INIT);
+    irb_br(&b, join, NULL, 0);
+    return true;
+}
+
+bool ir_array_endpoints(IrModule *m, IrFunc *f) {
+    if (!ir_opt_module_mode(m->cx) || m->cx->options->optimize != ONE_LEVEL_SPEED ||
+        m->cx->options->debug_variables || f->generics || f->inlinable_ext) return false;
+    unsigned changed = 0, count = f->blocks.count;
+    for (uint32_t b = 0; b < count && changed < 16; ++b) {
+        for (IrInst *i = f->blocks.items[b]->first, *next; i && changed < 16; i = next) {
+            next = i->next;
+            if (endpoint(m, f, i)) ++changed;
+        }
+    }
+    if (changed) ir_preds(f);
+    return changed != 0;
 }
 
 static void change_operand(IrInst *inst, uint32_t n, IrValue *v) {

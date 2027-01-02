@@ -409,6 +409,33 @@ static bool emit_vector(EmFn *e, const IrInst *i, IrBuiltin id) {
     return true;
 }
 
+/* Use the final frame offset for a complete record in local storage.
+ * Observing the pointer elsewhere does not change the record's address. */
+static bool local_map_mem(EmFn *e, const IrValue *ptr, uint32_t size, EmMem *mem) {
+    if (e->frame != EM_SYNC || !e->plan || e->plan->dynamic_sp || e->plan->fast_tail ||
+        e->em->debug || e->em->dbg || !ptr->def || ptr->def->op != IR_ADDRESS_TO_POINTER_OP)
+        return false;
+    const IrValue *v = ptr->def->operands[0];
+    uint32_t offset = 0;
+    for (unsigned k = 0; k < 8 && v && v->def; ++k) {
+        const IrInst *i = v->def;
+        if (i->op == IR_ALLOC_STACK_OP && e->homes[v->id].kind == EM_HOME_FRAME_ADDR) {
+            uint32_t n = e->homes[v->id].size;
+            if (size > n || offset > n - size || em_slot_reg_of(e, v) || em_fp_slot_reg_of(e, v))
+                return false;
+            *mem = em_at(em_home(e, v), offset);
+            return true;
+        }
+        if (i->op != IR_STRUCT_ELEMENT_ADDR_OP && i->op != IR_TUPLE_ELEMENT_ADDR_OP) return false;
+        v = i->operands[0];
+        uint32_t field;
+        if (!tl_field_offset(e->cx, v->ty, i->at.decl, i->at.index, e->f->generics, &field) ||
+            field > UINT32_MAX - offset) return false;
+        offset += field;
+    }
+    return false;
+}
+
 /* Map a binary operation over packed records. Each record is read in
  * full groups of lanes, then written to the corresponding destination.
  * A record may be updated in place. The producer excludes partial overlap. */
@@ -453,10 +480,16 @@ static bool packed_binary_map(EmFn *e, const IrInst *i) {
 
     const IrInst *n = i->operands[3]->def;
     bool single = n && n->op == IR_INTEGER_LITERAL_OP && sv_eq_cstr(n->at.text, "1");
-    for (uint32_t k = 0; k < (single ? 3u : 5u); ++k)
-        em_get(e, 9 + k, i->operands[k]);
+    EmMem records[] = {{9, 0}, {10, 0}, {11, 0}};
+    for (unsigned k = 0; k < 3; ++k) {
+        if (single && local_map_mem(e, i->operands[k], t.size, &records[k])) {
+            if (k < 2) em_regcache_materialize_range(e, records[k], t.size);
+        } else em_get(e, 9 + k, i->operands[k]);
+    }
     int loop = 0, done = 0;
     if (!single) {
+        em_get(e, 12, i->operands[3]);
+        em_get(e, 13, i->operands[4]);
         loop = em_label(e);
         done = em_label(e);
         a_cmp_imm(&b, 12, 0);
@@ -464,11 +497,11 @@ static bool packed_binary_map(EmFn *e, const IrInst *i) {
         em_place(e, loop);
     }
     for (uint32_t off = 0; off < t.size; off += 16) {
-        em_load_fp(e, 0, (EmMem){9, off}, 16);
-        em_load_fp(e, 1, (EmMem){10, off}, 16);
+        em_load_fp(e, 0, em_at(records[0], off), 16);
+        em_load_fp(e, 1, em_at(records[1], off), 16);
         a_put(&b, instruction);
         if (second) a_put(&b, second);
-        em_store_fp(e, 0, (EmMem){11, off}, 16);
+        em_store_fp(e, 0, em_at(records[2], off), 16);
     }
     if (!single) {
         for (int k = 9; k <= 11; ++k) a_rrr(&b, A_ADD, k, k, 13);

@@ -556,6 +556,11 @@ static bool never_comes(Sw *w, const Ty *ty, const Dcl *decl) {
     return is_empty(w, ty_of_member(w->f->cx, ty, decl, w->f->sig));
 }
 
+__attribute__((weak)) bool tt_bridges_to(OneCx *cx, const Ty *from, const Ty *to, const GenSig *in) {
+    (void)cx; (void)from; (void)to; (void)in;
+    return false;
+}
+
 /* Whether a runtime cast from `from` to `to` is statically guaranteed to succeed. */
 static bool always_casts(Sw *w, const Ty *from, const Ty *to) {
     if (!from || !to) return false;

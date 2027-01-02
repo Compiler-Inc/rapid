@@ -92,8 +92,10 @@ static LwVal wrap(LwFn *f, LwVal v, const Ty *to) {
     return lw_own(f, irb_enum(&f->b, to, some, lw_forward(f, v)));
 }
 
+static LwVal to_lowered(LwFn *f, LwVal v, const Ty *to, const TyFunc *callback);
+
 static LwVal map_optional_addr(LwFn *f, LwVal v, const Ty *to, const Dcl *some, const Dcl *none,
-                               bool from_addr, bool to_addr) {
+                               bool from_addr, bool to_addr, const TyFunc *callback) {
     IrB *b = &f->b;
     const Ty *from = v.v->ty;
     IrValue *whole = NULL;
@@ -129,7 +131,7 @@ static LwVal map_optional_addr(LwFn *f, LwVal v, const Ty *to, const Dcl *some, 
     if (from_addr) {
         payload = irb_inst(b, IR_TAKE_ENUM_DATA_ADDR_OP, &whole, 1, &(IrAttrs){.decl = some}, NULL, 0)->results[0];
     }
-    LwVal inner = lw_to_lowered(f, lw_own(f, payload), ty_wrapped(f->cx, to));
+    LwVal inner = to_lowered(f, lw_own(f, payload), ty_wrapped(f->cx, to), callback);
     if (!inner.v) return lw_plain(NULL);
     if (to_addr) {
         IrValue *slot = irb_inst(b, IR_INIT_ENUM_DATA_ADDR_OP, &result, 1, &(IrAttrs){.decl = some}, NULL, 0)->results[0];
@@ -155,12 +157,12 @@ static LwVal map_optional_addr(LwFn *f, LwVal v, const Ty *to, const Dcl *some, 
     return lw_own(f, result);
 }
 
-static LwVal map_optional(LwFn *f, LwVal v, const Ty *to) {
+static LwVal map_optional(LwFn *f, LwVal v, const Ty *to, const TyFunc *callback) {
     const Ty *from = v.v->ty;
     const Dcl *some = optional_case(f, from, true), *none = optional_case(f, from, false);
     if (!some || !none) return lw_plain(NULL);
     const bool from_addr = lw_class(f, from).address_only, to_addr = lw_class(f, to).address_only;
-    if (from_addr || to_addr) return map_optional_addr(f, v, to, some, none, from_addr, to_addr);
+    if (from_addr || to_addr) return map_optional_addr(f, v, to, some, none, from_addr, to_addr, callback);
     IrB *b = &f->b;
     IrBlock *blocks[2] = {irb_block(b), irb_block(b)}, *end = irb_block(b);
     const IrCase cases[2] = {{.decl = some}, {.decl = none}};
@@ -172,7 +174,7 @@ static LwVal map_optional(LwFn *f, LwVal v, const Ty *to) {
 
     irb_at(b, blocks[0]);
     const LwScope scope = lw_scope(f);
-    LwVal inner = lw_to_lowered(f, lw_own(f, payload), ty_wrapped(f->cx, to));
+    LwVal inner = to_lowered(f, lw_own(f, payload), ty_wrapped(f->cx, to), callback);
     if (!inner.v) return lw_plain(NULL);
     IrValue *made = irb_enum(b, to, some, lw_forward(f, inner));
     lw_end_scope(f, scope);
@@ -516,15 +518,15 @@ static uint32_t optional_depth(OneCx *cx, const Ty *t) {
     return n;
 }
 
-/* Gives an object or an address of type `to`; v NULL after a refusal. */
-LwVal lw_to_lowered(LwFn *f, LwVal v, const Ty *to) {
+/* When forwarding a callback, keep its formal isolation through each optional payload. */
+static LwVal to_lowered(LwFn *f, LwVal v, const Ty *to, const TyFunc *callback) {
     OneCx *cx = f->cx;
     if (!ty_known(to)) return nothing(f, ONE_WHY_UNKNOWN, ONE_CAP_CLOSURES, "the type that a value should get is not known");
     if (!v.v) v = lw_plain(irb_tuple(&f->b, ty_void(cx), NULL, 0));
     const Ty *from = v.v->ty;
     if (from == to) return v;
     if (lw_as_self(f, &v, to)) return v;                     /* `Self.make()` in a class: the metatype in both, one of them named Self */
-    if (ty_is(from, TY_LFUNC) && ty_is(to, TY_LFUNC)) return convert_function(f, v, NULL, to);
+    if (ty_is(from, TY_LFUNC) && ty_is(to, TY_LFUNC)) return convert_function(f, v, callback, to);
     if (is_metatype(from) && is_metatype(to)) {
         const Ty *formal = formal_type(f, from);
         if (formal == formal_type(f, to)) return convert_metatype(f, v, formal, to);
@@ -535,11 +537,14 @@ LwVal lw_to_lowered(LwFn *f, LwVal v, const Ty *to) {
         }
         const uint32_t have = optional_depth(cx, from), need = optional_depth(cx, to);
         if (need > have) return wrap(f, v, to);
-        if (need && need == have) return map_optional(f, v, to);
+        if (need && need == have) return map_optional(f, v, to, callback);
     }
     if (is_superclass(f, to, from)) return lw_recast(f, v, IR_UPCAST_OP, to);
     return convert_formal(f, v, to);
 }
+
+/* Gives an object or an address of type `to`; v NULL after a refusal. */
+LwVal lw_to_lowered(LwFn *f, LwVal v, const Ty *to) { return to_lowered(f, v, to, NULL); }
 
 LwVal lw_reabstract(LwFn *f, LwVal v, const Ty *formal, TlPattern from, TlPattern to) {
     (void)from;                                              /* the type of the value says it */
@@ -1044,19 +1049,45 @@ static bool yield_result(LwFn *f, const LwCallee *callee, const IrSig *sig, LwVa
     return true;
 }
 
-/* Lowered signatures erase global actors. When a witness takes an @isolated(any) callback,
- * the requirement still says which actor to put in the closure. A tuple occupies one slot
- * per element except when passed inout. A variadic parameter arrives as an array. */
-static const TyFunc *callback_at(LwFn *f, uint32_t slot) {
-    if (!ty_is(f->given.orig, TY_FUNC)) return NULL;
+/* Match the flattened parameters of tl_add_param. Empty tuples contribute no
+ * slots. A function or a pack expansion always occupies one slot. */
+static const Ty *parameter_part(const Ty *type, uint32_t *slot) {
+    if (!ty_is(type, TY_TUPLE)) {
+        if (!*slot) return type;
+        (*slot)--;
+        return NULL;
+    }
+    for (uint32_t i = 0; i < type->as.tuple.count; i++) {
+        const Ty *part = parameter_part(type->as.tuple.elems[i].type, slot);
+        if (part) return part;
+    }
+    return NULL;
+}
+
+/* Lowered signatures erase global actors. The requirement still says which
+ * actor to carry in a callback passed to an @isolated(any) witness parameter. */
+static const TyFunc *callback_at(LwFn *f, uint32_t slot, const Ty *from, const Ty *to) {
+    if (from == to || !ty_is(f->given.orig, TY_FUNC)) return NULL;
+    uint32_t depth = 0;
+    while (!ty_is(from, TY_LFUNC)) {
+        from = ty_wrapped(f->cx, from);
+        to = ty_wrapped(f->cx, to);
+        if (!from || !to) return NULL;
+        depth++;
+    }
+    if (from->as.lfunc->erased_iso || !ty_is(to, TY_LFUNC) || !to->as.lfunc->erased_iso) return NULL;
     const TyFunc *formal = &f->given.orig->as.func;
     for (uint32_t i = 0; i < formal->param_count; i++) {
         const TyParam *p = &formal->params[i];
-        if (ty_is(p->type, TY_PACK_EXPANSION)) return NULL;
-        if (!slot && !p->variadic && ty_is(p->type, TY_FUNC)) return &p->type->as.func;
-        uint32_t count = p->variadic || p->own == TY_OWN_INOUT ? 1 : leaves(p->type);
-        if (slot < count) return NULL;
-        slot -= count;
+        if (p->variadic || p->own == TY_OWN_INOUT) {
+            if (!slot) return NULL;
+            slot--;
+            continue;
+        }
+        const Ty *part = parameter_part(p->type, &slot);
+        if (!part) continue;
+        for (uint32_t j = 0; j < depth; j++) part = ty_wrapped(f->cx, part);
+        return ty_is(part, TY_FUNC) ? &part->as.func : NULL;
     }
     return NULL;
 }
@@ -1083,11 +1114,10 @@ bool lw_forward_pairs(LwFn *f, const LwCallee *callee, uint32_t own_tail, LwVal 
         given[i] = lw_param(f, own_first + i);
         if (given_count != count - tail || pairs || !f->given.orig) continue;
         const IrSlotTy *src = &own->params[own_first + i], *dst = &sig->params[first + i];
-        if (is_shared_memory(src->conv) || is_shared_memory(dst->conv) || !ty_is(src->ty, TY_LFUNC) ||
-            !ty_is(dst->ty, TY_LFUNC) || src->ty->as.lfunc->erased_iso || !dst->ty->as.lfunc->erased_iso) continue;
-        const TyFunc *formal = callback_at(f, i);
+        if (is_shared_memory(src->conv) || is_shared_memory(dst->conv)) continue;
+        const TyFunc *formal = callback_at(f, i, src->ty, dst->ty);
         if (!formal) continue;
-        given[i] = convert_function(f, lw_look(f, given[i]), formal, dst->ty);
+        given[i] = to_lowered(f, lw_look(f, given[i]), dst->ty, formal);
         if (!given[i].v) return false;
     }
     const TlSlotPair all = {given_count, count - tail};

@@ -15,6 +15,7 @@
 #if __has_include(<CoreFoundation/CoreFoundation.h>) && __has_include(<Security/CMSEncoder.h>) && __has_include(<Security/SecImportExport.h>) && __has_include(<Security/SecIdentity.h>)
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/Security.h>
+#include <dlfcn.h>
 #define CS_HAS_CMS 1
 #endif
 #endif
@@ -1358,7 +1359,11 @@ static CsStatus cs_cms_open(const CsSigner *signer, CsCmsCtx *ctx) {
             cs_cms_close(ctx);
             return key_err;
         }
-        ctx->identity = SecIdentityCreate(NULL, ctx->leaf_cert, priv);
+        typedef SecIdentityRef (*SecIdentityCreateFn)(CFAllocatorRef, SecCertificateRef, SecKeyRef);
+        SecIdentityCreateFn create_identity = NULL;
+        void *sym = dlsym(RTLD_DEFAULT, "SecIdentityCreate");
+        memcpy(&create_identity, &sym, sizeof(create_identity));
+        ctx->identity = create_identity ? create_identity(NULL, ctx->leaf_cert, priv) : NULL;
         CFRelease(priv);
         if (!ctx->identity) {
             cs_cms_close(ctx);

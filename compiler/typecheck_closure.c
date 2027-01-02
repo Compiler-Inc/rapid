@@ -580,9 +580,13 @@ const char *tc_closure_misfit(TcContext *ctx, const AstExpr *expr, TcType *want)
         if (only->kind == TC_TY_VAR && expr->as.closure.param_count > 1 &&
             ctx->tvars[only->as.var.id].lit_kind == TC_LIT_NONE && !want->as.func.params[0].is_inout &&
             !want->as.func.params[0].is_variadic) {
-            TcTupleElem *parts = ARENA_ALLOC_N(&ctx->arena, TcTupleElem, used);
-            for (uint32_t i = 0; i < used; ++i) parts[i].type = tc_mk_tvar(ctx, TC_LIT_NONE, false);
-            if (tc_unify(ctx, only, tc_mk_tuple(ctx, parts, used), NULL)) return NULL;
+            uint32_t vid = only->as.var.id;
+            if (!ctx->tvars[vid].tuple_arity) {
+                tc_trail_push(ctx, vid);
+                ctx->tvars[vid].tuple_arity = (uint16_t)used;
+                return NULL;
+            }
+            if (ctx->tvars[vid].tuple_arity == used) return NULL;
         } else if (only->kind == TC_TY_TUPLE) {
             if (used && (expr->as.closure.param_count ? only->as.tuple.count == used : only->as.tuple.count >= used))
                 return NULL;
@@ -741,9 +745,14 @@ static TcType *check_closure(TcContext *ctx, const AstExpr *expr, TcType *expect
         } else if (open || (single->kind == TC_TY_VAR &&
                             ctx->tvars[single->as.var.id].lit_kind == TC_LIT_NONE)) {
             /* Whatever fills the parameter later has to be a tuple. */
+            const bool bind_tuple = !open && single->kind == TC_TY_VAR &&
+                                    explicit_pc > 1u &&
+                                    ctx->tvars[single->as.var.id].tuple_arity == param_count;
             TcTupleElem *parts = ARENA_ALLOC_N(&ctx->arena, TcTupleElem, param_count);
-            for (uint32_t i = 0; i < param_count; ++i) parts[i].type = tc_mk_error(ctx);
+            for (uint32_t i = 0; i < param_count; ++i)
+                parts[i].type = bind_tuple ? tc_mk_tvar(ctx, TC_LIT_NONE, false) : tc_mk_error(ctx);
             splat_param_ty = tc_mk_tuple(ctx, parts, param_count);
+            if (bind_tuple) (void)tc_unify(ctx, single, splat_param_ty, NULL);
         }
     }
     if (exp_fn && !splat_param_ty && exp_fn->as.func.param_count != param_count) {

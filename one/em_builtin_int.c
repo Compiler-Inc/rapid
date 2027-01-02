@@ -964,6 +964,50 @@ static bool emit_rotation(const Bi *b, BiType t, bool left, uint32_t by, const I
     return true;
 }
 
+/* An indexed store consumes exactly the low bytes of the extended
+ * bit. Fold only single-use address computations into that store. */
+static const IrInst *bit_store(EmFn *e, const IrInst *ext, BiType r, EmMem *to, int *index) {
+    const IrInst *offset = ext->next;
+    if (ext->results[0]->uses != 1 || !offset || offset->result_count != 1 ||
+        offset->results[0]->uses != 1 || offset->results[0]->ty != ty_builtin(e->cx, "Word")) return NULL;
+    const IrInst *idx = offset->next;
+    const Ty *ty = ext->results[0]->ty;
+    if (!idx || idx->op != IR_INDEX_ADDR_OP || idx->operand_count != 2 ||
+        idx->operands[1] != offset->results[0] || idx->operands[0]->ty != ty ||
+        idx->result_count != 1 || idx->results[0]->ty != ty || idx->results[0]->uses != 1) return NULL;
+    const IrInst *store = idx->next;
+    if (!store || store->op != IR_STORE_OP || store->operand_count != 2 ||
+        !(store->at.flags & IR_F_TRIVIAL) || store->operands[0] != ext->results[0] ||
+        store->operands[1] != idx->results[0]) return NULL;
+    if (offset->op != IR_INTEGER_LITERAL_OP) {
+        if (builtin_user(offset, 1) != IR_BI_TRUNC_OR ||
+            offset->operands[0]->ty != ty_builtin(e->cx, "Int64")) return NULL;
+        /* A folded-away address has no register value to reuse. */
+        const IrValue *base = idx->operands[0];
+        int rb = em_reg_of(e, base), ix = em_reg_of(e, offset->operands[0]);
+        if (!rb || !ix || em_addr_is_dead_after_fold(e, base)) return NULL;
+        *index = ix;
+        *to = (EmMem){(uint8_t)rb, 0};
+        return store;
+    }
+    /* For a fixed lane, require the whole store to lie inside a
+     * statically allocated slot before using a frame offset. */
+    if (!e->plan || e->plan->dynamic_sp || e->plan->fast_tail) return NULL;
+    const IrInst *addr = idx->operands[0]->def;
+    if (!addr || addr->op != IR_POINTER_TO_ADDRESS_OP || addr->operand_count != 1) return NULL;
+    const IrInst *ptr = addr->operands[0]->def;
+    if (!ptr || ptr->op != IR_ADDRESS_TO_POINTER_OP || ptr->operand_count != 1) return NULL;
+    const IrValue *slot = ptr->operands[0];
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP ||
+        e->homes[slot->id].kind != EM_HOME_FRAME_ADDR ||
+        em_slot_reg_of(e, slot) || em_fp_slot_reg_of(e, slot)) return NULL;
+    uint64_t lane;
+    if (!parse_int_lit(offset->results[0], (BiType){.lanes = 1, .bits = 64}, false, &lane) ||
+        lane >= e->homes[slot->id].size / r.lane_size) return NULL;
+    *to = em_at(em_home(e, slot), (uint32_t)lane * r.lane_size);
+    return store;
+}
+
 /* A comparison of an isolated bit with zero or one selects that bit
  * or its inverse. Sign extension of the inverse is simply bit - 1. */
 static bool emit_bit_test(const Bi *b, BiType t, uint32_t by, const IrInst *mask) {
@@ -989,7 +1033,10 @@ static bool emit_bit_test(const Bi *b, BiType t, uint32_t by, const IrInst *mask
     bool invert = eq == (test == 0), sign = op == IR_BI_SEXT;
     Bi out = bi_open(b->e, ext);
     int rn = bi_get_reg_any(b, 9, b->i->operands[0], t, false);
-    int rd = bi_set_reg_any(&out, 9, r);
+    EmMem to;
+    int ix = 0;
+    const IrInst *store = bit_store(b->e, ext, r, &to, &ix);
+    int rd = store ? 9 : bi_set_reg_any(&out, 9, r);
     bool wide = by >= 32 || r.bits == 64;
     if (sign && !invert) a_put(&out, em_a64_sbfx(wide, rd, rn, by, 1));
     else {
@@ -998,6 +1045,13 @@ static bool emit_bit_test(const Bi *b, BiType t, uint32_t by, const IrInst *mask
             uint32_t word = sign ? (r.bits == 64 ? 0xd1000400u : 0x51000400u) : 0x52000000u;
             a_put(&out, word | a_rd(rd, rd)); /* sub or eor #1 */
         }
+    }
+    if (store) {
+        if (ix) a_put(&out, em_a64_str_scaled(__builtin_ctz(r.lane_size), false, rd, to.base, ix,
+                                             r.lane_size > 1));
+        else em_store(b->e, rd, to, r.lane_size);
+        b->e->state->fused_through = store;
+        return true;
     }
     if (sign && (r.bits < 32 || (r.bits == 32 && wide && !invert))) bi_set(&out, rd, r, 0, 0);
     else bi_set_nomask(&out, rd, r);

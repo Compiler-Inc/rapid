@@ -519,6 +519,14 @@ static void judge(Look *l, const Dcl *m, const Source *from) {
         return;
     }
     if (!fits(l, m, have, &f.relaxed)) return;
+    /* Matching two expansions binds their element patterns. The call to
+     * the witness passes the whole pack, including its shape and tables. */
+    for (uint32_t i = f.outer; i < params; i++) {
+        const Ty *t = f.types[i];
+        if (!f.sig->params[i].is_pack || !ty_is(t, TY_PARAM) || !t->as.param.is_pack) continue;
+        const Ty *expansion = ty_pack_expansion(cx, t);
+        f.types[i] = ty_pack(cx, &expansion, 1);
+    }
     f.late = l->system != UINT32_MAX && system_of(cx, m) > l->system;
     *ONE_PUSH(cx->arena, &l->found) = f;
 }

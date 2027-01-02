@@ -1336,6 +1336,7 @@ public protocol Sequence<Element> {
   var underestimatedCount: Int { get }
 }
 extension Sequence {
+  @inlinable public var lazy: LazySequence<Self> { get }
   @inlinable public var underestimatedCount: Int { get }
   @_alwaysEmitIntoClient public func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E: Error
   @inlinable public __consuming func filter(_ isIncluded: (Self.Element) throws -> Bool) rethrows -> [Self.Element]
@@ -1438,6 +1439,43 @@ public protocol RangeReplaceableCollection<Element>: Collection where SubSequenc
   override associatedtype SubSequence
   init()
   mutating func replaceSubrange<C>(_ subrange: Range<Index>, with newElements: __owned C) where C: Collection, C.Element == Element
+}
+extension RangeReplaceableCollection {
+  @inlinable public static func += <Other>(lhs: inout Self, rhs: Other) where Other: Sequence, Self.Element == Other.Element
+}
+@frozen public struct Repeated<Element> {
+  public let count: Int
+  public let repeatedValue: Element
+}
+@frozen public struct StrideTo<Element> where Element: Strideable {
+  internal let _start: Element
+  internal let _end: Element
+  internal let _stride: Element.Stride
+}
+@frozen public struct AnyCollection<Element> {
+  @_alwaysEmitIntoClient public func map<T, E>(_ transform: (Element) throws(E) -> T) throws(E) -> [T] where E: Error
+}
+@frozen public struct UnfoldSequence<Element, State>: Sequence, IteratorProtocol {
+  @inlinable public mutating func next() -> Element?
+}
+@inlinable public func sequence<T>(first: T, next: @escaping (T) -> T?) -> UnfoldSequence<T, (T?, Bool)>
+public protocol LazySequenceProtocol: Sequence {
+  associatedtype Elements: Sequence = Self where Self.Element == Self.Elements.Element
+  var elements: Elements { get }
+}
+extension LazySequenceProtocol {
+  @inlinable public func map<U>(_ transform: @escaping (Self.Element) -> U) -> LazyMapSequence<Self.Elements, U>
+}
+@frozen public struct LazySequence<Base> where Base: Sequence {
+  internal var _base: Base
+}
+@frozen public struct LazyMapSequence<Base, Element> where Base: Sequence {
+  internal var _base: Base
+  internal let _transform: (Base.Element) -> Element
+}
+@frozen public struct LazyFilterSequence<Base> where Base: Sequence {
+  internal var _base: Base
+  internal let _predicate: (Base.Element) -> Bool
 }
 @frozen public struct IndexingIterator<Elements> where Elements: Collection {
   internal let _elements: Elements
@@ -1600,6 +1638,7 @@ extension Array: RangeReplaceableCollection {
   @inlinable @_semantics("array.init") public init(repeating repeatedValue: Element, count: Int)
   @inlinable public var capacity: Int { get }
   @inlinable @_semantics("array.append_element") public mutating func append(_ newElement: __owned Element)
+  @inlinable @_semantics("array.reserve_capacity_for_append") internal mutating func reserveCapacityForAppend(newElementsCount: Int)
   @inlinable @_semantics("array.append_contentsOf") public mutating func append<S>(contentsOf newElements: __owned S) where Element == S.Element, S: Sequence
   @inlinable public mutating func insert(_ newElement: __owned Element, at i: Int)
   @inlinable public mutating func popLast() -> Element?
