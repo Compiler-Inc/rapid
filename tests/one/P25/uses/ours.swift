@@ -1,7 +1,7 @@
 func order(_ s: inout S, _ k: WritableKeyPath<S, Int>) { s[keyPath: note("path", k)] = note("value", 5) }
 func orderObject(_ r: Ref, _ k: ReferenceWritableKeyPath<Ref, Int>) { note("base", r)[keyPath: note("path", k)] = note("value", 6) }
 func readFirst(_ s: inout S, _ k: KeyPath<S, Int>) -> Int { s[keyPath: replace(&s, k)] }
-func readLast(_ s: inout S, _ k: WritableKeyPath<S, Int>) -> Int { s[keyPath: same(&s, k)] }
+func readLast(_ s: S, _ t: inout S, _ k: WritableKeyPath<S, Int>) -> Int { s[keyPath: same(&t, k)] }
 func part(_ s: inout S, _ k: WritableKeyPath<S, In>) { s[keyPath: k].x = 21 }
 func partOfPart(_ s: inout S, _ k: WritableKeyPath<S, In>, _ l: WritableKeyPath<In, String>) { s[keyPath: k][keyPath: l] = "deep" }
 func inside(_ s: inout S, _ l: WritableKeyPath<In, Int>) { bump(&s.j[keyPath: l]) }
