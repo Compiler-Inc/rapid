@@ -314,6 +314,9 @@ static bool finish_metatype(EmFn *e, const IrInst *i) {
 
 bool em_op_value_metatype(EmFn *e, const IrInst *i) {
     if (!ev_size(e, i->results[0])) return true;
+    /* Specialized generic `type(of:)` keeps the existential static type instead of opening it. */
+    if (ty_is(i->operands[0]->ty, TY_EXIST))
+        return em_metadata(e, 0, i->results[0]->ty->as.inner) && finish_metatype(e, i);
     return dynamic_type(e, i, i->operands[0]->ty, NULL) && finish_metatype(e, i);
 }
 

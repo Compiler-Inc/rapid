@@ -39,6 +39,7 @@ bool em_op_unchecked_addr_cast(EmFn *e, const IrInst *i) { return same_address(e
 bool em_op_address_to_pointer(EmFn *e, const IrInst *i) { return same_address(e, i); }
 bool em_op_pointer_to_address(EmFn *e, const IrInst *i) {
     const IrValue *from = i->operands[0], *to = i->results[0];
+    if (em_addr_is_dead_after_fold(e, to)) return em_ok(e);
     if (ev_size(e, from) == 8 && ev_size(e, to) == 8) {
         int sr = em_reg_of(e, from);
         if (sr) {
