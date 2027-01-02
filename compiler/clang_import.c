@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -195,6 +196,7 @@ typedef struct CfTextEntry {
 } CfTextEntry;
 
 struct ClangFileCache {
+    pthread_mutex_t mu;
     Arena *arena;
     CfRealEntry *reals;
     uint32_t real_cap, real_count;
@@ -207,6 +209,7 @@ struct ClangFileCache {
 struct ClangFileCache *clang_file_cache_new(Arena *arena) {
     if (!arena) return NULL;
     struct ClangFileCache *c = ARENA_ALLOC(arena, struct ClangFileCache);
+    pthread_mutex_init(&c->mu, NULL);
     c->arena = arena;
     return c;
 }
@@ -235,15 +238,33 @@ static const char *cf_realpath(struct ClangFileCache *c, const char *path) {
     if (!path || !c) return NULL;
     size_t len = strlen(path);
     uint32_t h = fnv1a_32(path, len);
+    pthread_mutex_lock(&c->mu);
     if (c->real_cap) {
         uint32_t idx = h & (c->real_cap - 1u);
         while (c->reals[idx].key) {
-            if (c->reals[idx].hash == h && !strcmp(c->reals[idx].key, path))
-                return c->reals[idx].canon;
+            if (c->reals[idx].hash == h && !strcmp(c->reals[idx].key, path)) {
+                const char *res = c->reals[idx].canon;
+                pthread_mutex_unlock(&c->mu);
+                return res;
+            }
             idx = (idx + 1u) & (c->real_cap - 1u);
         }
     }
+    pthread_mutex_unlock(&c->mu);
     char *r = realpath(path, NULL);
+    pthread_mutex_lock(&c->mu);
+    if (c->real_cap) {
+        uint32_t idx = h & (c->real_cap - 1u);
+        while (c->reals[idx].key) {
+            if (c->reals[idx].hash == h && !strcmp(c->reals[idx].key, path)) {
+                const char *res = c->reals[idx].canon;
+                pthread_mutex_unlock(&c->mu);
+                free(r);
+                return res;
+            }
+            idx = (idx + 1u) & (c->real_cap - 1u);
+        }
+    }
     const char *canon = r ? cf_copy_str(c->arena, r, strlen(r)) : NULL;
     free(r);
     if (c->real_count * 2u >= c->real_cap) cf_grow_reals(c);
@@ -251,6 +272,7 @@ static const char *cf_realpath(struct ClangFileCache *c, const char *path) {
     while (c->reals[idx].key) idx = (idx + 1u) & (c->real_cap - 1u);
     c->reals[idx] = (CfRealEntry){cf_copy_str(c->arena, path, len), canon, h};
     c->real_count++;
+    pthread_mutex_unlock(&c->mu);
     return canon;
 }
 
@@ -271,20 +293,38 @@ static bool cf_file_exists(struct ClangFileCache *c, const char *path) {
     if (!c) return file_exists(path);
     size_t len = strlen(path);
     uint32_t h = fnv1a_32(path, len);
+    pthread_mutex_lock(&c->mu);
     if (c->stat_cap) {
         uint32_t idx = h & (c->stat_cap - 1u);
         while (c->stats[idx].key) {
-            if (c->stats[idx].hash == h && !strcmp(c->stats[idx].key, path))
-                return c->stats[idx].exists;
+            if (c->stats[idx].hash == h && !strcmp(c->stats[idx].key, path)) {
+                bool res = c->stats[idx].exists;
+                pthread_mutex_unlock(&c->mu);
+                return res;
+            }
             idx = (idx + 1u) & (c->stat_cap - 1u);
         }
     }
+    pthread_mutex_unlock(&c->mu);
     bool ex = file_exists(path);
+    pthread_mutex_lock(&c->mu);
+    if (c->stat_cap) {
+        uint32_t idx = h & (c->stat_cap - 1u);
+        while (c->stats[idx].key) {
+            if (c->stats[idx].hash == h && !strcmp(c->stats[idx].key, path)) {
+                bool res = c->stats[idx].exists;
+                pthread_mutex_unlock(&c->mu);
+                return res;
+            }
+            idx = (idx + 1u) & (c->stat_cap - 1u);
+        }
+    }
     if (c->stat_count * 2u >= c->stat_cap) cf_grow_stats(c);
     uint32_t idx = h & (c->stat_cap - 1u);
     while (c->stats[idx].key) idx = (idx + 1u) & (c->stat_cap - 1u);
     c->stats[idx] = (CfStatEntry){cf_copy_str(c->arena, path, len), h, ex};
     c->stat_count++;
+    pthread_mutex_unlock(&c->mu);
     return ex;
 }
 
@@ -307,32 +347,48 @@ static const char *cf_read_clean(struct ClangFileCache *c, const char *key, cons
     if (!c) return NULL;
     size_t klen = strlen(key);
     uint32_t h = fnv1a_32(key, klen);
+    pthread_mutex_lock(&c->mu);
     if (c->text_cap) {
         uint32_t idx = h & (c->text_cap - 1u);
         while (c->texts[idx].key) {
             if (c->texts[idx].hash == h && !strcmp(c->texts[idx].key, key)) {
                 *out_len = c->texts[idx].len;
-                return c->texts[idx].found ? c->texts[idx].clean : NULL;
+                const char *res = c->texts[idx].found ? c->texts[idx].clean : NULL;
+                pthread_mutex_unlock(&c->mu);
+                return res;
             }
             idx = (idx + 1u) & (c->text_cap - 1u);
         }
     }
-    size_t raw_len = 0;
+    pthread_mutex_unlock(&c->mu);
+    size_t raw_len = 0, clen = 0;
     char *raw = read_entire_file(path, &raw_len);
-    const char *clean = NULL;
-    size_t clen = 0;
-    if (raw) {
-        char *stripped = pp_strip_comments_and_continuations(raw, raw_len, &clen);
-        free(raw);
-        clean = cf_copy_str(c->arena, stripped, clen);
-        free(stripped);
+    char *stripped = raw ? pp_strip_comments_and_continuations(raw, raw_len, &clen) : NULL;
+    bool found = raw != NULL;
+    free(raw);
+    pthread_mutex_lock(&c->mu);
+    if (c->text_cap) {
+        uint32_t idx = h & (c->text_cap - 1u);
+        while (c->texts[idx].key) {
+            if (c->texts[idx].hash == h && !strcmp(c->texts[idx].key, key)) {
+                *out_len = c->texts[idx].len;
+                const char *res = c->texts[idx].found ? c->texts[idx].clean : NULL;
+                pthread_mutex_unlock(&c->mu);
+                free(stripped);
+                return res;
+            }
+            idx = (idx + 1u) & (c->text_cap - 1u);
+        }
     }
+    const char *clean = stripped ? cf_copy_str(c->arena, stripped, clen) : NULL;
+    free(stripped);
     if (c->text_count * 2u >= c->text_cap) cf_grow_texts(c);
     uint32_t idx = h & (c->text_cap - 1u);
     while (c->texts[idx].key) idx = (idx + 1u) & (c->text_cap - 1u);
-    c->texts[idx] = (CfTextEntry){cf_copy_str(c->arena, key, klen), clean, clen, h, raw != NULL};
+    c->texts[idx] = (CfTextEntry){cf_copy_str(c->arena, key, klen), clean, clen, h, found};
     c->text_count++;
     *out_len = clen;
+    pthread_mutex_unlock(&c->mu);
     return clean;
 }
 

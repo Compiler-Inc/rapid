@@ -25,7 +25,7 @@ static PointerKind pointer_kind(TcContext *ctx, TcType *ty, TcType **pointee) {
     return NO_POINTER;
 }
 
-static TcType *plain(TcContext *ctx, TcType *ty) { return tc_unwrap_alias(ctx, tc_resolve(ctx, ty)); }
+static TcType *plain(TcContext *ctx, TcType *ty) { return tc_underlying_type(ctx, ty); }
 
 static TcType *without_optional(TcContext *ctx, TcType *ty, bool *optional) {
     ty = plain(ctx, ty);

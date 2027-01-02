@@ -2602,19 +2602,22 @@ static bool simplify_fold_terminators(IrFunc *f, Arena *arena) {
 static bool simplify_merge_blocks(IrFunc *f, Arena *arena) {
     if (f->blocks.count < 2) return false;
     bool changed = false;
+    uint32_t bc = f->block_count ? f->block_count : 1;
     ir_preds(f);
-    for (uint32_t round = 0; round < f->blocks.count + 2u; round++) {
-        bool *pinned_block = build_pinned_blocks(f, arena);
-        bool merged = false;
-        for (uint32_t b = 0; b < f->blocks.count; b++) {
-            IrBlock *pred = f->blocks.items[b];
+    bool *pinned_block = build_pinned_blocks(f, arena);
+    bool *dead = ONE_NEW_N(arena, bool, bc);
+    ReplList rl = {0};
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        IrBlock *pred = f->blocks.items[b];
+        if (pred->id >= bc || dead[pred->id]) continue;
+        for (;;) {
             IrInst *term = pred->last;
-            if (!term || term->op != IR_BR_OP || term->at.succ_count != 1) continue;
+            if (!term || term->op != IR_BR_OP || term->at.succ_count != 1) break;
             IrBlock *succ = term->at.succs[0].block;
-            if (!succ || succ == pred || succ == f->blocks.items[0]) continue;
-            if (pinned_block[succ->id]) continue;
-            if (succ->preds.count != 1 || succ->preds.items[0] != pred) continue;
-            if (succ->params.count != term->at.succs[0].count) continue;
+            if (!succ || succ == pred || succ == f->blocks.items[0]) break;
+            if (succ->id >= bc || dead[succ->id] || pinned_block[succ->id]) break;
+            if (succ->preds.count != 1 || succ->preds.items[0] != pred) break;
+            if (succ->params.count != term->at.succs[0].count) break;
             bool own_match = true;
             for (uint32_t p = 0; p < succ->params.count; p++) {
                 const IrValue *arg = term->operands[term->at.succs[0].first + p];
@@ -2623,16 +2626,14 @@ static bool simplify_merge_blocks(IrFunc *f, Arena *arena) {
                     break;
                 }
             }
-            if (!own_match) continue;
+            if (!own_match) break;
 
-            /* Substitute succ's block params with the br edge arguments. */
+            /* Queue succ's block params -> br edge arguments; apply once after all merges. */
             if (succ->params.count > 0) {
-                ReplList rl = {0};
                 for (uint32_t p = 0; p < succ->params.count; p++) {
                     repl_add(arena, &rl, succ->params.items[p],
                              term->operands[term->at.succs[0].first + p]);
                 }
-                (void)repl_apply(f, arena, &rl);
                 succ->params.count = 0;
             }
             /* Remove `br succ(...)` and splice succ's instructions onto pred. */
@@ -2652,13 +2653,24 @@ static bool simplify_merge_blocks(IrFunc *f, Arena *arena) {
                 pred->last = last_s;
                 succ->first = succ->last = NULL;
             }
-            merged = true;
+            /* Redirect successor pred lists from succ to pred so chains keep merging. */
+            if (pred->last) {
+                for (uint32_t s = 0; s < pred->last->at.succ_count; s++) {
+                    IrBlock *dst = pred->last->at.succs[s].block;
+                    if (!dst) continue;
+                    for (uint32_t p = 0; p < dst->preds.count; p++) {
+                        if (dst->preds.items[p] == succ) dst->preds.items[p] = pred;
+                    }
+                }
+            }
+            dead[succ->id] = true;
             changed = true;
-            ir_preds(f);
-            ir_opt_cfg_remove_unreachable(f, arena);
-            break;
         }
-        if (!merged) break;
+    }
+    if (changed) {
+        if (rl.old_v.count) (void)repl_apply(f, arena, &rl);
+        ir_preds(f);
+        ir_opt_cfg_remove_unreachable(f, arena);
     }
     return changed;
 }

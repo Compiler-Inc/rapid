@@ -47,10 +47,11 @@ static bool takes_many(const TcFuncParamInfo *p) {
     return p->is_variadic || tc_is_repeat(p->type);
 }
 
-/* `taken`: the parameter that the only trailing closure has already, or TC_NO_INDEX. */
+/* `taken`: the parameter that the only trailing closure has already, or TC_NO_INDEX.
+ * A shape probe needs the parameter map but no score or diagnostics. */
 static bool map_forward(TcContext *ctx, TcSpecCand *cand, uint32_t *map,
                         const AstCallArg *args, uint32_t n,
-                        const AstTrailingClosure *trailing, uint32_t nt, uint32_t taken) {
+                        const AstTrailingClosure *trailing, uint32_t nt, uint32_t taken, bool probe) {
     uint32_t pos = 0;
     if (taken != TC_NO_INDEX) map[n] = taken, nt = 0;
     for (uint32_t i = 0; i < n + nt; ++i) {
@@ -66,7 +67,10 @@ static bool map_forward(TcContext *ctx, TcSpecCand *cand, uint32_t *map,
              * alike, and only the second one has a label. */
             if (!match && !repeated && !label.len && i < n && cand->is_from_sdk && !cand->declaration &&
                 cand->ref.kind == TC_REF_SUBSCRIPT && cand->ref.origin == TC_ORIGIN_SDK &&
-                !sv_eq_cstr(p->label, "dynamicMember")) match = cand->guessed = true;
+                !sv_eq_cstr(p->label, "dynamicMember")) {
+                match = true;
+                if (!probe) cand->guessed = true;
+            }
             if (!match && i < n && tc_projected_label(label, unlabeled ? sv_empty() : p->label))
                 match = tc_param_wrapping(ctx, cand->declaration, pos, p->type) != NULL;
             if (i == n && !label.len) {
@@ -90,12 +94,13 @@ static bool map_forward(TcContext *ctx, TcSpecCand *cand, uint32_t *map,
             if (match) {
                 map[i] = pos;
                 if (!takes_many(p)) ++pos;
-                else if (!repeated) ++cand->omitted;
+                else if (!probe && !repeated) ++cand->omitted;
                 found = true;
                 break;
             }
             if (!p->has_default && !p->is_sdk_optional_default && !takes_many(p) &&
                 !cand->is_from_sdk) {
+                if (probe) return false;
                 if (!label.len)
                     return FAIL_CANDIDATE(cand, "label", "missing argument label '%.*s:' in call",
                                           (int)p->label.len, p->label.ptr);
@@ -106,29 +111,34 @@ static bool map_forward(TcContext *ctx, TcSpecCand *cand, uint32_t *map,
                     "incorrect argument label in call (have '%.*s:', expected '%.*s:')",
                     (int)label.len, label.ptr, (int)p->label.len, p->label.ptr);
             }
-            if (!repeated) omit_parameter(cand, p);
+            if (!probe && !repeated) omit_parameter(cand, p);
         }
-        if (!found)
+        if (!found) {
+            if (probe) return false;
             return FAIL_CANDIDATE(cand, "arity",
                 "extra argument in call (expected %u, got %u)", cand->param_count, n + nt);
+        }
     }
     for (; pos < cand->param_count; ++pos) {
         if (pos == taken) continue;
         TcFuncParamInfo *p = &cand->params[pos];
         if (takes_many(p)) {
-            ++cand->omitted;
+            if (!probe) ++cand->omitted;
             continue;
         }
         if (!p->has_default && !p->is_sdk_optional_default && cand->is_from_sdk) {
             /* The table does not say which parameters have defaults. */
+            if (probe) continue;
             cand->cost += 3;
             cand->guessed = cand->needs_default = true;
             continue;
         }
-        if (!p->has_default && !p->is_sdk_optional_default)
+        if (!p->has_default && !p->is_sdk_optional_default) {
+            if (probe) return false;
             return FAIL_CANDIDATE(cand, "arity",
                 "missing argument for parameter '%.*s' in call", (int)p->label.len, p->label.ptr);
-        omit_parameter(cand, p);
+        }
+        if (!probe) omit_parameter(cand, p);
     }
     return true;
 }
@@ -150,9 +160,9 @@ static uint32_t last_closure_parameter(TcContext *ctx, const TcSpecCand *cand) {
 
 static bool map_arguments(TcContext *ctx, TcSpecCand *cand, uint32_t *map,
                           const AstCallArg *args, uint32_t n,
-                          const AstTrailingClosure *trailing, uint32_t nt) {
+                          const AstTrailingClosure *trailing, uint32_t nt, bool probe) {
     uint32_t last = cand->scan == TC_SCAN_BACKWARD ? last_closure_parameter(ctx, cand) : TC_NO_INDEX;
-    return map_forward(ctx, cand, map, args, n, trailing, nt, last);
+    return map_forward(ctx, cand, map, args, n, trailing, nt, last, probe);
 }
 
 /* Without the feature ForwardTrailingClosures, which language mode 6 has, a call with one trailing closure is matched
@@ -164,10 +174,8 @@ static void choose_scan(TcContext *ctx, TcSpecCand *cand, const AstCallArg *args
     cand->scan = TC_SCAN_FORWARD;
     if (last == TC_NO_INDEX) return;
     uint32_t *map = TC_SCRATCH_N(ctx, uint32_t, n + 1u);
-    TcSpecCand front = *cand, back = *cand;
-    bool from_behind = map_forward(ctx, &back, map, args, n, trailing, nt, last);
-    if (!from_behind) return;
-    if (!map_forward(ctx, &front, map, args, n, trailing, nt, TC_NO_INDEX)) cand->scan = TC_SCAN_BACKWARD;
+    if (!map_forward(ctx, cand, map, args, n, trailing, nt, last, true)) return;
+    if (!map_forward(ctx, cand, map, args, n, trailing, nt, TC_NO_INDEX, true)) cand->scan = TC_SCAN_BACKWARD;
     else if (map[n] == last) return;
     else if (shape_only) cand->scan = TC_SCAN_OPEN;
     else {
@@ -186,7 +194,7 @@ bool tc_takes_arguments(TcContext *ctx, TcSpecCand *cand, const AstCallArg *args
     cand->mapping = map;
     const TcScan scan = cand->scan;
     choose_scan(ctx, cand, args, count, trailing, trailing_count, NULL, true);
-    const bool takes = map_arguments(ctx, cand, map, args, count, trailing, trailing_count);
+    const bool takes = map_arguments(ctx, cand, map, args, count, trailing, trailing_count, false);
     cand->scan = scan;                                      /* that is chosen when the call is checked */
     return takes;
 }
@@ -612,7 +620,7 @@ static bool constrain_signature(TcContext *ctx, TcSpecCand *cand, TcSubst *sub,
     }
     uint32_t capacity = (fn ? fn->req_count : 0) + (ext ? ext->req_count : 0) +
                         (owner ? owner->req_count : 0) + (conformance ? conformance->req_count : 0) + sub->count;
-    capacity *= tc_longest_pack(cand) + 1u;
+    if (cand->packs) capacity *= tc_longest_pack(cand) + 1u;
     const bool implies = ctx->opts.image && cand->is_member && !cand->image_id && d && (cand->gen_param_count || (fn && fn->req_count));
     if (implies) capacity += implied_bounds(ctx, cand, NULL, 0);
     const AstWhereClause *ret_where = NULL;
@@ -1021,7 +1029,7 @@ static bool is_init_ref_expr(const AstExpr *arg) {
     return arg && arg->kind == EXPR_MEMBER && sv_eq_cstr(arg->as.member.member.name, "init");
 }
 
-static bool is_overloaded_method_ref(TcContext *ctx, const AstExpr *arg) {
+static bool is_overloaded_method_ref(TcContext *ctx, const AstExpr *arg, bool *fixed_base) {
     arg = tc_unwrap_parens(arg);
     if (!arg || arg->kind != EXPR_MEMBER || !arg->as.member.base) return false;
     const AstExpr *base = tc_unwrap_parens(arg->as.member.base);
@@ -1037,6 +1045,11 @@ static bool is_overloaded_method_ref(TcContext *ctx, const AstExpr *arg) {
     ctx->spec_cost = cost;
     uint32_t tid = meta ? tc_get_type_def_for_type(ctx, meta) : TC_NO_INDEX;
     if (tid == TC_NO_INDEX) return false;
+    /* A plain type name with a settled receiver has the same overload set
+     * throughout this call. Keep the actual lookup even for names like self. */
+    if (fixed_base && base->kind == EXPR_IDENT && meta->shape && !meta->opaque &&
+        meta->kind == TC_TY_NOMINAL && meta->as.nominal.type_def_idx == tid)
+        *fixed_base = true;
     uint32_t ns = 0, ni = 0, fns = 0;
     const TcMemberDef *sm = tc_all_members(ctx, tid, arg->as.member.member.name, true, false, &ns);
     for (uint32_t i = 0; i < ns; ++i)
@@ -1049,7 +1062,7 @@ static bool is_overloaded_method_ref(TcContext *ctx, const AstExpr *arg) {
     return fns > 1;
 }
 
-static unsigned argument_priority(TcContext *ctx, const AstExpr *arg) {
+static unsigned argument_priority(TcContext *ctx, const AstExpr *arg, bool *fixed_base) {
     arg = tc_unwrap_parens(arg);
     if (arg && arg->kind == EXPR_KEYPATH && !arg->as.keypath.root_type) return 2;
     if (arg && arg->kind == EXPR_CLOSURE) {
@@ -1060,7 +1073,7 @@ static unsigned argument_priority(TcContext *ctx, const AstExpr *arg) {
     }
     if (ctx->opts.image && asks_for_root(arg, 0)) return 3;
     if (tc_expr_starts_with_implicit_member(arg) || tc_is_literal_arithmetic(arg) || is_init_ref_expr(arg) ||
-        is_overloaded_method_ref(ctx, arg)) return 2;
+        is_overloaded_method_ref(ctx, arg, fixed_base)) return 2;
     if (arg && ((arg->kind == EXPR_IDENT && lexer_is_operator_name(arg->as.ident.name)) ||
                 (arg->kind == EXPR_PREFIX && !arg->as.op_expr.rhs))) return 2;
     if (ctx->opts.image && arg && arg->kind != EXPR_STRING_INTERP && tc_awaits_context(arg, 0)) return 2;
@@ -1138,7 +1151,7 @@ static bool literal_waits(TcContext *ctx, const TcSpecCand *cand, const AstCallA
             if (!made || made->kind == TC_TY_ERROR || tc_resolve(ctx, made)->kind == TC_TY_VAR) continue;
             /* A call with a trailing closure may itself wait for the third pass.
              * Give it a chance to bind the shared parameter before the literal. */
-            if (after_values && k > i && argument_priority(ctx, args[k].value) == 2) *after_values = true;
+            if (after_values && k > i && argument_priority(ctx, args[k].value, NULL) == 2) *after_values = true;
             return true;
         }
         TcType *made = bare ? tc_try_context(ctx, with, NULL) : NULL;
@@ -1189,7 +1202,15 @@ static bool ignores_context(TcContext *ctx, const AstExpr *arg) {
 }
 
 static void try_arguments(TcContext *ctx, TcTriedArgs *tried, const AstCallArg *args, uint32_t n) {
+    tried->args = args;
+    tried->arg_count = n;
+    tried->passes = n ? TC_SCRATCH_N(ctx, uint8_t, n) : NULL;
     for (uint32_t i = 0; i < n; ++i) {
+        /* Literals and key paths can wait for a sibling. A method reference
+         * can name different overloads once its base has a type. */
+        const AstExpr *arg = tc_unwrap_parens(args[i].value);
+        tried->passes[i] = !arg || arg->kind == EXPR_KEYPATH || arg->kind == EXPR_MEMBER || is_literal_arg(arg)
+                         ? 0 : (uint8_t)(argument_priority(ctx, arg, NULL) + 1u);
         if (!ignores_context(ctx, args[i].value)) continue;
         if (!tried->expr) {
             tried->expr = TC_SCRATCH_N(ctx, const AstExpr *, n);
@@ -1287,7 +1308,7 @@ static bool names_open_value(TcContext *ctx, const AstExpr *arg, TcType *type) {
 static bool boxes_result(TcContext *ctx, TcType *ret, TcType *expected) {
     ret = tc_resolve(ctx, ret);
     if (ret->kind != TC_TY_VAR || ctx->tvars[ret->as.var.id].lit_kind != TC_LIT_NONE) return false;
-    TcType *box = tc_unwrap_alias(ctx, tc_resolve(ctx, expected));
+    TcType *box = tc_underlying_type(ctx, expected);
     while (box->kind == TC_TY_OPTIONAL) box = tc_unwrap_alias(ctx, tc_resolve(ctx, box->as.inner));
     /* Self inside a protocol is one type that conforms to it. */
     if (box->kind != TC_TY_NOMINAL || sv_eq_cstr(box->as.nominal.name, "Self")) return box->kind == TC_TY_ANY;
@@ -1299,7 +1320,7 @@ static bool boxes_result(TcContext *ctx, TcType *ret, TcType *expected) {
 static bool seed_boxed_result(TcContext *ctx, TcType *ret, TcType *expected) {
     ret = tc_resolve(ctx, ret);
     if (!ctx->opts.image || ret->kind != TC_TY_NOMINAL || !tc_type_has_variable(ctx, ret, 0)) return false;
-    TcType *box = tc_unwrap_alias(ctx, tc_resolve(ctx, expected));
+    TcType *box = tc_underlying_type(ctx, expected);
     while (box->kind == TC_TY_OPTIONAL) box = tc_unwrap_alias(ctx, tc_resolve(ctx, box->as.inner));
     if (box->kind != TC_TY_NOMINAL || !box->as.nominal.type_arg_count) return false;
     const uint32_t tid = tc_get_type_def_for_type(ctx, box), own = tc_get_type_def_for_type(ctx, ret);
@@ -1578,8 +1599,8 @@ static void settle_receiver(TcContext *ctx, const TcSpecCand *cand, const TcSubs
 }
 
 static bool has_variable(TcContext *ctx, TcType *ty, bool literals, unsigned depth) {
-    if (!ty || depth > 24u) return false;
-    ty = tc_resolve(ctx, ty);
+    if (!ty || ty->shape || depth > 24u) return false;
+    if (ty->kind == TC_TY_VAR) ty = tc_resolve(ctx, ty);
     for (uint32_t i = 0; ty->opaque && i < ty->opaque->arg_count; ++i)      /* those of the function that hands it out */
         if (has_variable(ctx, ty->opaque->args[i], literals, depth + 1u)) return true;
     switch (ty->kind) {
@@ -1737,7 +1758,7 @@ static TcType *made_type(TcContext *ctx, const AstExpr *arg) {
     const AstExpr *callee = arg->as.call.callee;
     bool waits = arg->as.call.trailer_count != 0;
     for (uint32_t i = 0; i < arg->as.call.arg_count && !waits; ++i)
-        waits = argument_priority(ctx, arg->as.call.args[i].value) >= 2u;
+        waits = argument_priority(ctx, arg->as.call.args[i].value, NULL) >= 2u;
     if (!waits || (callee->kind != EXPR_IDENT && callee->kind != EXPR_MEMBER) || !tc_names_type(ctx, callee)) return NULL;
     TcType *type = tc_unwrap_alias(ctx, tc_resolve(ctx, tc_metatype_instance(ctx, callee)));
     uint32_t tid = type->kind == TC_TY_NOMINAL ? type->as.nominal.type_def_idx : TC_NO_INDEX;
@@ -1841,7 +1862,7 @@ static bool left_to_default(TcContext *ctx, const TcSpecCand *cand, uint32_t id,
  * argument. A method that refuses a value of a framework may have one. */
 static bool may_have_overload(TcContext *ctx, const TcSpecCand *cand, TcType *value) {
     if (!cand->is_from_sdk || !cand->is_member || cand->ref.origin != TC_ORIGIN_SDK) return false;
-    value = tc_unwrap_alias(ctx, tc_resolve(ctx, value));
+    value = tc_underlying_type(ctx, value);
     if (value->kind != TC_TY_NOMINAL || value->as.nominal.type_def_idx >= ctx->typedef_count) return false;
     const TcTypeDef *td = &ctx->typedefs[value->as.nominal.type_def_idx];
     return !td->ast_decl && td->module.len && !sv_eq_cstr(td->module, "Swift");
@@ -1850,7 +1871,7 @@ static bool may_have_overload(TcContext *ctx, const TcSpecCand *cand, TcType *va
 /* The result as the superclass that the context wants. `Sub<S>: Base<S.Element>` says so in the
  * parameters of the callee: while S is open, only its substitution has a type for S.Element. */
 static TcType *result_as_superclass(TcContext *ctx, const TcSpecCand *cand, TcSubst *sub, TcType *ret, TcType *expected) {
-    TcType *want = tc_unwrap_alias(ctx, tc_resolve(ctx, expected)), *own = cand->ret_type;
+    TcType *want = tc_underlying_type(ctx, expected), *own = cand->ret_type;
     while (want->kind == TC_TY_OPTIONAL) want = tc_unwrap_alias(ctx, tc_resolve(ctx, want->as.inner));
     if (!ctx->opts.image || cand->is_failable_init || want->kind != TC_TY_NOMINAL || !want->as.nominal.type_arg_count ||
         want->as.nominal.type_def_idx >= ctx->typedef_count || ret->kind != TC_TY_NOMINAL ||
@@ -1964,7 +1985,7 @@ static bool has_pass3_value(TcContext *ctx, const TcSpecCand *cand, const AstCal
             projected_operator(ctx, other, cand->params[map[j]].type) || other->kind == EXPR_KEYPATH ||
             is_init_ref_expr(other) || tc_is_literal_arithmetic(other)) continue;
         if ((literal_waits(ctx, cand, args, map, n, NULL, 0, j, NULL, NULL) ? 3u
-             : argument_priority(ctx, other) + 1u) == 3u)
+             : argument_priority(ctx, other, NULL) + 1u) == 3u)
             return true;
     }
     return false;
@@ -2281,7 +2302,7 @@ void tc_note_operand(TcContext *ctx, const AstExpr *operand, const TcType *type,
  * passing `[Sub]` where `S.Element == Base` / `any P` / `Sub?` widens `S` to `[T]`. */
 static TcType *widen_array_for_element(TcContext *ctx, const TcSpecCand *cand, const TcSubst *sub,
                                        TcType *actual, TcType *want, TcType *want_before, int32_t *cost) {
-    TcType *a = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+    TcType *a = tc_underlying_type(ctx, actual);
     TcType *wb = want_before && want_before->kind == TC_TY_VAR ? want_before : NULL;
     TcType *w = tc_resolve(ctx, want);
     if (a->kind != TC_TY_ARRAY || (w->kind != TC_TY_VAR && !wb)) return actual;
@@ -2298,7 +2319,7 @@ static TcType *widen_array_for_element(TcContext *ctx, const TcSpecCand *cand, c
         if (p->base_id != gen_id || !sv_eq_cstr(p->member, "Element")) continue;
         TcType *elem = tc_subst_lookup(sub, p->type->as.gen_param.id);
         if (!elem) continue;
-        elem = tc_unwrap_alias(ctx, tc_resolve(ctx, elem));
+        elem = tc_underlying_type(ctx, elem);
         if (elem->kind == TC_TY_VAR || elem->kind == TC_TY_ERROR || tc_type_has_unknown(ctx, elem, 0)) continue;
         if (tc_type_same(ctx, ae, elem)) return actual;
         uint32_t mk = tc_trail_mark(ctx);
@@ -2356,13 +2377,13 @@ static bool can_widen_optional_param(TcContext *ctx, const TcSpecCand *cand, con
                                      const TcType *raw_want, TcType *want_now, TcType *actual,
                                      uint32_t *vid_out, uint32_t *extra_out) {
     if (!raw_want || raw_want->kind != TC_TY_VAR) return false;
-    TcType *w = tc_unwrap_alias(ctx, tc_resolve(ctx, want_now));
-    TcType *a = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+    TcType *w = tc_underlying_type(ctx, want_now);
+    TcType *a = tc_underlying_type(ctx, actual);
     if (w->kind == TC_TY_VAR || w->kind == TC_TY_ERROR || a->kind != TC_TY_OPTIONAL) return false;
     if (tc_type_has_unknown(ctx, a, 0) || tc_type_has_unknown(ctx, w, 0)) return false;
     uint32_t extra = 0;
     TcType *inner = a;
-    while (inner->kind == TC_TY_OPTIONAL && !tc_type_same(ctx, tc_unwrap_alias(ctx, tc_resolve(ctx, inner)), w)) {
+    while (inner->kind == TC_TY_OPTIONAL && !tc_type_same(ctx, tc_underlying_type(ctx, inner), w)) {
         inner = tc_unwrap_alias(ctx, tc_resolve(ctx, inner->as.inner));
         ++extra;
     }
@@ -2394,7 +2415,7 @@ static bool widen_optional_param(TcContext *ctx, TcSpecCand *cand, TcSubst *sub,
                                  const TcType *raw_want, TcType *actual, TcType **want_io, int32_t *cost) {
     uint32_t vid = 0, extra = 0;
     if (!can_widen_optional_param(ctx, cand, sub, raw_want, *want_io, actual, &vid, &extra)) return false;
-    TcType *a = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+    TcType *a = tc_underlying_type(ctx, actual);
     uint32_t wmark = tc_trail_mark(ctx);
     tc_trail_push(ctx, vid);
     ctx->tvars[vid].bound = a;
@@ -2460,7 +2481,7 @@ static TcType *unwrap_iuo_for_generic_bounds(TcContext *ctx, const TcSpecCand *c
                                              const TcRequirement *reqs, uint32_t nreq,
                                              const TcType *want_raw, TcType *actual) {
     if (!want_raw || want_raw->kind != TC_TY_VAR || !actual) return actual;
-    TcType *a = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+    TcType *a = tc_underlying_type(ctx, actual);
     if (a->kind != TC_TY_OPTIONAL || !a->implicit_unwrap) return actual;
     TcType *inner = tc_unwrap_alias(ctx, tc_resolve(ctx, a->as.inner));
     if (inner->kind == TC_TY_ERROR || inner->kind == TC_TY_VAR) return actual;
@@ -2473,9 +2494,9 @@ static TcType *unwrap_iuo_for_generic_bounds(TcContext *ctx, const TcSpecCand *c
 static void seed_optional_result(TcContext *ctx, const TcSpecCand *cand, const TcSubst *sub,
                                  const TcRequirement *reqs, uint32_t nreq, TcType *result, TcType *expected) {
     if (!ctx->opts.image || !cand->gen_param_count) return;
-    TcType *want = tc_unwrap_alias(ctx, tc_resolve(ctx, expected));
+    TcType *want = tc_underlying_type(ctx, expected);
     if (want->kind != TC_TY_OPTIONAL || tc_type_has_variable(ctx, want, 0)) return;
-    result = tc_unwrap_alias(ctx, tc_resolve(ctx, result));
+    result = tc_underlying_type(ctx, result);
     while (result->kind == TC_TY_OPTIONAL && want->kind == TC_TY_OPTIONAL) {
         result = tc_unwrap_alias(ctx, tc_resolve(ctx, result->as.inner));
         want = tc_unwrap_alias(ctx, tc_resolve(ctx, want->as.inner));
@@ -2555,6 +2576,129 @@ static bool infer_superclass(TcContext *ctx, TcSpecCand *cand, TcType *t, const 
     return sup && tc_unify(ctx, t, sup, NULL);
 }
 
+enum { TC_CLOS_SLOTS = 16384 };
+
+struct TcClosureMemo {
+    const AstExpr *expr;
+    uint64_t want_shape, builder_shape, env_hash;
+    uint32_t flags;
+    TcType *type;
+    int32_t cost;
+    uint32_t omitted, overloads, dots, missing_sendable;
+    bool vague, chose_float, failed;
+};
+
+static uint64_t cmix(uint64_t a, uint64_t b) {
+    a ^= b + 0x9e3779b97f4a7c15ULL + (a << 6) + (a >> 2);
+    return a;
+}
+
+static bool is_free_tvar_ret(const TcContext *ctx, const TcType *ty, const AstType **con_out, bool *open_out) {
+    if (!ty || ty->kind != TC_TY_VAR || ty->as.var.id >= ctx->tvar_count) return false;
+    const TcTypeVar *tv = &ctx->tvars[ty->as.var.id];
+    if (tv->bound || tv->lit_kind != TC_LIT_NONE || tv->awaited || tv->tuple_arity) return false;
+    if (con_out) *con_out = tv->constraint;
+    if (open_out) *open_out = tv->open;
+    return true;
+}
+
+static uint64_t closure_builder_shape(const TcContext *ctx, TcType *ty, bool *has_var_out) {
+    *has_var_out = false;
+    if (!ty) return 1u;
+    uint64_t s = tc_type_shape(ctx, ty, false, 0);
+    if (s) return s;
+    if (ty->kind != TC_TY_NOMINAL || !ty->as.nominal.type_arg_count || ty->as.nominal.type_arg_count > 4u) return 0;
+    uint64_t h = cmix(0xB1D00001ULL, (uint64_t)ty->as.nominal.type_def_idx);
+    h = cmix(h, (uint64_t)ty->as.nominal.type_arg_count);
+    for (uint32_t i = 0; i < ty->as.nominal.type_arg_count; ++i) {
+        TcType *ta = tc_resolve(ctx, ty->as.nominal.type_args[i]);
+        while (ta && ta->kind == TC_TY_OPTIONAL) {
+            h = cmix(h, 0x09710001ULL);
+            ta = tc_resolve(ctx, ta->as.inner);
+        }
+        const AstType *con = NULL;
+        bool is_open = false;
+        if (!is_free_tvar_ret(ctx, ta, &con, &is_open)) return 0;
+        h = cmix(h, cmix((uint64_t)(uintptr_t)con, (uint64_t)is_open + 1u));
+    }
+    *has_var_out = true;
+    return h ? h : 1u;
+}
+
+static uint64_t closure_sig_shape(const TcContext *ctx, TcType *ty, bool top_ret_var,
+                                  TcType **ret_tvar_out, uint32_t depth, bool trial_ok) {
+    if (!ty || depth > 16u) return 0;
+    ty = tc_resolve(ctx, ty);
+    if (ty->kind != TC_TY_FUNC) return tc_type_shape(ctx, ty, trial_ok, 0);
+    uint64_t h = (uint64_t)ty->as.func.param_count * 1315423911u +
+                 (ty->as.func.is_throws ? 17u : 0u) + (ty->as.func.is_async ? 31u : 0u) + 1u;
+    for (uint32_t i = 0; i < ty->as.func.param_count; ++i) {
+        const TcFuncParam *p = &ty->as.func.params[i];
+        uint64_t ps = closure_sig_shape(ctx, p->type, false, NULL, depth + 1u, trial_ok);
+        if (!ps) return 0;
+        h = cmix(h, ps);
+        h = cmix(h, (uint64_t)(p->is_variadic * 4u + p->is_inout * 2u + p->facts.autoclosure));
+    }
+    TcType *ret = tc_resolve(ctx, ty->as.func.ret);
+    uint64_t rs = 0;
+    const AstType *ret_con = NULL;
+    bool ret_open = false;
+    if (top_ret_var && is_free_tvar_ret(ctx, ret, &ret_con, &ret_open)) {
+        rs = cmix(0xCAFEBABE0001ULL + (uint64_t)ret_open, (uint64_t)(uintptr_t)ret_con);
+        if (ret_tvar_out) *ret_tvar_out = ret;
+    } else {
+        rs = closure_sig_shape(ctx, ret, false, NULL, depth + 1u, trial_ok);
+    }
+    if (!rs) return 0;
+    h = cmix(h, rs);
+    return h ? h : 1u;
+}
+
+static uint64_t closure_env_hash(const TcContext *ctx, const AstExpr *arg) {
+    bool opt = false;
+    if (!ctx->cur_scope || ctx->in_implicit_chain_base ||
+        ctx->applied_path || ctx->receiver_given || ctx->optional_twice ||
+        ctx->lift || ctx->body_eq_count || ctx->assumed_count) return 0;
+    if (ctx->receiver == arg) return 0;
+    if (ctx->member_of && tc_used_base(ctx->member_of, &opt) == arg) return 0;
+    uint64_t h = cmix((uint64_t)ctx->cur_file, (uint64_t)ctx->cur_owner_idx);
+    h = cmix(h, (uint64_t)(uintptr_t)ctx->member_of);
+    h = cmix(h, (uint64_t)(uintptr_t)ctx->receiver);
+    h = cmix(h, (uint64_t)ctx->known_property_types);
+    h = cmix(h, (uint64_t)(uintptr_t)ctx->global_scope.syms);
+    uint64_t sh = ctx->cur_self_type ? tc_type_shape(ctx, ctx->cur_self_type, false, 0) : 1u;
+    if (!sh) return 0;
+    h = cmix(h, sh);
+    for (uint32_t g = 0; g < ctx->active_gen_count; ++g) {
+        h = cmix(h, (uint64_t)ctx->active_gens[g].id);
+        h = cmix(h, sv_hash(ctx->active_gens[g].name));
+    }
+    uint32_t scopes = 0, syms = 0;
+    for (const TcScope *s = ctx->cur_scope; s && s != &ctx->global_scope; s = s->parent) {
+        if (++scopes > 16u) return 0;
+        h = cmix(h, (uint64_t)s->is_later + 1u);
+        for (const TcSymbol *sym = s->syms; sym; sym = sym->next) {
+            if (++syms > 64u) return 0;
+            h = cmix(h, (uint64_t)sym->kind);
+            h = cmix(h, sv_hash(sym->name));
+            if (sym->kind == TC_SYM_VAR) {
+                uint64_t ts = sym->type ? closure_sig_shape(ctx, sym->type, false, NULL, 0, true) : 0;
+                if (!ts) return 0;
+                h = cmix(h, ts);
+                h = cmix(h, (uint64_t)(sym->is_mutable | (sym->is_wrapped << 1) | ((uint32_t)sym->init_state << 2)));
+            } else if (sym->kind == TC_SYM_FUNC) {
+                h = cmix(h, (uint64_t)(uintptr_t)sym->ast_decl);
+            } else {
+                uint64_t ts = sym->type ? closure_sig_shape(ctx, sym->type, false, NULL, 0, true) : 1u;
+                if (!ts) return 0;
+                h = cmix(h, ts);
+            }
+        }
+        h = cmix(h, 0xA5A5A5A5ULL);
+    }
+    return h ? h : 1u;
+}
+
 static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
                             const AstCallArg *args, uint32_t n,
                             const AstTrailingClosure *trailing, uint32_t nt, TcType *expected,
@@ -2569,16 +2713,15 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
     cand->mapping = map;
     cand->failed_at = (SrcLoc){0};
     cand->saw_unknown = cand->guessed = cand->beyond_table = cand->needs_default = false;
-    tc_close_packs(cand);
+    if (cand->packs) tc_close_packs(cand);
     choose_scan(ctx, cand, args, n, trailing, nt, expected, false);
-    if (!map_arguments(ctx, cand, map, args, n, trailing, nt)) return false;
+    if (!map_arguments(ctx, cand, map, args, n, trailing, nt, false)) return false;
     if (ctx->lift && !ctx->lift->gen_id) {
         prepare_lift(ctx, cand, args, n, trailing, nt, map, ctx->lift);
         if (!ctx->lift->gen_id) return false;
     }
-    const AstExpr **values = total && ctx->opts.image ? TC_SCRATCH_N(ctx, const AstExpr *, total) : NULL;
-    for (uint32_t i = 0; values && i < total; ++i) values[i] = i < n ? args[i].value : trailing[i - n].closure;
-    if (!tc_open_packs(ctx, cand, map, values, total, expected)) return fail_candidate(cand, "arity", "the parameter packs of the call do not fit");
+    if (!tc_open_packs(ctx, cand, map, args, n, trailing, total, expected))
+        return fail_candidate(cand, "arity", "the parameter packs of the call do not fit");
     /* In Empty().erased() the call that ends the chain says what the parameters of Empty are, or finds that nothing does. */
     const bool continued = is_continued(ctx);
     bool left = false;
@@ -2587,10 +2730,15 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
 
     /* In an extension where Data == Range<Int> a call of another member is one of Box<Range<Int>>. */
     const bool inside = ctx->opts.image && (ctx->body_eq_count || ctx->fixed_self);
-    TcSubst sub = {0};
+    /* tc_subst_add initializes pairs as they enter the substitution. */
+    TcSubst sub;
+    sub.count = 0;
+    sub.requested = NULL;
+    sub.opened = sub.equated = 0;
+    sub.keeps_members = false;
     sub.self_type = inside && cand->self_type ? tc_body_type(ctx, cand->self_type) : cand->self_type;
     /* In draw(Counter()) the rest of the outer call can still choose T. */
-    bool chosen_outside = expected && tc_resolve(ctx, expected)->kind == TC_TY_VAR;
+    bool chosen_outside = expected && expected->kind == TC_TY_VAR && tc_resolve(ctx, expected)->kind == TC_TY_VAR;
     /* In take([.a(1), .b(err)]) an outer call owns the variable inside Box<Int, ?T>. */
     const bool outer_open = ctx->outer_call && expected && tc_type_is_open(ctx, expected);
     /* In pair(1)("a") the second call chooses what the result of the first still leaves open. */
@@ -2610,7 +2758,8 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
         if (cand->lifted && cand->lifted_id == cand->gen_params[i].id) (void)tc_unify(ctx, fresh, cand->lifted, NULL);
         tc_subst_add(&sub, cand->gen_params[i].id, fresh);
     }
-    if (!tc_bind_packs(ctx, cand, &sub)) return fail_candidate(cand, "arity", "the parameter packs of the call do not fit");
+    if (cand->packs && !tc_bind_packs(ctx, cand, &sub))
+        return fail_candidate(cand, "arity", "the parameter packs of the call do not fit");
 
     settle_receiver(ctx, cand, &sub);
 
@@ -2636,14 +2785,18 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
         ? tc_init_result(ctx, cand->self_type, cand->is_failable_init, cand->is_forced_init)
         : returns_by_handler(ctx, cand, map, total) ? tc_mk_unknown(ctx)
         : tc_subst(ctx, cand->ret_type ? cand->ret_type : tc_mk_void(ctx), &sub, 0);
-    /* Seed the result first, so a closure returning .case or a call like
-     * identity(.case) sees the contextual type before checking its body. */
-    bool existential = expected && !cand->early_result && boxes_result(ctx, ret, expected);
-    bool boxed = existential || (expected && !cand->early_result && (cand->late_result || seed_boxed_result(ctx, ret, expected) ||
-                                                                     lifts_result(ctx, cand, ret, expected, args, map, n)));
-    if (!boxed && expected && !cand->early_result && converts_result(ctx, cand, ret, expected, args, map, n, trailing, nt))
-        boxed = cand->result_waits = true;
-    TcType *exp_res = expected ? tc_resolve(ctx, expected) : NULL;
+    /* Seed the result before checking arguments such as identity(.case).
+     * All four forms need an inference variable in the result. A fixed shape
+     * can go straight to the usual conversion check. */
+    const bool seed = expected && !cand->early_result && !ret->shape;
+    bool existential = seed && boxes_result(ctx, ret, expected);
+    bool boxed = existential || (expected && !cand->early_result && cand->late_result);
+    if (seed && !boxed) {
+        boxed = seed_boxed_result(ctx, ret, expected) || lifts_result(ctx, cand, ret, expected, args, map, n);
+        if (!boxed && converts_result(ctx, cand, ret, expected, args, map, n, trailing, nt))
+            boxed = cand->result_waits = true;
+    }
+    TcType *exp_res = expected && expected->kind == TC_TY_VAR ? tc_resolve(ctx, expected) : expected;
     const AstType *exp_bound = exp_res && exp_res->kind == TC_TY_VAR
                              ? ctx->tvars[exp_res->as.var.id].constraint : NULL;
     TcType *view = expected ? result_as_superclass(ctx, cand, &sub, tc_resolve(ctx, ret), expected) : ret;
@@ -2671,7 +2824,8 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
 
     if (sub.count) tc_seed_sequence_literals(ctx, cand, &sub, args, map, n);
     TcOuterCall here = {.sub = &sub, .rules = cand->rules, .requirements = reqs, .requirement_count = nreq, .next = ctx->outer_call};
-    TcType **actuals = total ? TC_SCRATCH_N(ctx, TcType *, total) : NULL;
+    TcType *small_actuals[4];
+    TcType **actuals = total <= 4u ? small_actuals : TC_SCRATCH_N(ctx, TcType *, total);
     uint64_t fixed = 0;             /* the generic parameters that are CGFloat or Double by a type around them */
     bool chose_float = false;
     uint32_t sub_arg_idx = UINT32_MAX, sub_want_vid = UINT32_MAX, iuo_arg_idx = UINT32_MAX;
@@ -2681,8 +2835,11 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
      * only the default of another parameter does: such arguments have a round of their own. Those that a closure
      * decides come last. */
     enum { AFTER_VALUES = 4, AFTER_CLOSURES = 7 };
-    uint8_t *waiting = total && ctx->opts.image ? TC_SCRATCH_N(ctx, uint8_t, total) : NULL;
-    if (waiting) memset(waiting, 0, sizeof *waiting * total);
+    uint8_t small_waiting[4] = {0};
+    uint8_t *waiting = !total || !ctx->opts.image ? NULL : total <= 4u ? small_waiting :
+                       ARENA_ALLOC_N(&ctx->scratch, uint8_t, total);
+    const TcTriedArgs *tried = ctx->tried;
+    uint8_t *passes = tried && tried->args == args && tried->arg_count == n ? tried->passes : NULL;
     for (unsigned round = 0; round <= AFTER_CLOSURES; ++round) {
         const unsigned pass = round < AFTER_VALUES ? round : round == AFTER_CLOSURES ? 3u : round - 1u;
         const bool late = round == AFTER_VALUES || round == AFTER_CLOSURES;
@@ -2693,10 +2850,17 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
             const AstExpr *arg = i < n ? args[i].value : trailing[i-n].closure;
             TcFuncParamInfo *p = &cand->params[map[i]];
             bool after_values = false, after_closures = false;
-            if ((!late || waiting[i] != round) &&
-                (names_its_root(ctx, arg, p->type, &sub) ? 0
-                 : literal_waits(ctx, cand, args, map, n, trailing, nt, i, &after_values, &after_closures) ? 3u
-                 : argument_priority(ctx, arg) + 1u) != pass) continue;
+            if (!late) {
+                unsigned order = passes && i < n ? passes[i] : 0;
+                if (!order) {
+                    bool fixed_base = false;
+                    order = names_its_root(ctx, arg, p->type, &sub) ? 0
+                          : literal_waits(ctx, cand, args, map, n, trailing, nt, i, &after_values, &after_closures) ? 3u
+                          : argument_priority(ctx, arg, &fixed_base) + 1u;
+                    if (fixed_base && passes && i < n) passes[i] = (uint8_t)order;
+                }
+                if (order != pass) continue;
+            }
             if (waiting && after_closures && round < AFTER_CLOSURES) {
                 waiting[i] = AFTER_CLOSURES;
                 continue;
@@ -2806,7 +2970,7 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
                 arg_call = tc_unwrap_parens(arg_call->kind == EXPR_TRY ? arg_call->as.try_expr.expr : arg_call->as.unary.inner);
             if (!actual && !pointer && !p->is_inout && ctx->opts.image &&
                 arg_call && arg_call->kind == EXPR_CALL && want_raw && want_raw->kind == TC_TY_VAR) {
-                TcType *wnow = tc_unwrap_alias(ctx, tc_resolve(ctx, want));
+                TcType *wnow = tc_underlying_type(ctx, want);
                 if (wnow->kind != TC_TY_VAR && wnow->kind != TC_TY_ERROR && wnow->kind != TC_TY_OPTIONAL &&
                     !tc_try_context(ctx, arg, want)) {
                     TcType *opt_w = tc_mk_opt(ctx, wnow);
@@ -2843,7 +3007,95 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
                 actual = tc_mk_tvar(ctx, TC_LIT_NONE, false);
                 ctx->tvars[actual->as.var.id].open = true;
             }
-            if (!actual) actual = pointer ? pointer_operand(ctx, arg, want) : tc_check_expr(ctx, arg, sub_override ? sub_override : alone ? NULL : bound ? bound : want, p->is_inout);
+            if (!actual) {
+                TcType *eff_want = sub_override ? sub_override : alone ? NULL : bound ? bound : want;
+                const bool try_clos_memo = ctx->silent && arg && arg->kind == EXPR_CLOSURE && !pointer && !p->is_inout;
+                uint64_t cw_shape = 0, cb_shape = 0, cenv = 0;
+                uint32_t cflags = 0;
+                TcType *ret_tvar = NULL;
+                struct TcClosureMemo *cslot = NULL;
+                bool c_hit = false, cb_has_var = false;
+                if (try_clos_memo) {
+                    cw_shape = closure_sig_shape(ctx, eff_want, true, &ret_tvar, 0, true);
+                    cb_shape = closure_builder_shape(ctx, ctx->closure_use.builder, &cb_has_var);
+                    cenv = (cw_shape && cb_shape) ? closure_env_hash(ctx, arg) : 0;
+                    if (cenv) {
+                        cflags = (uint32_t)ctx->in_mutating | ((uint32_t)ctx->in_init << 1) |
+                                 ((uint32_t)ctx->in_closure << 2) | ((uint32_t)ctx->in_await << 3) |
+                                 ((uint32_t)ctx->in_void_single_expr << 4) | ((uint32_t)ctx->in_extension << 5) |
+                                 ((uint32_t)ctx->subtype_only << 6) | ((uint32_t)ctx->closure_use.unlisted << 7) |
+                                 ((uint32_t)ctx->cur_is_throws << 8) | ((uint32_t)ctx->in_made_for << 9) |
+                                 ((uint32_t)ctx->member_of_needs_opt << 10) | ((uint32_t)cb_has_var << 11);
+                        if (!ctx->closure_checks)
+                            ctx->closure_checks = ARENA_ALLOC_N(&ctx->arena, struct TcClosureMemo, TC_CLOS_SLOTS);
+                        uint64_t ch = cmix(cmix(cmix((uint64_t)(uintptr_t)arg, cw_shape), cb_shape), cenv);
+                        cslot = &ctx->closure_checks[ch % TC_CLOS_SLOTS];
+                        if (cslot->expr == arg && cslot->want_shape == cw_shape &&
+                            cslot->builder_shape == cb_shape && cslot->env_hash == cenv &&
+                            cslot->flags == cflags) {
+                            actual = cslot->type;
+                            if (ret_tvar && actual && actual->kind == TC_TY_FUNC && actual->as.func.ret)
+                                (void)tc_unify(ctx, ret_tvar, actual->as.func.ret, NULL);
+                            ctx->spec_cost += cslot->cost;
+                            ctx->spec_omitted += cslot->omitted;
+                            ctx->spec_vague |= cslot->vague;
+                            ctx->chose_float |= cslot->chose_float;
+                            ctx->dot_resolutions += cslot->dots;
+                            ctx->overload_resolutions += cslot->overloads;
+                            ctx->missing_sendable += cslot->missing_sendable;
+                            ctx->spec_had_error |= cslot->failed;
+                            c_hit = true;
+                        }
+                    }
+                }
+                if (!c_hit) {
+                    uint32_t c_open = ctx->closure_open_reads, c_undec = ctx->undecided_reads, c_diags = ctx->diags.count;
+                    uint32_t c_thrown = ctx->init_flow.thrown ? ctx->init_flow.thrown->count : 0;
+                    uint32_t c_dots = ctx->dot_resolutions, c_ovs = ctx->overload_resolutions;
+                    int32_t c_cost = ctx->spec_cost;
+                    uint32_t c_omit = ctx->spec_omitted, c_msend = ctx->missing_sendable;
+                    uint32_t c_saved_floor = ctx->memo_tvar_floor;
+                    const TcScope *c_saved_scope = ctx->memo_scope;
+                    bool c_prev_err = ctx->spec_had_error, c_prev_vague = ctx->spec_vague, c_prev_flt = ctx->chose_float;
+                    if (cslot) {
+                        ctx->spec_had_error = false;
+                        ctx->spec_vague = false;
+                        ctx->chose_float = false;
+                        ctx->memo_tvar_floor = ctx->tvar_count + 1u;
+                        ctx->memo_scope = ctx->cur_scope;
+                    }
+                    actual = pointer ? pointer_operand(ctx, arg, want) : tc_check_expr(ctx, arg, eff_want, p->is_inout);
+                    if (cslot) {
+                        ctx->memo_tvar_floor = c_saved_floor;
+                        ctx->memo_scope = c_saved_scope;
+                        bool c_failed = ctx->spec_had_error, c_vague = ctx->spec_vague, c_flt = ctx->chose_float;
+                        ctx->spec_had_error |= c_prev_err;
+                        ctx->spec_vague |= c_prev_vague;
+                        ctx->chose_float |= c_prev_flt;
+                        uint32_t c_thrown_after = ctx->init_flow.thrown ? ctx->init_flow.thrown->count : 0;
+                        TcType *memo_ty = c_failed ? tc_mk_error(ctx) : actual;
+                        if (!c_failed && memo_ty && !closure_sig_shape(ctx, memo_ty, false, NULL, 0, false)) {
+                            TcSubst none = {.count = 1, .pairs = {{UINT32_MAX, NULL}}};
+                            memo_ty = tc_subst(ctx, memo_ty, &none, 0);
+                        }
+                        if (ctx->closure_open_reads == c_open && ctx->undecided_reads == c_undec &&
+                            ctx->diags.count == c_diags &&
+                            c_thrown_after == c_thrown && (!cb_has_var || c_failed) &&
+                            memo_ty && (c_failed || closure_sig_shape(ctx, memo_ty, false, NULL, 0, false) != 0)) {
+                            *cslot = (struct TcClosureMemo){
+                                .expr = arg, .want_shape = cw_shape, .builder_shape = cb_shape,
+                                .env_hash = cenv, .flags = cflags, .type = memo_ty,
+                                .cost = ctx->spec_cost - c_cost, .omitted = ctx->spec_omitted - c_omit,
+                                .overloads = ctx->overload_resolutions - c_ovs,
+                                .dots = ctx->dot_resolutions - c_dots,
+                                .missing_sendable = ctx->missing_sendable - c_msend,
+                                .vague = c_vague, .chose_float = c_flt,
+                                .failed = c_failed,
+                            };
+                        }
+                    }
+                }
+            }
             if (!sub_override && want_before->kind == TC_TY_VAR && arg && tc_unwrap_parens(arg)->kind == EXPR_SUBSCRIPT &&
                 sub_arg_idx == UINT32_MAX && tc_resolve(ctx, actual)->kind != TC_TY_ERROR) {
                 sub_arg_idx = i;
@@ -2853,7 +3105,7 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
              * own generic arguments open so the call and enclosing context can infer them. */
             if (actual && arg && tc_unwrap_parens(arg)->kind == EXPR_MEMBER) {
                 const AstExpr *mem = tc_unwrap_parens(arg);
-                TcType *mty = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+                TcType *mty = tc_underlying_type(ctx, actual);
                 if (sv_eq_cstr(mem->as.member.member.name, "self") && !mem->as.member.member.backticked &&
                     mty->kind == TC_TY_METATYPE) {
                     TcType *inner = tc_unwrap_alias(ctx, tc_resolve(ctx, mty->as.inner));
@@ -2907,7 +3159,7 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
                 actual = widen_array_for_element(ctx, cand, &sub, actual, want, want_before, &cand->cost);
             if (!p->is_inout && !pointer && !place &&
                 !((ctx->silent && ctx->spec_had_error) || cand->fail_reason)) {
-                TcType *a0 = tc_unwrap_alias(ctx, tc_resolve(ctx, actual));
+                TcType *a0 = tc_underlying_type(ctx, actual);
                 if (want_raw && want_raw->kind == TC_TY_VAR && a0->kind == TC_TY_OPTIONAL && a0->implicit_unwrap) {
                     TcType *inner = tc_unwrap_alias(ctx, tc_resolve(ctx, a0->as.inner));
                     if (inner->kind != TC_TY_ERROR && inner->kind != TC_TY_VAR) {
@@ -2979,12 +3231,15 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
             }
             ++cand->accepted;
             cand->lost_sendable += ctx->opts.image && arg && tc_loses_sendable(ctx, arg, actual, want);
-            uint32_t opened;
-            if (ctx->opts.image && tc_opens_box(ctx, cand, map[i], arg, actual, &opened)) {
-                for (uint32_t k = 0; k < sub.count; ++k) if (sub.pairs[k].gen_id == opened) sub.opened |= UINT64_C(1) << k;
-            } else if (ctx->opts.image && tc_box_type_misfits(ctx, cand, map[i], arg, actual)) {
-                return FAIL_CANDIDATE(cand, "type_mismatch", "cannot convert value of type 'any %s' to expected argument type '%s'",
-                                      tc_ty_str(ctx, actual), tc_ty_str(ctx, p->type));
+            /* Only the callee's own generic parameters can open an existential. */
+            if (ctx->opts.image && cand->gen_param_count) {
+                uint32_t opened;
+                if (tc_opens_box(ctx, cand, map[i], arg, actual, &opened)) {
+                    for (uint32_t k = 0; k < sub.count; ++k) if (sub.pairs[k].gen_id == opened) sub.opened |= UINT64_C(1) << k;
+                } else if (tc_box_type_misfits(ctx, cand, map[i], arg, actual)) {
+                    return FAIL_CANDIDATE(cand, "type_mismatch", "cannot convert value of type 'any %s' to expected argument type '%s'",
+                                          tc_ty_str(ctx, actual), tc_ty_str(ctx, p->type));
+                }
             }
             if (!tc_bind_projections(ctx, &sub, false)) {
                 cand->result_clashes = expected && !boxed;
@@ -3366,8 +3621,7 @@ static void settle_place(TcContext *ctx, TcSpecCand *cand, const AstCallArg *arg
     const bool hashable = place->kind == TC_TY_NOMINAL && tc_is_any_hashable(ctx, place);
     if (!hashable && place->kind != TC_TY_ANY && !tc_is_existential(ctx, place)) return;
     uint32_t *map = TC_SCRATCH_N(ctx, uint32_t, n + nt);
-    TcSpecCand probe = *cand;
-    if (!map_arguments(ctx, &probe, map, args, n, trailing, nt)) return;
+    if (!map_arguments(ctx, cand, map, args, n, trailing, nt, true)) return;
     ParamSources from = {0};
     for (uint32_t i = 0; i < n + nt; ++i)
         read_source(ctx, cand, map[i], own->as.gen_param.id, tc_unwrap_parens(i < n ? args[i].value : trailing[i - n].closure), &from);
@@ -3780,7 +4034,7 @@ bool tc_match_and_check_candidate(TcContext *ctx, TcSpecCand *cand,
 
 bool tc_type_has_unknown(TcContext *ctx, TcType *ty, unsigned depth) {
     if (!ty || depth > 24u) return false;
-    ty = tc_resolve(ctx, ty);
+    if (ty->kind == TC_TY_VAR) ty = tc_resolve(ctx, ty);
     switch (ty->kind) {
         case TC_TY_ERROR: return true;
         case TC_TY_OPTIONAL: case TC_TY_ARRAY: case TC_TY_SET: case TC_TY_METATYPE:
@@ -3869,10 +4123,11 @@ static int fmt_eff_kind(const TcContext *ctx, const TcType *r, TcPrimKind *prim,
 
 /* Structural equality matching tc_format_type without building strings. Returns -1 to request fallback. */
 static int type_same_rec(const TcContext *ctx, const TcType *a, const TcType *b, uint32_t depth) {
+    if (a == b) return 1;
     if (depth > 16u) return -1;
-    if (!a || !b) return a == b;
-    a = tc_resolve(ctx, (TcType *)a);
-    b = tc_resolve(ctx, (TcType *)b);
+    if (!a || !b) return 0;
+    if (a->kind == TC_TY_VAR) a = tc_resolve(ctx, (TcType *)a);
+    if (b->kind == TC_TY_VAR) b = tc_resolve(ctx, (TcType *)b);
     if (a == b) return 1;
     if (a->opaque || b->opaque) {
         const bool ab = a->opaque && a->opaque->base;
@@ -3884,6 +4139,7 @@ static int type_same_rec(const TcContext *ctx, const TcType *a, const TcType *b,
         }
         if ((!a->opaque) != (!b->opaque)) return 0;
     }
+    if (a->kind != TC_TY_VAR && b->kind != TC_TY_VAR && a->kind != b->kind) return 0;
     TcPrimKind pa = TC_PRIM_INT, pb = TC_PRIM_INT;
     TcLitKind la = TC_LIT_NONE, lb = TC_LIT_NONE;
     int ka = fmt_eff_kind(ctx, a, &pa, &la);
@@ -3963,7 +4219,9 @@ static int type_same_rec(const TcContext *ctx, const TcType *a, const TcType *b,
             if (a->as.nominal.sendable_keypath != b->as.nominal.sendable_keypath) return 0;
             if (a->as.nominal.type_arg_count != b->as.nominal.type_arg_count) return 0;
             if (!sv_eq(a->as.nominal.name, b->as.nominal.name)) return 0;
-            if (a->as.nominal.type_arg_count > 0) {
+            if (a->as.nominal.type_arg_count > 0 &&
+                !(a->as.nominal.type_def_idx == b->as.nominal.type_def_idx &&
+                  a->as.nominal.type_def_idx < ctx->typedef_count)) {
                 uint32_t oa = 0, ob = 0, ga = 0, gb = 0;
                 if (a->as.nominal.type_def_idx < ctx->typedef_count) {
                     oa = ctx->typedefs[a->as.nominal.type_def_idx].outer_name_len;
@@ -4330,7 +4588,7 @@ static TcType *resolve_overload(TcContext *ctx, const char *callee_name,
         return tc_mk_error(ctx);
     }
 
-    TcTriedArgs tried = {NULL, NULL, 0};
+    TcTriedArgs tried = {0};
     for (uint32_t i = 0; i < cand_count; ++i) {
         if (!cands[i].not_known) continue;
         if (ctx->tried != &tried) try_arguments(ctx, &tried, args, arg_count);
@@ -4343,9 +4601,10 @@ static TcType *resolve_overload(TcContext *ctx, const char *callee_name,
     if (ctx->silent && cand_count > 1) {
         uint32_t only = TC_NO_INDEX, fitting = 0, *map = TC_SCRATCH_N(ctx, uint32_t, arg_count + trailer_count + 1u);
         for (uint32_t i = 0; i < cand_count && fitting < 2; ++i) {
-            TcSpecCand shape = cands[i];
-            choose_scan(ctx, &shape, args, arg_count, trailers, trailer_count, expected_ret, true);
-            if (map_arguments(ctx, &shape, map, args, arg_count, trailers, trailer_count)) only = i, ++fitting;
+            TcScan scan = cands[i].scan;
+            choose_scan(ctx, &cands[i], args, arg_count, trailers, trailer_count, expected_ret, true);
+            if (map_arguments(ctx, &cands[i], map, args, arg_count, trailers, trailer_count, true)) only = i, ++fitting;
+            cands[i].scan = scan;
         }
         if (fitting == 1 && !approximate_signature(ctx, &cands[only])) {
             cands += only;
@@ -4384,11 +4643,15 @@ static TcType *resolve_overload(TcContext *ctx, const char *callee_name,
                      (!expected_ret && ctx->in_void_single_expr);
     bool constructs = cands[0].is_init && names_no_init(ctx, callee_name);
     tc_mark_newer(ctx, cands, cand_count, loc);
+    const bool explain = ctx->explain;
     for (uint32_t i = 0; i < cand_count; i++) {
         cands[i].is_ranked = ctx->opts.image != NULL;
         cands[i].constructs = constructs;
         if (tc_match_and_check_candidate(ctx, &cands[i], args, arg_count, trailers, trailer_count,
                                          expected_ret)) {
+            /* Only a call with no viable overload prints a trial failure.
+             * The selected overload still gets a reporting replay. */
+            ctx->explain = false;
             feasible++;
             cands[i].fits = true;
             cands[i].is_wanted = wanted || constructs;
@@ -4399,6 +4662,7 @@ static TcType *resolve_overload(TcContext *ctx, const char *callee_name,
             }
         }
     }
+    ctx->explain = explain;
     /* f([1], ["a"]) with `where A.Element == B.Element`: stock makes both lists of Any, and may prefer that overload. */
     for (uint32_t i = 0; feasible && i < cand_count; ++i)
         if (!cands[i].fits && cands[i].lists_clash) return unresolved_call(ctx, args, arg_count, trailers, trailer_count);
@@ -4685,6 +4949,8 @@ TcSpecCand tc_member_to_cand(TcContext *ctx, const TcMemberDef *m, TcType *recei
         c.owner_gen_param_count = td->gen_param_count;
         if (receiver_ty) {
             c.self_type = receiver_ty;
+            if (!inherited && receiver_ty->kind == TC_TY_NOMINAL && receiver_ty->as.nominal.type_def_idx == owner_td_idx &&
+                td->kind != TC_NOM_TYPEALIAS && !receiver_ty->as.nominal.type_arg_count) return c;
             TcTypeArgs args;
             tc_receiver_args(ctx, inherited ? inherited : receiver_ty, owner_td_idx, &args);
             /* Opening the candidate must leave the receiver's arguments intact. */

@@ -40,8 +40,11 @@ void dcl_names_add(Arena *arena, DclNames *n, StrView name, const Dcl *d) {
 }
 
 uint32_t dcl_names_first(const DclNames *n, StrView name) {
+    return n->cap ? dcl_names_hashed(n, name, sv_hash(name)) : 0;
+}
+
+uint32_t dcl_names_hashed(const DclNames *n, StrView name, uint32_t hash) {
     if (!n->cap) return 0;
-    uint32_t hash = sv_hash(name);
     for (uint32_t at = hash & (n->cap - 1); n->slots[at].first; at = (at + 1) & (n->cap - 1)) {
         if (n->slots[at].hash == hash && sv_eq(n->slots[at].name, name)) return n->slots[at].first;
     }
@@ -217,8 +220,29 @@ const Dcl *dcl_module(OneCx *cx, StrView name) {
 
 DclMod *dcl_add_image(OneCx *cx, const char *module_name, const DclImageOps *ops, void *ctx) {
     DclMod *m = dcl_mod_named(cx, sv_from_cstr(module_name), true);
+    const bool had_members = m->ops && m->ops->members_named;
     m->ops = ops;
     m->ops_ctx = ctx;
+    /* One callback can serve a whole image. A module can already have a place
+     * in the table before its image is loaded, so keep that original order. */
+    const bool has_members = ops && ops->members_named;
+    if (had_members != has_members) {
+        DclTable *t = dcl_table(cx);
+        if (has_members) {
+            DclMod **at = ONE_PUSH(t->arena, &t->member_sources);
+            while (at != t->member_sources.items && at[-1]->image > m->image) {
+                *at = at[-1];
+                --at;
+            }
+            *at = m;
+        } else {
+            DclMod **sources = t->member_sources.items;
+            uint32_t kept = 0;
+            for (uint32_t i = 0; i < t->member_sources.count; ++i)
+                if (sources[i] != m) sources[kept++] = sources[i];
+            t->member_sources.count = kept;
+        }
+    }
     return m;
 }
 

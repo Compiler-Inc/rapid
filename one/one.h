@@ -93,7 +93,7 @@ typedef struct OneOptions {
                                         * experimental one given as an upcoming one does nothing and is not listed */
     uint32_t feature_count;
     OneLevel optimize;                 /* as a condition: -O or -Osize */
-    bool whole_module, split_objects;
+    bool whole_module, split_objects, lazy_bodies;
     bool testable;                     /* -enable-testing */
     bool evolution;                    /* -enable-library-evolution */
     bool app_extension;                /* -application-extension: the names of platforms for extensions count too */

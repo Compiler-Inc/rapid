@@ -6,16 +6,10 @@
  * cost more in a larger module. They are brought up to date by the lookups themselves: code that
  * adds a type or a name does not have to know about them. */
 
-static uint32_t name_hash(StrView name) {
-    uint32_t h = 2166136261u;
-    for (uint32_t i = 0; i < name.len; ++i) h = (h ^ (uint8_t)name.ptr[i]) * 16777619u;
-    return h ^ (h >> 15);
-}
-
 /* The slot of a name, or the free slot where it belongs. */
 static TcNameSlot *find_slot(const TcNameIndex *index, StrView name) {
     uint32_t mask = index->cap - 1u;
-    for (uint32_t i = name_hash(name) & mask;; i = (i + 1u) & mask) {
+    for (uint32_t i = sv_hash(name) & mask;; i = (i + 1u) & mask) {
         TcNameSlot *slot = &index->slots[i];
         if (!slot->used || sv_eq(slot->name, name)) return slot;
     }
@@ -53,8 +47,40 @@ uint32_t tc_first_type_named(const TcContext *ctx, StrView name) {
     return tc_next_type_named(ctx, name, TC_NO_INDEX);
 }
 
-/* The newest symbol of a scope with this name, or NULL; `*next` tells how to go on. Only the
- * global scope is large enough to need an index. */
+/* Most queries for a global symbol are misses. A length absent for this
+ * first byte rules the name out before hashing any of the remaining bytes. */
+static uint32_t initial(StrView name) {
+    return name.len ? (uint8_t)name.ptr[0] & 63u : 0;
+}
+
+static void index_symbols(TcIndexes *ix, const TcScope *scope) {
+    /* Usually names were added since. A guard statement also hides some for a while, and then
+     * the last known one is no longer in the list and the index starts over. */
+    uint32_t added = 0;
+    TcSymbol *known = scope->syms;
+    for (; known && known != ix->newest; known = known->next) ++added;
+    if (!known && ix->symbols.cap) {
+        memset(ix->symbols.slots, 0, ix->symbols.cap * sizeof(*ix->symbols.slots));
+        memset(ix->symbol_lengths, 0, sizeof(ix->symbol_lengths));
+        ix->symbols.count = 0;
+    }
+    TcSymbol *small[16], **order = added <= 16u ? small : malloc(added * sizeof(*order));
+    if (!order) abort();
+    TcSymbol *sym = scope->syms;
+    for (uint32_t i = 0; i < added; ++i, sym = sym->next) order[i] = sym;
+    while (added) {
+        sym = order[--added];
+        ix->symbol_lengths[initial(sym->name)] |= UINT64_C(1) << (sym->name.len & 63u);
+        TcNameSlot *slot = add_slot(&ix->symbols, sym->name);
+        sym->next_same_name = slot->newest_symbol;
+        slot->newest_symbol = sym;
+    }
+    if (order != small) free(order);
+    ix->newest = scope->syms;
+}
+
+/* The newest symbol of a scope with this name, or NULL. Only the global
+ * scope is large enough to need an index. */
 TcSymbol *tc_first_symbol_named(const TcContext *ctx, const TcScope *scope, StrView name) {
     if (scope != &ctx->global_scope) {
         TcSymbol *sym = scope->syms;
@@ -63,31 +89,9 @@ TcSymbol *tc_first_symbol_named(const TcContext *ctx, const TcScope *scope, StrV
         return sym;
     }
     TcIndexes *ix = ctx->indexes;
-    if (ix->newest != scope->syms) {
-        /* Usually names were added since. A guard statement also hides some for a while, and then
-         * the last known one is no longer in the list and the index starts over. */
-        uint32_t added = 0;
-        TcSymbol *known = scope->syms;
-        for (; known && known != ix->newest; known = known->next) ++added;
-        if (!known && ix->symbols.cap) {
-            memset(ix->symbols.slots, 0, ix->symbols.cap * sizeof(*ix->symbols.slots));
-            ix->symbols.count = 0;
-        }
-        TcSymbol **order = malloc((added + 1u) * sizeof(*order));
-        if (!order) abort();
-        TcSymbol *sym = scope->syms;
-        for (uint32_t i = 0; i < added; ++i, sym = sym->next) order[i] = sym;
-        while (added) {
-            sym = order[--added];
-            TcNameSlot *slot = add_slot(&ix->symbols, sym->name);
-            sym->next_same_name = slot->newest_symbol;
-            slot->newest_symbol = sym;
-        }
-        free(order);
-        ix->newest = scope->syms;
-    }
-    const TcNameSlot *slot = ix->symbols.cap ? find_slot(&ix->symbols, name) : NULL;
-    return slot && slot->used ? slot->newest_symbol : NULL;
+    if (ix->newest != scope->syms) index_symbols(ix, scope);
+    if (!(ix->symbol_lengths[initial(name)] & (UINT64_C(1) << (name.len & 63u)))) return NULL;
+    return find_slot(&ix->symbols, name)->newest_symbol;
 }
 
 TcSymbol *tc_next_symbol_named(const TcContext *ctx, const TcScope *scope, const TcSymbol *sym) {
@@ -108,7 +112,7 @@ struct TcMemberNames {
 
 static uint32_t member_name_slot(const TcTypeDef *td, StrView name) {
     const struct TcMemberNames *ix = td->member_names;
-    uint32_t i = name_hash(name) & (ix->cap - 1u);
+    uint32_t i = sv_hash(name) & (ix->cap - 1u);
     while (ix->slots[i].first && !sv_eq(td->members[ix->slots[i].first - 1u].name, name)) i = (i + 1u) & (ix->cap - 1u);
     return i;
 }
@@ -149,6 +153,7 @@ void tc_free_member_names(TcTypeDef *td) {
     free(td->member_names->slots);
     free(td->member_names->next);
     free(td->member_names);
+    td->member_names = NULL;
 }
 
 /* The type made for an entry of a library table. `table` tells the tables apart. */

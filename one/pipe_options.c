@@ -141,6 +141,7 @@ static void fill_options(struct SemaOne *one, const SemaOptions *o) {
         .optimize = (OneLevel)o->one.optimize,
         .whole_module = o->one.whole_module,
         .split_objects = o->one.split_objects,
+        .lazy_bodies = o->one.lazy_bodies,
         .testable = o->enable_testing,
         .evolution = o->one.evolution,
         .app_extension = o->one.app_extension,

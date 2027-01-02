@@ -110,17 +110,27 @@ typedef struct OwnOp {
     const Op *op;                  /* read on first use */
 } OwnOp;
 
+enum { OP_GROUPS = 32, OP_VIEWS = 16 };
+typedef struct OpDecl { SdkDeclId id; bool member; } OpDecl;
+
+typedef struct OpGroup {
+    StrView name;
+    uint32_t arity, count;
+    uint64_t fixity;
+    OpDecl *decls;
+    struct OpTable *views[OP_VIEWS];
+    struct OpGroup *next;
+} OpGroup;
+
 typedef struct OpTables {
-    struct OpTable *first;
+    OpGroup *groups[OP_GROUPS];
     OwnOp *own;                    /* all of the program, whatever their names are */
     uint32_t own_count, own_cap;
     uint32_t scanned, kept;        /* types that get no more members, and the operators of these */
 } OpTables;
 
 typedef struct OpTable {
-    StrView name;
-    uint32_t arity, imports, file;
-    uint64_t fixity;
+    uint32_t imports, file;
     OpEntry *entries;
     uint32_t count, generic_count, key_count[2];
     uint32_t *generic;             /* entries without a fixed operand type */
@@ -142,16 +152,11 @@ static bool fits_place(const SdkDecl *d, uint32_t arity, uint64_t fixity) {
     return !have || have == fixity;
 }
 
-static void add_entry(TcContext *ctx, OpTable *t, SdkDeclId id) {
-    SdkImage *sdk = tc_image(ctx);
-    SdkDecl d;
+static void add_entry(TcContext *ctx, OpTable *t, SdkDeclId id, uint32_t arity) {
     SdkSignature sig;
-    /* Nobody has the type at hand here: that its own module declares the operator says nothing. */
-    if (!sdk_decl(sdk, id, &d) || !(d.nominal != SDK_NONE ? tc_image_sees_member(ctx, SDK_NONE, id) : tc_image_sees(ctx, id)) ||
-        !sdk_signature(sdk, id, &sig) ||
-        sig.param_count != t->arity || !fits_place(&d, t->arity, t->fixity)) return;
+    if (!sdk_signature(tc_image(ctx), id, &sig) || sig.param_count != arity) return;
     OpEntry e = {.id = id};
-    for (uint32_t i = 0; i < t->arity; ++i)
+    for (uint32_t i = 0; i < arity; ++i)
         if (!(sig.params[i].flags & (SDK_PARAM_GENERIC | SDK_PARAM_SELF | SDK_PARAM_EXISTENTIAL | SDK_PARAM_TUPLE |
                                      SDK_PARAM_FUNCTION | SDK_PARAM_METATYPE | SDK_PARAM_PACK)))
             e.param[i] = sig.params[i].nominal;
@@ -171,21 +176,54 @@ static OpTables *operator_tables(TcContext *ctx) {
     return *slot;
 }
 
+/* The declaration order and fixity of an operator belong to the image.
+ * Visibility, the opened overloads and their ranking belong to a view. */
+static OpGroup *operator_group(TcContext *ctx, StrView name, uint32_t arity, uint64_t fixity) {
+    OpGroup **slot = &operator_tables(ctx)->groups[sv_hash(name) % OP_GROUPS];
+    for (OpGroup *group = *slot; group; group = group->next)
+        if (group->arity == arity && group->fixity == fixity && sv_eq(group->name, name)) return group;
+    SdkImage *sdk = tc_image(ctx);
+    SdkIds ids = sdk_operator_functions(sdk, name);
+    OpGroup *group = ARENA_ALLOC(&ctx->arena, OpGroup);
+    group->name = arena_copy_sv(&ctx->arena, name);
+    group->arity = arity;
+    group->fixity = fixity;
+    group->decls = ids.count ? ARENA_ALLOC_N(&ctx->arena, OpDecl, ids.count) : NULL;
+    for (uint32_t i = 0; i < ids.count; ++i) {
+        SdkDecl d;
+        if (sdk_decl(sdk, ids.ids[i], &d) && fits_place(&d, arity, fixity))
+            group->decls[group->count++] = (OpDecl){ids.ids[i], d.nominal != SDK_NONE};
+    }
+    group->next = *slot;
+    return *slot = group;
+}
+
 static OpTable *image_operators(TcContext *ctx, StrView name, uint32_t arity, uint64_t fixity) {
     const uint32_t file = ctx->opts.members_need_import && ctx->cur_file < ctx->own_file_count ? ctx->cur_file : UINT32_MAX;
     const uint32_t imports = tc_import_key(ctx);
-    OpTable **slot = &operator_tables(ctx)->first;
+    OpGroup *group = operator_group(ctx, name, arity, fixity);
+    OpTable **slot = &group->views[(file ^ imports) % OP_VIEWS];
     for (OpTable *t = *slot; t; t = t->next)
-        if (t->arity == arity && t->fixity == fixity && t->imports == imports && t->file == file && sv_eq(t->name, name)) return t;
-    SdkIds ids = sdk_operator_functions(tc_image(ctx), name);
+        if (t->imports == imports && t->file == file) return t;
+    /* Nobody has the type at hand here: that its own module declares the operator says nothing. */
+    TcScratchMark mark = tc_scratch_mark(ctx);
+    SdkDeclId *visible = group->count ? TC_SCRATCH_N(ctx, SdkDeclId, group->count) : NULL;
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < group->count; ++i) {
+        const OpDecl *d = &group->decls[i];
+        if (d->member ? tc_image_sees_member(ctx, SDK_NONE, d->id) : tc_image_sees(ctx, d->id))
+            visible[count++] = d->id;
+    }
     OpTable *t = ARENA_ALLOC(&ctx->arena, OpTable);
-    *t = (OpTable){.name = arena_copy_sv(&ctx->arena, name), .arity = arity, .fixity = fixity,
-                   .imports = imports, .file = file, .next = *slot};
-    t->entries = ARENA_ALLOC_N(&ctx->arena, OpEntry, ids.count + 1u);
-    t->generic = ARENA_ALLOC_N(&ctx->arena, uint32_t, ids.count + 1u);
-    for (uint32_t i = 0; i < 2; ++i) t->keys[i] = ARENA_ALLOC_N(&ctx->arena, OpKey, ids.count + 1u);
-    for (uint32_t i = 0; i < ids.count; ++i) add_entry(ctx, t, ids.ids[i]);
+    t->file = file;
+    t->imports = imports;
+    t->entries = ARENA_ALLOC_N(&ctx->arena, OpEntry, count + 1u);
+    t->generic = ARENA_ALLOC_N(&ctx->arena, uint32_t, count + 1u);
+    for (uint32_t i = 0; i < 2; ++i) t->keys[i] = ARENA_ALLOC_N(&ctx->arena, OpKey, count + 1u);
+    for (uint32_t i = 0; i < count; ++i) add_entry(ctx, t, visible[i], arity);
+    tc_scratch_release(ctx, mark);
     for (uint32_t i = 0; i < 2; ++i) qsort(t->keys[i], t->key_count[i], sizeof(OpKey), by_type);
+    t->next = *slot;
     return *slot = t;
 }
 
@@ -234,7 +272,7 @@ static const Op *entry_op(TcContext *ctx, OpEntry *e) {
 /* ---- Types ---- */
 
 static TcType *plain(TcContext *ctx, TcType *type) {
-    return tc_apply_body_eqs(ctx, tc_unwrap_alias(ctx, tc_resolve(ctx, type)));
+    return tc_apply_body_eqs(ctx, tc_underlying_type(ctx, type));
 }
 
 static bool same(TcContext *ctx, TcType *a, TcType *b) { return a == b || tc_type_same(ctx, a, b); }

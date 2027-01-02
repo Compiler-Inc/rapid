@@ -29,6 +29,7 @@ void dcl_forget(OneCx *cx, const AstDecl *decl);
 void dcl_names_add(Arena *arena, DclNames *names, StrView name, const Dcl *d);
 /* for (uint32_t i = dcl_names_first(n, name); i; i = n->entries.items[i - 1].next) ... in order of entry */
 uint32_t dcl_names_first(const DclNames *names, StrView name);
+uint32_t dcl_names_hashed(const DclNames *names, StrView name, uint32_t hash);
 
 /* ---- One question about one declaration ----
  * An answer "not known" that came about because a question further out is still open is not kept: it may be answered
@@ -252,6 +253,7 @@ struct DclTable {
     DclAstKey *by_ast;                      /* open addressing */
     uint32_t by_ast_cap, by_ast_used;
     ONE_VEC(DclMod *) mods;                 /* mods[0]: the module being compiled */
+    ONE_VEC(DclMod *) member_sources;       /* the modules with a members_named callback, in module order */
     DclNames mod_names;                     /* module name -> DCL_MODULE */
     DclMod *swift;
     DclVec loose_extensions;                /* whose type is not looked up yet */

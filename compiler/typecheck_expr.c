@@ -6,6 +6,12 @@
 
 /* Expressions. */
 
+static void copy_call_name(char *out, size_t capacity, StrView name) {
+    size_t n = name.len < capacity ? name.len : capacity - 1u;
+    if (n) memcpy(out, name.ptr, n);
+    out[n] = '\0';
+}
+
 static TcType *check_chain_base(TcContext *ctx, const AstExpr *expr, TcType *hint);
 static TcType *check_if_value(TcContext *ctx, const AstStmt *stmt, TcType *expected);
 static TcType *check_switch_value(TcContext *ctx, const AstStmt *s, TcType *expected);
@@ -720,7 +726,7 @@ static TcType *check_implicit_member(TcContext *ctx, const AstExpr *expr, TcType
     }
 
     uint32_t td_idx = tc_get_type_def_for_type(ctx, search_ty);
-    const bool optional_init = wrapped_opt && is_called && sv_eq_cstr(name, "init") && ctx_ty->kind == TC_TY_OPTIONAL;
+    const bool optional_init = !forced && wrapped_opt && is_called && sv_eq_cstr(name, "init") && ctx_ty->kind == TC_TY_OPTIONAL;
     if (td_idx == TC_NO_INDEX && search_ty->kind == TC_TY_ERROR) return tc_mk_error(ctx);
 
     /* Optional.init can wrap a function or tuple, which has no member table of its own. */
@@ -1381,9 +1387,12 @@ static bool can_be_called(TcContext *ctx, TcType *type) {
 static uint32_t keep_callable(TcContext *ctx, TcMemberDef *ms, uint32_t n, TcType *self, uint32_t tid,
                               const AstCallArg *args, uint32_t arg_count,
                               const AstTrailingClosure *trailers, uint32_t trailer_count, TcType *expected) {
-    bool method = false, callable = false, fits = false;
-    for (uint32_t i = 0; i < n; ++i) method |= ms[i].kind == TC_MEM_FUNC;
-    if (!method) return n;
+    bool method = false, has_property = false, callable = false, fits = false;
+    for (uint32_t i = 0; i < n; ++i) {
+        method |= ms[i].kind == TC_MEM_FUNC;
+        has_property |= ms[i].kind == TC_MEM_VAR || ms[i].kind == TC_MEM_LET;
+    }
+    if (!method || !has_property) return n;
     for (uint32_t i = 0; i < n; ++i)
         if ((ms[i].kind == TC_MEM_VAR || ms[i].kind == TC_MEM_LET) && ms[i].type) callable |= can_be_called(ctx, ms[i].type);
     for (uint32_t i = 0; callable && !fits && i < n; ++i) {
@@ -2729,7 +2738,7 @@ static TcType *check_member_access_step(TcContext *ctx, const AstExpr *expr, TcT
     const AstExpr *base = expr->as.member.base;
     StrView mname = expr->as.member.member.name;
     char nbuf[128];
-    snprintf(nbuf, sizeof(nbuf), "%.*s", (int)mname.len, mname.ptr);
+    copy_call_name(nbuf, sizeof(nbuf), mname);
 
     /* Unwrap optional-chain marker */
     bool is_opt_chain_step = false;
@@ -6012,7 +6021,7 @@ static TcType *check_expr_inner(TcContext *ctx, const AstExpr *expr, TcType *exp
             if (callee->kind == EXPR_IDENT) {
                 StrView name = callee->as.ident.name;
                 char nbuf[128];
-                snprintf(nbuf, sizeof(nbuf), "%.*s", (int)name.len, name.ptr);
+                copy_call_name(nbuf, sizeof(nbuf), name);
 
                 TcType *dynamic = tc_dynamic_type_call(ctx, expr);
                 if (dynamic) return dynamic;
@@ -6082,19 +6091,24 @@ static TcType *check_expr_inner(TcContext *ctx, const AstExpr *expr, TcType *exp
                     TcType *self = ctx->cur_self_type;
                     bool on_type = self && self->kind == TC_TY_METATYPE;
                     if (on_type) self = self->as.inner;
-                    uint32_t nm;
-                    TcMemberDef *ms = tc_all_members(ctx, implicit_owner(ctx), name, on_type, !on_type, &nm);
-                    if (!on_type) local_actor_entries(ctx, implicit_owner(ctx), ms, nm);
+                    const uint32_t owner = implicit_owner(ctx);
+                    uint32_t nm = at.member_count;
+                    TcMemberDef *ms = at.members;
+                    /* The scope search already collected this overload set. A
+                     * variable receiver may have resolved to a metatype there. */
+                    if (!ctx->opts.image || at.level != NAME_MEMBER || at.tid != owner || !ctx->cur_self_type || ctx->cur_self_type->kind == TC_TY_VAR)
+                        ms = tc_all_members(ctx, owner, name, on_type, !on_type, &nm);
+                    if (!on_type) local_actor_entries(ctx, owner, ms, nm);
                     if (nm && ((nf && tc_hidden_member(ctx, &ms[0])) ||
                                (tc_member_marker(ms) && (nf || names_outer_type(ctx, name))))) nm = 0;
                     cands = with_room(ctx, cands, nc, nm);
-                    nm = keep_callable(ctx, ms, nm, self, implicit_owner(ctx), args, ac, trailers, tc, expected);
+                    nm = keep_callable(ctx, ms, nm, self, owner, args, ac, trailers, tc, expected);
                     /* Also where only the function outside takes these arguments. */
                     if (ctx->opts.image && nc <= file_level && nm && ms[0].kind == TC_MEM_FUNC) nc = file_level = 0;
                     for (uint32_t i = 0; i < nm; i++) {
                         if (ms[i].kind != TC_MEM_FUNC && !(on_type && ms[i].kind == TC_MEM_CASE && ms[i].param_count))
                             continue;
-                        cands[nc++] = tc_member_to_cand(ctx, &ms[i], self, implicit_owner(ctx), nbuf);
+                        cands[nc++] = tc_member_to_cand(ctx, &ms[i], self, owner, nbuf);
                     }
                     /* The language keeps an exception for these two names of the library. */
                     if (ctx->opts.image && file_level && nc > nf && !sv_eq_cstr(name, "min") && !sv_eq_cstr(name, "max")) {
@@ -6201,11 +6215,9 @@ static TcType *check_expr_inner(TcContext *ctx, const AstExpr *expr, TcType *exp
                         }
                         for (uint32_t i = 0; i < nm; i++) {
                             if (ms[i].kind == TC_MEM_INIT) {
-                                TcSpecCand cc = tc_member_to_cand(ctx, &ms[i], inst_self, tid, nbuf);
-                                /* Override ret_type with inst_self so generic Box(value: 42) returns Box<Int>! */
-                                cc.ret_type = tc_init_result(ctx, inst_self, ms[i].is_failable_init, ms[i].is_forced_init);
-                                /* Unify owner generics via owner_type_args -> already fresh tvars in inst_self */
-                                cands[nc++] = cc;
+                                cands[nc] = tc_member_to_cand(ctx, &ms[i], inst_self, tid, nbuf);
+                                cands[nc].ret_type = tc_init_result(ctx, inst_self, ms[i].is_failable_init, ms[i].is_forced_init);
+                                ++nc;
                             }
                         }
                     }

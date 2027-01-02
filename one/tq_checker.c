@@ -201,16 +201,23 @@ static bool check_module(OneCx *cx, TqModule *mod) {
         if (!mod->sdk) return one_refuse(cx, ONE_CHECK, ONE_WHY_UNKNOWN, ONE_CAP_BASE, one_no_loc(),
                                          "the library table of the checker could not be opened");
     }
+    /* Callbacks run later during deferred per-file body checking, after pipe_open frees cx->scratch
+     * and after per-file caches (lookup_cache, checks, etc.) are freed. */
+    OneCx *lasting = ONE_NEW(mod->arena, OneCx);
+    *lasting = (OneCx){.arena = mod->arena, .scratch = mod->arena, .options = cx->options, .module = cx->module,
+                       .file = ONE_NO_FILE};
+    memcpy(lasting->cap_open, cx->cap_open, sizeof(lasting->cap_open));
     TcOptions opts = {.sdk_v2 = mod->sdk, .image = dcl_sdk_image(cx), .check_missing_return = true, .max_errors = UINT32_MAX,
                       .races_elsewhere = true, .flow_elsewhere = true,
+                      .lazy_bodies = m->options->lazy_bodies && m->file_count > 1,
                       .language_mode = m->options->language_mode,
                       .language_mode_minor = m->options->language_mode_minor,
                       .default_main_actor = m->options->default_main_actor,
                       .trailing_closures = one_has_6(m->options, "ForwardTrailingClosures") ? TC_TRAILING_FORWARD : TC_TRAILING_BOTH_WAYS,
                       .module_name = m->options->module_name, .package = m->options->package_name,
                       .interpolate = one_interpolate, .interpolate_data = m, .build = one_build, .build_data = m,
-                      .derived = is_derived, .derived_data = cx, .satisfies = satisfies, .satisfies_data = cx,
-                      .isolation = isolation_of, .isolation_data = cx,
+                      .derived = is_derived, .derived_data = lasting, .satisfies = satisfies, .satisfies_data = lasting,
+                      .isolation = isolation_of, .isolation_data = lasting,
                       .members_need_import = one_feature(m->options, "MemberImportVisibility"),
                       .platform = m->options->platform, .min_os = m->options->min_os};
     mod->tc = tc_create(&opts);
@@ -219,7 +226,7 @@ static bool check_module(OneCx *cx, TqModule *mod) {
     uint32_t others = 0;
     const ModuleSource *other = dcl_module_sources(cx, &others);
     if (!add_others(cx, mod->tc, other, others)) return false;
-    const SourceFile **files = ONE_NEW_N(cx->scratch, const SourceFile *, m->file_count + 1);
+    const SourceFile **files = ONE_NEW_N(mod->arena, const SourceFile *, m->file_count + 1);
     const DsVisitor visitor = SCAN(&(Scan){.mod = mod});
     for (uint32_t i = 0; i < m->file_count; ++i) {
         scan_file(&visitor, mod, files[i] = m->files[i].source);
@@ -707,6 +714,15 @@ static TqFile *new_file(OneCx *cx, TqModule *mod) {
     return f;
 }
 
+static void ensure_file_bodies(TqModule *mod, uint32_t file_idx) {
+    uint32_t d_before = tc_diag_count(mod->tc);
+    tc_check_file_bodies(mod->tc, file_idx);
+    for (uint32_t i = d_before; i < tc_diag_count(mod->tc); ++i) {
+        const TcDiag *d = tc_diag_at(mod->tc, i);
+        if (d->severity == TC_DIAG_ERROR) *ONE_PUSH(mod->arena, &mod->errors) = d;
+    }
+}
+
 static const TqApi *open_file(OneCx *cx) {
     if (cx->checks) return &cx->checks->api;
     if (cx->file == ONE_NO_FILE || !cx->source) {
@@ -715,6 +731,7 @@ static const TqApi *open_file(OneCx *cx) {
     }
     TqModule *mod = tq_module(cx);
     if (!mod) return NULL;
+    ensure_file_bodies(mod, cx->file);
     TqFile *f = new_file(cx, mod);
     tq_walk_file(f, cx->source);
     place_errors(f);
@@ -934,6 +951,7 @@ static TqFile *same_mod_tree(OneCx *cx, const Dcl *func) {
     if (f) return f;
     TqModule *mod = tq_module(cx);
     if (!mod || !mod->ok) return NULL;
+    ensure_file_bodies(mod, written->file);
     f = new_file(cx, mod);
     tq_walk_decl(f, written->ast);
     tq_map_put(cx->arena, cx->sibling_trees, written->ast, f);
@@ -972,6 +990,8 @@ const Ty *tq_default_type(OneCx *cx, const Dcl *func, uint32_t number) {
     if (!ty_known(p->type) || !(p->type->flags & (TY_HAS_PARAM | TY_HAS_ASSOC)) || (func->flags & DCL_F_IMPLICIT)) return p->type;
     if (!p->expr) return p->type->kind == TY_PARAM ? ty_unknown(cx) : p->type;
     const bool sibling = !func->image_id && dcl_built_here(func);
+    if (!func->image_id && !sibling && tq_module(cx) && func->file < cx->module->file_count)
+        ensure_file_bodies(tq_module(cx), func->file);
     TqFile *f = func->image_id ? library_tree(cx, func, false) : sibling ? sibling_tree(cx, func) : cx->checks;
     if (!f && !func->image_id && !sibling && tq_module(cx)) f = new_file(cx, tq_module(cx));
     return f ? tq_fixed_by_default(f, func, p, p->expr) : ty_unknown(cx);

@@ -934,8 +934,8 @@ static bool tc_is_subtype_or_unify(TcContext *ctx, TcType *from, TcType *to,
     if (!from || !to || depth > 32u) return true;
     ctx->constraint_count++;
 
-    from = tc_unwrap_alias(ctx, tc_resolve(ctx, from));
-    to = tc_unwrap_alias(ctx, tc_resolve(ctx, to));
+    from = tc_underlying_type(ctx, from);
+    to = tc_underlying_type(ctx, to);
 
     if (from == to) return true;
     /* `where Self: Q` can give associated types a common receiver even

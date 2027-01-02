@@ -295,9 +295,9 @@ static bool opens(TcContext *ctx, const TcSpecCand *cand, uint32_t parameter, co
     if (type->kind == TC_TY_OPTIONAL && value->kind != TC_TY_OPTIONAL) type = tc_unwrap_alias(ctx, tc_resolve(ctx, type->as.inner));
     if (type->kind == TC_TY_METATYPE && value->kind == TC_TY_METATYPE) {
         /* `(any P).self` is the type of the box. */
-        if (tc_names_type(ctx, arg) || (arg->kind == EXPR_MEMBER && !arg->as.member.member.backticked &&
-                                        sv_eq_cstr(arg->as.member.member.name, "self") &&
-                                        tc_names_type(ctx, arg->as.member.base))) return false;
+        if (arg->kind == EXPR_MEMBER && !arg->as.member.member.backticked &&
+            sv_eq_cstr(arg->as.member.member.name, "self") && tc_names_type(ctx, arg->as.member.base)) return false;
+        if (tc_names_type(ctx, arg)) return false;
         type = tc_unwrap_alias(ctx, tc_resolve(ctx, type->as.inner));
         value = tc_unwrap_alias(ctx, tc_resolve(ctx, value->as.inner));
     }

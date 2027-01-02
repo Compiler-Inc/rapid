@@ -580,10 +580,12 @@ static bool has_plain_cases(const AstDecl *type, bool or_none) {
 
 /* A protocol can be in scope without the third module that added its conformance. */
 static TcImageAnswer conformance_reachable(TcContext *ctx, const SdkConformance *c) {
-    SdkDecl by, own, of;
-    if (sdk_decl(ctx->opts.image, c->decl, &by) && sdk_decl(ctx->opts.image, c->nominal, &own) &&
-        sdk_decl(ctx->opts.image, c->protocol, &of) && by.module != own.module && by.module != of.module)
-        return tc_image_reads_module(ctx, by.module);
+    SdkModuleId by_mod, own_mod, of_mod;
+    if (sdk_decl_brief(ctx->opts.image, c->decl, NULL, NULL, &by_mod) &&
+        sdk_decl_brief(ctx->opts.image, c->nominal, NULL, NULL, &own_mod) &&
+        sdk_decl_brief(ctx->opts.image, c->protocol, NULL, NULL, &of_mod) &&
+        by_mod != own_mod && by_mod != of_mod)
+        return tc_image_reads_module(ctx, by_mod);
     return TC_IMAGE_YES;
 }
 

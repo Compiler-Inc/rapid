@@ -125,26 +125,8 @@ static bool runs_on_main(const TcContext *ctx, const SourceFile *file) {
     return search.found;
 }
 
-TcIsolationMap *tc_isolation_map(TcContext *ctx, const SourceFile *const *files, size_t count) {
-    TcIsolationMap *map = ARENA_ALLOC(&ctx->arena, TcIsolationMap);
-    add_entry(ctx, map, (const AstDecl *)map); /* so that a lookup always finds a table */
-    map->file_count = (uint32_t)count;
-    map->defaults = ARENA_ALLOC_N(&ctx->arena, bool, count + 1u);
-    add_files(ctx, map, files, count, 0, ctx->opts.default_main_actor, map->defaults);
-    const TcModule *last = ctx->module_count ? &ctx->modules[ctx->module_count - 1u] : NULL;
-    map->imported_count = last ? last->first_file - TC_IMPORTED_FILES + (uint32_t)last->source.file_count : 0;
-    map->imported = ARENA_ALLOC_N(&ctx->arena, bool, map->imported_count + 1u);
-    for (uint32_t i = 0; i < ctx->module_count; ++i) {
-        const TcModule *m = &ctx->modules[i];
-        if (m->ordered) /* the others were not read */
-            add_files(ctx, map, m->source.files, m->source.file_count, m->first_file, m->source.default_main_actor,
-                      map->imported + (m->first_file - TC_IMPORTED_FILES));
-    }
-    for (uint32_t i = 0; count == 1 && files[0] && i < files[0]->decl_count; ++i)
-        if (files[0]->decls[i] && files[0]->decls[i]->kind == DECL_STMT &&
-            file_default(files[0]->decls[i]) == TC_EFFECT_UNKNOWN) map->script = true;
-    map->script_on_main = map->script && runs_on_main(ctx, files[0]);
-    for (uint32_t i = 0; i < ctx->typedef_count; ++i) {
+void tc_isolation_map_add_typedefs(TcContext *ctx, TcIsolationMap *map, uint32_t from) {
+    for (uint32_t i = from; i < ctx->typedef_count; ++i) {
         const TcTypeDef *td = &ctx->typedefs[i];
         if (td->ast_decl && td->ast_decl->kind != DECL_TYPEALIAS) {
             IsolationEntry *e = add_entry(ctx, map, td->ast_decl);
@@ -165,6 +147,28 @@ TcIsolationMap *tc_isolation_map(TcContext *ctx, const SourceFile *const *files,
             if (!e->container) e->container = td->ast_decl, e->file = td->members[m].file; /* a type inside a function */
         }
     }
+}
+
+TcIsolationMap *tc_isolation_map(TcContext *ctx, const SourceFile *const *files, size_t count) {
+    TcIsolationMap *map = ARENA_ALLOC(&ctx->arena, TcIsolationMap);
+    add_entry(ctx, map, (const AstDecl *)map); /* so that a lookup always finds a table */
+    map->file_count = (uint32_t)count;
+    map->defaults = ARENA_ALLOC_N(&ctx->arena, bool, count + 1u);
+    add_files(ctx, map, files, count, 0, ctx->opts.default_main_actor, map->defaults);
+    const TcModule *last = ctx->module_count ? &ctx->modules[ctx->module_count - 1u] : NULL;
+    map->imported_count = last ? last->first_file - TC_IMPORTED_FILES + (uint32_t)last->source.file_count : 0;
+    map->imported = ARENA_ALLOC_N(&ctx->arena, bool, map->imported_count + 1u);
+    for (uint32_t i = 0; i < ctx->module_count; ++i) {
+        const TcModule *m = &ctx->modules[i];
+        if (m->ordered) /* the others were not read */
+            add_files(ctx, map, m->source.files, m->source.file_count, m->first_file, m->source.default_main_actor,
+                      map->imported + (m->first_file - TC_IMPORTED_FILES));
+    }
+    for (uint32_t i = 0; count == 1 && files[0] && i < files[0]->decl_count; ++i)
+        if (files[0]->decls[i] && files[0]->decls[i]->kind == DECL_STMT &&
+            file_default(files[0]->decls[i]) == TC_EFFECT_UNKNOWN) map->script = true;
+    map->script_on_main = map->script && runs_on_main(ctx, files[0]);
+    tc_isolation_map_add_typedefs(ctx, map, 0);
     return map;
 }
 

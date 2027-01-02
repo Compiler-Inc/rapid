@@ -19,7 +19,7 @@ typedef struct Found {
     uint32_t cap;
     Owner *places;
     uint32_t place_count;
-    uint32_t tid, imports, file;
+    uint32_t tid, imports, file, hash;
     uint64_t program;              /* how many members the program had given to the places */
     StrView name;
     struct Found *next;
@@ -286,9 +286,10 @@ static void add_from_program(TcContext *ctx, Found *f, uint32_t owner, bool requ
                                   subclass_defines_designated_init(ctx, f, owner);
     /* Nothing describes a library type that the image lacks. */
     if (library && tc_image_id(ctx, tid) == SDK_NONE && !ctx->typedefs[tid].part_count) f->list.unknown = true;
-    for (uint32_t i = 0; i < ctx->typedefs[tid].member_count; ++i) {
+    for (uint32_t i = tc_next_member_named(&ctx->typedefs[tid], f->name, 0); i != TC_NO_INDEX;
+         i = tc_next_member_named(&ctx->typedefs[tid], f->name, i + 1u)) {
         const TcMemberDef *m = &ctx->typedefs[tid].members[i];
-        if (!sv_eq(m->name, f->name) || (library && !m->ast_decl && m->origin != TC_ORIGIN_MODULE)) continue;
+        if (library && !m->ast_decl && m->origin != TC_ORIGIN_MODULE) continue;
         if (!requirements && !m->is_protocol_default) continue;
         if (only_conv_or_req && m->kind == TC_MEM_INIT && m->ast_decl &&
             !(m->ast_decl->mods & (MOD_CONVENIENCE | MOD_REQUIRED))) continue;
@@ -419,9 +420,10 @@ static void add_from_nsstring(TcContext *ctx, Found *f) {
         if (d.module == ns_decl.module) continue;
         add_bridged(ctx, f, tc_image_member(ctx, ids.ids[i]), owner, direct);
     }
-    for (uint32_t i = 0; i < ns_td->member_count; ++i) {
-        const TcMemberDef *m = &ns_td->members[i];
-        if (!sv_eq(m->name, f->name) || m->is_static || m->kind == TC_MEM_INIT) continue;
+    for (uint32_t i = tc_next_member_named(&ctx->typedefs[ns_tid], f->name, 0); i != TC_NO_INDEX;
+         i = tc_next_member_named(&ctx->typedefs[ns_tid], f->name, i + 1u)) {
+        const TcMemberDef *m = &ctx->typedefs[ns_tid].members[i];
+        if (m->is_static || m->kind == TC_MEM_INIT) continue;
         if (!m->ast_decl && m->origin != TC_ORIGIN_MODULE) continue;
         add_bridged(ctx, f, m, owner, direct);
     }
@@ -556,13 +558,6 @@ static void collect(TcContext *ctx, Found *f) {
 
 /* ---- Keeping ---- */
 
-static uint32_t bucket_of(const struct TcImageLookup *all, uint32_t tid, StrView name) {
-    uint32_t h = 2166136261u ^ tid;
-    for (uint32_t i = 0; i < name.len; ++i) h = (h ^ (uint8_t)name.ptr[i]) * 16777619u;
-    h ^= h >> 15;
-    return h & (all->cap - 1u);
-}
-
 static struct TcImageLookup *lookup_with_room(TcContext *ctx) {
     struct TcImageLookup *all = ctx->image_lookup;
     if (!all) all = ctx->image_lookup = calloc(1, sizeof(*all));
@@ -576,7 +571,7 @@ static struct TcImageLookup *lookup_with_room(TcContext *ctx) {
     for (uint32_t i = 0; i < old; ++i)
         for (Found *f = before[i], *next; f; f = next) {
             next = f->next;
-            uint32_t at = bucket_of(all, f->tid, f->name);
+            uint32_t at = f->hash & (all->cap - 1u);
             f->next = all->buckets[at];
             all->buckets[at] = f;
         }
@@ -595,19 +590,23 @@ const TcImageMembers *tc_image_members(TcContext *ctx, uint32_t tid, StrView nam
     static const TcImageMembers none = {.unknown = true};
     if (!ctx->opts.image || tid >= ctx->typedef_count) return &none;
     const uint32_t file = ctx->opts.members_need_import && ctx->cur_file < ctx->own_file_count ? ctx->cur_file : UINT32_MAX;
-    struct TcImageLookup *all = lookup_with_room(ctx);
-    Found *f = all->buckets[bucket_of(all, tid, name)];
-    while (f && (f->tid != tid || f->imports != tc_import_key(ctx) || f->file != file || !sv_eq(f->name, name))) f = f->next;
+    const uint32_t imports = tc_import_key(ctx);
+    const uint32_t hash = sv_hash(name) ^ (tid * 2654435761u) ^ (imports * 2246822519u) ^ (file * 3266489917u);
+    struct TcImageLookup *all = ctx->image_lookup;
+    Found *f = all ? all->buckets[hash & (all->cap - 1u)] : NULL;
+    while (f && (f->hash != hash || f->tid != tid || f->imports != imports || f->file != file || !sv_eq(f->name, name)))
+        f = f->next;
     if (f && f->program == program_members(ctx, f)) return &f->list;
     /* A list that was handed out stays as it is. */
     Found *made = ARENA_ALLOC(&ctx->arena, Found);
     made->tid = tid;
-    made->imports = tc_import_key(ctx);
+    made->imports = imports;
     made->file = file;
+    made->hash = hash;
     made->name = arena_copy_sv(&ctx->arena, name);
     collect(ctx, made);
     all = lookup_with_room(ctx);
-    uint32_t at = bucket_of(all, tid, name);
+    uint32_t at = hash & (all->cap - 1u);
     made->next = all->buckets[at];
     all->buckets[at] = made;
     ++all->count;

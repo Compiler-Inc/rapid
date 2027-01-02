@@ -49,6 +49,11 @@ bool sdk_read_varint(const uint8_t **p, const uint8_t *end, uint64_t *v) {
 StrView sdk_read_string(const char *strings, size_t size, uint32_t offset) {
     if (offset == 0 || offset >= size) return sv_empty();
     const uint8_t *p = (const uint8_t *)strings + offset, *end = (const uint8_t *)strings + size;
+    uint8_t b0 = *p;
+    if (b0 < 128u) {
+        if ((size_t)b0 + 2u > (size_t)(end - p) || p[1u + b0] != 0) return sv_empty();
+        return sv_make((const char *)(p + 1u), b0);
+    }
     uint64_t len;
     if (!sdk_read_varint(&p, end, &len) || len >= (uint64_t)(end - p) || p[len] != 0) return sv_empty();
     return sv_make((const char *)p, (uint32_t)len);

@@ -339,9 +339,9 @@ bool dcl_macros(OneCx *cx, uint32_t file, StrView module, StrView name, bool fre
 
 /* ---- Members ---- */
 
-static void members_named(const DclBody *body, StrView name, Arena *arena, DclVec *out) {
+static void members_named(const DclBody *body, StrView name, uint32_t hash, Arena *arena, DclVec *out) {
     if (!body) return;
-    for (uint32_t i = dcl_names_first(&body->names, name); i; i = body->names.entries.items[i - 1].next) {
+    for (uint32_t i = dcl_names_hashed(&body->names, name, hash); i; i = body->names.entries.items[i - 1].next) {
         *ONE_PUSH(arena, out) = body->names.entries.items[i - 1].d;
     }
 }
@@ -352,12 +352,19 @@ static int by_id(const void *a, const void *b) {
 }
 
 /* In the order of the extensions, however their names were entered. */
-static void extension_members_named(OneCx *cx, const DclBody *body, StrView name, DclVec *out) {
-    Arena *arena = dcl_table(cx)->arena;
+static void extension_members_named(const DclBody *body, StrView name, uint32_t hash, Arena *arena, DclVec *out) {
     DclVec places = {0};
     bool sorted = true;
-    for (uint32_t i = dcl_names_first(&body->in_extensions, name); i; i = body->in_extensions.entries.items[i - 1].next) {
-        const Dcl *ext = body->in_extensions.entries.items[i - 1].d;
+    const DclNames *extensions = &body->in_extensions;
+    uint32_t first = dcl_names_hashed(extensions, name, hash);
+    if (!first) return;
+    const DclNameEntry *entry = &extensions->entries.items[first - 1];
+    if (!entry->next) {
+        members_named(dcl_rec(entry->d)->body, name, hash, arena, out);
+        return;
+    }
+    for (uint32_t i = first; i; i = extensions->entries.items[i - 1].next) {
+        const Dcl *ext = extensions->entries.items[i - 1].d;
         const Dcl *last = places.count ? places.items[places.count - 1] : NULL;
         if (last == ext) continue;
         sorted = sorted && (!last || last->id < ext->id);
@@ -365,7 +372,7 @@ static void extension_members_named(OneCx *cx, const DclBody *body, StrView name
     }
     if (!sorted) qsort(places.items, places.count, sizeof *places.items, by_id);
     for (uint32_t i = 0; i < places.count; i++) {
-        if (!i || places.items[i] != places.items[i - 1]) members_named(dcl_rec(places.items[i])->body, name, arena, out);
+        if (!i || places.items[i] != places.items[i - 1]) members_named(dcl_rec(places.items[i])->body, name, hash, arena, out);
     }
 }
 
@@ -374,7 +381,6 @@ typedef struct DclLookupEntry {
     StrView name;
     uint32_t hash;
     DclList list;
-    bool known;
 } DclLookupEntry;
 
 struct DclLookupCache {
@@ -382,29 +388,18 @@ struct DclLookupCache {
     uint32_t cap, used;
 };
 
-static uint32_t dcl_lk_hash(const Dcl *nominal, StrView name) {
-    uint32_t h = nominal->id * 2654435761u;
-    return h ^ (sv_hash(name) * 2246822519u);
-}
-
-static bool dcl_lk_get(const OneCx *cx, const Dcl *nominal, StrView name, uint32_t h, DclList *out, bool *known) {
-    const struct DclLookupCache *c = cx->lookup_cache;
-    if (!c || !c->cap) return false;
+static DclLookupEntry *dcl_lk_slot(const struct DclLookupCache *c, const Dcl *nominal, StrView name, uint32_t h) {
     const uint32_t mask = c->cap - 1u;
     uint32_t at = h & mask;
     while (c->slots[at].nominal) {
         const DclLookupEntry *e = &c->slots[at];
-        if (e->nominal == nominal && e->hash == h && sv_eq(e->name, name)) {
-            *out = e->list;
-            *known = e->known;
-            return true;
-        }
+        if (e->nominal == nominal && e->hash == h && sv_eq(e->name, name)) break;
         at = (at + 1u) & mask;
     }
-    return false;
+    return &c->slots[at];
 }
 
-static void dcl_lk_put(OneCx *cx, const Dcl *nominal, StrView name, uint32_t h, DclList list, bool known) {
+static void dcl_lk_put(OneCx *cx, const Dcl *nominal, StrView name, uint32_t h, DclList list) {
     struct DclLookupCache *c = cx->lookup_cache;
     if (!c) {
         c = ONE_NEW(cx->arena, struct DclLookupCache);
@@ -423,13 +418,14 @@ static void dcl_lk_put(OneCx *cx, const Dcl *nominal, StrView name, uint32_t h, 
         c->slots = slots;
         c->cap = cap;
     }
-    const uint32_t mask = c->cap - 1u;
-    uint32_t at = h & mask;
-    while (c->slots[at].nominal && !(c->slots[at].nominal == nominal && c->slots[at].hash == h && sv_eq(c->slots[at].name, name)))
-        at = (at + 1u) & mask;
-    if (!c->slots[at].nominal) c->used++;
-    char *copy = name.len ? arena_copy_bytes(cx->arena, name.ptr, name.len) : "";
-    c->slots[at] = (DclLookupEntry){.nominal = nominal, .name = sv_make(copy, name.len), .hash = h, .list = list, .known = known};
+    DclLookupEntry *slot = dcl_lk_slot(c, nominal, name, h);
+    if (!slot->nominal) {
+        ++c->used;
+        slot->nominal = nominal;
+        slot->hash = h;
+        slot->name = name.len ? arena_copy_sv(cx->arena, name) : sv_empty();
+    }
+    slot->list = list;
 }
 
 bool dcl_lookup(OneCx *cx, const Dcl *nominal, StrView name, DclList *out) {
@@ -438,25 +434,33 @@ bool dcl_lookup(OneCx *cx, const Dcl *nominal, StrView name, DclList *out) {
     bool known = true;
     dcl_settle(cx);
     *out = (DclList){0};
-    const bool use_cache = !cx->module->opening && !t->settling && !t->loose_extensions.count && !t->unsettled.count && !t->new_actors.count;
-    const uint32_t h = use_cache ? dcl_lk_hash(nominal, name) : 0;
-    if (use_cache && dcl_lk_get(cx, nominal, name, h, out, &known)) return known;
+    const bool use_cache = !cx->module->opening && !t->settling && !t->loose_extensions.count &&
+                           !t->unsettled.count && !t->new_actors.count;
     const DclBody *body = dcl_rec(nominal)->body;
+    const uint32_t hash = use_cache || body ? sv_hash(name) : 0;
+    const uint32_t h = (nominal->id * 2654435761u) ^ (hash * 2246822519u);
+    if (use_cache && cx->lookup_cache) {
+        const DclLookupEntry *e = dcl_lk_slot(cx->lookup_cache, nominal, name, h);
+        if (e->nominal) {
+            *out = e->list;
+            return true;
+        }
+    }
     if (!dcl_from_image(nominal)) {
-        members_named(body, name, t->arena, &found);
+        members_named(body, name, hash, t->arena, &found);
         if (body && body->open) known = dcl_unknown(cx, nominal, "%s", body->open);
     }
-    if (body) extension_members_named(cx, body, name, &found);
-    for (uint32_t i = 0; i < t->mods.count; i++) {
-        const DclMod *m = t->mods.items[i];
-        if (m->ops && m->ops->members_named) known &= m->ops->members_named(cx, m->ops_ctx, nominal, name, &found);
+    if (body && body->in_extensions.cap) extension_members_named(body, name, hash, t->arena, &found);
+    for (uint32_t i = 0; i < t->member_sources.count; i++) {
+        const DclMod *m = t->member_sources.items[i];
+        known &= m->ops->members_named(cx, m->ops_ctx, nominal, name, &found);
     }
     uint32_t kept = 0;
     for (uint32_t i = 0; i < found.count; i++) {
         if (!dcl_init_traps(found.items[i])) found.items[kept++] = found.items[i];          /* only dcl_members shows those */
     }
     *out = (DclList){found.items, kept};
-    if (use_cache && known) dcl_lk_put(cx, nominal, name, h, *out, known);
+    if (use_cache && known) dcl_lk_put(cx, nominal, name, h, *out);
     return known;
 }
 
@@ -3179,7 +3183,7 @@ const Dcl *dcl_find(OneCx *cx, const char *module, const char *type, const char 
             if (dcl_rec(members.items[i])->mod == m) *ONE_PUSH(cx->scratch, &found) = members.items[i];
         }
         DclVec all = {0};
-        if (!dcl_from_image(owner)) members_named(dcl_rec(owner)->body, name, cx->scratch, &all);
+        if (!dcl_from_image(owner)) members_named(dcl_rec(owner)->body, name, sv_hash(name), cx->scratch, &all);
         for (uint32_t i = 0; i < all.count; i++) {
             if (dcl_init_traps(all.items[i])) *ONE_PUSH(cx->scratch, &found) = all.items[i];
         }

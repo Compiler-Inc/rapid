@@ -65,10 +65,6 @@ bool tc_is_own_arg(TcContext *ctx, const TcType *arg, uint32_t id) {
     return arg->kind == TC_TY_GEN_PARAM && arg->as.gen_param.id == id;
 }
 
-bool tc_is_repeat(const TcType *ty) {
-    return ty && ty->kind == TC_TY_TUPLE && ty->exist == TC_PACK_REPEAT;
-}
-
 bool tc_is_pack(const TcType *ty) {
     return ty && ty->kind == TC_TY_TUPLE && ty->exist == TC_PACK_VALUE;
 }
@@ -515,7 +511,8 @@ static void complete_owner(TcContext *ctx, TcSpecCand *cand) {
 }
 
 /* `map` names declared parameters before and opened ones after. */
-bool tc_open_packs(TcContext *ctx, TcSpecCand *cand, uint32_t *map, const AstExpr *const *values, uint32_t args, TcType *expected) {
+bool tc_open_packs(TcContext *ctx, TcSpecCand *cand, uint32_t *map, const AstCallArg *arguments, uint32_t n,
+                   const AstTrailingClosure *trailing, uint32_t args, TcType *expected) {
     /* Choosing a trailing-closure position can run a nested trial on the
      * same candidate. It leaves its own mapping (or none on failure).
      * Keep the active mapping through pack expansion and argument joining. */
@@ -526,9 +523,13 @@ bool tc_open_packs(TcContext *ctx, TcSpecCand *cand, uint32_t *map, const AstExp
     complete_owner(ctx, cand);
     if (!ctx->opts.image) return true;
     /* Only a pack takes `repeat x`. */
-    for (uint32_t i = 0; i < args; ++i)
-        if (values[i] && values[i]->kind == EXPR_REPEAT && !tc_is_repeat(cand->params[map[i]].type)) return false;
+    for (uint32_t i = 0; i < args; ++i) {
+        const AstExpr *value = i < n ? arguments[i].value : trailing[i - n].closure;
+        if (value && value->kind == EXPR_REPEAT && !tc_is_repeat(cand->params[map[i]].type)) return false;
+    }
     if (!tc_has_packs(cand) && !has_owner_pack_param(ctx, cand)) return true;
+    const AstExpr **values = args ? TC_SCRATCH_N(ctx, const AstExpr *, args) : NULL;
+    for (uint32_t i = 0; i < args; ++i) values[i] = i < n ? arguments[i].value : trailing[i - n].closure;
     uint32_t count, total = 0;
     OpenPack *packs = packs_of(ctx, cand, &count);
     for (uint32_t i = 0; i < cand->owner_gen_param_count && i < cand->owner_type_arg_count; ++i) {

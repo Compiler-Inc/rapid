@@ -136,6 +136,8 @@ void module_image_decls(Arena *arena, const SourceFile *source, ModuleDecls *out
 struct DclMod;
 /* Enters a C module of a module map of the options if there is one with that name; it may be there already. */
 bool dcl_add_map_module(OneCx *cx, StrView name);
+/* Preprocesses and reads the headers of independent map modules in parallel before dcl_add_map_module consumes them. */
+void dcl_prefetch_map_modules(OneCx *cx, const StrView *names, uint32_t count);
 /* Whether a header of this build declares the class that the runtime knows by that name. Objects of C define it. */
 bool dcl_header_has_class(OneCx *cx, StrView name);
 bool dcl_header_text(const struct DclMod *mod, StrView *text, uint32_t *missing, const char **first);

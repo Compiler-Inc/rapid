@@ -315,6 +315,7 @@ typedef struct TcOptions {
     const void *isolation_data;
     /* The files are those of a module image: of a body that is empty nobody knows what was in it, so nothing is said. */
     bool bodies_left_out;
+    bool lazy_bodies;              /* defer Pass 2b/2c/3 per file to tc_check_file_bodies (parallel workers) */
     bool members_need_import;      /* MemberImportVisibility: see tc_image_sees_member */
     uint32_t platform, min_os;     /* Mach-O number of the platform, and the oldest system that the program is for as
                                       major << 16 | minor << 8 | patch. 0: every declaration counts as present */
@@ -373,6 +374,8 @@ bool tc_closure_waits(const AstExpr *closure);
 
 bool tc_check_file(TcContext *ctx, const SourceFile *sf, TcResult *out_result);
 bool tc_check_files(TcContext *ctx, const SourceFile *const *files, size_t count, TcResult *out_result);
+/* Checks deferred Pass 2b/2c/3 bodies for one source file when TcOptions.lazy_bodies is set. */
+void tc_check_file_bodies(TcContext *ctx, uint32_t file_idx);
 
 /* Checks the body of a library function, initializer, property or subscript, by its id in
  * TcOptions.image, in a context with TcOptions.inside. Its expressions are those of

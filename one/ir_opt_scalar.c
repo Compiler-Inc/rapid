@@ -570,26 +570,33 @@ static bool sc_is_pure_removable(const IrInst *i) {
     case IR_METATYPE_OP:
     case IR_UNDEF_OP:
         return true;
-    case IR_BUILTIN_OP:
-        return sc_is_pure_int_builtin(ir_find_builtin(i->at.text)) ||
-               ir_find_builtin(i->at.text) == IR_BI_FADD ||
-               ir_find_builtin(i->at.text) == IR_BI_FSUB ||
-               ir_find_builtin(i->at.text) == IR_BI_FMUL ||
-               ir_find_builtin(i->at.text) == IR_BI_FDIV ||
-               ir_find_builtin(i->at.text) == IR_BI_FNEG ||
-               ir_find_builtin(i->at.text) == IR_BI_FCMP ||
-               ir_find_builtin(i->at.text) == IR_BI_FPEXT ||
-               ir_find_builtin(i->at.text) == IR_BI_FPTRUNC ||
-               ir_find_builtin(i->at.text) == IR_BI_SI_TO_FP ||
-               ir_find_builtin(i->at.text) == IR_BI_UI_TO_FP ||
-               ir_find_builtin(i->at.text) == IR_BI_FP_ABS ||
-               ir_find_builtin(i->at.text) == IR_BI_FP_SQRT ||
-               ir_find_builtin(i->at.text) == IR_BI_FP_COPYSIGN ||
-               ir_find_builtin(i->at.text) == IR_BI_FP_MINNUM ||
-               ir_find_builtin(i->at.text) == IR_BI_FP_MAXNUM ||
-               ir_find_builtin(i->at.text) == IR_BI_PTR_TO_INT ||
-               ir_find_builtin(i->at.text) == IR_BI_INT_TO_PTR ||
-               ir_find_builtin(i->at.text) == IR_BI_ZERO;
+    case IR_BUILTIN_OP: {
+        const IrBuiltin b = ir_find_builtin(i->at.text);
+        if (sc_is_pure_int_builtin(b)) return true;
+        switch (b) {
+        case IR_BI_FADD:
+        case IR_BI_FSUB:
+        case IR_BI_FMUL:
+        case IR_BI_FDIV:
+        case IR_BI_FNEG:
+        case IR_BI_FCMP:
+        case IR_BI_FPEXT:
+        case IR_BI_FPTRUNC:
+        case IR_BI_SI_TO_FP:
+        case IR_BI_UI_TO_FP:
+        case IR_BI_FP_ABS:
+        case IR_BI_FP_SQRT:
+        case IR_BI_FP_COPYSIGN:
+        case IR_BI_FP_MINNUM:
+        case IR_BI_FP_MAXNUM:
+        case IR_BI_PTR_TO_INT:
+        case IR_BI_INT_TO_PTR:
+        case IR_BI_ZERO:
+            return true;
+        default:
+            return false;
+        }
+    }
     case IR_SELECT_ENUM_OP:
         if (i->operand_count >= 1 && i->operands[0]->own != IR_NONE && i->operands[0]->own != IR_GUARANTEED)
             return false;
