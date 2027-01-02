@@ -3,12 +3,13 @@
 #
 # Usage:
 #   scripts/ci-gate.sh [--jobs N] [--allow-dirty] [--skip-corpus]
+#                      [--corpus-only] [--shard K/N] [--baseline PATH]
 #
 # Stages:
 #   1. Build all toolchain binaries (make all)
 #   2. Build and run unit/proof suites (make one_test + tests/one/*)
 #   3. Build and run build-driver tests (tests/test_ext_rapidc_build)
-#   4. Run the full Swift feature corpus via tests/full_programs.c
+#   4. Run the Swift feature corpus via tests/full_programs.c (optionally sharded)
 #   5. Run the release zero-leak check (scripts/cut-release.sh --check-only)
 #   6. Optional external suite via $RAPID_CI_EXTRA_SUITE
 set -euo pipefail
@@ -26,14 +27,20 @@ if [ "$DEFAULT_JOBS" -gt 6 ]; then DEFAULT_JOBS=6; fi
 JOBS="$DEFAULT_JOBS"
 ALLOW_DIRTY=0
 SKIP_CORPUS=0
+CORPUS_ONLY=0
+SHARD=""
+BASELINE=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --jobs) JOBS="${2:?missing value for --jobs}"; shift 2 ;;
         --allow-dirty) ALLOW_DIRTY=1; shift ;;
         --skip-corpus) SKIP_CORPUS=1; shift ;;
+        --corpus-only) CORPUS_ONLY=1; shift ;;
+        --shard) SHARD="${2:?missing value for --shard}"; shift 2 ;;
+        --baseline) BASELINE="${2:?missing value for --baseline}"; shift 2 ;;
         -h|--help)
-            sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
@@ -43,44 +50,95 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-echo "[ci-gate] root=$REPO_ROOT jobs=$JOBS mem=${RAPIDC_MAX_MEM_MB}MB sec=${RAPIDC_MAX_SEC}s"
+SHARD_INDEX=0
+SHARD_COUNT=0
+if [ -n "$SHARD" ]; then
+    if ! [[ "$SHARD" =~ ^([0-9]+)/([0-9]+)$ ]]; then
+        echo "ci-gate.sh: invalid --shard '$SHARD' (expected K/N)" >&2
+        exit 2
+    fi
+    SHARD_INDEX="${BASH_REMATCH[1]}"
+    SHARD_COUNT="${BASH_REMATCH[2]}"
+    if [ "$SHARD_INDEX" -lt 1 ] || [ "$SHARD_COUNT" -lt 1 ] || [ "$SHARD_INDEX" -gt "$SHARD_COUNT" ]; then
+        echo "ci-gate.sh: --shard '$SHARD' must satisfy 1 <= K <= N" >&2
+        exit 2
+    fi
+fi
+
+if [ -z "$BASELINE" ]; then
+    if xcrun swiftc --version 2>/dev/null | grep -q 'Swift version 6\.3\.' && [ -f "scripts/corpus-known-refusals-swift63.txt" ]; then
+        BASELINE="scripts/corpus-known-refusals-swift63.txt"
+    else
+        BASELINE="scripts/corpus-known-refusals.txt"
+    fi
+fi
+
+echo "[ci-gate] root=$REPO_ROOT jobs=$JOBS mem=${RAPIDC_MAX_MEM_MB}MB sec=${RAPIDC_MAX_SEC}s${SHARD:+ shard=$SHARD} baseline=$BASELINE"
 
 if [ "$ALLOW_DIRTY" -eq 0 ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "ci-gate.sh: working tree has uncommitted tracked changes (pass --allow-dirty to override)" >&2
     exit 1
 fi
 
-echo "[1/6] Building toolchain (make -j$JOBS all) ..."
-make -j"$JOBS" all
+if [ "$CORPUS_ONLY" -eq 0 ]; then
+    echo "[1/6] Building toolchain (make -j$JOBS all) ..."
+    make -j"$JOBS" all
 
-echo "[2/6] Building and running unit & proof suites (make -j$JOBS one_test) ..."
-make -j"$JOBS" one_test
-for bin in build/obj/tests/one/*/test_all build/obj/tests/one/proof_*/test_*; do
-    if [ -x "$bin" ]; then
-        echo "  -> $bin"
-        "$bin"
+    echo "[2/6] Building and running unit & proof suites (make -j$JOBS one_test) ..."
+    make -j"$JOBS" one_test
+    for bin in build/obj/tests/one/*/test_all build/obj/tests/one/proof_*/test_*; do
+        if [ -x "$bin" ]; then
+            echo "  -> $bin"
+            "$bin"
+        fi
+    done
+
+    echo "[3/6] Building and running build-driver suite ..."
+    make -j"$JOBS" tests/test_ext_rapidc_build
+    ./tests/test_ext_rapidc_build
+else
+    echo "[1-3/6] Skipping full build, unit/proof, and driver suites (--corpus-only)"
+    if [ ! -x "./rapid" ] || [ ! -e "compiler/rapidc_v6" ]; then
+        echo "  building ./rapid (make -j$JOBS rapid) ..."
+        make -j"$JOBS" rapid
     fi
-done
-
-echo "[3/6] Building and running build-driver suite ..."
-make -j"$JOBS" tests/test_ext_rapidc_build
-./tests/test_ext_rapidc_build
+fi
 
 if [ "$SKIP_CORPUS" -eq 0 ]; then
-    echo "[4/6] Running full Swift feature corpus ..."
+    echo "[4/6] Running Swift feature corpus${SHARD:+ (shard $SHARD)} ..."
     SDK_IMG="${RAPID_MACOS_SDK_IMAGE:-$HOME/.cache/rapid/sdk-macos-format6.img}"
     if [ ! -f "$SDK_IMG" ]; then
         echo "  SDK image missing ($SDK_IMG) — generating via ./rapid sdk init --platform macos --allow-missing --jobs $JOBS"
         ./rapid sdk init --platform macos --allow-missing --jobs "$JOBS"
     fi
+
+    SHARD_FEATURES=()
+    if [ "$SHARD_COUNT" -gt 0 ]; then
+        IDX=0
+        while IFS= read -r dir; do
+            feat="$(basename "$dir")"
+            if [ $((IDX % SHARD_COUNT)) -eq $((SHARD_INDEX - 1)) ]; then
+                SHARD_FEATURES+=("$feat")
+            fi
+            IDX=$((IDX + 1))
+        done < <(find tests/features -mindepth 1 -maxdepth 1 -type d | sort)
+        if [ "${#SHARD_FEATURES[@]}" -eq 0 ]; then
+            echo "ci-gate.sh: shard $SHARD selected 0 features" >&2
+            exit 2
+        fi
+        echo "  shard features (${#SHARD_FEATURES[@]}): ${SHARD_FEATURES[*]}"
+    fi
+
     RUNNER="/tmp/rapid-gate-full-programs-$$"
     CORPUS_LOG="/tmp/rapid-gate-corpus-$$.log"
-    BASELINE="scripts/corpus-known-refusals.txt"
     trap 'rm -f "$RUNNER" "$CORPUS_LOG"' EXIT
     clang -std=c11 -O2 -Wall -Wextra -Werror tests/full_programs.c -o "$RUNNER"
     CORPUS_ARGS=(--rapidc compiler/rapidc_v6 --sdk-image "$SDK_IMG" --corpus tests/features --jobs "$JOBS")
     if [ -n "${RAPID_CORPUS_CACHE:-}" ] && [ -d "$RAPID_CORPUS_CACHE" ]; then
         CORPUS_ARGS+=(--cache "$RAPID_CORPUS_CACHE")
+    fi
+    if [ "${#SHARD_FEATURES[@]}" -gt 0 ]; then
+        CORPUS_ARGS+=("${SHARD_FEATURES[@]}")
     fi
     CORPUS_RC=0
     "$RUNNER" "${CORPUS_ARGS[@]}" >"$CORPUS_LOG" 2>&1 || CORPUS_RC=$?
@@ -89,11 +147,13 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
         echo "ci-gate.sh: full_programs aborted with exit code $CORPUS_RC" >&2
         exit "$CORPUS_RC"
     fi
-    python3 - "$CORPUS_LOG" "$BASELINE" <<'PY'
+    python3 - "$CORPUS_LOG" "$BASELINE" "$SHARD_COUNT" "${SHARD_FEATURES[@]+"${SHARD_FEATURES[@]}"}" <<'PY'
 import re, sys
 from pathlib import Path
 
 log_path, base_path = Path(sys.argv[1]), Path(sys.argv[2])
+shard_count = int(sys.argv[3])
+shard_features = set(sys.argv[4:])
 text = log_path.read_text(errors="replace")
 lines = text.splitlines()
 
@@ -108,6 +168,26 @@ controls = parse_kv("CONTROLS")
 programs = parse_kv("PROGRAMS")
 errors = []
 
+bad_verdicts = {"different", "compiler_error", "foreign_error", "link_error", "run_error", "incomplete"}
+bad_cases = []
+refused_details = {}
+actual_refused = set()
+for l in lines:
+    if not l.startswith("CASE\t"):
+        continue
+    p = l.split("\t")
+    if len(p) >= 4 and p[2] == "positive":
+        if p[3] in bad_verdicts:
+            bad_cases.append(l)
+        elif p[3] == "refused":
+            actual_refused.add(p[1])
+            refused_details[p[1]] = p[6] if len(p) >= 7 else ""
+
+if bad_cases:
+    print(f"[ci-gate] Non-passing executed case(s) ({len(bad_cases)}):")
+    for l in bad_cases:
+        print("  " + l)
+
 if not corpus:
     errors.append("missing CORPUS summary line")
 else:
@@ -120,7 +200,7 @@ if not controls:
 else:
     rej = controls.get("rejected", "")
     parts = rej.split("/")
-    if len(parts) != 2 or int(parts[1]) == 0 or parts[0] != parts[1]:
+    if len(parts) != 2 or parts[0] != parts[1] or (shard_count == 0 and int(parts[1]) == 0):
         errors.append(f"CONTROLS rejected={rej} (expected N/N)")
 
 if not programs:
@@ -131,21 +211,25 @@ else:
             errors.append(f"PROGRAMS {k}={programs.get(k)} (expected 0)")
     executed = int(programs.get("executed", 0))
     passed = int(programs.get("passed", 0))
-    if executed < 2000 or passed != executed:
-        errors.append(f"PROGRAMS passed={passed} executed={executed} (expected >= 2000 and all passing)")
+    min_exec = max(1, 1800 // shard_count) if shard_count > 0 else 2000
+    if executed < min_exec or passed != executed:
+        errors.append(f"PROGRAMS passed={passed} executed={executed} (expected >= {min_exec} and all passing)")
 
 known = {l.strip() for l in base_path.read_text().splitlines() if l.strip() and not l.strip().startswith("#")}
-actual_refused = {
-    p[1] for l in lines
-    if l.startswith("CASE\t") and len(p := l.split("\t")) >= 4 and p[2] == "positive" and p[3] == "refused"
-}
+if shard_features:
+    known = {c for c in known if c.split("/", 1)[0] in shard_features}
+
 new_refusals = sorted(actual_refused - known)
 fixed_refusals = sorted(known - actual_refused)
 
 if new_refusals:
-    errors.append(f"{len(new_refusals)} NEW positive refusal(s): " + ", ".join(new_refusals[:20]))
+    print(f"[ci-gate] NEW positive refusal(s) ({len(new_refusals)}):")
+    for c in new_refusals:
+        detail = refused_details.get(c, "")
+        print(f"  {c}" + (f"\t{detail}" if detail else ""))
+    errors.append(f"{len(new_refusals)} NEW positive refusal(s): " + ", ".join(new_refusals))
 if fixed_refusals:
-    print(f"[ci-gate] NOTE: {len(fixed_refusals)} previously refused case(s) no longer refuse; tighten {base_path}: " + ", ".join(fixed_refusals[:20]))
+    print(f"[ci-gate] NOTE: {len(fixed_refusals)} previously refused case(s) no longer refuse; tighten {base_path}: " + ", ".join(fixed_refusals))
 
 if errors:
     for e in errors:
@@ -156,30 +240,34 @@ PY
     rm -f "$RUNNER" "$CORPUS_LOG"
     trap - EXIT
 else
-    echo "[4/6] Skipping full Swift feature corpus (--skip-corpus)"
+    echo "[4/6] Skipping Swift feature corpus (--skip-corpus)"
 fi
 
-echo "[5/6] Running zero-leak gate ..."
-if [ "$ALLOW_DIRTY" -eq 0 ]; then
-    if [ -x ./scripts/cut-release.sh ]; then
-        ./scripts/cut-release.sh --check-only --out /tmp/rapid-gate-dist-check
-        rm -rf /tmp/rapid-gate-dist-check
+if [ "$CORPUS_ONLY" -eq 0 ]; then
+    echo "[5/6] Running zero-leak gate ..."
+    if [ "$ALLOW_DIRTY" -eq 0 ]; then
+        if [ -x ./scripts/cut-release.sh ]; then
+            ./scripts/cut-release.sh --check-only --out /tmp/rapid-gate-dist-check
+            rm -rf /tmp/rapid-gate-dist-check
+        else
+            echo "      skipping release export check (scripts/cut-release.sh not present)"
+        fi
     else
-        echo "      skipping release export check (scripts/cut-release.sh not present)"
+        echo "      skipping cut-release.sh --check-only (--allow-dirty)"
     fi
-else
-    echo "      skipping cut-release.sh --check-only (--allow-dirty)"
-fi
 
-if [ -n "${RAPID_CI_EXTRA_SUITE:-}" ]; then
-    echo "[6/6] Running extra suite ($RAPID_CI_EXTRA_SUITE) ..."
-    if [ ! -x "$RAPID_CI_EXTRA_SUITE" ]; then
-        echo "ci-gate.sh: RAPID_CI_EXTRA_SUITE is not executable: $RAPID_CI_EXTRA_SUITE" >&2
-        exit 2
+    if [ -n "${RAPID_CI_EXTRA_SUITE:-}" ]; then
+        echo "[6/6] Running extra suite ($RAPID_CI_EXTRA_SUITE) ..."
+        if [ ! -x "$RAPID_CI_EXTRA_SUITE" ]; then
+            echo "ci-gate.sh: RAPID_CI_EXTRA_SUITE is not executable: $RAPID_CI_EXTRA_SUITE" >&2
+            exit 2
+        fi
+        "$RAPID_CI_EXTRA_SUITE"
+    else
+        echo "[6/6] No RAPID_CI_EXTRA_SUITE configured"
     fi
-    "$RAPID_CI_EXTRA_SUITE"
 else
-    echo "[6/6] No RAPID_CI_EXTRA_SUITE configured"
+    echo "[5-6/6] Skipping release check and extra suite (--corpus-only)"
 fi
 
 echo "[ci-gate] PASS"

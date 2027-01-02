@@ -12,10 +12,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci-gate:
-    name: ci-gate
+  sdk-cache:
+    name: sdk-cache
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -26,11 +26,80 @@ jobs:
           swiftc --version
           echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
 
-      - name: Cache macOS SDK image
-        uses: actions/cache@v5
+      - name: Restore macOS SDK image cache
+        id: sdk-cache
+        uses: actions/cache/restore@v5
         with:
           path: ~/.cache/rapid
           key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
 
-      - name: Run CI gate
-        run: ./scripts/ci-gate.sh
+      - name: Build macOS SDK image
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          make -j3 rapid
+          ./rapid sdk init --platform macos --allow-missing --jobs 3
+
+      - name: Save macOS SDK image cache
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+
+  unit-and-proofs:
+    name: unit-and-proofs
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+
+      - name: Run unit, proof, and driver suites
+        run: ./scripts/ci-gate.sh --skip-corpus
+
+  corpus:
+    name: corpus (${{ matrix.shard }}/4)
+    needs: [sdk-cache]
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Restore macOS SDK image cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+          fail-on-cache-miss: true
+
+      - name: Run corpus shard ${{ matrix.shard }}/4
+        run: ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/4
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    needs: [unit-and-proofs, corpus]
+    if: always()
+    steps:
+      - name: Check required jobs
+        run: |
+          echo "unit-and-proofs=${{ needs.unit-and-proofs.result }}"
+          echo "corpus=${{ needs.corpus.result }}"
+          test "${{ needs.unit-and-proofs.result }}" = "success"
+          test "${{ needs.corpus.result }}" = "success"
