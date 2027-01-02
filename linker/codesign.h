@@ -74,6 +74,17 @@ CsStatus cs_build_cms_wrapper(CsBytes directory, const CsSigner *signer,
                               uint8_t **out, size_t *size);
 CsStatus cs_build_superblob(CsBytes code, const CsOptions *options, uint8_t **out, size_t *size);
 CsStatus cs_sign_macho(CsBytes image, const CsOptions *options, uint8_t **out, size_t *size);
+/* Ad-hoc sign a caller-owned mutable buffer in place when capacity fits the
+ * aligned prefix plus the signature blob. Returns CS_NO_MEMORY without
+ * modifying buf when capacity is insufficient or options->signer is non-NULL. */
+CsStatus cs_sign_macho_inplace(uint8_t *buf, size_t image_size, size_t capacity,
+                               const CsOptions *options, size_t *size);
+/* Same as cs_sign_macho_inplace, reusing precomputed SHA-256 page digests for
+ * pages i < pre_count where pre_done[i] != 0. */
+CsStatus cs_sign_macho_inplace_prehashed(uint8_t *buf, size_t image_size, size_t capacity,
+                                         const CsOptions *options,
+                                         const uint8_t *pre_done, const uint8_t *pre_digests,
+                                         size_t pre_count, size_t *size);
 
 /* Info is optional and its pointers borrow the original signature bytes.
  * Pass {NULL, 0} when no external Info.plist is bound. Embedded __info_plist

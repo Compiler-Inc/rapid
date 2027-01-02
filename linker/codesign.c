@@ -10,6 +10,7 @@
 #include <CommonCrypto/CommonDigest.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <sys/sysctl.h>
 #define CS_SYSTEM_DIGEST 1
 #endif
 #if __has_include(<CoreFoundation/CoreFoundation.h>) && __has_include(<Security/CMSEncoder.h>) && __has_include(<Security/SecImportExport.h>) && __has_include(<Security/SecIdentity.h>)
@@ -989,16 +990,23 @@ typedef struct CsPages {
     uint32_t page;
     uint8_t *output;
     const uint8_t *expected;
+    const uint8_t *pre_done;
+    const uint8_t *pre_digests;
+    size_t pre_count;
 } CsPages;
 
 static bool cs_page_range(const CsPages *job, size_t first, size_t end) {
     for (size_t i = first; i < end; ++i) {
         uint8_t digest[CS_HASH_SIZE];
         uint8_t *to = job->output ? job->output + i * CS_HASH_SIZE : digest;
-        size_t pos = i * job->page;
-        size_t n = job->code.size - pos;
-        if (n > job->page) n = job->page;
-        cs_sha256((CsBytes){job->code.data + pos, n}, to);
+        if (job->pre_done && i < job->pre_count && job->pre_done[i]) {
+            memcpy(to, job->pre_digests + i * CS_HASH_SIZE, CS_HASH_SIZE);
+        } else {
+            size_t pos = i * job->page;
+            size_t n = job->code.size - pos;
+            if (n > job->page) n = job->page;
+            cs_sha256((CsBytes){job->code.data + pos, n}, to);
+        }
         if (job->expected && memcmp(to, job->expected + i * CS_HASH_SIZE, CS_HASH_SIZE))
             return false;
     }
@@ -1006,7 +1014,25 @@ static bool cs_page_range(const CsPages *job, size_t first, size_t end) {
 }
 
 #ifdef CS_SYSTEM_DIGEST
-enum { CS_PARALLEL_MIN = 4 * 1024 * 1024, CS_BATCH_BYTES = 256 * 1024, CS_WORKERS = 4 };
+enum { CS_PARALLEL_MIN = 1 * 1024 * 1024, CS_BATCH_BYTES = 256 * 1024, CS_MAX_WORKERS = 16 };
+
+static size_t cs_worker_count(size_t count, size_t batch) {
+    static atomic_size_t cached = 0;
+    size_t n = atomic_load_explicit(&cached, memory_order_relaxed);
+    if (!n) {
+        int ncpu = 0;
+        size_t sz = sizeof(ncpu);
+        if (sysctlbyname("hw.perflevel0.logicalcpu", &ncpu, &sz, NULL, 0) != 0 || ncpu <= 0) {
+            sz = sizeof(ncpu);
+            if (sysctlbyname("hw.ncpu", &ncpu, &sz, NULL, 0) != 0 || ncpu <= 0) ncpu = 4;
+        }
+        if (ncpu > CS_MAX_WORKERS) ncpu = CS_MAX_WORKERS;
+        n = (size_t)ncpu;
+        atomic_store_explicit(&cached, n, memory_order_relaxed);
+    }
+    size_t batches = (count + batch - 1) / batch;
+    return batches < n ? (batches ? batches : 1) : n;
+}
 
 typedef struct CsQueue {
     const CsPages *job;
@@ -1033,14 +1059,17 @@ static void *cs_worker(void *context) {
 }
 
 static bool cs_parallel_pages(const CsPages *job, size_t count) {
-    CsQueue queue = {.job = job, .count = count, .batch = CS_BATCH_BYTES / job->page};
+    size_t batch = CS_BATCH_BYTES / job->page;
+    size_t workers = cs_worker_count(count, batch);
+    if (workers <= 1) return cs_page_range(job, 0, count);
+    CsQueue queue = {.job = job, .count = count, .batch = batch};
     atomic_init(&queue.next, 0);
     atomic_init(&queue.mismatch, false);
-    pthread_t threads[CS_WORKERS - 1];
+    pthread_t threads[CS_MAX_WORKERS - 1];
     size_t started = 0;
     /* If creation fails partway, the caller and available workers still
      * drain the queue. No thread or borrowed pointer escapes this call. */
-    for (; started < CS_WORKERS - 1; ++started)
+    for (; started < workers - 1; ++started)
         if (pthread_create(&threads[started], NULL, cs_worker, &queue)) break;
     cs_worker(&queue);
     for (size_t i = 0; i < started; ++i) pthread_join(threads[i], NULL);
@@ -1056,10 +1085,19 @@ static bool cs_process_pages(const CsPages *job) {
     return cs_page_range(job, 0, count);
 }
 
-static void cs_hash_pages(uint8_t *blob, CsBytes code) {
+static void cs_hash_pages_pre(uint8_t *blob, CsBytes code,
+                              const uint8_t *pre_done, const uint8_t *pre_digests,
+                              size_t pre_count) {
     uint8_t *cd = blob + cs_get_be32(blob + 16);
     uint8_t *hashes = cd + cs_get_be32(cd + 16);
-    cs_process_pages(&(CsPages){.code = code, .page = 1u << cd[39], .output = hashes});
+    cs_process_pages(&(CsPages){
+        .code = code, .page = 1u << cd[39], .output = hashes,
+        .pre_done = pre_done, .pre_digests = pre_digests, .pre_count = pre_count
+    });
+}
+
+static void cs_hash_pages(uint8_t *blob, CsBytes code) {
+    cs_hash_pages_pre(blob, code, NULL, NULL, 0);
 }
 
 /* CMS / PKCS#7 */
@@ -1732,16 +1770,18 @@ CsStatus cs_sign_macho(CsBytes image, const CsOptions *options, uint8_t **out, s
             return CS_OVERFLOW;
         }
         size_t reserved = (length + 15) & ~(size_t)15;
-        uint8_t *result = calloc(1, offset + reserved);
+        uint8_t *result = malloc(offset + reserved);
         if (!result) {
             free(blob);
             return CS_NO_MEMORY;
         }
         memcpy(result, image.data, prefix);
+        if (offset > prefix) memset(result + prefix, 0, offset - prefix);
         status = image_patch(result, &in, offset, reserved);
         if (status == CS_OK) {
             cs_hash_pages(blob, (CsBytes){result, offset});
             memcpy(result + offset, blob, length);
+            if (reserved > length) memset(result + offset + length, 0, reserved - length);
             *out = result;
             *size = offset + reserved;
         } else {
@@ -1785,13 +1825,14 @@ CsStatus cs_sign_macho(CsBytes image, const CsOptions *options, uint8_t **out, s
             return CS_OVERFLOW;
         }
         size_t reserved = (length + 15) & ~(size_t)15;
-        uint8_t *result = calloc(1, offset + reserved);
+        uint8_t *result = malloc(offset + reserved);
         if (!result) {
             free(blob);
             cs_cms_close(&ctx);
             return CS_NO_MEMORY;
         }
         memcpy(result, image.data, prefix);
+        if (offset > prefix) memset(result + prefix, 0, offset - prefix);
         status = image_patch(result, &in, offset, reserved);
         if (status != CS_OK) {
             free(result);
@@ -1816,6 +1857,7 @@ CsStatus cs_sign_macho(CsBytes image, const CsOptions *options, uint8_t **out, s
             free(wrapper);
             cs_frame(blob, CS_SUPER_MAGIC, final_len);
             memcpy(result + offset, blob, final_len);
+            if (reserved > final_len) memset(result + offset + final_len, 0, reserved - final_len);
             free(blob);
             cs_cms_close(&ctx);
             *out = result;
@@ -1833,6 +1875,49 @@ CsStatus cs_sign_macho(CsBytes image, const CsOptions *options, uint8_t **out, s
     }
     cs_cms_close(&ctx);
     return CS_OVERFLOW;
+}
+
+CsStatus cs_sign_macho_inplace_prehashed(uint8_t *buf, size_t image_size, size_t capacity,
+                                         const CsOptions *options,
+                                         const uint8_t *pre_done, const uint8_t *pre_digests,
+                                         size_t pre_count, size_t *size) {
+    if (size) *size = 0;
+    if (!buf || !size || !options) return CS_INVALID_ARGUMENT;
+    if (options->signer) return CS_NO_MEMORY;
+    CsImage in;
+    CsStatus status = image_parse((CsBytes){buf, image_size}, &in);
+    if (status != CS_OK) return status;
+    size_t prefix = in.signature_command ? in.signature_offset : image_size;
+    if (prefix > UINT32_MAX - 15) return CS_OVERFLOW;
+    size_t offset = (prefix + 15) & ~(size_t)15;
+    uint8_t *blob = NULL;
+    size_t length = 0;
+    status = cs_layout_ex(offset, options, &in, NULL, 8, &blob, &length, NULL);
+    if (status != CS_OK) return status;
+    if (length > UINT32_MAX - 15 || length + 15 > SIZE_MAX - offset) {
+        free(blob);
+        return CS_OVERFLOW;
+    }
+    size_t reserved = (length + 15) & ~(size_t)15;
+    if (offset + reserved > capacity) {
+        free(blob);
+        return CS_NO_MEMORY;
+    }
+    if (offset > prefix) memset(buf + prefix, 0, offset - prefix);
+    status = image_patch(buf, &in, offset, reserved);
+    if (status == CS_OK) {
+        cs_hash_pages_pre(blob, (CsBytes){buf, offset}, pre_done, pre_digests, pre_count);
+        memcpy(buf + offset, blob, length);
+        if (reserved > length) memset(buf + offset + length, 0, reserved - length);
+        *size = offset + reserved;
+    }
+    free(blob);
+    return status;
+}
+
+CsStatus cs_sign_macho_inplace(uint8_t *buf, size_t image_size, size_t capacity,
+                               const CsOptions *options, size_t *size) {
+    return cs_sign_macho_inplace_prehashed(buf, image_size, capacity, options, NULL, NULL, 0, size);
 }
 
 /* The index is separate from the CodeDirectory. Check every offset and

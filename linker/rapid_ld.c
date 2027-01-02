@@ -66,7 +66,7 @@
 #define PAGE_SZ 0x4000ULL /* 16 KiB arm64 page */
 #define EXEC_BASE_VM 0x100000000ULL
 #define EXIT_UNSUPPORTED LD_EXIT_UNSUPPORTED
-#define MAX_THREADS 8
+#define MAX_THREADS 16
 #define GSYM_SHARDS 64
 #define GSYM_SHARD_SHIFT 58 /* top 6 bits of 64-bit hash */
 #define UUID_CHUNK_SZ (4ULL * 1024ULL * 1024ULL)
@@ -343,7 +343,7 @@ typedef struct {
 } InputSlab;
 
 static uint8_t *read_small_object(int fd, size_t size, InputSlab *slab) {
-    const size_t capacity = 128 * 1024;
+    const size_t capacity = 2 * 1024 * 1024;
     size_t need = (size + 7) & ~(size_t)7;
     if (slab->available < need) {
         LdMapping *m = malloc(sizeof(*m) + capacity);
@@ -456,7 +456,7 @@ static uint8_t *load_file_ro(const char *path, size_t *out_len, InputSlab *slab,
     /* A separate mapping costs at least one VM page per tiny object. One
      * worker-local read into final storage avoids both faults and unmaps.
      * Archives and larger objects stay mapped for zero-copy slicing. */
-    if (slab && sz <= 8192 && S_ISREG(st.st_mode)) {
+    if (slab && sz <= 262144 && S_ISREG(st.st_mode)) {
         uint8_t *bytes = read_small_object(fd, sz, slab);
         close(fd);
         if (bytes) *out_len = sz;
@@ -1516,6 +1516,7 @@ typedef struct {
     uint32_t reserved1, reserved2;
     uint8_t out_sect_1based;
     bool is_zerofill;
+    bool is_imageinfo;
     bool is_bounded; /* a section$end symbol fixes the size before the copy */
 } OutSec;
 
@@ -1648,6 +1649,7 @@ static int try_out_sec(const char *seg, const char *sect, uint32_t flags, uint32
     o->flags = flags;
     o->align_p2 = align_p2;
     o->is_zerofill = zerofill_type(flags);
+    o->is_imageinfo = is_imageinfo(o);
     return idx;
 }
 
@@ -3406,7 +3408,48 @@ static int cmp_fixup_off(const void *a, const void *b) {
     return fa->seg_off < fb->seg_off ? -1 : (fa->seg_off > fb->seg_off ? 1 : 0);
 }
 
-/* ---------- Export Trie Builder (for MH_DYLIB) ---------- */
+/* ---------- Export Trie Builder (for MH_DYLIB / MH_EXECUTE) ---------- */
+typedef struct TrieChunk {
+    struct TrieChunk *next;
+    size_t used, cap;
+    uint8_t data[];
+} TrieChunk;
+
+typedef struct {
+    TrieChunk *head;
+} TrieArena;
+
+static void *trie_arena_alloc(TrieArena *a, size_t size, size_t align) {
+    if (a->head) {
+        size_t off = align_up(a->head->used, align);
+        if (off + size <= a->head->cap) {
+            void *p = a->head->data + off;
+            a->head->used = off + size;
+            return p;
+        }
+    }
+    size_t cap = 64 * 1024;
+    if (size + align > cap) cap = size + align;
+    TrieChunk *c = ld_need(malloc(sizeof(*c) + cap));
+    c->next = a->head;
+    c->used = 0;
+    c->cap = cap;
+    a->head = c;
+    size_t off = align_up(0, align);
+    c->used = off + size;
+    return c->data + off;
+}
+
+static void trie_arena_free(TrieArena *a) {
+    TrieChunk *c = a->head;
+    while (c) {
+        TrieChunk *next = c->next;
+        free(c);
+        c = next;
+    }
+    a->head = NULL;
+}
+
 typedef struct TrieNode {
     struct TrieEdge *edges;
     int nedges, cap_edges;
@@ -3418,48 +3461,66 @@ typedef struct TrieNode {
 } TrieNode;
 
 typedef struct TrieEdge {
-    char *label;
+    const char *label;
+    uint32_t label_len;
     TrieNode *child;
 } TrieEdge;
 
-static TrieNode *trie_new(void) { return ld_need(calloc(1, sizeof(TrieNode))); }
+static TrieNode *trie_new_a(TrieArena *a) {
+    TrieNode *n = trie_arena_alloc(a, sizeof(TrieNode), _Alignof(TrieNode));
+    memset(n, 0, sizeof(*n));
+    return n;
+}
 
-static void trie_insert(TrieNode *root, const char *sym, uint64_t vm_offset, uint32_t flags) {
+static void trie_insert_len(TrieArena *a, TrieNode *root, const char *sym, uint32_t len,
+                            uint64_t vm_offset, uint32_t flags) {
     TrieNode *cur = root;
     const char *p = sym;
-    while (*p) {
+    uint32_t rem = len;
+    while (rem > 0) {
+        /* Input is sorted lexicographically: check the last edge first (O(1)). */
         int found = -1;
-        for (int i = 0; i < cur->nedges; i++) {
-            if (cur->edges[i].label[0] == *p) { found = i; break; }
+        if (cur->nedges > 0 && (uint8_t)cur->edges[cur->nedges - 1].label[0] == (uint8_t)*p) {
+            found = cur->nedges - 1;
+        } else {
+            for (int i = 0; i < cur->nedges - 1; i++) {
+                if (cur->edges[i].label[0] == *p) { found = i; break; }
+            }
         }
         if (found < 0) {
             if (cur->nedges == cur->cap_edges) {
-                cur->cap_edges = cur->cap_edges ? cur->cap_edges * 2 : 4;
-                cur->edges = ld_need(realloc(cur->edges, (size_t)cur->cap_edges * sizeof(TrieEdge)));
+                int ncap = cur->cap_edges ? cur->cap_edges * 2 : 4;
+                TrieEdge *ne = trie_arena_alloc(a, (size_t)ncap * sizeof(TrieEdge), _Alignof(TrieEdge));
+                if (cur->nedges) memcpy(ne, cur->edges, (size_t)cur->nedges * sizeof(TrieEdge));
+                cur->edges = ne;
+                cur->cap_edges = ncap;
             }
-            TrieNode *ch = trie_new();
+            TrieNode *ch = trie_new_a(a);
             ch->is_export = true;
             ch->vm_offset = vm_offset;
             ch->flags = flags;
-            cur->edges[cur->nedges++] = (TrieEdge){ ld_need(strdup(p)), ch };
+            cur->edges[cur->nedges++] = (TrieEdge){ p, rem, ch };
             return;
         }
         TrieEdge *e = &cur->edges[found];
-        size_t common = 0;
-        while (e->label[common] && p[common] && e->label[common] == p[common]) common++;
-        if (e->label[common] == '\0') {
+        uint32_t max_c = e->label_len < rem ? e->label_len : rem;
+        uint32_t common = 0;
+        while (common < max_c && e->label[common] == p[common]) common++;
+        if (common == e->label_len) {
             p += common;
+            rem -= common;
             cur = e->child;
         } else {
-            TrieNode *mid = trie_new();
-            TrieEdge tail = { ld_need(strdup(e->label + common)), e->child };
-            mid->edges = ld_need(malloc(2 * sizeof(TrieEdge)));
+            TrieNode *mid = trie_new_a(a);
+            TrieEdge *me = trie_arena_alloc(a, 2 * sizeof(TrieEdge), _Alignof(TrieEdge));
+            me[0] = (TrieEdge){ e->label + common, e->label_len - common, e->child };
+            mid->edges = me;
             mid->cap_edges = 2;
             mid->nedges = 1;
-            mid->edges[0] = tail;
-            e->label[common] = '\0';
+            e->label_len = common;
             e->child = mid;
             p += common;
+            rem -= common;
             cur = mid;
         }
     }
@@ -3468,7 +3529,31 @@ static void trie_insert(TrieNode *root, const char *sym, uint64_t vm_offset, uin
     cur->flags = flags;
 }
 
-static size_t trie_node_size(const TrieNode *n) {
+typedef struct {
+    const char *name;
+    uint32_t len;
+    int gi;
+} ExportKey;
+
+static int cmp_export_key(const void *a, const void *b) {
+    const ExportKey *ka = a, *kb = b;
+    return strcmp(ka->name, kb->name);
+}
+
+typedef struct {
+    ExportKey *keys;
+    int count;
+    int *lo, *hi;
+} ExportSortCtx;
+
+static void export_sort_worker(int tid, int nthreads, void *ctx) {
+    (void)nthreads;
+    ExportSortCtx *sc = ctx;
+    int lo = sc->lo[tid], hi = sc->hi[tid];
+    if (hi > lo + 1) qsort(sc->keys + lo, (size_t)(hi - lo), sizeof(ExportKey), cmp_export_key);
+}
+
+static size_t trie_fixed_size(const TrieNode *n) {
     size_t sz = 0;
     if (n->is_export) {
         size_t ti = uleb128_size(n->flags) + uleb128_size(n->vm_offset);
@@ -3477,10 +3562,7 @@ static size_t trie_node_size(const TrieNode *n) {
         sz += 1;
     }
     sz += 1;
-    for (int i = 0; i < n->nedges; i++) {
-        sz += strlen(n->edges[i].label) + 1;
-        sz += uleb128_size(n->edges[i].child->offset);
-    }
+    for (int i = 0; i < n->nedges; i++) sz += (size_t)n->edges[i].label_len + 1;
     return sz;
 }
 
@@ -3490,12 +3572,25 @@ static void trie_collect(TrieNode *n, NodeList *nl) {
         nl->cap = nl->cap ? nl->cap * 2 : 128;
         nl->nodes = ld_need(realloc(nl->nodes, (size_t)nl->cap * sizeof(TrieNode *)));
     }
+    n->size = trie_fixed_size(n);
     nl->nodes[nl->n++] = n;
     for (int i = 0; i < n->nedges; i++) trie_collect(n->edges[i].child, nl);
 }
 
-static uint8_t *build_export_trie(TrieNode *root, size_t *out_size) {
+static inline size_t fast_uleb_size(size_t v) {
+    if (v < (1u << 7)) return 1;
+    if (v < (1u << 14)) return 2;
+    if (v < (1u << 21)) return 3;
+    if (v < (1u << 28)) return 4;
+    return uleb128_size(v);
+}
+
+static uint8_t *build_export_trie(TrieNode *root, size_t *out_size, int hint_nodes) {
     NodeList nl = {0};
+    if (hint_nodes > 0) {
+        nl.cap = hint_nodes;
+        nl.nodes = ld_need(malloc((size_t)nl.cap * sizeof(TrieNode *)));
+    }
     trie_collect(root, &nl);
     bool changed = true;
     size_t total = 0;
@@ -3505,8 +3600,8 @@ static uint8_t *build_export_trie(TrieNode *root, size_t *out_size) {
         for (int i = 0; i < nl.n; i++) {
             TrieNode *n = nl.nodes[i];
             if (n->offset != off) { n->offset = off; changed = true; }
-            size_t sz = trie_node_size(n);
-            n->size = sz;
+            size_t sz = n->size;
+            for (int e = 0; e < n->nedges; e++) sz += fast_uleb_size(n->edges[e].child->offset);
             off += sz;
         }
         total = off;
@@ -3526,15 +3621,12 @@ static uint8_t *build_export_trie(TrieNode *root, size_t *out_size) {
         }
         *p++ = (uint8_t)n->nedges;
         for (int e = 0; e < n->nedges; e++) {
-            size_t el = strlen(n->edges[e].label) + 1;
+            uint32_t el = n->edges[e].label_len;
             memcpy(p, n->edges[e].label, el);
-            p += el;
+            p[el] = 0;
+            p += el + 1;
             write_uleb128(&p, n->edges[e].child->offset);
-            free(n->edges[e].label);
         }
-        /* Preorder guarantees every parent has already used this offset. */
-        free(n->edges);
-        free(n);
     }
     free(nl.nodes);
     *out_size = padded;
@@ -3939,7 +4031,7 @@ static void copy_reloc_worker(int tid, int nthreads, void *ctx) {
                 if (is->out_sec_idx < 0) continue;
                 OutSec *os = &g_osecs[is->out_sec_idx];
                 if (os->is_zerofill) continue;
-                if (is_imageinfo(os)) continue;
+                if (os->is_imageinfo) continue;
 
                 if (is->size > 0 && !is->is_zerofill) {
                     memcpy(os->data + is->out_off, is->base + is->fileoff, (size_t)is->size);
@@ -4301,20 +4393,58 @@ static void sort_pages_worker(int tid, int nthreads, void *ctx) {
     }
 }
 
-/* ---------- Parallel UUID Chunk Hashing ---------- */
+/* ---------- Parallel UUID Chunk Hashing (fused with codesign page prehash) ---------- */
 typedef struct {
-    const uint8_t *buf;
-    size_t len;
+    const uint8_t *text_base;
+    size_t hdr_pad;
+    size_t text_end;
     uint8_t *digests;
+    uint8_t *pre_done;
+    uint8_t *pre_digs;
+    size_t pre_count;
+    size_t sign_page;
     uint32_t nchunks;
+    uint32_t next_chunk;
 } UuidHashCtx;
 
 static void uuid_hash_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
     UuidHashCtx *uc = (UuidHashCtx *)ctx;
-    for (uint32_t c = (uint32_t)tid; c < uc->nchunks; c += (uint32_t)nthreads) {
-        size_t off = (size_t)c * UUID_CHUNK_SZ;
-        size_t sz = (off + UUID_CHUNK_SZ <= uc->len) ? UUID_CHUNK_SZ : (uc->len - off);
-        CC_SHA256(uc->buf + off, (CC_LONG)sz, uc->digests + (size_t)c * CC_SHA256_DIGEST_LENGTH);
+    size_t sp = uc->sign_page;
+    for (;;) {
+        uint32_t c = __atomic_fetch_add(&uc->next_chunk, 1, __ATOMIC_RELAXED);
+        if (c >= uc->nchunks) break;
+        size_t f0 = uc->hdr_pad + (size_t)c * UUID_CHUNK_SZ;
+        size_t f1 = f0 + UUID_CHUNK_SZ;
+        if (f1 > uc->text_end) f1 = uc->text_end;
+        uint8_t *out = uc->digests + (size_t)c * CC_SHA256_DIGEST_LENGTH;
+        if (!uc->pre_digs || !sp) {
+            CC_SHA256(uc->text_base + f0, (CC_LONG)(f1 - f0), out);
+            continue;
+        }
+        CC_SHA256_CTX hctx;
+        CC_SHA256_Init(&hctx);
+        size_t pos = f0;
+        size_t aligned = (pos + sp - 1) & ~(sp - 1);
+        if (pos < aligned) {
+            size_t n = (aligned < f1 ? aligned : f1) - pos;
+            CC_SHA256_Update(&hctx, uc->text_base + pos, (CC_LONG)n);
+            pos += n;
+        }
+        while (pos + sp <= f1) {
+            size_t pg = pos / sp;
+            const uint8_t *pp = uc->text_base + pos;
+            if (pg < uc->pre_count) {
+                CC_SHA256(pp, (CC_LONG)sp, uc->pre_digs + pg * CC_SHA256_DIGEST_LENGTH);
+                uc->pre_done[pg] = 1;
+            }
+            CC_SHA256_Update(&hctx, pp, (CC_LONG)sp);
+            pos += sp;
+        }
+        if (pos < f1) {
+            CC_SHA256_Update(&hctx, uc->text_base + pos, (CC_LONG)(f1 - pos));
+        }
+        CC_SHA256_Final(out, &hctx);
     }
 }
 
@@ -7140,10 +7270,59 @@ static void stab_resolve_so(const InObj *obj, char *dir_buf, size_t dir_cap,
     *out_file = raw_file;
 }
 
-static const char *stab_resolve_oso(const InObj *obj, char *buf, size_t cap) {
+typedef struct {
+    const char *oso_prefix;
+    size_t oso_prefix_len;
+    char oso_prefix_rp[PATH_MAX];
+    size_t oso_prefix_rp_len;
+    char cwd[PATH_MAX];
+    size_t cwd_len;
+    const char *last_ar_src;
+    char last_ar_rp[PATH_MAX];
+    bool has_last_ar;
+} StabCache;
+
+static void stab_cache_init(StabCache *sc) {
+    memset(sc, 0, sizeof(*sc));
+    if (!options.oso_prefix || !options.oso_prefix[0]) return;
+    sc->oso_prefix = options.oso_prefix;
+    sc->oso_prefix_len = strlen(sc->oso_prefix);
+    if (!strcmp(sc->oso_prefix, ".")) {
+        if (getcwd(sc->cwd, sizeof(sc->cwd))) {
+            sc->cwd_len = strlen(sc->cwd);
+            if (sc->cwd_len && sc->cwd[sc->cwd_len - 1] != '/' && sc->cwd_len + 1 < sizeof(sc->cwd)) {
+                sc->cwd[sc->cwd_len++] = '/';
+                sc->cwd[sc->cwd_len] = 0;
+            }
+        }
+    } else if (realpath(sc->oso_prefix, sc->oso_prefix_rp)) {
+        sc->oso_prefix_rp_len = strlen(sc->oso_prefix_rp);
+        if (sc->oso_prefix[sc->oso_prefix_len - 1] == '/' && sc->oso_prefix_rp_len &&
+            sc->oso_prefix_rp[sc->oso_prefix_rp_len - 1] != '/' &&
+            sc->oso_prefix_rp_len + 1 < sizeof(sc->oso_prefix_rp)) {
+            sc->oso_prefix_rp[sc->oso_prefix_rp_len++] = '/';
+            sc->oso_prefix_rp[sc->oso_prefix_rp_len] = 0;
+        }
+    }
+}
+
+static const char *stab_resolve_oso(const InObj *obj, StabCache *sc, char *buf, size_t cap) {
     char rp[PATH_MAX];
     const char *base_src = obj->ar_path ? obj->ar_path : (obj->name ? obj->name : "");
-    const char *base = (base_src[0] && realpath(base_src, rp)) ? rp : base_src;
+    const char *base = base_src;
+    if (base_src[0]) {
+        if (obj->ar_path && sc->has_last_ar && sc->last_ar_src &&
+            (sc->last_ar_src == base_src || !strcmp(sc->last_ar_src, base_src))) {
+            base = sc->last_ar_rp;
+        } else if (realpath(base_src, rp)) {
+            base = rp;
+            if (obj->ar_path) {
+                sc->last_ar_src = base_src;
+                memcpy(sc->last_ar_rp, rp, strlen(rp) + 1);
+                sc->has_last_ar = true;
+            }
+        }
+    }
     int n;
     if (obj->ar_path && obj->ar_member)
         n = snprintf(buf, cap, "%s(%s)", base, obj->ar_member);
@@ -7152,30 +7331,17 @@ static const char *stab_resolve_oso(const InObj *obj, char *buf, size_t cap) {
     if (n < 0 || (size_t)n >= cap) return base_src;
     size_t flen = (size_t)n;
 
-    if (!options.oso_prefix || !options.oso_prefix[0]) return buf;
-    const char *pref = options.oso_prefix;
-    if (!strcmp(pref, ".")) {
-        char cwd[PATH_MAX];
-        if (!getcwd(cwd, sizeof(cwd))) return buf;
-        size_t clen = strlen(cwd);
-        if (clen && cwd[clen - 1] != '/' && clen + 1 < sizeof(cwd)) {
-            cwd[clen++] = '/';
-            cwd[clen] = 0;
-        }
-        if (flen > clen && !strncmp(buf, cwd, clen)) return buf + clen;
+    if (!sc->oso_prefix) return buf;
+    if (!strcmp(sc->oso_prefix, ".")) {
+        if (sc->cwd_len && flen > sc->cwd_len && !strncmp(buf, sc->cwd, sc->cwd_len))
+            return buf + sc->cwd_len;
         return buf;
     }
-    size_t plen = strlen(pref);
-    if (flen > plen && !strncmp(buf, pref, plen)) return buf + plen;
-    char prp[PATH_MAX];
-    if (realpath(pref, prp)) {
-        size_t rlen = strlen(prp);
-        if (pref[plen - 1] == '/' && rlen && prp[rlen - 1] != '/' && rlen + 1 < sizeof(prp)) {
-            prp[rlen++] = '/';
-            prp[rlen] = 0;
-        }
-        if (flen > rlen && !strncmp(buf, prp, rlen)) return buf + rlen;
-    }
+    if (flen > sc->oso_prefix_len && !strncmp(buf, sc->oso_prefix, sc->oso_prefix_len))
+        return buf + sc->oso_prefix_len;
+    if (sc->oso_prefix_rp_len && flen > sc->oso_prefix_rp_len &&
+        !strncmp(buf, sc->oso_prefix_rp, sc->oso_prefix_rp_len))
+        return buf + sc->oso_prefix_rp_len;
     return buf;
 }
 
@@ -7199,7 +7365,7 @@ static int cmp_stab_sym(const void *a, const void *b) {
     return strcmp(x->name, y->name);
 }
 
-static void stab_emit_obj(OutSymBuf *osb, int oi, bool *emitted_any) {
+static void stab_emit_obj(OutSymBuf *osb, StabCache *sc, int oi, bool *emitted_any) {
     const InObj *obj = &g_objs[oi];
     if (!obj->has_dwarf || !obj->nsyms) return;
     StabSym *items = NULL;
@@ -7305,7 +7471,7 @@ static void stab_emit_obj(OutSymBuf *osb, int oi, bool *emitted_any) {
     char dir_buf[PATH_MAX], oso_buf[PATH_MAX + 256];
     const char *so_dir = "", *so_file = "";
     stab_resolve_so(obj, dir_buf, sizeof(dir_buf), &so_dir, &so_file);
-    const char *oso_path = stab_resolve_oso(obj, oso_buf, sizeof(oso_buf));
+    const char *oso_path = stab_resolve_oso(obj, sc, oso_buf, sizeof(oso_buf));
     uint64_t oso_mtime = options.reproducible ? 0 : obj->mtime;
 
     osb_push_sym(osb, 0, N_SO, 1, 0, 0);
@@ -7339,6 +7505,29 @@ static void stab_emit_obj(OutSymBuf *osb, int oi, bool *emitted_any) {
     }
     *emitted_any = true;
     free(items);
+}
+
+typedef struct {
+    OutSymBuf osb;
+    bool emitted_any;
+} StabWorkerOut;
+
+typedef struct {
+    const StabCache *base_cache;
+    StabWorkerOut *workers;
+} StabEmitCtx;
+
+static void stab_emit_worker(int tid, int nthreads, void *ctx) {
+    StabEmitCtx *sc = (StabEmitCtx *)ctx;
+    StabWorkerOut *wo = &sc->workers[tid];
+    StabCache cache = *sc->base_cache;
+    cache.last_ar_src = NULL;
+    cache.has_last_ar = false;
+    int lo = (int)((int64_t)g_nobjs * tid / nthreads);
+    int hi = (int)((int64_t)g_nobjs * (tid + 1) / nthreads);
+    for (int oi = lo; oi < hi; ++oi) {
+        stab_emit_obj(&wo->osb, &cache, oi, &wo->emitted_any);
+    }
 }
 
 /* Inputs may still be live on a fatal diagnostic inside a merge. */
@@ -8817,7 +9006,10 @@ int main(int argc, char **argv) {
         ld_free_islands(&redir_ht, ibanks, n_ibanks, islands);
         return EXIT_UNSUPPORTED;
     }
-    size_t tail = body_size >= (1u << 20) ? (1u << 20) : 4096;
+    size_t tail = body_size >= (1u << 20) ? ((body_size >> 1) + (16u << 20)) : 65536;
+    if (tail > UINT32_MAX - PAGE_SZ - (size_t)body_size) {
+        tail = (size_t)(UINT32_MAX - PAGE_SZ) - (size_t)body_size;
+    }
     if (!ld_reserve_image(&image, (size_t)body_size + tail, 0)) {
         fprintf(stderr, "rapid-ld: cannot allocate output image\n");
         ld_free_islands(&redir_ht, ibanks, n_ibanks, islands);
@@ -8992,6 +9184,8 @@ int main(int argc, char **argv) {
 
     /* 5. Build LINKEDIT */
     t0 = now_ms();
+    double t_le_tmp = t0;
+    double t_le_fixups = 0, t_le_trie = 0, t_le_locals = 0, t_le_stab = 0, t_le_syms = 0, t_le_uuid = 0;
     uint64_t entry_off = 0;
     if (!is_dylib) {
         if (entry_is_external) {
@@ -9278,39 +9472,146 @@ int main(int argc, char **argv) {
     uint32_t fix_imports_off = (uint32_t)align_up(starts_off + info_end, 4);
     uint32_t fix_syms_off = fix_imports_off + (uint32_t)imp_tbl_sz;
     uint32_t fix_size = (uint32_t)align_up(fix_syms_off + isym_len, 8);
+    t_le_fixups = now_ms() - t_le_tmp;
+    t_le_tmp = now_ms();
 
-    int *extdef_gis = ld_need(calloc((size_t)(g_ngsyms + 1), sizeof(int)));
+    ExportKey *extdef_keys = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(*extdef_keys)));
+    int *extdef_gis = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(int)));
     int n_extdef = 0;
     for (int i = 0; i < g_ngsyms; i++) {
         const GSym *g = &g_gsyms[i];
-        if (g->defined && g->is_ext && !g->is_pext) extdef_gis[n_extdef++] = i;
+        if (g->defined && g->is_ext && !g->is_pext)
+            extdef_keys[n_extdef++] = (ExportKey){ g->name, g->len, i };
     }
-    qsort(extdef_gis, (size_t)n_extdef, sizeof(int), cmp_gsym_idx_by_name);
+    if (n_extdef > 1) {
+        int st = (n_extdef >= 4096 && max_threads > 1) ? max_threads : 1;
+        if (st <= 1) {
+            qsort(extdef_keys, (size_t)n_extdef, sizeof(ExportKey), cmp_export_key);
+        } else {
+            int lo[MAX_THREADS], hi[MAX_THREADS];
+            for (int t = 0; t < st; t++) {
+                lo[t] = (int)((int64_t)n_extdef * t / st);
+                hi[t] = (int)((int64_t)n_extdef * (t + 1) / st);
+            }
+            ExportSortCtx esctx = { extdef_keys, n_extdef, lo, hi };
+            pool_run(st, export_sort_worker, &esctx);
+            ExportKey *tmp = ld_need(malloc((size_t)n_extdef * sizeof(*tmp)));
+            /* Pairwise bottom-up merge of the st sorted runs. */
+            int runs = st;
+            ExportKey *src = extdef_keys, *dst = tmp;
+            int run_end[MAX_THREADS + 1];
+            for (int t = 0; t < st; t++) run_end[t] = lo[t];
+            run_end[st] = n_extdef;
+            while (runs > 1) {
+                int out_runs = 0;
+                for (int r = 0; r < runs; r += 2) {
+                    if (r + 1 >= runs) {
+                        int a = run_end[r], b = run_end[r + 1];
+                        memcpy(dst + a, src + a, (size_t)(b - a) * sizeof(ExportKey));
+                        run_end[out_runs++] = a;
+                    } else {
+                        int a = run_end[r], mid = run_end[r + 1], b = run_end[r + 2];
+                        int i = a, j = mid, o = a;
+                        while (i < mid && j < b) {
+                            if (strcmp(src[i].name, src[j].name) <= 0) dst[o++] = src[i++];
+                            else dst[o++] = src[j++];
+                        }
+                        if (i < mid) memcpy(dst + o, src + i, (size_t)(mid - i) * sizeof(ExportKey));
+                        else if (j < b) memcpy(dst + o, src + j, (size_t)(b - j) * sizeof(ExportKey));
+                        run_end[out_runs++] = a;
+                    }
+                }
+                run_end[out_runs] = n_extdef;
+                runs = out_runs;
+                ExportKey *sw = src; src = dst; dst = sw;
+            }
+            if (src != extdef_keys) memcpy(extdef_keys, src, (size_t)n_extdef * sizeof(ExportKey));
+            free(tmp);
+        }
+    }
+    for (int k = 0; k < n_extdef; k++) extdef_gis[k] = extdef_keys[k].gi;
 
     size_t trie_sz = 8;
     uint8_t *trie_buf = NULL;
     if (n_extdef > 0) {
-        TrieNode *root = trie_new();
+        TrieArena arena = {0};
+        TrieNode *root = trie_new_a(&arena);
+        typedef struct { TrieNode *node; uint32_t depth; } TrieFrame;
+        TrieFrame tstk[256];
+        int top = 0;
+        tstk[0] = (TrieFrame){ root, 0 };
+        const char *prev = NULL;
+        uint32_t prev_len = 0;
         for (int k = 0; k < n_extdef; k++) {
-            const GSym *g = &g_gsyms[extdef_gis[k]];
+            const ExportKey *ek = &extdef_keys[k];
+            const GSym *g = &g_gsyms[ek->gi];
             uint32_t eflags = g->is_abs ? EXPORT_SYMBOL_FLAGS_KIND_ABSOLUTE : EXPORT_SYMBOL_FLAGS_KIND_REGULAR;
             if (g->in_sec_idx >= 0 &&
                 (g_objs[g->obj_idx].secs[g->in_sec_idx].flags & SECTION_TYPE) == S_THREAD_LOCAL_VARIABLES)
                 eflags = EXPORT_SYMBOL_FLAGS_KIND_THREAD_LOCAL;
             if (g->is_weak_def) eflags |= EXPORT_SYMBOL_FLAGS_WEAK_DEFINITION;
             uint64_t eval = g->is_abs ? g->vmaddr : (g->vmaddr - g_base_vm);
-            trie_insert(root, g->name, eval, eflags);
+
+            uint32_t lcp = 0;
+            if (prev) {
+                uint32_t max_l = prev_len < ek->len ? prev_len : ek->len;
+                while (lcp < max_l && prev[lcp] == ek->name[lcp]) lcp++;
+            }
+            while (top > 0 && tstk[top].depth > lcp) top--;
+            TrieNode *cur = tstk[top].node;
+            uint32_t cdepth = tstk[top].depth;
+            if (cdepth < lcp && cur->nedges > 0 && top + 2 < 256) {
+                /* Split the last edge at offset (lcp - cdepth). */
+                TrieEdge *e = &cur->edges[cur->nedges - 1];
+                uint32_t split = lcp - cdepth;
+                if (split < e->label_len && e->label[0] == ek->name[cdepth]) {
+                    TrieNode *mid = trie_new_a(&arena);
+                    TrieEdge *me = trie_arena_alloc(&arena, 2 * sizeof(TrieEdge), _Alignof(TrieEdge));
+                    me[0] = (TrieEdge){ e->label + split, e->label_len - split, e->child };
+                    mid->edges = me;
+                    mid->cap_edges = 2;
+                    mid->nedges = 1;
+                    e->label_len = split;
+                    e->child = mid;
+                    tstk[++top] = (TrieFrame){ mid, lcp };
+                    cur = mid;
+                    cdepth = lcp;
+                }
+            }
+            if (cdepth == lcp && ek->len > lcp && top + 1 < 256) {
+                if (cur->nedges == cur->cap_edges) {
+                    int ncap = cur->cap_edges ? cur->cap_edges * 2 : 4;
+                    TrieEdge *ne = trie_arena_alloc(&arena, (size_t)ncap * sizeof(TrieEdge), _Alignof(TrieEdge));
+                    if (cur->nedges) memcpy(ne, cur->edges, (size_t)cur->nedges * sizeof(TrieEdge));
+                    cur->edges = ne;
+                    cur->cap_edges = ncap;
+                }
+                TrieNode *ch = trie_new_a(&arena);
+                ch->is_export = true;
+                ch->vm_offset = eval;
+                ch->flags = eflags;
+                cur->edges[cur->nedges++] = (TrieEdge){ ek->name + lcp, ek->len - lcp, ch };
+            } else {
+                trie_insert_len(&arena, root, ek->name, ek->len, eval, eflags);
+                top = 0;
+            }
+            prev = ek->name;
+            prev_len = ek->len;
         }
-        trie_buf = build_export_trie(root, &trie_sz);
+        trie_buf = build_export_trie(root, &trie_sz, n_extdef * 2 + 16);
+        trie_arena_free(&arena);
     } else {
         trie_buf = ld_need(calloc(1, 8));
     }
+    free(extdef_keys);
 
     uint64_t linkedit_off = body_size;
     uint64_t linkedit_vm = seg_vm[OSEG_COUNT - 1] + seg_vmsz[OSEG_COUNT - 1];
     uint32_t fix_off = (uint32_t)linkedit_off;
     uint32_t trie_off = fix_off + fix_size;
     uint32_t symtab_off = trie_off + (uint32_t)trie_sz;
+    t_le_trie = now_ms() - t_le_tmp;
+    t_le_tmp = now_ms();
 
     bool emit_debug_map = false;
     if (!options.no_debug) {
@@ -9379,15 +9680,73 @@ int main(int argc, char **argv) {
     }
 
     /* 2. STABS debug map entries (N_SO / N_OSO / N_BNSYM / N_FUN / N_ENSYM / N_GSYM / N_STSYM). */
+    t_le_locals = now_ms() - t_le_tmp;
+    t_le_tmp = now_ms();
     if (emit_debug_map) {
+        StabCache base_cache;
+        stab_cache_init(&base_cache);
         bool emitted_any = false;
-        for (int oi = 0; oi < g_nobjs; oi++) {
-            stab_emit_obj(&osb, oi, &emitted_any);
+        int stab_threads = (g_nobjs >= 64 && max_threads > 1) ? max_threads : 1;
+        if (stab_threads > g_nobjs) stab_threads = g_nobjs;
+        if (stab_threads <= 1) {
+            for (int oi = 0; oi < g_nobjs; oi++) {
+                stab_emit_obj(&osb, &base_cache, oi, &emitted_any);
+            }
+        } else {
+            StabWorkerOut *workers = ld_need(calloc((size_t)stab_threads, sizeof(*workers)));
+            for (int t = 0; t < stab_threads; t++) {
+                workers[t].osb.str_cap = 4096;
+                workers[t].osb.str = ld_need(malloc(4096));
+                workers[t].osb.str[0] = 0;
+                workers[t].osb.str_len = 1;
+            }
+            StabEmitCtx sctx = { &base_cache, workers };
+            pool_run(stab_threads, stab_emit_worker, &sctx);
+            size_t add_syms = 0, add_str = 0;
+            for (int t = 0; t < stab_threads; t++) {
+                add_syms += workers[t].osb.count;
+                if (workers[t].osb.str_len > 1) add_str += workers[t].osb.str_len - 1;
+                if (workers[t].emitted_any) emitted_any = true;
+            }
+            if (add_syms > UINT32_MAX - osb.count || add_str > UINT32_MAX - osb.str_len)
+                ld_fatal(EXIT_UNSUPPORTED, "UNSUPPORTED: symbol table exceeds 32-bit limits");
+            if (osb.count + (uint32_t)add_syms > osb.cap) {
+                uint32_t ncap = osb.cap ? osb.cap : 256;
+                while (ncap < osb.count + (uint32_t)add_syms) {
+                    ncap = (ncap > UINT32_MAX / 2) ? (osb.count + (uint32_t)add_syms) : ncap * 2;
+                }
+                osb.data = ld_need(realloc(osb.data, (size_t)ncap * sizeof(*osb.data)));
+                osb.cap = ncap;
+            }
+            if (osb.str_len + add_str > osb.str_cap) {
+                size_t ncap = osb.str_cap ? osb.str_cap : 4096;
+                while (ncap < osb.str_len + add_str) ncap *= 2;
+                osb.str = ld_need(realloc(osb.str, ncap));
+                osb.str_cap = ncap;
+            }
+            for (int t = 0; t < stab_threads; t++) {
+                OutSymBuf *wo = &workers[t].osb;
+                uint32_t str_delta = (uint32_t)(osb.str_len - 1);
+                if (wo->str_len > 1) {
+                    memcpy(osb.str + osb.str_len, wo->str + 1, wo->str_len - 1);
+                    osb.str_len += wo->str_len - 1;
+                }
+                for (uint32_t i = 0; i < wo->count; i++) {
+                    struct nlist_64 nl = wo->data[i];
+                    if (nl.n_un.n_strx) nl.n_un.n_strx += str_delta;
+                    osb.data[osb.count++] = nl;
+                }
+                free(wo->data);
+                free(wo->str);
+            }
+            free(workers);
         }
         if (emitted_any) osb_push_sym(&osb, 0, N_SO, 1, 0, 0);
     }
 
     uint32_t n_local_syms = osb.count;
+    t_le_stab = now_ms() - t_le_tmp;
+    t_le_tmp = now_ms();
 
     /* 3. External defined symbols. */
     for (int k = 0; k < n_extdef; k++) {
@@ -9748,13 +10107,26 @@ int main(int argc, char **argv) {
     };
     memcpy(seg_buf[OSEG_TEXT], &mh, sizeof(mh));
 
+    uint8_t *cs_pre_done = NULL;
+    uint8_t *cs_pre_digs = NULL;
+    size_t cs_pre_count = 0;
     if (!content_uuid && !no_uuid) {
-        const uint8_t *text_body = seg_buf[OSEG_TEXT] + hdr_pad;
+        t_le_syms = now_ms() - t_le_tmp;
+        t_le_tmp = now_ms();
         size_t text_body_len = (size_t)(seg_filesz[OSEG_TEXT] - hdr_pad);
         uint32_t nchunks = (uint32_t)((text_body_len + UUID_CHUNK_SZ - 1) / UUID_CHUNK_SZ);
         if (nchunks == 0) nchunks = 1;
+        size_t sp = options.sign_page ? (size_t)options.sign_page : 16384;
+        if ((sp == 4096 || sp == 16384) && seg_filesz[OSEG_TEXT] >= (1u << 20)) {
+            cs_pre_count = (size_t)(seg_filesz[OSEG_TEXT] / sp);
+            cs_pre_done = ld_need(calloc(cs_pre_count, 1));
+            cs_pre_digs = ld_need(malloc(cs_pre_count * CC_SHA256_DIGEST_LENGTH));
+        }
         uint8_t *chunk_digs = ld_need(malloc((size_t)nchunks * CC_SHA256_DIGEST_LENGTH));
-        UuidHashCtx uctx_p = { text_body, text_body_len, chunk_digs, nchunks };
+        UuidHashCtx uctx_p = {
+            seg_buf[OSEG_TEXT], (size_t)hdr_pad, (size_t)seg_filesz[OSEG_TEXT],
+            chunk_digs, cs_pre_done, cs_pre_digs, cs_pre_count, sp, nchunks, 0
+        };
         int ut = nchunks < (uint32_t)max_threads ? (int)nchunks : max_threads;
         pool_run(ut, uuid_hash_worker, &uctx_p);
         uint8_t dig[CC_SHA256_DIGEST_LENGTH];
@@ -9766,6 +10138,7 @@ int main(int argc, char **argv) {
         free(chunk_digs);
         memcpy(lcu.uuid, dig, 16);
         memcpy(uuid_lc_ptr, &lcu, sizeof(lcu));
+        t_le_uuid = now_ms() - t_le_tmp;
     }
     double t_linkedit = now_ms() - t0;
 
@@ -9803,12 +10176,26 @@ int main(int argc, char **argv) {
     }
     uint8_t *signed_img = NULL;
     size_t signed_sz = 0;
-    CsStatus cs_st = cs_sign_macho((CsBytes){ unsigned_img, (size_t)total_sz }, &cs_opts,
-                                   &signed_img, &signed_sz);
-    ld_free_image(&image);
+    bool signed_inplace = false;
+    CsStatus cs_st = cs_sign_macho_inplace_prehashed(unsigned_img, (size_t)total_sz, image.capacity,
+                                                     &cs_opts, cs_pre_done, cs_pre_digs, cs_pre_count,
+                                                     &signed_sz);
+    free(cs_pre_done);
+    free(cs_pre_digs);
+    if (cs_st == CS_OK) {
+        signed_img = unsigned_img;
+        signed_inplace = true;
+    } else if (cs_st == CS_NO_MEMORY) {
+        cs_st = cs_sign_macho((CsBytes){ unsigned_img, (size_t)total_sz }, &cs_opts,
+                              &signed_img, &signed_sz);
+        ld_free_image(&image);
+    } else {
+        ld_free_image(&image);
+    }
     free(ent_buf);
     if (cs_st != CS_OK) {
-        free(signed_img);
+        if (signed_inplace) ld_free_image(&image);
+        else free(signed_img);
         fprintf(stderr, "rapid-ld: codesign failed: %s\n", cs_status_string(cs_st));
         pool_shutdown();
         return 1;
@@ -9816,13 +10203,15 @@ int main(int argc, char **argv) {
     double t_cs = now_ms() - t0;
 
     if (map_path && !ld_emit_map(map_path, out_path)) {
-        free(signed_img);
+        if (signed_inplace) ld_free_image(&image);
+        else free(signed_img);
         return 2;
     }
 
     if (options.fatal_warnings && ld_warnings()) {
         fputs("rapid-ld: warnings are failures here (-fatal_warnings)\n", stderr);
-        free(signed_img);
+        if (signed_inplace) ld_free_image(&image);
+        else free(signed_img);
         pool_shutdown();
         return LD_EXIT_FAILED;
     }
@@ -9833,7 +10222,8 @@ int main(int argc, char **argv) {
     int out_fd = open(out_path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
     if (out_fd < 0) {
         fprintf(stderr, "rapid-ld: cannot create %s\n", out_path);
-        free(signed_img);
+        if (signed_inplace) ld_free_image(&image);
+        else free(signed_img);
         pool_shutdown();
         return 2;
     }
@@ -9847,7 +10237,8 @@ int main(int argc, char **argv) {
             if (w < 0 && errno == EINTR) continue;
             if (w <= 0) {
                 close(out_fd);
-                free(signed_img);
+                if (signed_inplace) ld_free_image(&image);
+                else free(signed_img);
                 fprintf(stderr, "rapid-ld: write failed\n");
                 pool_shutdown();
                 return 2;
@@ -9856,7 +10247,8 @@ int main(int argc, char **argv) {
         }
     }
     int close_status = close(out_fd);
-    free(signed_img);
+    if (signed_inplace) ld_free_image(&image);
+    else free(signed_img);
     if (close_status) {
         fprintf(stderr, "rapid-ld: cannot finish writing %s\n", out_path);
         return 2;
@@ -9883,6 +10275,9 @@ int main(int argc, char **argv) {
         fprintf(stderr, "  input_detail: parse=%.2fms reserve=%.2fms scatter=%.2fms "
                         "shard_merge=%.2fms finalize=%.2fms extract=%.2fms strip_common=%.2fms\n",
                 t_in_parse, t_in_merge, t_in_scatter, t_in_shard, t_in_fin, t_pull, t_ar - t_pull);
+        fprintf(stderr, "  linkedit_detail: fixups=%.2fms trie=%.2fms locals=%.2fms "
+                        "stab=%.2fms syms_copy=%.2fms uuid=%.2fms\n",
+                t_le_fixups, t_le_trie, t_le_locals, t_le_stab, t_le_syms, t_le_uuid);
     }
 
     pool_shutdown();

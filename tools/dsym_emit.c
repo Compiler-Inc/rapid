@@ -14,6 +14,9 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 #include <unistd.h>
 
 /* COMPANION WRITER */
@@ -1535,7 +1538,26 @@ static DsStatus ds_input(DsInput *in, const char *path, DsBytes *out) {
 
 /* Partition into contiguous ranges so the byte order follows the debug
  * map regardless of scheduling. Workers never share cursors or buffers. */
-enum { DS_WORKERS = 4 };
+enum { DS_MAX_WORKERS = 16 };
+
+static size_t ds_worker_count(size_t count) {
+    if (count < 32) return 1;
+    size_t n = 4;
+#if defined(__APPLE__)
+    int ncpu = 0;
+    size_t sz = sizeof(ncpu);
+    if (sysctlbyname("hw.perflevel0.logicalcpu", &ncpu, &sz, NULL, 0) != 0 || ncpu <= 0) {
+        sz = sizeof(ncpu);
+        if (sysctlbyname("hw.ncpu", &ncpu, &sz, NULL, 0) != 0 || ncpu <= 0) ncpu = 4;
+    }
+    n = (size_t)ncpu;
+#endif
+    size_t cap = count / 8;
+    if (cap < 1) cap = 1;
+    if (n > cap) n = cap;
+    if (n > DS_MAX_WORKERS) n = DS_MAX_WORKERS;
+    return n;
+}
 typedef struct DsJob {
     const DsView *image;
     const DsGroup *groups;
@@ -1591,8 +1613,8 @@ static void *ds_fix(void *arg) {
 }
 
 static DsStatus ds_parallel(DsJob *jobs, size_t n, void *(*fn)(void *)) {
-    pthread_t thread[DS_WORKERS];
-    bool started[DS_WORKERS] = {0};
+    pthread_t thread[DS_MAX_WORKERS];
+    bool started[DS_MAX_WORKERS] = {0};
     for (size_t i = 1; i < n; ++i)
         started[i] = pthread_create(&thread[i], NULL, fn, jobs + i) == 0;
     for (size_t i = 0; i < n; ++i)
@@ -1607,8 +1629,8 @@ static DsStatus ds_parallel(DsJob *jobs, size_t n, void *(*fn)(void *)) {
 static DsStatus ds_objects(const DsView *image, const DsObject *objects, const DsGroup *groups,
                            size_t count, uint8_t **out, size_t *size) {
     if (!count) return DS_BAD_MAP;
-    size_t n = count < 32 ? 1 : DS_WORKERS;
-    DsJob jobs[DS_WORKERS] = {0};
+    size_t n = ds_worker_count(count);
+    DsJob jobs[DS_MAX_WORKERS] = {0};
     DsMerge combined = {.debug.count = DS_SECTION_COUNT};
     DsStatus status = DS_OK;
     for (size_t i = 0; i < n; ++i) {
