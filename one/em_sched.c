@@ -1712,7 +1712,22 @@ static void pass_gpr_stlf(uint32_t *code, uint32_t nw,
             uint32_t wp = prologue[p];
             if (is_nop(wp)) continue;
             InsnDesc dp = describe_insn(wp, false);
+            /* An argument move or the next indirect piece can reuse the
+             * register that held an earlier parameter. */
+            if (dp.gpr_write) {
+                for (unsigned k = 0; k < MAX_SLOTS; ++k)
+                    if (slots[k].valid && (dp.gpr_write & (UINT64_C(1) << slots[k].src_reg)))
+                        slots[k].valid = false;
+                for (uint64_t wr = dp.gpr_write; wr; wr &= wr - 1)
+                    reg_vid[__builtin_ctzll(wr)] = 0;
+            }
             if (!dp.mem_store || !dp.mem_known || !dp.mem_base_sp || dp.mem_off < 0) continue;
+            for (unsigned k = 0; k < MAX_SLOTS; ++k)
+                if (slots[k].valid && dp.mem_off < slots[k].off + slots[k].size &&
+                    slots[k].off < dp.mem_off + dp.mem_size) slots[k].valid = false;
+            for (unsigned k = 0; k < MAX_FP_SLOTS; ++k)
+                if (fp_slots[k].valid && dp.mem_off < fp_slots[k].off + fp_slots[k].size &&
+                    fp_slots[k].off < dp.mem_off + dp.mem_size) fp_slots[k].valid = false;
             if ((wp & 0x3fc00000u) == 0x39000000u) {
                 uint32_t rt = bits(wp, 4, 0);
                 if (rt < 29u || rt == 30u || rt == 31u) {
@@ -8010,23 +8025,250 @@ static bool is_will_throw_seq(const EmFn *e, const uint32_t *code, uint32_t base
     return false;
 }
 
+typedef struct {
+    uint32_t entry, taken;
+    uint16_t off;
+    uint8_t size;
+    bool store, stop, unknown, dead_after, back, inline_entry;
+} Spill;
+
+typedef struct {
+    uint16_t off;
+    uint8_t size;
+    bool extended;
+} FrameCopy;
+
+typedef struct {
+    FrameCopy reg[29];
+    bool known;
+} FrameCopies;
+
+/* Preserve only facts shared by every incoming edge. Start loop headers
+ * empty so the result of a first iteration cannot justify a later use. */
+static void common_copies(FrameCopies *in, const FrameCopies *from) {
+    if (!in->known) {
+        *in = *from;
+        return;
+    }
+    for (unsigned r = 0; r < 29; ++r) {
+        FrameCopy *a = in->reg + r;
+        const FrameCopy *b = from->reg + r;
+        if (a->off != b->off || a->size != b->size) a->size = 0;
+        a->extended &= b->extended;
+    }
+}
+
+static uint32_t forwarded_load(const FrameCopies *state, uint32_t rt, uint32_t off, uint32_t size) {
+    for (unsigned j = 0; j <= 29; ++j) {
+        unsigned r = j == 0 ? rt : j - 1;
+        if (r == 18) continue;
+        const FrameCopy *c = state->reg + r;
+        if (c->size != size || c->off != off) continue;
+        if (r == rt && (size == 8 || c->extended)) return NOP_WORD;
+        if (size == 8 || size == 4)
+            return (size == 8 ? 0xaa0003e0u : 0x2a0003e0u) | (r << 16) | rt;
+        return (size == 2 ? 0x53003c00u : 0x53001c00u) | (r << 5) | rt;
+    }
+    return 0;
+}
+
+/* Store forwarding normally stops at labels. Reuse the spill graph to
+ * carry an exact register copy through branches and simple joins. Only
+ * preserved registers holding private bytes survive an ordinary call. */
+static void forward_frame_copies(uint32_t *code, uint32_t nw, const bool *has_reloc,
+                                 const Spill *ins, uint32_t rows, uint32_t top,
+                                 const uint8_t *stable, const FrameSpan *spans, Arena *a) {
+    if (rows < 2 || rows > 1024) return;
+    for (uint32_t p = 0; p < nw; ++p) {
+        uint32_t w = code[p];
+        if (is_br(w) || ((is_b(w) || is_cond_branch(w)) && (!ins[p].taken || has_reloc[p]))) return;
+    }
+    FrameCopies *in = ONE_NEW_N(a, FrameCopies, rows);
+    FrameCopies cur = {.known = true};
+    bool fall = true;
+    for (uint32_t p = 0; p < nw; ++p) {
+        const Spill *s = ins + p;
+        if (s->back) {
+            cur = (FrameCopies){.known = true};
+        } else if (s->entry && in[s->entry].known) {
+            if (fall) common_copies(&cur, in + s->entry);
+            else cur = in[s->entry];
+        } else if (!fall) {
+            cur = (FrameCopies){.known = true};
+        }
+        uint32_t w = code[p];
+        fall = !is_b(w) && !is_ret(w) && !is_brk(w);
+        if (is_b(w) || is_cond_branch(w)) {
+            common_copies(in + s->taken, &cur);
+            continue;
+        }
+        if (is_nop(w)) continue;
+        if (is_bl(w)) {
+            for (unsigned r = 0; r < 29; ++r) {
+                FrameCopy *c = cur.reg + r;
+                /* Leave out the context, error and async registers. */
+                if (r < 23 && r != 19) c->size = 0;
+                for (uint32_t j = 0; j < c->size; ++j)
+                    if (!stable[c->off + j]) c->size = 0;
+            }
+            continue;
+        }
+        if (is_adrp(w) || is_adr(w)) {
+            unsigned rd = bits(w, 4, 0);
+            if (rd < 29) cur.reg[rd].size = 0;
+            continue;
+        }
+        InsnDesc d = describe_insn(w, false);
+        if ((has_reloc[p] && !(d.mem_load && !d.reads_sp)) || d.barrier || d.writes_sp ||
+            (d.mem_store && (!d.mem_known || !d.mem_base_sp))) {
+            cur = (FrameCopies){.known = true};
+            continue;
+        }
+        uint32_t rt = bits(w, 4, 0), rn;
+        bool wide;
+        if (is_mov_reg(w, &wide, &rt, &rn) && rt < 29 && rt != 18) {
+            FrameCopy src = rn < 29 ? cur.reg[rn] : (FrameCopy){0};
+            if (!wide && src.size == 8) src.size = 0;
+            cur.reg[rt] = src;
+            continue;
+        }
+        /* Taking an interior address exposes the whole object, including
+         * any bytes it shares with an earlier occupant of the frame. */
+        if (d.mem_store || (d.reads_sp && !d.mem_load)) {
+            int64_t lo = d.mem_off, hi = lo + d.mem_size;
+            if (!d.mem_store) {
+                uint32_t off = bits(w, 21, 10);
+                if ((w & 0xffc003e0u) != 0x910003e0u || off >= top || !spans[off].hi) {
+                    cur = (FrameCopies){.known = true};
+                    continue;
+                }
+                lo = spans[off].lo;
+                hi = spans[off].hi;
+            }
+            for (unsigned r = 0; r < 29; ++r) {
+                FrameCopy *c = cur.reg + r;
+                if (c->off < hi && lo < c->off + c->size) c->size = 0;
+            }
+        }
+        bool pair = (w & 0x7f800000u) == 0x29000000u;
+        bool single = (w & 0x3f800000u) == 0x39000000u || (w & 0x3fa00c00u) == 0x38000000u;
+        uint32_t rt2 = bits(w, 14, 10);
+        if ((!pair && !single) || !d.mem_known || !d.mem_base_sp || d.mem_off < 0 ||
+            (!d.mem_load && !d.mem_store) || !d.mem_size || d.mem_off + d.mem_size > top ||
+            rt >= 29 || rt == 18 || (pair && (rt2 >= 29 || rt2 == 18 || rt == rt2))) {
+            for (uint64_t wr = d.gpr_write & 0x1fffffffu; wr; wr &= wr - 1)
+                cur.reg[__builtin_ctzll(wr)].size = 0;
+            continue;
+        }
+        uint32_t off = (uint32_t)d.mem_off, size = d.mem_size >> pair;
+        if (d.mem_load) {
+            uint32_t lo = forwarded_load(&cur, rt, off, size);
+            if (!pair) {
+                if (lo) code[p] = lo;
+            } else {
+                uint32_t hi = forwarded_load(&cur, rt2, off + size, size);
+                if (lo == NOP_WORD || hi == NOP_WORD) {
+                    bool upper = lo == NOP_WORD;
+                    uint32_t move = upper ? hi : lo;
+                    uint32_t imm = off / size + upper;
+                    code[p] = move ? move : (size == 8 ? 0xf94003e0u : 0xb94003e0u) |
+                                            (imm << 10) | (upper ? rt2 : rt);
+                }
+            }
+        }
+        cur.reg[rt] = (FrameCopy){(uint16_t)off, (uint8_t)size, d.mem_load};
+        if (pair) cur.reg[rt2] = (FrameCopy){(uint16_t)(off + size), (uint8_t)size, d.mem_load};
+    }
+}
+
+/* A private word need not reach memory when an already saved register
+ * is free through its last read. Do not cross another entry, a stack
+ * address calculation or a partial access. */
+static void forward_spills(const EmFn *e, uint32_t *code, uint32_t base_pc, uint32_t nw,
+                           const bool *labels, const bool *reloc, const Spill *ins,
+                           const EmLabelTarget *targets, uint32_t target_count,
+                           const EmJumpEntry *jumps, uint32_t jump_count) {
+    uint32_t saved = 0;
+    for (uint32_t r = 19; r <= 28; ++r)
+        if ((r == 19 || r >= 23) && e->plan->saved[r]) saved |= 1u << r;
+    if (!saved) return;
+    for (uint32_t p = 1; p < nw; ++p) {
+        uint32_t w = code[p];
+        if (!ins[p].dead_after || reloc[p] || (w & 0xffc003e0u) != 0xf94003e0u) continue;
+        uint32_t dst = w & 31u, off = ins[p].off;
+        if (dst >= 29 || ins[p].size != 8) continue;
+        uint32_t avail = saved;
+        for (uint32_t q = p; q && p - q < 40 && avail;) {
+            if (labels[q] || ins[q].inline_entry) break;
+            uint32_t x = code[--q];
+            if (is_nop(x)) continue;
+            if (is_bl(x) || (x & 0xfffffc1fu) == 0xd63f0000u) {
+                if (!is_bl(x)) avail &= ~(1u << bits(x, 9, 5));
+                continue;
+            }
+            if (is_adrp(x)) {
+                avail &= ~(1u << (x & 31u));
+                continue;
+            }
+            InsnDesc d = describe_insn(x, false);
+            if (d.barrier || d.writes_sp || (d.reads_sp && (!d.mem_known || !d.mem_base_sp))) break;
+            if ((d.mem_load || d.mem_store) && (!d.mem_known || !d.mem_base_sp) &&
+                !(reloc[q] && d.mem_load && !d.reads_sp)) break;
+            if (d.mem_known && d.mem_base_sp && d.mem_off < off + 8 && d.mem_off + d.mem_size > off) {
+                if (!ins[q].store || ins[q].off != off || ins[q].size != 8 ||
+                    (x & 0xffc003e0u) != 0xf90003e0u) break;
+                uint32_t src = x & 31u;
+                while (avail) {
+                    uint32_t r = (avail & (1u << dst)) ? dst : (uint32_t)__builtin_ctz(avail);
+                    avail &= ~(1u << r);
+                    if (r != dst && r != src && !reg_dead_from(code, base_pc, nw, p + 1, r, labels,
+                        targets, target_count, jumps, jump_count, false, 0)) continue;
+                    code[q] = src == r ? NOP_WORD : 0xaa0003e0u | (src << 16) | r;
+                    code[p] = dst == r ? NOP_WORD : 0xaa0003e0u | (r << 16) | dst;
+                    break;
+                }
+                break;
+            }
+            avail &= ~(uint32_t)(d.gpr_read | d.gpr_write);
+        }
+    }
+}
+
+/* A local switch jumps to one of a run of direct branches. Liveness
+ * across the dispatch is the union of their targets. Treat each entry
+ * except the last like a conditional branch with a fallthrough edge.
+ * Require the complete run up to the next label or the function end. */
+static uint32_t spill_table(const uint32_t *code, const bool *label, const bool *reloc,
+                            Spill *ins, uint32_t p, uint32_t nw) {
+    if (p + 7 > nw || label[p + 1] || label[p + 2] ||
+        reloc[p] || reloc[p + 1] || reloc[p + 2]) return 0;
+    unsigned r = code[p] & 31u;
+    if ((r != 10 && r != 11) || code[p] != (0x10000060u | r) ||
+        code[p + 1] != (0x8b000800u | ((r - 1) << 16) | (r << 5) | r) ||
+        code[p + 2] != (0xd61f0000u | (r << 5))) return 0;
+    uint32_t q = p + 3;
+    while (q < nw && is_b(code[q])) {
+        if (reloc[q] || !ins[q].taken) return 0;
+        ++q;
+    }
+    if (q < p + 7 || (q < nw && !label[q])) return 0;
+    for (uint32_t j = p + 3; j < q; ++j) ins[j].inline_entry = true;
+    ins[q - 1].stop = true;
+    return q - 1;
+}
+
 /* A slot can have many occupants, including adjacent narrow fields.
  * Propagate one bit per byte, keeping rows only at branch destinations.
  * A partial write kills just its own bytes. An unknown edge, address
  * escape or indirect read must never justify dropping a store. */
-static void prune_spill_stores(uint32_t *code, uint32_t base_pc, uint32_t nw,
-                               const bool *has_reloc,
+static void prune_spill_stores(const EmFn *e, uint32_t *code, uint32_t base_pc, uint32_t nw,
+                               const bool *is_label, const bool *has_reloc,
                                const EmLabelTarget *targets, uint32_t target_count,
                                const EmJumpEntry *jumps, uint32_t jump_count,
                                const uint8_t *home, const uint8_t *unsafe, const uint8_t *frame,
-                               const uint8_t *indirect, uint32_t top, Arena *a) {
+                               const uint8_t *indirect, const uint8_t *stable, const FrameSpan *spans,
+                               uint32_t top, Arena *a) {
     if (nw > 8192 || !top) return;
-    typedef struct {
-        uint32_t entry, taken;
-        uint16_t off;
-        uint8_t size;
-        bool store, stop, unknown, remove;
-    } Spill;
     Spill *ins = ONE_NEW_N(a, Spill, nw);
     uint32_t rows = 1, words = (top + 63) / 64;
     for (uint32_t j = 0; j < jump_count; ++j) {
@@ -8037,15 +8279,35 @@ static void prune_spill_stores(uint32_t *code, uint32_t base_pc, uint32_t nw,
         uint32_t pos = (dst->pc - base_pc) / 4;
         if (pos >= nw) continue;
         if (!ins[pos].entry) ins[pos].entry = rows++;
-        ins[(br->at - base_pc) / 4].taken = ins[pos].entry;
+        uint32_t at = (br->at - base_pc) / 4;
+        if (pos <= at) ins[pos].back = true;
+        ins[at].taken = ins[pos].entry;
     }
     if ((uint64_t)rows * words > 131072) return;
-    bool any = false;
+    forward_frame_copies(code, nw, has_reloc, ins, rows, top, stable, spans, a);
+    bool any = false, known_entries = true;
     for (uint32_t p = 0; p < nw; ++p) {
         Spill *s = &ins[p];
         uint32_t w = code[p];
+        if ((w & 0xffffffe0u) == 0x10000060u) {
+            uint32_t last = spill_table(code, is_label, has_reloc, ins, p, nw);
+            if (last) {
+                p = last;
+                continue;
+            }
+        }
         if (is_br(w) || is_b(w) || is_cond_branch(w)) {
             s->unknown = has_reloc[p] || is_br(w) || !s->taken;
+            if (s->unknown) {
+                /* Inline loops have a fixed backward displacement and
+                 * no jump entry. Keep all slots live at the branch and
+                 * forbid forwarding across the loop entry. */
+                int32_t delta = (int32_t)(w << 8) >> 13;
+                if (!has_reloc[p] && is_cb(w) && delta < 0 && (uint32_t)-delta <= p &&
+                    find_jump_at(jumps, jump_count, base_pc + 4u * p) < 0)
+                    ins[p - (uint32_t)-delta].inline_entry = true;
+                else known_entries = false;
+            }
             s->stop = !is_cond_branch(w);
             continue;
         }
@@ -8092,15 +8354,14 @@ static void prune_spill_stores(uint32_t *code, uint32_t base_pc, uint32_t nw,
                     for (uint32_t k = 0; k < words; ++k) live[k] |= other[k];
                 }
             }
-            s->remove = s->store;
+            s->dead_after = s->size != 0;
             for (uint32_t k = s->off, end = k + s->size; k < end;) {
                 uint32_t n = 64u - (k & 63u);
                 if (n > end - k) n = end - k;
                 uint64_t mask = ((UINT64_C(1) << n) - 1) << (k & 63u);
-                if (s->store) {
-                    if (live[k / 64] & mask) s->remove = false;
-                    live[k / 64] &= ~mask;
-                } else live[k / 64] |= mask;
+                if (live[k / 64] & mask) s->dead_after = false;
+                if (s->store) live[k / 64] &= ~mask;
+                else live[k / 64] |= mask;
                 k += n;
             }
             if (s->entry) {
@@ -8113,7 +8374,10 @@ static void prune_spill_stores(uint32_t *code, uint32_t base_pc, uint32_t nw,
         }
         if (changed) continue;
         for (uint32_t p = 0; p < nw; ++p)
-            if (ins[p].remove) code[p] = NOP_WORD;
+            if (ins[p].store && ins[p].dead_after) code[p] = NOP_WORD;
+        if (known_entries && e->cx->options->optimize == ONE_LEVEL_SPEED)
+            forward_spills(e, code, base_pc, nw, is_label, has_reloc, ins, targets, target_count,
+                           jumps, jump_count);
         return;
     }
 }
@@ -8357,6 +8621,10 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
             direct_temps = false;
         }
         if (is_clean_sret_sp_add(code, nw, p, is_label, dynamic_sp)) {
+            /* A local used only as an indirect result is not a read.
+             * Leave its old contents live through the call if any path
+             * still needs them. Do not assume a particular write size. */
+            if (frame_addr_mask[(uint32_t)imm]) continue;
             if (!home_mask[(uint32_t)imm]) {
                 for (uint32_t k = (uint32_t)imm; k < fb && !home_mask[k]; ++k)
                     unsafe_mask[k] = 1u;
@@ -8384,6 +8652,10 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
             if (frame_addr_mask[k]) unsafe_mask[k] = 1u;
         }
     }
+    /* Exclude the shared edge scratch, even when eligible for DSE. */
+    uint8_t *stable = ONE_NEW_N(scratch, uint8_t, data_top);
+    for (uint32_t k = e->plan->outgoing_bytes; k < data_top; ++k)
+        stable[k] = home_mask[k] && !unsafe_mask[k] && !frame_addr_mask[k] && !indirect[k];
     if (direct_temps) {
         home_mask = ONE_NEW_N(scratch, uint8_t, fb);
         memcpy(home_mask, frame->home, fb);
@@ -8487,8 +8759,8 @@ static void pass_dse_frame_slots(const EmFn *e, uint32_t *code, uint32_t base_pc
         }
     }
 
-    prune_spill_stores(code, base_pc, nw, has_reloc, targets, target_count, jumps, jump_count,
-                       home_mask, unsafe_mask, frame_addr_mask, indirect, data_top, scratch);
+    prune_spill_stores(e, code, base_pc, nw, is_label, has_reloc, targets, target_count, jumps, jump_count,
+                       home_mask, unsafe_mask, frame_addr_mask, indirect, stable, frame->forward, data_top, scratch);
 
     /* Also eliminate stores through a proven write-only `add rd, sp, #imm` whose
      * resolved stack offset is strictly unread non-unsafe EM_HOME_SLOT or EM_HOME_FRAME_ADDR. */
@@ -9596,9 +9868,36 @@ static void pass_fold_fmov_store(uint32_t *code, uint32_t base_pc, uint32_t nw,
     }
 }
 
+/* Only the final pairing pass may change the base of a stack access.
+ * Prove the fixed distance from the frame pointer to the stack pointer,
+ * including the entire body. A teardown can only lead to a return. */
+static uint32_t pair_frame_bias(const EmFn *e, const uint32_t *setup,
+                                const uint32_t *code, uint32_t nw) {
+    if (e->frame != EM_SYNC || !e->plan || e->plan->base != 29 || e->plan->frameless ||
+        e->plan->dynamic_sp || e->plan->frame_bytes <= 256u ||
+        setup[0] != 0xa9bf7bfdu || setup[1] != 0x910003fdu ||
+        (setup[2] & 0xffc003ffu) != 0xd10003ffu ||
+        bits(setup[2], 21, 10) != e->plan->frame_bytes) return 0;
+    for (uint32_t k = 0; k < nw; ++k) {
+        uint32_t w = code[k];
+        if (w == 0x910003bfu) {
+            while (++k < nw && is_nop(code[k])) {}
+            if (k == nw || code[k] != 0xa8c17bfdu) return 0;
+            while (++k < nw && is_nop(code[k])) {}
+            if (k == nw || code[k] != 0xd65f03c0u) return 0;
+            continue;
+        }
+        if (is_any_branch_or_term(w) || (w & 0xfffffc1fu) == 0xd63f0000u) continue;
+        if ((is_adr(w) || is_adrp(w)) && bits(w, 4, 0) != 29u) continue;
+        InsnDesc d = describe_insn(w, false);
+        if (d.barrier || d.writes_sp || (d.gpr_write & (UINT64_C(1) << 29))) return 0;
+    }
+    return e->plan->frame_bytes;
+}
+
 static void pass_pair_ldst_window(uint32_t *code, uint32_t nw,
                                   const bool *is_label, const bool *has_reloc,
-                                  bool dynamic_sp) {
+                                  bool dynamic_sp, uint32_t bias) {
     uint32_t i = 0u;
     while (i < nw) {
         while (i < nw && (has_reloc[i] || is_any_branch_or_term(code[i]) || is_adr(code[i])))
@@ -9634,7 +9933,14 @@ static void pass_pair_ldst_window(uint32_t *code, uint32_t nw,
                 if (ald && (rt1 == rt2 || (!afp && (rt2 == 31u || rt1 == rn || rt2 == rn)))) continue;
                 int64_t lo = off1 < off2 ? off1 : off2;
                 int64_t hi = off1 < off2 ? off2 : off1;
-                if (hi - lo != elem || lo < 0 || !em_a64_pair_off_ok(asz_log2, lo)) continue;
+                if (hi - lo != elem || lo < 0) continue;
+                uint32_t base = rn;
+                if (!em_a64_pair_off_ok(asz_log2, lo)) {
+                    if (rn != 31u || hi + elem > bias || !em_a64_pair_off_ok(asz_log2, lo - bias))
+                        continue;
+                    base = 29u;
+                    lo -= bias;
+                }
                 InsnDesc db = describe_insn(wb, dynamic_sp);
                 if (db.barrier) continue;
                 uint64_t rt1_mask = (!afp && rt1 == 31u) ? 0u : (UINT64_C(1) << rt1);
@@ -9708,13 +10014,13 @@ static void pass_pair_ldst_window(uint32_t *code, uint32_t nw,
                     uint32_t pair_w = 0u;
                     if (!afp) {
                         pair_w = ald
-                            ? em_a64_ldp_gpr(asz_log2 == 3u, (int)prt1, (int)prt2, (int)rn, (int32_t)lo, EM_ADDR_OFFSET)
-                            : em_a64_stp_gpr(asz_log2 == 3u, (int)prt1, (int)prt2, (int)rn, (int32_t)lo, EM_ADDR_OFFSET);
+                            ? em_a64_ldp_gpr(asz_log2 == 3u, (int)prt1, (int)prt2, (int)base, (int32_t)lo, EM_ADDR_OFFSET)
+                            : em_a64_stp_gpr(asz_log2 == 3u, (int)prt1, (int)prt2, (int)base, (int32_t)lo, EM_ADDR_OFFSET);
                     } else {
                         uint32_t wbits = (uint32_t)elem * 8u;
                         pair_w = ald
-                            ? em_a64_ldp_fp(wbits, (int)prt1, (int)prt2, (int)rn, (int32_t)lo, EM_ADDR_OFFSET)
-                            : em_a64_stp_fp(wbits, (int)prt1, (int)prt2, (int)rn, (int32_t)lo, EM_ADDR_OFFSET);
+                            ? em_a64_ldp_fp(wbits, (int)prt1, (int)prt2, (int)base, (int32_t)lo, EM_ADDR_OFFSET)
+                            : em_a64_stp_fp(wbits, (int)prt1, (int)prt2, (int)base, (int32_t)lo, EM_ADDR_OFFSET);
                     }
                     if (can_hoist) {
                         code[a] = pair_w;
@@ -13346,7 +13652,18 @@ bool em_sched_optimize(EmFn *e,
                               ((wp & 0x3fc00000u) == 0x3d000000u &&
                                (bits(wp, 31, 30) == 2u || bits(wp, 31, 30) == 3u))) &&
                              (bits(wp, 9, 5) == 31u || bits(wp, 9, 5) == 29u);
-            if (!is_pro_st && !is_nop(wp)) { ok_pro = false; break; }
+            if (!is_pro_st && !is_nop(wp) && !is_mov_reg(wp, NULL, NULL, NULL)) {
+                /* Incoming indirect arguments are copied in small pieces
+                 * from the parameter pointer or from the caller frame. */
+                InsnDesc d = describe_insn(wp, false);
+                uint32_t rn = bits(wp, 9, 5);
+                if (!d.mem_load || !d.gpr_write || d.barrier || d.fpr_write ||
+                    (d.gpr_write & (UINT64_C(1) << 29)) ||
+                    (rn != 9 && !(rn == 29 && d.mem_known && d.mem_off >= 0))) {
+                    ok_pro = false;
+                    break;
+                }
+            }
             for (size_t r = 0; r < sec->nrels; ++r) {
                 if ((uint32_t)sec->rels[r].r_address == prev * 4u) { ok_pro = false; break; }
             }
@@ -13485,7 +13802,7 @@ bool em_sched_optimize(EmFn *e,
                             targets, target_count, jumps, *jump_count, dynamic_sp);
     pass_fold_fmov_store(code, base_pc, nw, is_br_target, has_reloc,
                          targets, target_count, jumps, *jump_count, dynamic_sp);
-    pass_pair_ldst_window(code, nw, is_label, has_reloc, dynamic_sp);
+    pass_pair_ldst_window(code, nw, is_label, has_reloc, dynamic_sp, 0);
     {
         bool sr_changed = false;
         if (!pass_strength_reduce_loop_madd(e, &sec, base_pc, &end_pc, is_br_target, has_reloc,
@@ -13603,7 +13920,7 @@ bool em_sched_optimize(EmFn *e,
                 g_dead_sec = sec;
                 nw = (end_pc - base_pc) / 4u;
                 pcode = (uint32_t *)(sec->data + base_pc);
-                /* Include the store-only prefix in the last liveness walk. No
+                /* Include the parameter prefix in the last liveness walk. No
                  * branch or relocation enters it. Frame saves use the frame
                  * pointer and remain outside the private stack homes. */
                 pbr = ONE_NEW_N(scratch, bool, pro_len + nw + 1u) + pro_len;
@@ -13710,7 +14027,13 @@ bool em_sched_optimize(EmFn *e,
                 }
                 pass_gpr_stlf(pcode, nw, pbr, prel, dynamic_sp, &frame, true,
                               pro_len ? ((const uint32_t *)sec->data + pro_start_w) : NULL, pro_len);
-                pass_pair_ldst_window(pcode, nw, pbr, prel, dynamic_sp);
+                /* Pair the remaining adjacent argument stores only after
+                 * forwarding and dead-store elimination have seen each word. */
+                if (pro_len > 1) pass_pair_ldst_window(pcode - pro_len, pro_len, pbr - pro_len,
+                                                       prel - pro_len, dynamic_sp, 0);
+                uint32_t bias = pro_len && base_pc / 4u >= pro_len + 3u
+                    ? pair_frame_bias(e, pcode - pro_len - 3u, pcode, nw) : 0u;
+                pass_pair_ldst_window(pcode, nw, pbr, prel, dynamic_sp, bias);
                 pass_pair_ldst_rename_fp(pcode, nw, pbr, prel, dynamic_sp);
             }
         }

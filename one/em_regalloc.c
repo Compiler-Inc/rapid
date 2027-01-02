@@ -426,7 +426,7 @@ static bool is_allowed_def(EmFn *e, const IrValue *v, const bool *safe_bb_params
         return i->operand_count == 1 && is_scalar_val(e, v);
     case IR_ENUM_OP:
         return i->operand_count == 0 && is_word_enum_ty(e->cx, e->f->generics, v->ty, NULL);
-    case IR_SELECT_ENUM_OP:
+    case IR_SELECT_ENUM_OP: case IR_SELECT_ENUM_ADDR_OP:
         return i->operand_count >= 2 && is_scalar_val(e, v) &&
                tl_enum(e->cx, i->operands[0]->ty, e->f->generics) != NULL;
     case IR_LOAD_OP:
@@ -481,7 +481,7 @@ static bool is_allowed_use(EmFn *e, const IrInst *i, const IrValue *v) {
     case IR_COND_BR_OP:
     case IR_SWITCH_VALUE_OP:
         return true;
-    case IR_SELECT_ENUM_OP:
+    case IR_SELECT_ENUM_OP: case IR_SELECT_ENUM_ADDR_OP:
         return i->operand_count >= 2 &&
                (i->operands[0] != v || is_word_enum_ty(e->cx, e->f->generics, v->ty, NULL));
     case IR_SWITCH_ENUM_OP: {
@@ -675,9 +675,18 @@ static bool is_no_call_inst(const EmFn *e, const IrInst *i, bool for_fp) {
     case IR_SWITCH_ENUM_ADDR_OP:
         return i->operand_count >= 1 && i->operands[0] &&
                tl_enum(e->cx, i->operands[0]->ty, e->f->generics) != NULL;
-    case IR_LOAD_OP:
-    case IR_STORE_OP:
-        return (i->at.flags & IR_F_TRIVIAL) != 0;
+    case IR_LOAD_OP: case IR_STORE_OP: {
+        if (i->at.flags & IR_F_TRIVIAL) return true;
+        /* Taking or initializing a fixed, bitwise movable value emits
+         * only a byte transfer. Copies and assignments can call out. */
+        bool load = i->op == IR_LOAD_OP;
+        if (!(i->at.flags & (load ? IR_F_TAKE : IR_F_INIT)) ||
+            (i->at.flags & (IR_F_COPY | IR_F_ASSIGN)) ||
+            (load ? !i->result_count : !i->operand_count)) return false;
+        const IrValue *v = load ? i->results[0] : i->operands[0];
+        const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+        return t && t->is.known && t->fixed && t->takable;
+    }
     case IR_LOAD_BORROW_OP:
         return i->result_count == 1 && i->results[0] &&
                i->results[0]->id < e->f->value_count &&
@@ -1029,6 +1038,38 @@ static void compute_loop_weights(Arena *a, const IrFunc *f, uint32_t nb, const u
             for (uint32_t k = 0; k < count[s]; ++k) weights[arm[s][k]] = 1;
         }
     }
+
+    /* A cached test branches directly to the common successor. The
+     * alternative computes and caches the test, then retries that same
+     * successor or takes a dedicated fallback. */
+    for (uint32_t b = 0; b < nb; ++b) {
+        const IrInst *t = f->blocks.items[b]->last;
+        if (!depth[b] || !t || t->op != IR_COND_BR_OP || t->at.succ_count != 2 || !t->operand_count) continue;
+        const IrInst *load = t->operands[0]->def;
+        if (!load || load->block != t->block || load->operand_count != 1 || load->op != IR_LOAD_OP ||
+            !(load->at.flags & IR_F_TRIVIAL) || !load->operands[0]->def ||
+            load->operands[0]->def->op != IR_ALLOC_STACK_OP) continue;
+        const IrBlock *hot = t->at.succs[0].block, *test = t->at.succs[1].block;
+        if (!hot || !test || !hot->last || !test->last || test->id >= f->block_count) continue;
+        uint32_t k = bb_idx[test->id];
+        if (k >= nb || depth[k] > depth[b] || pred_count[k] != 1 || bs_get(bm_crow(&dom, b), k) ||
+            test->last->op != IR_COND_BR_OP || !test->last->operand_count || test->last->at.succ_count != 2 ||
+            test->last->at.succs[0].block != hot) continue;
+        const IrInst *saved = test->last->prev;
+        if (!saved || saved->op != IR_STORE_OP || saved->operand_count != 2 ||
+            !(saved->at.flags & IR_F_TRIVIAL) || saved->operands[0] != test->last->operands[0] ||
+            saved->operands[1] != load->operands[0] || !saved->operands[0]->def ||
+            saved->operands[0]->def->block != test) continue;
+        weights[k] = 1;
+        const IrBlock *fallback = test->last->at.succs[1].block;
+        if (!fallback || !fallback->last || fallback->id >= f->block_count) continue;
+        uint32_t j = bb_idx[fallback->id];
+        if (j < nb && depth[j] <= depth[b] && pred_count[j] == 1 && !bs_get(bm_crow(&dom, k), j) &&
+            hot->last->op == IR_BR_OP && fallback->last->op == IR_BR_OP &&
+            hot->last->at.succ_count == 1 && fallback->last->at.succ_count == 1 &&
+            fallback->last->at.succs[0].block == hot->last->at.succs[0].block)
+            weights[j] = 1;
+    }
 }
 
 /* Keep the optimized body immutable. The frame, register allocator and
@@ -1135,7 +1176,9 @@ static bool ra_offset(EmFn *e, const IrInst *d) {
     IrBuiltin op = d->op == IR_BUILTIN_OP ? ir_find_builtin(d->at.text) : IR_BI_NONE;
     if (d->op == IR_STRUCT_OP || op == IR_BI_INT_TO_PTR)
         return d->operand_count == 1 && out->own == IR_NONE && ra_literal(base) &&
-               unwrap_scalar_ty(e->cx, e->f->generics, out->ty, 0, NULL);
+               (unwrap_scalar_ty(e->cx, e->f->generics, out->ty, 0, NULL) ||
+                (d->op == IR_STRUCT_OP && base->def->op == IR_FLOAT_LITERAL_OP && !base->def->at.number &&
+                 unwrap_fp_ty(e->cx, e->f->generics, out->ty, 0, NULL)));
     bool affine = op == IR_BI_ADD || op == IR_BI_SUB;
     if (!affine && d->op != IR_INDEX_ADDR_OP && d->op != IR_INDEX_RAW_POINTER_OP &&
         d->op != IR_STRUCT_ELEMENT_ADDR_OP && d->op != IR_TUPLE_ELEMENT_ADDR_OP &&
@@ -1247,6 +1290,88 @@ static IrInst *ra_checked_peer(IrInst *i) {
     return p;
 }
 
+/* A loop-invariant overflow bit can be checked on the incoming
+ * edge instead of living across the loop. Follow only an unconditional
+ * transfer and operations which cannot trap or observe memory. */
+static void ra_close_guard(EmFn *e, IrInst *checked, IrInst *plain) {
+    IrInst *flag = plain->next;
+    if (checked->result_count != 1 || checked->results[0]->uses != 1 || !flag ||
+        flag->op != IR_TUPLE_EXTRACT_OP || flag->at.index != 1 || flag->operand_count != 1 ||
+        flag->operands[0] != checked->results[0] || flag->result_count != 1 ||
+        flag->results[0]->uses != 1) return;
+    IrInst *p = flag->next;
+    bool edge = false;
+    for (unsigned step = 0; p && step < 8; ++step) {
+        if (p->op == IR_COND_FAIL_OP) {
+            if (p == flag->next || p->operand_count != 1 || p->operands[0] != flag->results[0] ||
+                p->result_count || !p->next) return;
+            if (p->prev) p->prev->next = p->next;
+            else p->block->first = p->next;
+            p->next->prev = p->prev;
+            ra_insert(checked->block, flag->next, p);
+            return;
+        }
+        if (!edge && p->op == IR_BR_OP && p->at.succ_count == 1 && p->at.succs[0].block &&
+            p->at.succs[0].block != checked->block) {
+            p = p->at.succs[0].block->first;
+            edge = true;
+            continue;
+        }
+        if (p->op == IR_STRUCT_EXTRACT_OP || p->op == IR_TUPLE_EXTRACT_OP) {
+            uint32_t off;
+            if (p->operand_count != 1 || p->result_count != 1 || p->results[0]->own == IR_OWNED ||
+                !tl_field_offset(e->cx, p->operands[0]->ty, p->at.decl, p->at.index, e->f->generics, &off))
+                return;
+        } else if (p->op == IR_BUILTIN_OP) {
+            IrBuiltin op = ir_find_builtin(p->at.text);
+            if (op != IR_BI_ADD && op != IR_BI_SUB && op != IR_BI_MUL && op != IR_BI_SHL) return;
+        } else if (p->op != IR_INTEGER_LITERAL_OP && p->op != IR_DEBUG_VALUE_OP &&
+                   p->op != IR_INDEX_RAW_POINTER_OP) return;
+        p = p->next;
+    }
+}
+
+/* A select of wrapped integer literals can share one wrapper after
+ * the choice. This exposes the existing raw tag selection and keeps
+ * its alternative values out of the loop's live-in set. */
+static void ra_select_literals(EmFn *e, IrInst *i) {
+    if (i->operand_count < 3 || i->result_count != 1 || i->at.case_count + 1 != i->operand_count) return;
+    IrValue *result = i->results[0];
+    if (result->is_addr || result->own != IR_NONE ||
+        !unwrap_scalar_ty(e->cx, e->f->generics, result->ty, 0, NULL)) return;
+    const Ty *type = NULL;
+    for (uint32_t k = 1; k < i->operand_count; ++k) {
+        const IrValue *v = i->operands[k];
+        const IrInst *d = v->def;
+        if (v->ty != result->ty || v->own != IR_NONE || !d || d->op != IR_STRUCT_OP ||
+            d->operand_count != 1 || !ra_literal(d->operands[0])) return;
+        const Ty *t = d->operands[0]->ty;
+        if ((type && type != t) || (!sv_eq_cstr(t->as.builtin, "Int32") &&
+                                    !sv_eq_cstr(t->as.builtin, "Int64"))) return;
+        type = t;
+    }
+    Arena *a = e->cx->scratch;
+    IrInst *wrap = ONE_NEW(a, IrInst);
+    *wrap = *i->operands[1]->def;
+    wrap->loc = i->loc;
+    wrap->results = i->results;
+    result->def = wrap;
+    ra_insert(i->block, i->next, wrap);
+    IrValue *value = ONE_NEW(a, IrValue);
+    *value = (IrValue){.id = e->f->value_count++, .ty = type, .block = i->block, .def = i, .uses = 1};
+    IrValue **out = ONE_NEW(a, IrValue *);
+    *out = value;
+    i->results = out;
+    wrap->operands = ONE_NEW(a, IrValue *);
+    wrap->operands[0] = value;
+    for (uint32_t k = 1; k < i->operand_count; ++k) {
+        IrValue *old = i->operands[k];
+        i->operands[k] = old->def->operands[0];
+        i->operands[k]->uses++;
+        if (!--old->uses) ra_drop_dead(old->def);
+    }
+}
+
 /* Delay inexpensive pure definitions until use. A local immediate can
  * disappear entirely, and a non-encodable use need only hold a register
  * for one instruction. Leave literal constructors and call setup intact. */
@@ -1256,14 +1381,16 @@ static void ra_rematerialize(EmFn *e, uint32_t limit) {
     for (uint32_t b = 0; b < f->blocks.count; ++b) {
         IrBlock *bb = f->blocks.items[b];
         for (IrInst *i = bb->first; i; i = i->next) {
+            if (i->op == IR_SELECT_ENUM_OP && f->value_count < limit) ra_select_literals(e, i);
             if (i->op != IR_BUILTIN_OP && i->op != IR_STRUCT_OP &&
                 i->op != IR_BR_OP && i->op != IR_COND_BR_OP && i->op != IR_COND_FAIL_OP &&
                 i->op != IR_POINTER_TO_ADDRESS_OP && i->op != IR_INDEX_ADDR_OP &&
                 i->op != IR_INDEX_RAW_POINTER_OP && i->op != IR_STRUCT_ELEMENT_ADDR_OP &&
-                i->op != IR_TUPLE_ELEMENT_ADDR_OP &&
+                i->op != IR_TUPLE_ELEMENT_ADDR_OP && i->op != IR_SELECT_ENUM_OP &&
                 !((i->op == IR_LOAD_OP || i->op == IR_STORE_OP) && (i->at.flags & IR_F_TRIVIAL)))
                 continue;
             IrInst *peer = ra_checked_peer(i);
+            if (peer) ra_close_guard(e, i, peer);
             for (uint32_t k = 0; k < i->operand_count; ++k) {
                 if (f->value_count + 2 > limit) return;
                 IrValue *v = i->operands[k];
@@ -1271,6 +1398,8 @@ static void ra_rematerialize(EmFn *e, uint32_t limit) {
                 if (!d || v->id >= original || d->result_count != 1 ||
                     (d->block == bb && (d == i->prev || d->next == i->prev))) continue;
                 bool local = d->block == bb;
+                if (i->op == IR_SELECT_ENUM_OP && (!k || local || v->uses != 1 ||
+                    (d->op != IR_STRUCT_OP && d->op != IR_INTEGER_LITERAL_OP))) continue;
                 if (local && v->uses == 1) {
                     const IrInst *p = d->next;
                     for (unsigned n = 0; n < 6 && p && p != i; ++n) p = p->next;
@@ -1281,7 +1410,16 @@ static void ra_rematerialize(EmFn *e, uint32_t limit) {
                 if (local && d->op == IR_POINTER_TO_ADDRESS_OP) continue;
                 if (!k && (i->op == IR_COND_FAIL_OP || i->op == IR_COND_BR_OP) && ra_guard(d)) {
                     if (f->value_count + 4 > limit) return;
-                } else if (!ra_literal(v) && !ra_offset(e, d)) continue;
+                } else if (!ra_literal(v) && !ra_offset(e, d)) {
+                    /* A single use in another block needs no second
+                     * materialization, even for a multi-part literal. */
+                    if (local || v->uses != 1 || i->op != IR_BUILTIN_OP ||
+                        d->operand_count || !v->ty) continue;
+                    if (d->op == IR_INTEGER_LITERAL_OP) {
+                        if (!unwrap_scalar_ty(NULL, NULL, v->ty, 0, NULL)) continue;
+                    } else if (d->op != IR_FLOAT_LITERAL_OP ||
+                               !unwrap_fp_ty(NULL, NULL, v->ty, 0, NULL)) continue;
+                }
                 i->operands[k] = ra_repeat(e->cx->scratch, f, i, d);
                 if (peer && k < 2) {
                     peer->operands[k] = i->operands[k];
@@ -1300,6 +1438,160 @@ static void ra_rematerialize(EmFn *e, uint32_t limit) {
 static bool ra_marker(IrOp op) {
     return op == IR_END_BORROW_OP || op == IR_END_LIFETIME_OP ||
            op == IR_FIX_LIFETIME_OP || op == IR_DEBUG_VALUE_OP;
+}
+
+static void ra_store_parts(EmFn *e, IrInst *store, uint32_t limit);
+
+/* A delayed case test needs the tag as it was at the load, even when
+ * a write or a call intervenes. Use the layout's case numbers, including
+ * for tags encoded in payload bits. An exhaustive closed switch can use
+ * its final edge as the integer default. Preserve the wide load whenever
+ * a successor also needs the payload. */
+static void ra_snapshot_tag(EmFn *e, IrInst *sw, uint32_t limit) {
+    if (sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 || !sw->at.cases ||
+        sw->at.case_count != sw->at.succ_count || sw->at.case_count < 2 || sw->at.case_count > 8) return;
+    IrValue *v = sw->operands[0];
+    IrInst *load = v->def;
+    if (v->uses != 1 || v == e->f->self_from || v->own != IR_NONE || v->is_addr ||
+        !load || load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TRIVIAL) || load->next == sw ||
+        load->operand_count != 1 || load->operands[0]->ty != v->ty || load->result_count != 1) return;
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    const TlEnum *en = tl_enum(e->cx, v->ty, e->f->generics);
+    if (!t || !t->is.known || !t->fixed || t->size <= 16 || !t->is.trivial || t->addressable ||
+        t->is.address_only || !en || en->open || en->case_count != sw->at.case_count ||
+        e->f->value_count + en->case_count > limit) return;
+    uint32_t n = en->case_count;
+    IrCase tags[8];
+    unsigned seen = 0;
+    for (uint32_t k = 0; k < n; ++k) {
+        if (sw->at.succs[k].block->params.count || sw->at.succs[k].count || sw->at.cases[k].is_default) return;
+        uint32_t c = 0;
+        while (c < n && en->cases[c].decl != sw->at.cases[k].decl) ++c;
+        if (c == n || (seen & (1u << c))) return;
+        seen |= 1u << c;
+        tags[k] = (IrCase){.number = en->cases[c].tag, .is_default = k + 1 == n};
+    }
+    Arena *a = e->cx->scratch;
+    IrValue **args = ONE_NEW_N(a, IrValue *, n + 1);
+    args[0] = load->operands[0];
+    const Ty *word = ty_builtin(e->cx, "Int64");
+    for (uint32_t k = 0; k < n; ++k) {
+        IrInst *lit = ONE_NEW(a, IrInst);
+        lit->op = IR_INTEGER_LITERAL_OP;
+        lit->loc = load->loc;
+        lit->at.ty = word;
+        lit->at.text = sv_from_cstr(one_printf(a, "%u", (unsigned)tags[k].number));
+        ra_insert(load->block, load, lit);
+        IrValue **out = ONE_NEW(a, IrValue *);
+        *out = args[k + 1] = ONE_NEW(a, IrValue);
+        **out = (IrValue){.ty = word, .block = load->block, .def = lit, .uses = 1, .id = e->f->value_count++};
+        lit->results = out;
+        lit->result_count = 1;
+    }
+    v->ty = word;
+    load->operands = args;
+    load->operand_count = n + 1;
+    load->op = IR_SELECT_ENUM_ADDR_OP;
+    load->at = (IrAttrs){.cases = sw->at.cases, .case_count = n};
+    sw->op = IR_SWITCH_VALUE_OP;
+    sw->at.cases = memcpy(ONE_NEW_N(a, IrCase, n), tags, n * sizeof(IrCase));
+}
+
+/* Only compare address computations in one uninterrupted sequence of
+ * projections, integer operations and ordinary reads. In particular a
+ * store, a call or a lifetime boundary starts a new sequence. */
+static bool ra_address_step(EmFn *e, const IrInst *i) {
+    if (i->result_count != 1 || i->operand_count > 2 || i->at.subs || i->at.conf_count) return false;
+    const IrValue *v = i->results[0];
+    if (v->own != IR_NONE) {
+        const IrInst *p = i->next;
+        if (v->own != IR_GUARANTEED || v->uses != 1 || !p || p->operand_count != 1 || p->operands[0] != v ||
+            (p->op != IR_STRUCT_EXTRACT_OP && p->op != IR_TUPLE_EXTRACT_OP &&
+             !(p->op == IR_BUILTIN_OP && ir_find_builtin(p->at.text) == IR_BI_BRIDGE_BITS))) return false;
+    }
+    switch (i->op) {
+    case IR_INTEGER_LITERAL_OP: case IR_STRUCT_EXTRACT_OP: case IR_TUPLE_EXTRACT_OP:
+    case IR_INDEX_RAW_POINTER_OP: case IR_POINTER_TO_ADDRESS_OP:
+        return true;
+    case IR_INDEX_ADDR_OP: {
+        const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+        return t && t->is.known && t->fixed;
+    }
+    case IR_LOAD_OP:
+        return i->at.flags == (IR_F_IMPLICIT | IR_F_TRIVIAL) &&
+               unwrap_scalar_ty(NULL, NULL, v->ty, 0, NULL);
+    case IR_BUILTIN_OP:
+        switch (ir_find_builtin(i->at.text)) {
+        case IR_BI_BRIDGE_BITS: case IR_BI_PTR_TO_INT: case IR_BI_INT_TO_PTR: case IR_BI_AND:
+            return true;
+        case IR_BI_CMP:
+            return i->operand_count == 2 && unwrap_scalar_ty(NULL, NULL, i->operands[0]->ty, 0, NULL);
+        default: return false;
+        }
+    default: return false;
+    }
+}
+
+static bool ra_same_step(const IrInst *p, const IrInst *i, IrValue *const *by) {
+    if (p->op != i->op || p->operand_count != i->operand_count ||
+        p->at.flags != i->at.flags || p->at.decl != i->at.decl || p->at.index != i->at.index ||
+        p->at.ty != i->at.ty || p->at.number != i->at.number || p->results[0]->ty != i->results[0]->ty ||
+        p->results[0]->own != i->results[0]->own ||
+        (i->op == IR_BUILTIN_OP && !sv_eq(p->at.text, i->at.text))) return false;
+    for (uint32_t k = 0; k < i->operand_count; ++k) {
+        const IrValue *x = p->operands[k], *y = i->operands[k];
+        if (by && by[x->id]) x = by[x->id];
+        if (by && by[y->id]) y = by[y->id];
+        if (x == y) continue;
+        if (!x->def || !y->def || x->ty != y->ty || x->def->op != IR_INTEGER_LITERAL_OP ||
+            y->def->op != IR_INTEGER_LITERAL_OP || !sv_eq(x->def->at.text, y->def->at.text)) return false;
+    }
+    return true;
+}
+
+/* Repeated bounds and element addresses computed on entry can otherwise
+ * occupy separate preserved registers for the whole loop. Keep local
+ * recomputations inside the loop to avoid lengthening live ranges. */
+static void ra_share_guards(EmFn *e, const uint32_t *idx, const uint32_t *weight) {
+    IrFunc *f = e->f;
+    IrValue **by = NULL;
+    for (uint32_t b = 0; b < f->blocks.count; ++b) {
+        IrBlock *bb = f->blocks.items[b];
+        if (weight[b] > 1) continue;
+        const IrInst *t = bb->last;
+        bool enters = false;
+        for (uint32_t s = 0; s < t->at.succ_count; ++s)
+            if (weight[idx[t->at.succs[s].block->id]] > 1) enters = true;
+        if (!enters) continue;
+        unsigned span = 0;
+        for (IrInst *i = bb->first; i; i = i->next) {
+            if (!ra_address_step(e, i)) {
+                span = 0;
+                continue;
+            }
+            if (span < 32) ++span;
+            if (!(i->at.flags & IR_F_IMPLICIT) || i->op == IR_INTEGER_LITERAL_OP ||
+                i->results[0] == f->self_from) continue;
+            IrInst *p = i->prev;
+            for (uint32_t k = 1; k < span; ++k, p = p->prev) {
+                if (!ra_same_step(p, i, by)) continue;
+                if (!by) by = ONE_NEW_N(e->cx->scratch, IrValue *, f->value_count);
+                IrValue *r = p->results[0];
+                by[i->results[0]->id] = by[r->id] ? by[r->id] : r;
+                break;
+            }
+        }
+    }
+    if (!by) return;
+    IrFunc body = *f;
+    body.scopes.count = 0; /* Scope records belong to the original body. */
+    ir_replace_uses(&body, by);
+    for (uint32_t b = 0; b < f->blocks.count; ++b) {
+        for (IrInst *i = f->blocks.items[b]->first, *next; i; i = next) {
+            next = i->next;
+            if (i->result_count == 1 && by[i->results[0]->id]) ir_remove(i);
+        }
+    }
 }
 
 /* Reserve ids before the frame allocates its value-indexed tables. They
@@ -1349,8 +1641,20 @@ RaWork *em_regalloc_prepare(EmFn *e) {
     e->f = copy;
     em_fold_enum_joins(e, weight);
     nb = copy->blocks.count;
+    for (uint32_t k = 0; k < copy->block_count; ++k) idx[k] = nb;
+    for (uint32_t b = 0; b < nb; ++b) idx[copy->blocks.items[b]->id] = b;
+    ra_share_guards(e, idx, weight);
     uint32_t limit = f->value_count + RA_MAX_REMAT;
-    ra_rematerialize(e, limit < RA_MAX_VALUES ? limit : RA_MAX_VALUES);
+    if (limit > RA_MAX_VALUES) limit = RA_MAX_VALUES;
+    for (uint32_t b = 0; b < nb; ++b)
+        ra_snapshot_tag(e, copy->blocks.items[b]->last, limit);
+    ra_rematerialize(e, limit);
+    for (uint32_t b = 0; b < nb; ++b) {
+        for (IrInst *i = copy->blocks.items[b]->first, *next; i; i = next) {
+            next = i->next;
+            if (i->op == IR_STORE_OP) ra_store_parts(e, i, limit);
+        }
+    }
     for (uint32_t b = 0; b < nb; ++b) {
         if (weight[b] <= 1) continue;
         for (const IrInst *i = copy->blocks.items[b]->first; i; i = i->next) {
@@ -1381,7 +1685,7 @@ static uint32_t root_slot_of(const IrValue *addr, const int32_t *slot_root, uint
 
 /* Keep register-homed bases and indices alive through folded address chains
  * (e.g. tuple_element_addr/index_addr/begin_access skipped by em_addr_is_dead_after_fold). */
-static void mark_folded_addr_live(const IrValue *v, const int32_t *vid_to_cid,
+static void mark_folded_addr_live(EmFn *e, const IrValue *v, const int32_t *vid_to_cid,
                                   const RaCand *cands, uint32_t vc, uint64_t *cur,
                                   bool is_clobber, bool is_x20_clob, bool is_x21_clob,
                                   bool *crosses_call, bool *crosses_x20, bool *crosses_x21,
@@ -1397,21 +1701,22 @@ static void mark_folded_addr_live(const IrValue *v, const int32_t *vid_to_cid,
     }
     const IrInst *d = v->def;
     if (!d || !d->operand_count) return;
+    bool is_shl = (d->op == IR_BUILTIN_OP && ir_find_builtin(d->at.text) == IR_BI_SHL);
+    if (!is_shl && !em_addr_is_dead_after_fold(e, v)) return;
     if (d->op == IR_STRUCT_ELEMENT_ADDR_OP || d->op == IR_TUPLE_ELEMENT_ADDR_OP ||
         d->op == IR_POINTER_TO_ADDRESS_OP || d->op == IR_BEGIN_BORROW_OP ||
         d->op == IR_MOVE_VALUE_OP || d->op == IR_COPY_VALUE_OP ||
         d->op == IR_UNCHECKED_OWNERSHIP_OP || d->op == IR_MARK_DEPENDENCE_OP ||
-        (d->op == IR_BEGIN_ACCESS_OP && !(d->at.flags & IR_F_DYNAMIC)) ||
-        (d->op == IR_BUILTIN_OP && ir_find_builtin(d->at.text) == IR_BI_SHL)) {
-        mark_folded_addr_live(d->operands[0], vid_to_cid, cands, vc, cur,
+        (d->op == IR_BEGIN_ACCESS_OP && !(d->at.flags & IR_F_DYNAMIC)) || is_shl) {
+        mark_folded_addr_live(e, d->operands[0], vid_to_cid, cands, vc, cur,
                               is_clobber, is_x20_clob, is_x21_clob,
                               crosses_call, crosses_x20, crosses_x21, depth + 1u);
     } else if ((d->op == IR_INDEX_ADDR_OP || d->op == IR_INDEX_RAW_POINTER_OP) &&
                d->operand_count >= 2) {
-        mark_folded_addr_live(d->operands[0], vid_to_cid, cands, vc, cur,
+        mark_folded_addr_live(e, d->operands[0], vid_to_cid, cands, vc, cur,
                               is_clobber, is_x20_clob, is_x21_clob,
                               crosses_call, crosses_x20, crosses_x21, depth + 1u);
-        mark_folded_addr_live(d->operands[1], vid_to_cid, cands, vc, cur,
+        mark_folded_addr_live(e, d->operands[1], vid_to_cid, cands, vc, cur,
                               is_clobber, is_x20_clob, is_x21_clob,
                               crosses_call, crosses_x20, crosses_x21, depth + 1u);
     }
@@ -1447,10 +1752,9 @@ static inline bool is_reg_homed_val(const EmPlan *p, uint32_t vid) {
            (p->fp_slot_regs && p->fp_slot_regs[vid]);
 }
 
-/* A fixed field or static access can read an incoming address from
- * its register provided the projection has a real destination. Check
- * both before and after compaction. Keep computed bases fold-only, as
- * dynamic field offsets can need a call before the base is read. */
+/* Static projections can read either incoming or computed addresses
+ * from registers. Check for a real destination before and after frame
+ * compaction. Dynamic offsets may call before reading the base. */
 static bool check_addr_fold_regs(EmFn *e, uint8_t *demote) {
     if (!e || !e->plan || !e->plan->reg_homes || !e->f) return false;
     const IrFunc *f = e->f;
@@ -1470,7 +1774,7 @@ static bool check_addr_fold_regs(EmFn *e, uint8_t *demote) {
             if (em_addr_is_dead_after_fold(e, child)) continue;
             const EmHome *h = &e->homes[child->id];
             uint32_t offset;
-            if (!op->def && child->is_addr && h->kind == EM_HOME_SLOT && h->size == 8 &&
+            if (child->is_addr && h->kind == EM_HOME_SLOT && h->size == 8 &&
                 (h->offset || em_reg_of(e, child)) &&
                 (i->op == IR_BEGIN_ACCESS_OP ||
                  tl_field_offset(e->cx, op->ty, i->at.decl, i->at.index, f->generics, &offset))) continue;
@@ -1495,8 +1799,25 @@ static inline uint32_t pack_align_end(uint32_t cur, uint32_t size, uint32_t alig
 static bool is_colorable_frame_slot(const EmFn *e, const IrValue *v,
                                     const EmPlan *p, const bool *is_entry_param,
                                     const bool *addr_taken) {
-    if (!v || v->is_addr || v->id >= e->f->value_count) return false;
+    if (!v || v->id >= e->f->value_count) return false;
     if (is_entry_param[v->id] || addr_taken[v->id] || is_reg_homed_val(p, v->id)) return false;
+    /* The spill holds only the computed pointer, not the pointee.
+     * Its bytes are live until the last use of that pointer. Keep
+     * allocation owners, access records and edge addresses pinned. */
+    if (v->is_addr) {
+        if (!v->def || e->homes[v->id].size != 8) return false;
+        switch (v->def->op) {
+        case IR_INDEX_ADDR_OP: case IR_POINTER_TO_ADDRESS_OP:
+        case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
+        case IR_REF_ELEMENT_ADDR_OP: case IR_REF_TAIL_ADDR_OP:
+        case IR_ENUM_DATA_ADDR_OP: case IR_TAKE_ENUM_DATA_ADDR_OP:
+        case IR_INIT_ENUM_DATA_ADDR_OP:
+            if (!is_no_call_inst(e, v->def, false)) return false;
+            break;
+        default:
+            return false;
+        }
+    }
     if (v->def && (v->def->op == IR_FUNCTION_REF_OP || v->def->op == IR_ALLOC_STACK_OP ||
                    v->def->op == IR_PARTIAL_APPLY_OP || v->def->op == IR_BEGIN_APPLY_OP ||
                    v->def->op == IR_START_ASYNC_LET_OP))
@@ -1984,10 +2305,10 @@ bool em_regalloc_compact_frame(EmFn *e, EmPlan *plan,
         if (omitted[v] || is_reg_homed_val(plan, v)) continue; /* no memory home */
         uint32_t sz = h->size ? h->size : 1u;
         uint32_t al = valid_slot_align(h->align) ? h->align : 8u;
-        /* Keep frequently copied payloads with trailing tag bytes in
-         * range for paired transfers of their leading words. */
-        bool tagged = work && (sz & 7u) && sz <= 64u;
-        bool is_hot = use_w[v] >= hot_thresh && (sz <= 16u || tagged);
+        /* A third word or a trailing tag still leaves the leading
+         * pair eligible for a short transfer in a hot loop. */
+        bool compact = work && (sz <= 24u || ((sz & 7u) && sz <= 64u));
+        bool is_hot = use_w[v] >= hot_thresh && (sz <= 16u || compact);
         if (color_ok && vid_to_sid[v] >= 0) {
             uint32_t sid = (uint32_t)vid_to_sid[v];
             if (is_hot) hot_col[n_hc++] = (SortEntry){.id = sid, .key1 = sz, .key2 = al};
@@ -2289,6 +2610,59 @@ static IrValue *ra_transfer(Arena *a, IrInst *before, IrOp op, IrValue *src,
     return v;
 }
 
+/* A single-use trivial constructor immediately stored through an
+ * indirect address needs no frame image. Keep the address materialized
+ * once and let each scalar store fold its own constant displacement. */
+static void ra_store_parts(EmFn *e, IrInst *store, uint32_t limit) {
+    IrFunc *f = e->f;
+    if (store->operand_count != 2 || (store->at.flags & ~IR_F_IMPLICIT) != IR_F_TRIVIAL)
+        return;
+    IrValue *v = store->operands[0], *dst = store->operands[1];
+    IrInst *build = v->def;
+    if (v->uses != 1 || v->own != IR_NONE || v->is_addr || v == f->self_from ||
+        !dst->is_addr || dst->ty != v->ty || !dst->def ||
+        (dst->def->op != IR_INDEX_ADDR_OP && dst->def->op != IR_POINTER_TO_ADDRESS_OP) ||
+        !build || build != store->prev || build->result_count != 1 ||
+        (build->op != IR_STRUCT_OP && build->op != IR_TUPLE_OP) ||
+        build->operand_count < 2 || build->operand_count > 8 ||
+        f->value_count + build->operand_count > limit) return;
+    const TlInfo *t = tl_info(e->cx, v->ty, f->generics);
+    if (!t || !t->is.known || !t->is.trivial || !t->fixed || t->is.address_only || t->size <= 8) return;
+    bool tuple = build->op == IR_TUPLE_OP;
+    DclList fields = {0};
+    if (tuple && (!ty_is(v->ty, TY_TUPLE) || v->ty->as.tuple.count != build->operand_count)) return;
+    if (!tuple && (!ty_is(v->ty, TY_NOMINAL) || ty_decl(v->ty)->kind != DCL_STRUCT ||
+                   !dcl_fields(e->cx, ty_decl(v->ty), &fields) ||
+                   fields.count != build->operand_count)) return;
+    uint32_t end = 0;
+    for (uint32_t k = 0; k < build->operand_count; ++k) {
+        const IrValue *part = build->operands[k];
+        const TlInfo *p = tl_info(e->cx, part->ty, f->generics);
+        uint32_t off;
+        if (part->own != IR_NONE || part->is_addr || !p || !p->is.known || !p->is.trivial ||
+            p->is.address_only || !p->fixed || (p->size != 1 && p->size != 2 && p->size != 4 && p->size != 8) ||
+            !tl_field_offset(e->cx, v->ty, NULL, k, f->generics, &off) || off != end ||
+            (!tuple && (!tl_field_offset(e->cx, v->ty, fields.items[k], 0, f->generics, &off) ||
+                        off != end))) return;
+        end += p->size;
+    }
+    if (end != t->size) return;
+
+    Arena *a = e->cx->scratch;
+    for (uint32_t k = 0; k < build->operand_count; ++k) {
+        IrValue *part = build->operands[k];
+        IrOp op = tuple ? IR_TUPLE_ELEMENT_ADDR_OP : IR_STRUCT_ELEMENT_ADDR_OP;
+        IrValue *addr = ra_transfer(a, store, op, dst, NULL, f->value_count++);
+        addr->is_addr = true;
+        addr->ty = part->ty;
+        if (tuple) addr->def->at.index = k;
+        else addr->def->at.decl = fields.items[k];
+        ra_transfer(a, store, IR_STORE_OP, part, addr, 0);
+    }
+    ra_drop_dead(store);
+    ra_drop_dead(build);
+}
+
 static IrValue *ra_save(EmFn *e, EmPlan *plan, RaWork *work, IrInst *at, IrOp op, IrValue *v) {
     IrValue *save = ra_transfer(e->cx->scratch, at, op, v, NULL, work->next++);
     EmHome h = e->homes[v->id];
@@ -2307,19 +2681,40 @@ static void ra_stage_args(IrInst *i, IrValue *v, IrValue *save) {
     }
 }
 
+/* Two live names can share a register, e.g. a scalar and its wrapper.
+ * Reuse a whole-word save only for identical clobber ranges. A staged
+ * argument still needs its own home at every call in the range. */
+static bool ra_already_saved(const RaCross *saved, const RaCross *s, const IrValue *v) {
+    if (!s->reload) return false;
+    for (; saved; saved = saved->next) {
+        if (!saved->reload || saved->at != s->at || saved->last != s->last) continue;
+        for (const IrInst *i = s->at; i != s->last->next; i = i->next)
+            for (uint32_t k = 0; k < i->operand_count; ++k)
+                if (i->operands[k] == v) return false;
+        return true;
+    }
+    return false;
+}
+
 /* Materialize only splits selected by coloring. The fresh reload result
  * writes the same physical register as the live value. A separate id keeps
  * its original definition intact. Spill temporaries participate in normal
  * frame coloring, so mutually exclusive arms can reuse the same bytes. */
 static void ra_spill(EmFn *e, EmPlan *plan, RaWork *work, const RaCand *c,
-                     uint8_t reg, uint8_t *homes) {
+                     uint8_t reg, uint8_t *homes, const RaCross **saved) {
     Arena *a = e->cx->scratch;
     IrValue *v = work->values[c->vid];
     const EmHome h = e->homes[c->vid];
     /* A computed address must be saved as pointer bits even when its
      * pointee is larger than a word. A forwarding move can fold away. */
     IrOp move = v->is_addr ? IR_UNCHECKED_ADDR_CAST_OP : IR_MOVE_VALUE_OP;
+    const RaCross *prev = NULL;
+    if (saved && !c->is_slot && !v->is_addr && h.size == 8) {
+        prev = saved[reg];
+        saved[reg] = c->cold;
+    }
     for (const RaCross *s = c->cold; s; s = s->next) {
+        if (prev && ra_already_saved(prev, s, v)) continue;
         IrValue *save = ra_save(e, plan, work, s->at, c->is_slot ? IR_LOAD_OP : move, v);
         if (c->is_slot) {
             ra_transfer(a, s->last->next, IR_STORE_OP, save, v, 0);
@@ -2614,6 +3009,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                 } else if (v->is_addr && v->id < vc && v->uses > 0 &&
                            e->homes[v->id].kind == EM_HOME_SLOT && e->homes[v->id].size == 8 &&
                            (i->op == IR_POINTER_TO_ADDRESS_OP || i->op == IR_INDEX_ADDR_OP ||
+                            (i->op == IR_TAKE_ENUM_DATA_ADDR_OP && is_no_call_inst(e, i, false)) ||
                             i->op == IR_REF_TAIL_ADDR_OP || i->op == IR_REF_ELEMENT_ADDR_OP ||
                             i->op == IR_STRUCT_ELEMENT_ADDR_OP || i->op == IR_TUPLE_ELEMENT_ADDR_OP ||
                             (i->op == IR_BEGIN_ACCESS_OP && !(i->at.flags & IR_F_DYNAMIC) &&
@@ -2639,7 +3035,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     bool ok = false;
                     if ((i->op == IR_LOAD_OP || i->op == IR_LOAD_BORROW_OP) && k == 0) ok = true;
                     else if (i->op == IR_STORE_OP && k == 1 && i->operand_count >= 2 &&
-                             i->operands[0] != v && (i->at.flags & IR_F_TRIVIAL)) ok = true;
+                             i->operands[0] != v && is_no_call_inst(e, i, false)) ok = true;
                     else if (i->op == IR_INDEX_ADDR_OP && k == 0 && i->operand_count == 2) ok = true;
                     else if ((i->op == IR_IS_UNIQUE_OP || i->op == IR_ADDRESS_TO_POINTER_OP) &&
                              k == 0 && i->operand_count == 1) ok = true;
@@ -2918,7 +3314,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     if (root != UINT32_MAX && vid_to_cid[root] >= 0)
                         bs_clr(cur, (uint32_t)vid_to_cid[root]);
                     else
-                        mark_folded_addr_live(i->operands[1], vid_to_cid, cands, vc, cur,
+                        mark_folded_addr_live(e, i->operands[1], vid_to_cid, cands, vc, cur,
                                               false, false, false, NULL, NULL, NULL, 0);
                     const IrValue *sv = i->operands[0];
                     if (sv && sv->id < vc && vid_to_cid[sv->id] >= 0)
@@ -2935,7 +3331,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     if (root != UINT32_MAX && vid_to_cid[root] >= 0)
                         bs_set(cur, (uint32_t)vid_to_cid[root]);
                     else
-                        mark_folded_addr_live(i->operands[0], vid_to_cid, cands, vc, cur,
+                        mark_folded_addr_live(e, i->operands[0], vid_to_cid, cands, vc, cur,
                                               false, false, false, NULL, NULL, NULL, 0);
                     continue;
                 }
@@ -3066,7 +3462,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     }
                 }
                 if (root == UINT32_MAX) {
-                    mark_folded_addr_live(i->operands[1], vid_to_cid, cands, vc, cur,
+                    mark_folded_addr_live(e, i->operands[1], vid_to_cid, cands, vc, cur,
                                           is_clobber, is_x20_clob, is_x21_clob,
                                           crosses_call, crosses_x20, crosses_x21, 0);
                 }
@@ -3123,7 +3519,7 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     if (is_x21_clob) crosses_x21[vid_to_cid[root]] = true;
                     bs_set(cur, (uint32_t)vid_to_cid[root]);
                 } else {
-                    mark_folded_addr_live(i->operands[0], vid_to_cid, cands, vc, cur,
+                    mark_folded_addr_live(e, i->operands[0], vid_to_cid, cands, vc, cur,
                                           is_clobber, is_x20_clob, is_x21_clob,
                                           crosses_call, crosses_x20, crosses_x21, 0);
                 }
@@ -3293,9 +3689,38 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
     uint32_t assigned_count = 0;
     uint32_t new_saves = hold_saves;
 
+    /* Across several independent cold edges, one or two references in
+     * a nested loop can outrank a live range that has no split option.
+     * For these sparse ranges a preserved register only buys the cost
+     * of the cold saves. Keep the full loop score for caller registers. */
+    const uint32_t *preserved = order;
+    if (two_phase && work && caller_mask) {
+        uint32_t *rank = NULL, *price = NULL;
+        for (uint32_t oi = nc; oi--;) {
+            uint32_t cid = order[oi];
+            const RaCand *c = &cands[cid];
+            if (crosses_call[cid] || c->cold_count < 2 || c->cold_cost != 2 * c->cold_count ||
+                c->cold_count > work->remaining || work->values[c->vid]->uses > c->cold_cost ||
+                c->cold_cost >= (uint32_t)c->score) continue;
+            if (!rank) {
+                rank = ONE_NEW_N(a, uint32_t, nc);
+                price = ONE_NEW_N(a, uint32_t, nc);
+                memcpy(rank, order, nc * sizeof *rank);
+                for (uint32_t j = 0; j < nc; ++j) price[j] = (uint32_t)cands[j].score;
+                preserved = rank;
+            }
+            price[cid] = c->cold_cost;
+            uint32_t j = oi;
+            while (j + 1 < nc && price[rank[j + 1]] > price[cid]) {
+                rank[j] = rank[j + 1];
+                ++j;
+            }
+            rank[j] = cid;
+        }
+    }
     for (int phase = 0; phase < (two_phase ? 2 : 1); ++phase) {
         for (uint32_t oi = 0; oi < nc; ++oi) {
-            uint32_t cid = order[oi];
+            uint32_t cid = phase ? order[oi] : preserved[oi];
             if (disq_slot[cid] || assigned[cid]) continue;
             uint32_t staged = address_args ? address_args[cands[cid].vid] : 0;
             if (staged && staged > work->remaining) continue;
@@ -3717,10 +4142,11 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
         if (!shared_any) break;
     }
 
+    const RaCross *saved[32] = {0};
     for (uint32_t cid = 0; cid < nc; ++cid) {
         uint8_t r = assigned[cid];
         if (cands[cid].cold && (caller_mask & (1u << r)))
-            ra_spill(e, plan, work, &cands[cid], r, reg_homes);
+            ra_spill(e, plan, work, &cands[cid], r, reg_homes, saved);
     }
     /* Calls read address arguments from memory. Only stage a pointer
      * selected for a register, and reuse a cold save if one was inserted
@@ -4519,7 +4945,7 @@ static bool ra_fp(EmFn *e, EmPlan *plan, uint32_t *fp_saves_out, RaWork *work) {
     for (uint32_t cid = 0; cid < nc; ++cid) {
         uint8_t r = assigned[cid];
         if (cands[cid].cold && (caller_fp_mask & (1u << r)))
-            ra_spill(e, plan, work, &cands[cid], r, fp_reg_homes);
+            ra_spill(e, plan, work, &cands[cid], r, fp_reg_homes, NULL);
     }
     if (any_reg) plan->fp_reg_homes = fp_reg_homes;
     if (any_slot) plan->fp_slot_regs = fp_slot_regs;
@@ -4561,7 +4987,7 @@ static void ra_save_in_fp(EmFn *e, EmPlan *p, uint32_t first, uint32_t end, uint
                 v->uses != 1 || v->block != i->block || !v->def || v->def->op != IR_MOVE_VALUE_OP ||
                 v->def->operand_count != 1 || v->def->operands[0]->own != IR_NONE ||
                 p->reg_homes[v->def->operands[0]->id] != p->reg_homes[id] ||
-                !unwrap_scalar_ty(NULL, NULL, v->ty, 0, NULL)) continue;
+                !is_scalar_val(e, v)) continue;
             uint32_t r = (uint32_t)__builtin_ctz(free_regs);
             free_regs &= free_regs - 1;
             saves[v->id - first] = (Save){i, r};

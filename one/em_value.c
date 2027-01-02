@@ -3,6 +3,7 @@
  */
 #include "em_regalloc.h"
 #include "em_value.h"
+#include "ir_pass.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -68,20 +69,80 @@ void ev_value_from(EmFn *e, const IrValue *v, EmMem from) {
     else em_copy_bytes(e, em_home(e, v), from, size);
 }
 
+/* A dead trivial constructor may have been assembled field by field.
+ * Keep any other uses of the reads and the checks guarding them. */
+static void drop_payload(EmFn *e, IrValue *v) {
+    IrInst *d = v->def;
+    if (v->uses || v == e->f->self_from || v->own != IR_NONE || !d ||
+        (d->op != IR_STRUCT_OP && d->op != IR_TUPLE_OP)) return;
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    if (!t || !t->fixed || !t->is.known || !t->is.trivial) return;
+    for (uint32_t k = 0; k < d->operand_count; ++k)
+        if (d->operands[k]->own != IR_NONE) return;
+    ir_remove(d);
+    for (uint32_t k = 0; k < d->operand_count; ++k) {
+        IrValue *field = d->operands[k];
+        if (field->uses || field == e->f->self_from || !field->def || !field->def->block ||
+            field->def->op != IR_LOAD_OP || (field->def->at.flags & ~IR_F_IMPLICIT) != IR_F_TRIVIAL) continue;
+        IrValue *addr = field->def->operands[0];
+        ir_remove(field->def);
+        if (!addr->uses && addr != e->f->self_from && addr->def &&
+            (addr->def->op == IR_STRUCT_ELEMENT_ADDR_OP || addr->def->op == IR_TUPLE_ELEMENT_ADDR_OP))
+            ir_remove(addr->def);
+    }
+}
+
+/* An empty comparison operand can leave a closed zero-byte lifetime
+ * between a case load and its switch. Nothing escapes this sequence. */
+static IrInst *enum_cleanup_end(EmFn *e, IrInst *sw) {
+    IrInst *pop = sw->prev, *load = pop ? pop->prev : NULL;
+    if (!load || pop->op != IR_DEALLOC_STACK_OP || pop->operand_count != 1 ||
+        load->op != IR_LOAD_OP || load->operand_count != 1 || load->result_count != 1 ||
+        !(load->at.flags & IR_F_TRIVIAL) || load->results[0]->uses || load->results[0] == e->f->self_from)
+        return sw;
+    IrValue *v = pop->operands[0];
+    if (load->operands[0] != v || v->uses != 2 || v == e->f->self_from || !v->def ||
+        v->def != load->prev || v->def->op != IR_ALLOC_STACK_OP) return sw;
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    return t && t->fixed && t->is.known && t->is.trivial && !t->size ? v->def : sw;
+}
+
 /* When every incoming edge constructs a known case only to switch
  * on it, lower the payload as an ordinary edge argument. This avoids
  * constructing, shuffling and reloading a tagged frame temporary. */
 static bool enum_join(EmFn *e, IrBlock *bb) {
     IrInst *sw = bb->last;
-    if (!sw || sw->op != IR_SWITCH_ENUM_OP || bb->params.count != 1 ||
-        !sw->operand_count || sw->operands[0] != bb->params.items[0] ||
-        sw->operands[0]->uses != 1 || sw->operands[0]->own != IR_NONE ||
+    if (!sw || sw->op != IR_SWITCH_ENUM_OP || !sw->operand_count ||
+        sw->operands[0]->uses != 1 ||
         sw->operands[0] == e->f->self_from || !sw->at.cases ||
         sw->at.case_count != sw->at.succ_count || sw->at.case_count > 8 ||
         !bb->preds.count || bb->preds.count > 32) return false;
+    bool owned = sw->operands[0]->own == IR_OWNED;
+    if (owned) {
+        /* Preserve a complete ownership transfer. Every incoming store
+         * initializes the same private local, which is taken exactly
+         * once. The selected edge must consume the original payload. */
+        if (sw->operand_count != 1 || bb->params.count) return false;
+    } else if (sw->operands[0]->own != IR_NONE) return false;
+    /* Accept either an edge argument or a private local with one
+     * initialization per edge and a single load immediately before pop. */
+    IrInst *read = NULL;
+    IrValue *local = NULL;
+    if (!bb->params.count) {
+        read = sw->operands[0]->def;
+        if (!read || read->block != bb || read->op != IR_LOAD_OP || read->operand_count != 1 ||
+            (read->at.flags & ~IR_F_IMPLICIT) != (owned ? IR_F_TAKE : IR_F_TRIVIAL)) return false;
+        local = read->operands[0];
+        if (!local->def || local->def->op != IR_ALLOC_STACK_OP || local == e->f->self_from ||
+            local->uses != bb->preds.count + 2 || !read->next || read->next->op != IR_DEALLOC_STACK_OP ||
+            !read->next->operand_count || read->next->operands[0] != local) return false;
+    } else if (bb->params.count != 1 || sw->operands[0] != bb->params.items[0]) return false;
+    if (owned && (!read || bb->first != read || read->next->next != sw)) return false;
+    IrInst *end = enum_cleanup_end(e, sw);
     unsigned cleanup = 0;
-    for (const IrInst *it = bb->first; it != sw; it = it->next) {
-        if (++cleanup > 3 || it->result_count || it->operand_count != 1 ||
+    for (const IrInst *it = bb->first; it != end; it = it->next) {
+        if (it == read) continue;
+        if (++cleanup > 4 || it->result_count || it->operand_count != 1 ||
             (it->op != IR_END_BORROW_OP && it->op != IR_DEALLOC_STACK_OP &&
              (it->op != IR_DESTROY_ADDR_OP || bb->preds.count > 2))) return false;
         if (it->op != IR_END_BORROW_OP) {
@@ -92,22 +153,53 @@ static bool enum_join(EmFn *e, IrBlock *bb) {
         }
     }
     const TlInfo *t = tl_info(e->cx, sw->operands[0]->ty, e->f->generics);
-    if (!t || !t->fixed || !t->is.known || !t->is.trivial || t->is.address_only) return false;
+    if (!t || !t->fixed || !t->is.known || t->is.address_only ||
+        (owned ? !t->takable : !t->is.trivial)) return false;
+    if (local && ((!owned && t->size <= 8) || t->addressable)) return false;
     IrBlock *dest[32];
     IrValue *arg[32];
+    bool loaded = false;
+    IrInst *uses[32];
     for (uint32_t j = 0; j < bb->preds.count; ++j) {
         IrInst *br = bb->preds.items[j]->last;
-        if (!br || br->op != IR_BR_OP || br->operand_count != 1 || br->at.succ_count != 1 ||
-            br->operands[0]->uses != 1 || br->operands[0] == e->f->self_from) return false;
-        const IrInst *make = br->operands[0]->def;
-        if (!make || make->op != IR_ENUM_OP || make != br->prev || !make->at.decl ||
+        if (!br || br->op != IR_BR_OP || br->operand_count != (local ? 0u : 1u) || br->at.succ_count != 1 ||
+            br->at.succs[0].block != bb) return false;
+        IrInst *use = br;
+        if (local) {
+            use = br->prev;
+            while (!owned && use && use->op == IR_DEALLOC_STACK_OP) use = use->prev;
+            if (!use || use->op != IR_STORE_OP || use->operand_count != 2 ||
+                (use->at.flags & ~IR_F_IMPLICIT) != (owned ? IR_F_INIT : IR_F_TRIVIAL) ||
+                use->operands[1] != local) return false;
+        }
+        if (use->operands[0]->uses != 1 || use->operands[0] == e->f->self_from) return false;
+        const IrInst *make = use->operands[0]->def;
+        /* One incoming value may still need a tag test. Sink the
+         * switch onto that edge and bypass it on known cases. */
+        if (!owned && local && !loaded && bb->preds.count > 1 && sw->operand_count == 1 &&
+            bb->first == read && end == sw && use == br->prev && make && make == use->prev &&
+            make->op == IR_LOAD_OP && (make->at.flags & ~IR_F_IMPLICIT) == IR_F_TRIVIAL &&
+            make->result_count == 1 && make->results[0]->own == IR_NONE &&
+            make->results[0]->ty == local->ty) {
+            loaded = true;
+            uses[j] = use;
+            dest[j] = NULL;
+            arg[j] = make->results[0];
+            continue;
+        }
+        if (!make || make->op != IR_ENUM_OP || make != use->prev || !make->at.decl ||
             make->operand_count > 1 || make->result_count != 1) return false;
+        if (owned && make->results[0]->own != IR_OWNED &&
+            (make->operand_count || make->results[0]->own != IR_NONE)) return false;
+        uses[j] = use;
         uint32_t k = 0;
         while (k < sw->at.case_count && sw->at.cases[k].decl != make->at.decl) ++k;
         if (k == sw->at.case_count) return false;
         const IrSucc *edge = sw->at.succs + k;
         IrBlock *to = edge->block;
         if (to == bb || to->params.count > 1 || edge->count > to->params.count) return false;
+        if (owned && (edge->count || sw->at.cases[k].is_default ||
+                      to->params.count != make->operand_count)) return false;
         IrValue *v = NULL;
         if (edge->count) {
             if (edge->first >= sw->operand_count) return false;
@@ -116,19 +208,28 @@ static bool enum_join(EmFn *e, IrBlock *bb) {
             if (!make->operand_count) return false;
             v = make->operands[0];
         }
-        if (v && (v->ty != to->params.items[0]->ty || v->is_addr || v->own != IR_NONE ||
-                  to->params.items[0]->is_addr || to->params.items[0]->own != IR_NONE)) return false;
+        if (v && (v->ty != to->params.items[0]->ty || v->is_addr || v == e->f->self_from ||
+                  (v->own != IR_NONE && !(owned && v->own == IR_OWNED)) ||
+                  to->params.items[0]->is_addr || to->params.items[0]->own != v->own)) return false;
         dest[j] = to;
         arg[j] = v;
     }
     for (uint32_t j = 0; j < bb->preds.count; ++j) {
         IrBlock *pred = bb->preds.items[j];
-        IrInst *br = pred->last, *make = br->prev;
-        if (make->operand_count) make->operands[0]->uses--;
-        br->operands[0]->uses--;
+        IrInst *br = pred->last, *make = uses[j]->prev;
+        if (local) {
+            ir_remove(uses[j]);
+            br->operands = ONE_NEW(e->cx->scratch, IrValue *);
+        } else --br->operands[0]->uses;
+        if (dest[j]) {
+            IrValue *payload = make->operand_count ? make->operands[0] : NULL;
+            ir_remove(make);
+            if (payload && payload != arg[j]) drop_payload(e, payload);
+        }
         /* Keep cleanup in order, just before the selected edge. */
-        IrInst *tail = make->prev;
-        for (const IrInst *it = bb->first; it != sw; it = it->next) {
+        IrInst *tail = br->prev;
+        for (const IrInst *it = bb->first; it != end; it = it->next) {
+            if (it == read || (local && it->op == IR_DEALLOC_STACK_OP && it->operands[0] == local)) continue;
             IrInst *copy = ONE_NEW(e->cx->scratch, IrInst);
             *copy = *it;
             copy->block = pred;
@@ -146,16 +247,430 @@ static bool enum_join(EmFn *e, IrBlock *bb) {
         br->operands[0] = arg[j];
         if (arg[j]) arg[j]->uses++;
         br->operand_count = arg[j] ? 1 : 0;
-        br->at.succs[0] = (IrSucc){dest[j], 0, br->operand_count};
+        if (!dest[j]) {
+            br->op = sw->op;
+            br->at = sw->at;
+        } else br->at.succs[0] = (IrSucc){dest[j], 0, br->operand_count};
     }
-    for (const IrInst *it = bb->first; it != sw; it = it->next) it->operands[0]->uses--;
+    for (const IrInst *it = bb->first; it != end; it = it->next) it->operands[0]->uses--;
     for (uint32_t k = 0; k < sw->operand_count; ++k) sw->operands[k]->uses--;
+    if (local) {
+        local->uses = 0;
+        ir_remove(local->def);
+    }
     return true;
+}
+
+/* Read-only projections of a fixed local have no tag-clearing side
+ * effects. Walk back from dead leaves before choosing payload homes. */
+static bool enum_local_part(EmFn *e, const IrValue *v) {
+    for (unsigned depth = 0; v && v->def && depth < 8; ++depth) {
+        const IrInst *d = v->def;
+        if (d->operand_count != 1) break;
+        if (d->op == IR_ENUM_DATA_ADDR_OP) {
+            const IrValue *slot = d->operands[0];
+            return slot->def && slot->def->op == IR_ALLOC_STACK_OP &&
+                   tl_enum(e->cx, slot->ty, e->f->generics);
+        }
+        if (d->op != IR_TUPLE_ELEMENT_ADDR_OP && d->op != IR_STRUCT_ELEMENT_ADDR_OP) break;
+        v = d->operands[0];
+    }
+    return false;
+}
+
+/* A switch can supply the case payload before its explicit arguments.
+ * Omit that copy only if every incoming edge supplies the same unused
+ * implicit position. The remaining edge arguments stay in order. */
+static void omit_dead_payload(EmFn *e, IrBlock *bb) {
+    if (!bb->params.count || !bb->preds.count || bb->preds.count > 32) return;
+    const IrValue *v = bb->params.items[0];
+    if (v->uses || v->is_addr || v->own != IR_NONE || v == e->f->self_from) return;
+    for (uint32_t j = 0; j < bb->preds.count; ++j) {
+        const IrInst *t = bb->preds.items[j]->last;
+        if (t->op != IR_SWITCH_ENUM_OP || t->at.succ_count > 32) return;
+        for (uint32_t k = 0; k < t->at.succ_count; ++k)
+            if (t->at.succs[k].block == bb && t->at.succs[k].count != bb->params.count - 1) return;
+    }
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    if (!t || !t->is.known || !t->fixed || !t->is.trivial || t->is.address_only) return;
+    --bb->params.count;
+    for (uint32_t j = 0; j < bb->params.count; ++j) {
+        bb->params.items[j] = bb->params.items[j + 1];
+        bb->params.items[j]->index = j;
+    }
+}
+
+static void enum_insert_before(IrInst *at, IrInst *i) {
+    i->block = at->block;
+    i->prev = at->prev;
+    i->next = at;
+    if (at->prev) at->prev->next = i;
+    else at->block->first = i;
+    at->prev = i;
+}
+
+static bool enum_plain_payload(EmFn *e, const TlEnum *en, const Dcl *decl) {
+    for (uint32_t c = 0; c < en->case_count; ++c) {
+        const TlCase *item = &en->cases[c];
+        if (item->decl != decl || !item->payload) continue;
+        const TlInfo *p = tl_info(e->cx, item->payload, e->f->generics);
+        if (!p || !p->fixed || !p->is.known || !p->is.trivial) return false;
+        for (uint32_t j = 0; j < item->bit_count; ++j)
+            if (item->bits[j].offset < p->size) return false;
+        return true;
+    }
+    return false;
+}
+
+/* Read a tag and its fields from the original address. The private
+ * snapshot must have exactly one payload projection on a selected edge.
+ * Its entire address tree has to end in trivial loads, before any
+ * effects in that block. A delayed leaf can be read at the same point
+ * since the snapshot already read the entire initialized value. */
+static IrInst *enum_reads(EmFn *e, IrInst *root, IrInst **loads) {
+    IrValue *parts[16] = {root->results[0]};
+    uint32_t n = 1, pending = parts[0]->uses;
+    IrInst *i = root->next;
+    while (pending) {
+        IrValue *last = parts[n - 1];
+        if (pending == 1 && last->uses == 1 && last->def->next == i && loads[last->id]) {
+            IrInst *read = loads[last->id];
+            if (!read->block || read->operands[0] != last || read->results[0] == e->f->self_from)
+                return NULL;
+            if (read != i) {
+                const TlInfo *t = tl_info(e->cx, last->ty, e->f->generics);
+                if (!t || !t->fixed || !t->is.known || !t->is.trivial || t->size > 8) return NULL;
+                if (read->prev) read->prev->next = read->next;
+                else read->block->first = read->next;
+                read->next->prev = read->prev;
+                enum_insert_before(i, read);
+                read->results[0]->block = root->block;
+            }
+            return read;
+        }
+        if (!i || i->operand_count != 1 || i->result_count != 1 || n == 16) return NULL;
+        uint32_t j = 0;
+        while (j < n && parts[j] != i->operands[0]) ++j;
+        if (j == n) return NULL;
+        --pending;
+        if (i->op == IR_STRUCT_ELEMENT_ADDR_OP || i->op == IR_TUPLE_ELEMENT_ADDR_OP) {
+            uint32_t offset;
+            if (!tl_field_offset(e->cx, parts[j]->ty, i->at.decl, i->at.index, e->f->generics, &offset) ||
+                i->results[0] == e->f->self_from) return NULL;
+            parts[n++] = i->results[0];
+            pending += i->results[0]->uses;
+        } else if (i->op != IR_LOAD_OP || !(i->at.flags & IR_F_TRIVIAL)) return NULL;
+        if (!pending) return i;
+        i = i->next;
+    }
+    return NULL;
+}
+
+typedef struct ViewUse {
+    const IrInst *inst;
+    uint32_t operand;
+    struct ViewUse *next;
+} ViewUse;
+
+typedef struct ViewIndex {
+    ViewUse **users;
+    ViewUse **preds;
+} ViewIndex;
+
+static ViewIndex view_index(EmFn *e);
+static bool record_uses(EmFn *e, ViewUse **uses, const IrValue *addr, const IrInst *init, unsigned depth);
+static bool record_window(const IrInst *start, const IrValue *src, const IrValue *dst);
+
+static void enum_snapshot(EmFn *e, IrInst *sw, const uint32_t *ends,
+                          IrInst **loads, ViewIndex *index) {
+    bool by_addr = sw->op == IR_SWITCH_ENUM_ADDR_OP;
+    if ((!by_addr && sw->op != IR_SWITCH_ENUM_OP) || sw->operand_count != 1 ||
+        !sw->at.cases || sw->at.case_count != sw->at.succ_count || sw->at.succ_count > 8) return;
+    IrInst *end = sw->prev && sw->prev->op == IR_END_BORROW_OP ? sw->prev : NULL;
+    if (end && (end->operand_count != 1 || end->result_count)) return;
+    IrInst *store = end ? end->prev : sw->prev;
+    if (!store || store->op != IR_STORE_OP || store->operand_count != 2 ||
+        !(store->at.flags & IR_F_TRIVIAL)) return;
+    IrValue *v = store->operands[0], *slot = store->operands[1];
+    IrInst *load = v->def;
+    if (sw->operands[0] != (by_addr ? slot : v) || v->uses != (by_addr ? 1u : 2u) ||
+        v->own != IR_NONE || v->is_addr || v == e->f->self_from || v->ty != slot->ty ||
+        !slot->def || slot->def->op != IR_ALLOC_STACK_OP || slot == e->f->self_from ||
+        slot->uses != ends[slot->id] + 2 + by_addr || !load || load != store->prev ||
+        load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TRIVIAL) || load->operand_count != 1 ||
+        load->operands[0]->ty != slot->ty) return;
+    const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
+    const TlEnum *en = tl_enum(e->cx, v->ty, e->f->generics);
+    if (!t || !t->fixed || !t->is.known || !t->is.trivial || t->size <= 8 || !en) return;
+    IrInst *root = NULL;
+    for (uint32_t k = 0; k < sw->at.succ_count; ++k) {
+        IrBlock *bb = sw->at.succs[k].block;
+        if (bb->params.count || bb->preds.count != 1 || bb == sw->block ||
+            bb == e->f->blocks.items[0]) return;
+        IrInst *i = bb->first;
+        if ((i->op != IR_ENUM_DATA_ADDR_OP && i->op != IR_TAKE_ENUM_DATA_ADDR_OP) ||
+            i->operand_count != 1 || i->operands[0] != slot) continue;
+        if (sw->at.cases[k].is_default || sw->at.cases[k].decl != i->at.decl ||
+            i->result_count != 1 || i->results[0] == e->f->self_from) return;
+        if (!enum_plain_payload(e, en, i->at.decl)) return;
+        root = i;
+    }
+    if (!root) return;
+    IrInst *last = enum_reads(e, root, loads);
+    if (!last) {
+        /* A delayed read through several projections can stay in a
+         * local if none of its bytes can change during the snapshot.
+         * The only new users introduced here are read-only. */
+        const IrValue *src = load->operands[0];
+        if (end || !src->def || src->def->op != IR_ALLOC_STACK_OP || src == slot ||
+            src == e->f->self_from) return;
+        if (!index->users) *index = view_index(e);
+        if (!record_uses(e, index->users, src, NULL, 0) ||
+            !record_uses(e, index->users, root->results[0], store, 1) ||
+            !record_window(store, src, slot)) return;
+    }
+    if (end) {
+        for (uint32_t k = 0; k < sw->at.succ_count; ++k) {
+            IrBlock *bb = sw->at.succs[k].block;
+            IrInst *before = bb == root->block ? last->next : bb->first;
+            IrInst *copy = ONE_NEW(e->cx->scratch, IrInst);
+            *copy = *end;
+            copy->operands = ONE_NEW(e->cx->scratch, IrValue *);
+            copy->operands[0] = end->operands[0];
+            ++copy->operands[0]->uses;
+            enum_insert_before(before, copy);
+        }
+        ir_remove(end);
+    }
+    root->op = IR_ENUM_DATA_ADDR_OP;
+    sw->op = IR_SWITCH_ENUM_ADDR_OP;
+    --sw->operands[0]->uses;
+    --slot->uses;
+    root->operands[0] = sw->operands[0] = load->operands[0];
+    sw->operands[0]->uses += 2;
+    ir_remove(store);
+    ir_remove(load);
+}
+
+static bool enum_optional_single_ref(EmFn *e, const Ty *t, EmMem at, const EvClear *clear,
+                                     const Ty **payload_out);
+
+/* In the private emission body, make the successful edge's word move
+ * explicit. A taken nullable reference already has its payload bits.
+ * The empty edge transfers nothing. Leave tag removal, multiword cases
+ * and edges with additional arguments to the general switch emitter. */
+static void enum_reference_edge(EmFn *e, IrInst *sw) {
+    if (sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 || sw->at.succ_count != 2 ||
+        sw->at.case_count != 2 || !sw->at.cases) return;
+    IrValue *v = sw->operands[0];
+    const Ty *payload;
+    if (v->own != IR_OWNED || v->uses != 1 || v == e->f->self_from || !v->def ||
+        v->def->op != IR_LOAD_OP || v->def->block != sw->block ||
+        !(v->def->at.flags & IR_F_TAKE) || (v->def->at.flags & IR_F_COPY) ||
+        !enum_optional_single_ref(e, v->ty, (EmMem){0}, NULL, &payload)) return;
+    const TlEnum *en = tl_enum(e->cx, v->ty, e->f->generics);
+    const TlCase *some = en->cases[0].payload ? en->cases : en->cases + 1;
+    unsigned k = sw->at.cases[0].decl == some->decl ? 0 : 1;
+    IrSucc *s = &sw->at.succs[k], *other = &sw->at.succs[1 - k];
+    if (sw->at.cases[k].decl != some->decl || sw->at.cases[k].is_default ||
+        s->count || other->count || s->block->params.count != 1 || other->block->params.count) return;
+    const IrValue *to = s->block->params.items[0];
+    const TlInfo *t = tl_info(e->cx, payload, e->f->generics);
+    if (to->ty != payload || to->is_addr || to->own != IR_OWNED || to == e->f->self_from ||
+        !t || !t->fixed || !t->is.single_ref || t->size != 8 || !t->takable) return;
+    sw->operands = ONE_NEW_N(e->cx->scratch, IrValue *, 2);
+    sw->operands[0] = sw->operands[1] = v;
+    sw->operand_count = 2;
+    ++v->uses;
+    s->first = s->count = 1;
+    other->first = k ? 1 : 2;
+}
+
+/* Borrowing a value into a fresh local just to inspect its word does
+ * not require an address. Keep the original borrow scope and any copy
+ * on its own path. Require a closed chain on both the local and the
+ * raw pointer so that no writes or other aliases can intervene. */
+static void borrow_word(EmFn *e, IrInst *store, IrInst **ends, IrInst **copies) {
+    if (store->operand_count != 2 || store->result_count != 1) return;
+    IrValue *src = store->operands[0], *slot = store->operands[1], *v = store->results[0];
+    IrInst *copy = copies[v->id], *end = ends[slot->id];
+    if (!end || end->op != IR_DEALLOC_STACK_OP || !ends[v->id] || ends[v->id]->op != IR_END_BORROW_OP ||
+        !slot->def || slot->def->op != IR_ALLOC_STACK_OP || slot->def->result_count != 1 ||
+        slot->uses != 2 || v->uses != (copy ? 3u : 2u) || src->is_addr || src->own != IR_GUARANTEED ||
+        slot->ty != src->ty || v->ty != src->ty || slot == e->f->self_from || v == e->f->self_from)
+        return;
+    IrInst *ptr = store->next;
+    if (!ptr || ptr->op != IR_ADDRESS_TO_POINTER_OP || ptr->operand_count != 1 ||
+        ptr->operands[0] != v || ptr->result_count != 1 || ptr->results[0]->uses != 1) return;
+    IrInst *addr = ptr->next;
+    if (!addr || addr->op != IR_POINTER_TO_ADDRESS_OP || addr->operand_count != 1 ||
+        addr->operands[0] != ptr->results[0] || addr->result_count != 1 ||
+        addr->results[0]->uses != 1) return;
+    IrInst *read = addr->next;
+    if (!read || read->op != IR_LOAD_OP || !(read->at.flags & IR_F_TRIVIAL) ||
+        read->operand_count != 1 || read->operands[0] != addr->results[0] ||
+        read->result_count != 1 || read->results[0]->own != IR_NONE ||
+        ptr->results[0] == e->f->self_from || addr->results[0] == e->f->self_from) return;
+    const TlInfo *t = tl_info(e->cx, src->ty, e->f->generics);
+    const Ty *ty = read->results[0]->ty;
+    if (!t || !t->is.known || !t->fixed || t->size != 8 || !t->takable ||
+        t->is.address_only || t->addressable || !ty_is(ty, TY_BUILTIN) ||
+        !(sv_eq_cstr(ty->as.builtin, "Word") || sv_eq_cstr(ty->as.builtin, "Int64"))) return;
+    if (copy) {
+        if (!(copy->at.flags & IR_F_COPY) || copy->result_count != 1 || copy->results[0]->ty != src->ty ||
+            copy->results[0]->own != IR_OWNED) return;
+        copy->op = IR_COPY_VALUE_OP;
+        copy->at.flags &= IR_F_IMPLICIT;
+    }
+    store->op = IR_BEGIN_BORROW_OP;
+    store->operand_count = 1;
+    --slot->uses;
+    v->is_addr = false;
+    v->own = IR_GUARANTEED;
+    read->op = IR_UNCHECKED_BITCAST_OP;
+    read->at = (IrAttrs){.ty = ty};
+    read->operands[0] = v;
+    ++v->uses;
+    --addr->results[0]->uses;
+    ir_remove(addr);
+    ir_remove(ptr);
+    ir_remove(end);
+    ir_remove(slot->def);
+}
+
+/* Both arms of a diamond initialize the same temporary and immediately
+ * test its case at the join. Preserve unrelated edge arguments. The
+ * original condition already selects the case, so only the payload
+ * needs storage. No other operation may observe the tagged bytes. */
+static void enum_diamond(EmFn *e, IrBlock *bb, const uint32_t *ends, ViewIndex *index) {
+    IrInst *sw = bb->last, *read = sw->prev;
+    if (sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 || sw->at.succ_count != 2 ||
+        sw->at.case_count != 2 || !sw->at.cases || bb->preds.count != 2 ||
+        !read || read->op != IR_LOAD_OP || read->operand_count != 1 ||
+        read->result_count != 1 || !(read->at.flags & IR_F_TRIVIAL) ||
+        read->results[0] != sw->operands[0] || read->results[0]->uses != 1) return;
+    IrValue *slot = read->operands[0];
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP || slot->uses != 4 + ends[slot->id] ||
+        slot == e->f->self_from || read->results[0] == e->f->self_from) return;
+    IrInst *branch = slot->def->block->last;
+    if (branch->op != IR_COND_BR_OP || branch->at.succ_count != 2 || !branch->operand_count ||
+        branch->at.succs[0].block == branch->at.succs[1].block) return;
+    IrInst *make[2];
+    for (unsigned k = 0; k < 2; ++k) {
+        IrBlock *p = branch->at.succs[k].block;
+        IrInst *br = p->last, *store = br->prev;
+        if (p->preds.count != 1 || p == bb || p == e->f->blocks.items[0] ||
+            br->op != IR_BR_OP || br->at.succ_count != 1 || br->at.succs[0].block != bb ||
+            !store || store->op != IR_STORE_OP || store->operand_count != 2 ||
+            !(store->at.flags & IR_F_TRIVIAL) || store->operands[0]->ty != slot->ty ||
+            store->operands[1] != slot || store->operands[0]->uses != 1 ||
+            store->operands[0] == e->f->self_from) return;
+        make[k] = store->prev;
+        if (!make[k] || make[k]->op != IR_ENUM_OP || make[k]->result_count != 1 ||
+            make[k]->results[0] != store->operands[0] ||
+            !make[k]->at.decl || make[k]->operand_count > 1 ||
+            sw->at.succs[k].count || sw->at.succs[k].block->params.count) return;
+    }
+    if (make[0]->operand_count == make[1]->operand_count) return;
+    unsigned some = make[1]->operand_count;
+    unsigned edge = sw->at.cases[0].decl == make[some]->at.decl ? 0 : 1;
+    IrBlock *to = sw->at.succs[edge].block;
+    IrInst *root = to->first;
+    IrValue *payload = make[some]->operands[0];
+    if (sw->at.cases[edge].is_default || sw->at.cases[edge].decl != make[some]->at.decl ||
+        (!sw->at.cases[!edge].is_default && sw->at.cases[!edge].decl != make[!some]->at.decl) ||
+        to->preds.count != 1 || to == e->f->blocks.items[0] ||
+        root->op != IR_TAKE_ENUM_DATA_ADDR_OP || root->at.decl != make[some]->at.decl ||
+        root->operand_count != 1 || root->result_count != 1 ||
+        root->operands[0] != slot || root->results[0]->ty != payload->ty ||
+        root->results[0] == e->f->self_from || payload->is_addr || payload->own != IR_NONE) return;
+    const TlInfo *t = tl_info(e->cx, payload->ty, e->f->generics);
+    const TlInfo *outer = tl_info(e->cx, slot->ty, e->f->generics);
+    if (!t || !t->fixed || !t->is.known || !t->is.trivial || t->size <= 8 || t->is.address_only ||
+        t->addressable || !outer || !outer->fixed || !outer->is.known || !outer->is.trivial ||
+        outer->addressable || outer->is.address_only) return;
+    if (!index->users) *index = view_index(e);
+    IrValue *addr = root->results[0];
+    for (const ViewUse *u = index->users[addr->id]; u; u = u->next)
+        if (u->inst->op != IR_LOAD_OP || !(u->inst->at.flags & IR_F_TRIVIAL)) return;
+    for (const ViewUse *u = index->users[addr->id]; u; u = u->next) {
+        u->inst->operands[0] = slot;
+        ++slot->uses;
+        --addr->uses;
+    }
+    ir_remove(root);
+    slot->def->at.ty = slot->ty = payload->ty;
+    make[some]->next->operands[0] = payload;
+    ++payload->uses;
+    --make[some]->results[0]->uses;
+    ir_remove(make[some]);
+    ir_remove(make[!some]->next);
+    ir_remove(make[!some]);
+    --read->results[0]->uses;
+    ir_remove(read);
+    sw->op = IR_COND_BR_OP;
+    sw->operands[0] = branch->operands[0];
+    ++sw->operands[0]->uses;
+    sw->at = (IrAttrs){.succs = sw->at.succs, .succ_count = 2};
+    if (some != edge) {
+        IrSucc tmp = sw->at.succs[0];
+        sw->at.succs[0] = sw->at.succs[1];
+        sw->at.succs[1] = tmp;
+    }
 }
 
 void em_fold_enum_joins(EmFn *e, uint32_t *weights);
 void em_fold_enum_joins(EmFn *e, uint32_t *weights) {
     IrFunc *f = e->f;
+    uint32_t *ends = ONE_NEW_N(e->cx->scratch, uint32_t, f->value_count);
+    IrInst **loads = ONE_NEW_N(e->cx->scratch, IrInst *, f->value_count);
+    IrInst **last = ONE_NEW_N(e->cx->scratch, IrInst *, f->value_count);
+    for (uint32_t b = 0; b < f->blocks.count; ++b) {
+        for (IrInst *i = f->blocks.items[b]->last, *prev; i; i = prev) {
+            prev = i->prev;
+            if (i->op == IR_DEALLOC_STACK_OP && i->operand_count == 1) ++ends[i->operands[0]->id];
+            if (i->operand_count == 1 && (i->op == IR_DEALLOC_STACK_OP || i->op == IR_END_BORROW_OP))
+                last[i->operands[0]->id] = i;
+            if (i->op == IR_LOAD_OP && i->operand_count == 1 && i->result_count == 1 &&
+                (((i->at.flags & IR_F_TRIVIAL) && i->operands[0]->uses == 1) ||
+                 ((i->at.flags & IR_F_COPY) && i->operands[0]->def &&
+                  i->operands[0]->def->op == IR_STORE_BORROW_OP))) loads[i->operands[0]->id] = i;
+            if (i->result_count != 1 || i->results[0]->uses || i->results[0] == f->self_from) continue;
+            if ((i->op == IR_LOAD_OP && (i->at.flags & IR_F_TRIVIAL) && i->operand_count == 1 &&
+                 enum_local_part(e, i->operands[0])) || enum_local_part(e, i->results[0])) ir_remove(i);
+        }
+    }
+    for (uint32_t b = 0; b < f->blocks.count; ++b) {
+        for (IrInst *i = f->blocks.items[b]->first; i; i = i->next)
+            if (i->op == IR_STORE_BORROW_OP) borrow_word(e, i, last, loads);
+        IrInst *sw = f->blocks.items[b]->last;
+        if (sw->op != IR_SWITCH_ENUM_ADDR_OP || !sw->operand_count || !sw->prev) continue;
+        IrInst *store = sw->prev;
+        IrValue *slot = sw->operands[0];
+        if (store->op != IR_STORE_OP || store->operand_count != 2 || !(store->at.flags & IR_F_TRIVIAL) ||
+            store->operands[1] != slot || !slot->def || slot->def->op != IR_ALLOC_STACK_OP ||
+            slot->uses != 2 + ends[slot->id] || slot == f->self_from) continue;
+        IrValue *source = store->operands[0];
+        if (source->own != IR_NONE || source->is_addr || source->ty != slot->ty ||
+            !tl_enum(e->cx, slot->ty, f->generics)) continue;
+        bool explicit = true;
+        for (uint32_t k = 0; k < sw->at.succ_count; ++k)
+            if (sw->at.succs[k].count != sw->at.succs[k].block->params.count) explicit = false;
+        if (!explicit) continue;
+        sw->op = IR_SWITCH_ENUM_OP;
+        sw->operands[0] = source;
+        source->uses++;
+        slot->uses--;
+        ir_remove(store);
+    }
+    for (uint32_t b = 1; b < f->blocks.count; ++b)
+        omit_dead_payload(e, f->blocks.items[b]);
+    ViewIndex index = {0};
+    for (uint32_t b = 1; b < f->blocks.count; ++b)
+        enum_diamond(e, f->blocks.items[b], ends, &index);
+    index = (ViewIndex){0};
+    for (uint32_t b = 0; b < f->blocks.count; ++b)
+        enum_snapshot(e, f->blocks.items[b]->last, ends, loads, &index);
     uint32_t n = 1;
     for (uint32_t b = 1; b < f->blocks.count; ++b) {
         IrBlock *bb = f->blocks.items[b];
@@ -163,6 +678,9 @@ void em_fold_enum_joins(EmFn *e, uint32_t *weights) {
         weights[n] = weights[b];
         f->blocks.items[n++] = bb;
     }
+    /* Make implicit reference edges explicit only after eliminating
+     * known cases. The extra argument would hide a single-use take. */
+    for (uint32_t b = 0; b < n; ++b) enum_reference_edge(e, f->blocks.items[b]->last);
     if (n == f->blocks.count) return;
     f->blocks.count = n;
     for (uint32_t b = 0; b < n; ++b) f->blocks.items[b]->preds.count = 0;
@@ -178,8 +696,8 @@ void em_fold_enum_joins(EmFn *e, uint32_t *weights) {
  * of their only store. The destination is a pinned local, disjoint from
  * all value homes. Walk back only over adjacent builders, never over an
  * observer of the old bytes. Offsets are measured down from the frame. */
-static bool aggregate_temp(EmFn *e, const IrValue *v) {
-    if (v->is_addr || v->own != IR_NONE || v->uses != 1 || em_reg_of(e, v) || em_fp_reg_of(e, v))
+static bool aggregate_temp(EmFn *e, const IrValue *v, uint32_t uses) {
+    if (v->is_addr || v->own != IR_NONE || v->uses != uses || em_reg_of(e, v) || em_fp_reg_of(e, v))
         return false;
     const EmHome *h = e->homes + v->id;
     if (h->kind != EM_HOME_SLOT || !h->offset || (h->offset & EM_BUFFER) || !h->size || h->size > 64)
@@ -195,13 +713,21 @@ static const EmHome *aggregate_local(EmFn *e, const IrValue *addr) {
     return h->kind == EM_HOME_FRAME_ADDR && h->offset && !(h->offset & EM_BUFFER) ? h : NULL;
 }
 
+static bool external_address(EmFn *e, const IrValue *addr);
+
 static const IrInst *place_constructor(EmFn *e, const IrInst *at, const IrValue *v,
-                                       uint32_t offset, uint32_t size, unsigned depth) {
-    if (!at || v->def != at || depth > 8 ||
-        (at->op != IR_ENUM_OP && at->op != IR_STRUCT_OP && at->op != IR_TUPLE_OP) ||
-        !aggregate_temp(e, v)) return at;
+                                       uint32_t offset, uint32_t size, unsigned depth, bool scoped) {
+    if (!at || v->def != at || depth > 8 || !aggregate_temp(e, v, 1)) return at;
     EmHome *h = e->homes + v->id;
     if (h->size > size || !h->align || offset % h->align) return at;
+    /* Load directly into a payload or field before writing its tag or
+     * siblings. No intermediate copy or overlapping source is allowed. */
+    if (at->op == IR_LOAD_OP && depth && scoped && (at->at.flags & IR_F_TRIVIAL) &&
+        at->operand_count == 1 && external_address(e, at->operands[0])) {
+        h->offset = offset;
+        return at->prev;
+    }
+    if (at->op != IR_ENUM_OP && at->op != IR_STRUCT_OP && at->op != IR_TUPLE_OP) return at;
     h->offset = offset;
     const IrInst *prev = at->prev;
     for (uint32_t j = at->operand_count; j && prev; --j) {
@@ -211,16 +737,39 @@ static const IrInst *place_constructor(EmFn *e, const IrInst *at, const IrValue 
         if (at->op != IR_ENUM_OP &&
             !tl_field_offset(e->cx, v->ty, NULL, j - 1, e->f->generics, &off)) continue;
         if (off >= h->size || off >= offset) continue;
-        prev = place_constructor(e, prev, field, offset - off, h->size - off, depth + 1);
+        prev = place_constructor(e, prev, field, offset - off, h->size - off, depth + 1, scoped);
     }
     return prev;
 }
 
-/* A tag test or projection can read a local in place. A fixed deallocation
- * emits nothing, and no allocation can reuse its slot before this read. */
-static bool local_read(EmFn *e, const IrInst *i, const IrValue *v) {
+/* A scoped local cannot escape as a raw pointer. A store through one
+ * of these roots is therefore disjoint even when the copy is wide. */
+static bool external_address(EmFn *e, const IrValue *addr) {
+    for (unsigned n = 0; n < 8; ++n) {
+        const IrInst *d = addr->def;
+        if (!d) return addr->block == e->f->blocks.items[0];
+        if (d->op == IR_POINTER_TO_ADDRESS_OP) return true;
+        if (!d->operand_count || (d->op != IR_INDEX_ADDR_OP &&
+            d->op != IR_STRUCT_ELEMENT_ADDR_OP && d->op != IR_TUPLE_ELEMENT_ADDR_OP)) break;
+        addr = d->operands[0];
+    }
+    return false;
+}
+
+/* A tag test, projection or store can read a local in place. A fixed
+ * deallocation emits nothing. Cross only address arithmetic that can
+ * neither change the source nor reuse its slot. */
+static bool local_read(EmFn *e, const IrInst *i, const IrValue *v, bool scoped) {
     for (; i; i = i->next) {
         switch (i->op) {
+        case IR_BUILTIN_OP: {
+            IrBuiltin op = ir_find_builtin(i->at.text);
+            if (op != IR_BI_ADD && op != IR_BI_SUB && op != IR_BI_MUL) return false;
+            continue;
+        }
+        case IR_INTEGER_LITERAL_OP: case IR_INDEX_RAW_POINTER_OP:
+        case IR_POINTER_TO_ADDRESS_OP: case IR_INDEX_ADDR_OP:
+            continue;
         case IR_DEBUG_VALUE_OP: case IR_FIX_LIFETIME_OP:
         case IR_END_BORROW_OP: case IR_END_LIFETIME_OP:
             continue;
@@ -229,8 +778,9 @@ static bool local_read(EmFn *e, const IrInst *i, const IrValue *v) {
             return false;
         case IR_STORE_OP:
             if (i->operand_count != 2 || !(i->at.flags & IR_F_TRIVIAL) ||
-                !aggregate_local(e, i->operands[1])) return false;
-            return i->operands[0] == v;
+                i->operands[0] != v) return false;
+            return aggregate_local(e, i->operands[1]) ||
+                   (scoped && (external_address(e, i->operands[1]) || i->operands[1]->ty == v->ty));
         case IR_SWITCH_ENUM_OP: case IR_SELECT_ENUM_OP: case IR_UNCHECKED_ENUM_DATA_OP:
         case IR_STRUCT_EXTRACT_OP: case IR_TUPLE_EXTRACT_OP:
         case IR_DESTRUCTURE_STRUCT_OP: case IR_DESTRUCTURE_TUPLE_OP:
@@ -242,9 +792,48 @@ static bool local_read(EmFn *e, const IrInst *i, const IrValue *v) {
     return false;
 }
 
+static bool scalar_read(EmFn *e, const IrInst *p, const IrValue *v) {
+    return p && (p->op == IR_STRUCT_EXTRACT_OP || p->op == IR_TUPLE_EXTRACT_OP) &&
+           p->operand_count == 1 && p->operands[0] == v && p->result_count == 1 &&
+           p->results[0]->own == IR_NONE && em_reg_of(e, p->results[0]);
+}
+
+/* A straight-line edge with no arguments does not touch the frame.
+ * Read a wide local in place when all its consumers come before the
+ * next slot reuse. A fresh full-width store can reuse the same bytes. */
+static bool edge_read(EmFn *e, const IrInst *i, const IrValue *v) {
+    if (!v->uses || v->uses > 16) return false;
+    while (i && i->op == IR_DEALLOC_STACK_OP && i->operand_count == 1 &&
+           aggregate_local(e, i->operands[0])) i = i->next;
+    if (!i || i->op != IR_BR_OP || i->operand_count || i->at.succ_count != 1) return false;
+    const IrBlock *bb = i->at.succs[0].block;
+    if (!bb || !bb->first || bb == i->block || bb == e->f->blocks.items[0] || bb->params.count ||
+        bb->preds.count != 1 || bb->preds.items[0] != i->block) return false;
+    i = bb->first;
+    if (i->op == IR_ALLOC_STACK_OP && i->result_count == 1 && v->uses == 1 &&
+        i->next && i->next->op == IR_STORE_OP && i->next->operand_count == 2 &&
+        (i->next->at.flags & IR_F_TRIVIAL) && i->next->operands[0] == v &&
+        i->next->operands[1] == i->results[0] && i->results[0]->ty == v->ty)
+        return aggregate_local(e, i->results[0]) != NULL;
+    for (uint32_t k = 0; k < v->uses; ++k) {
+        uint32_t off;
+        if (!scalar_read(e, i, v) ||
+            !tl_field_offset(e->cx, v->ty, i->at.decl, i->at.index, e->f->generics, &off)) return false;
+        i = i->next;
+    }
+    return true;
+}
+
+/* A direct callee has no materialized pointer or stack effect. */
+static bool unplaced_function(EmFn *e, const IrInst *i) {
+    return i && i->op == IR_FUNCTION_REF_OP && i->result_count == 1 &&
+           e->homes[i->results[0]->id].kind == EM_HOME_NONE;
+}
+
 /* A take leaves the source uninitialized. The next store can read its
  * bytes directly, even across fixed deallocations, provided that there
  * is no intervening allocation or access which could reuse those bytes. */
+bool em_readonly_copy(EmFn *e, const Ty *t);
 static void place_local_take(EmFn *e, const IrInst *load, const uint32_t *groups) {
     const IrValue *addr = load->operands[0], *v = load->results[0];
     if (!groups || !groups[addr->id] || v->own != IR_OWNED ||
@@ -254,14 +843,40 @@ static void place_local_take(EmFn *e, const IrInst *load, const uint32_t *groups
     if (!h || !h->size || h->size > 64 || h->size != d->size || h->align < d->align ||
         d->kind != EM_HOME_SLOT || !d->offset || (d->offset & EM_BUFFER)) return;
     const IrInst *p = load->next;
-    while (p && (p->op == IR_END_BORROW_OP || p->op == IR_DEBUG_VALUE_OP ||
+    while (p && (p->op == IR_END_BORROW_OP || p->op == IR_DEBUG_VALUE_OP || unplaced_function(e, p) ||
                  (p->op == IR_DEALLOC_STACK_OP && p->operand_count && aggregate_local(e, p->operands[0]))))
         p = p->next;
+    /* An independent release can separate the pop from allocation of a
+     * new wrapper. Reuse the bytes only for an exact full-width field. */
+    if (p && p->prev && p->prev->op == IR_DEALLOC_STACK_OP && p->prev->operands[0] == addr && v->uses == 1) {
+        const IrInst *alloc = p;
+        while (alloc && alloc->op == IR_DESTROY_VALUE_OP && alloc->operand_count == 1 &&
+               alloc->operands[0]->own == IR_OWNED && e->homes[alloc->operands[0]->id].size == 8 &&
+               em_readonly_copy(e, alloc->operands[0]->ty)) alloc = alloc->next;
+        if (alloc && alloc->op == IR_ALLOC_STACK_OP && alloc->result_count == 1) {
+            const IrValue *dst = alloc->results[0];
+            const EmHome *base = aggregate_local(e, dst);
+            const IrInst *field = alloc->next;
+            if (!base || !groups[dst->id] || base->size != h->size || base->offset != h->offset ||
+                !field || field->op != IR_STRUCT_ELEMENT_ADDR_OP || field->operand_count != 1 ||
+                field->operands[0] != dst || field->result_count != 1 || field->results[0]->ty != v->ty) return;
+            const EmHome *to = e->homes + field->results[0]->id;
+            const IrInst *store = field->next;
+            if (to->kind == EM_HOME_FRAME_ADDR && to->offset == h->offset && to->size == d->size &&
+                store && store->op == IR_STORE_OP && store->operand_count == 2 &&
+                (store->at.flags & IR_F_INIT) && !(store->at.flags & IR_F_ASSIGN) &&
+                store->operands[0] == v && store->operands[1] == field->results[0] &&
+                em_readonly_copy(e, v->ty)) d->offset = h->offset;
+            return;
+        }
+    }
+    /* A fresh fixed destination cannot clobber the retired source. */
+    if (p && p->op == IR_ALLOC_STACK_OP && p->result_count == 1 && p->next &&
+        p->next->op == IR_STORE_OP && p->next->operand_count == 2 && (p->next->at.flags & IR_F_INIT) &&
+        p->next->operands[1] == p->results[0] && aggregate_local(e, p->results[0])) p = p->next;
     /* A scalar field read does not mutate or expose the bytes. */
     uint32_t uses = 1;
-    while (p && (p->op == IR_STRUCT_EXTRACT_OP || p->op == IR_TUPLE_EXTRACT_OP) &&
-           p->operand_count == 1 && p->operands[0] == v && p->result_count == 1 &&
-           p->results[0]->own == IR_NONE && em_reg_of(e, p->results[0])) {
+    while (scalar_read(e, p, v)) {
         ++uses;
         p = p->next;
     }
@@ -280,10 +895,11 @@ static void place_local_take(EmFn *e, const IrInst *load, const uint32_t *groups
 /* A fresh fixed allocation emits no code. A copy immediately initializing
  * it can produce its owned bytes there. Keep the actual copy (including
  * retains) in place and only elide the following bitwise take. */
+bool em_readonly_copy(EmFn *e, const Ty *t);
 static void place_initial_copy(EmFn *e, const IrInst *store, const uint32_t *groups) {
     const IrValue *v = store->operands[0], *addr = store->operands[1];
     const IrInst *d = v->def;
-    if (!d || !groups || !groups[addr->id] || v->uses != 1 || v->own != IR_OWNED ||
+    if (!d || !groups || v->own != IR_OWNED ||
         v->is_addr || (d->op != IR_LOAD_OP && d->op != IR_COPY_VALUE_OP && d->op != IR_ENUM_OP) ||
         em_reg_of(e, v) || em_fp_reg_of(e, v)) return;
     const EmHome *h = aggregate_local(e, addr);
@@ -292,19 +908,427 @@ static void place_initial_copy(EmFn *e, const IrInst *store, const uint32_t *gro
         h->align < value->align ||
         value->kind != EM_HOME_SLOT || !value->offset || (value->offset & EM_BUFFER)) return;
     const IrInst *p = store->prev;
+    /* Reading trivial fields into registers leaves the copy intact.
+     * A dedicated home is available as soon as it is allocated. */
+    if (h->size <= 8 && (!groups[addr->id] || v->uses != 1)) return;
+    uint32_t uses = 1;
+    while (scalar_read(e, p, v)) {
+        ++uses;
+        p = p->prev;
+    }
+    if (v->uses != uses || (!groups[addr->id] &&
+        (d->op != IR_COPY_VALUE_OP || d->prev != addr->def))) return;
     bool fresh = false;
     while (p && p->op == IR_ALLOC_STACK_OP && p->result_count == 1 && aggregate_local(e, p->results[0])) {
         if (p == addr->def) fresh = true;
         p = p->prev;
     }
+    while (unplaced_function(e, p)) p = p->prev;
     if (p != d || (!fresh && d->prev != addr->def)) return;
     const TlInfo *t = tl_info(e->cx, v->ty, e->f->generics);
-    if (t && t->is.known && t->fixed && t->takable && !t->is.address_only &&
-        !t->addressable && t->size == value->size) value->offset = h->offset;
+    if (!t || !t->is.known || !t->fixed || !t->takable || t->is.address_only ||
+        t->addressable || t->size != value->size) return;
+    value->offset = h->offset;
+    /* A single-use parameter can arrive directly in the first local to
+     * occupy these bytes. The owning copy still performs its retain. */
+    if (d->op != IR_COPY_VALUE_OP || d->operand_count != 1 || d->block != e->f->blocks.items[0] ||
+        groups[addr->id] != addr->id + 1 || h->size <= 8 || v->uses != 1) return;
+    const IrValue *src = d->operands[0];
+    EmHome *arg = e->homes + src->id;
+    if (!src->def && src->block == d->block && src->own == IR_GUARANTEED && src->uses == 1 &&
+        !src->is_addr && src->ty == v->ty && !em_reg_of(e, src) && !em_fp_reg_of(e, src) &&
+        arg->kind == EM_HOME_SLOT && arg->offset && !(arg->offset & EM_BUFFER) &&
+        arg->size == h->size && arg->align <= h->align && em_readonly_copy(e, v->ty))
+        arg->offset = h->offset;
+}
+
+/* The emitter also accepts functions without cached predecessor lists. */
+static ViewIndex view_index(EmFn *e) {
+    Arena *a = e->cx->scratch;
+    ViewUse **all = ONE_NEW_N(a, ViewUse *, e->f->value_count);
+    ViewUse **preds = ONE_NEW_N(a, ViewUse *, e->f->block_count);
+    for (uint32_t b = 0; b < e->f->blocks.count; ++b) {
+        for (const IrInst *i = e->f->blocks.items[b]->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->at.succ_count; ++k) {
+                uint32_t dest = i->at.succs[k].block->id;
+                ViewUse *u = ONE_NEW(a, ViewUse);
+                *u = (ViewUse){i, k, preds[dest]};
+                preds[dest] = u;
+            }
+            for (uint32_t k = 0; k < i->operand_count; ++k) {
+                const IrValue *v = i->operands[k];
+                if (!v->is_addr && v->def && v->own != IR_OWNED &&
+                    !(i->op == IR_STORE_OP && v->def->op == IR_LOAD_OP)) continue;
+                ViewUse *u = ONE_NEW(a, ViewUse);
+                *u = (ViewUse){i, k, all[v->id]};
+                all[v->id] = u;
+            }
+        }
+    }
+    return (ViewIndex){all, preds};
+}
+
+/* These records copy by retaining their strong fields. Exclude storage
+ * requiring a copy witness or a change to the bits of the source. */
+static bool plain_record(EmFn *e, const Ty *ty, unsigned depth) {
+    const TlInfo *t = tl_info(e->cx, ty, e->f->generics);
+    if (!t || !t->is.known || !t->fixed || !t->is.copyable || t->is.address_only ||
+        t->raw_layout || t->addressable || !t->takable) return false;
+    if (t->is.trivial) return true;
+    if (ty_is(ty, TY_REF)) return false;
+    if (ty_is(ty, TY_LFUNC))
+        return ty->as.lfunc->rep == IR_REP_THICK && t->size == 16;
+    if (t->size == 8 && (t->is.single_ref ||
+        (ty_is(ty, TY_BUILTIN) && sv_eq_cstr(ty->as.builtin, "BridgeObject")))) return true;
+    if (depth == 6 || !(ty_is(ty, TY_TUPLE) ||
+                         (ty_is(ty, TY_NOMINAL) && ty_decl(ty)->kind == DCL_STRUCT))) return false;
+    const Ty *const *parts;
+    uint32_t count;
+    if (!tl_parts(e->cx, ty, e->f->generics, &parts, &count) || !count || count > 16) return false;
+    for (uint32_t k = 0; k < count; ++k)
+        if (!plain_record(e, parts[k], depth + 1)) return false;
+    return true;
+}
+
+/* A word read through a raw pointer cannot make the address escape if
+ * both casts feed just that read and the read stays inside the field. */
+static bool record_bits(EmFn *e, ViewUse **uses, const IrInst *i) {
+    const IrInst *cast = i->next;
+    if (i->result_count != 1 || i->results[0]->uses != 1 ||
+        !cast || cast->op != IR_POINTER_TO_ADDRESS_OP || cast->operands[0] != i->results[0] ||
+        cast->result_count != 1) return false;
+    const ViewUse *u = uses[cast->results[0]->id];
+    if (!u || u->next || u->inst->op != IR_LOAD_OP || !(u->inst->at.flags & IR_F_TRIVIAL)) return false;
+    const TlInfo *field = tl_info(e->cx, i->operands[0]->ty, e->f->generics);
+    const TlInfo *bits = tl_info(e->cx, cast->results[0]->ty, e->f->generics);
+    return field && field->is.known && field->fixed && bits && bits->is.known &&
+           bits->fixed && bits->size <= field->size;
+}
+
+/* Account for the entire modifying access at its start. Nothing can
+ * read the source between the yield, the store and the end of access. */
+static bool record_modify(EmFn *e, const ViewUse *u) {
+    const IrInst *i = u->inst, *store = i->next, *end = store ? store->next : NULL;
+    if (!u->operand || u->operand >= ir_own_operands(i) || i->result_count != 2 ||
+        i->results[0]->uses != 1 || i->results[1]->uses != 1 ||
+        !store || store->op != IR_STORE_OP || store->operands[1] != i->results[0] ||
+        !end || end->op != IR_END_APPLY_OP || end->operands[0] != i->results[1]) return false;
+    const AbiCall *c = em_call_plan(e, i);
+    if (!c || !c->applied || !c->resume || c->is_c || c->is_async || c->may_throw) return false;
+    const IrSlotTy *arg = ir_arg_slot(c->applied, u->operand - 1);
+    return arg && arg->conv == IR_INDIRECT_INOUT;
+}
+
+/* Only the root of a copy may be initialized or destroyed. Its fields
+ * are read-only. For the source, writes are checked within the window.
+ * Neither address may escape through a projection. */
+static bool record_uses(EmFn *e, ViewUse **uses, const IrValue *addr, const IrInst *init, unsigned depth) {
+    if (depth == 8 || addr->uses > 64) return false;
+    for (const ViewUse *u = uses[addr->id]; u; u = u->next) {
+        const IrInst *i = u->inst;
+        if (!depth && (i == init || i->op == IR_DEALLOC_STACK_OP || i->op == IR_DESTROY_ADDR_OP)) continue;
+        if (!init && ((i->op == IR_STORE_OP && u->operand == 1) || i->op == IR_LOAD_OP)) continue;
+        if (!init && i->op == IR_IS_UNIQUE_OP) continue;
+        if (!init && i->op == IR_ADDRESS_TO_POINTER_OP && record_bits(e, uses, i)) continue;
+        if (!init && i->op == IR_BEGIN_APPLY_OP && record_modify(e, u)) continue;
+        if (i->op == IR_LOAD_BORROW_OP ||
+            ((i->op == IR_LOAD_OP || i->op == IR_COPY_ADDR_OP) && !u->operand &&
+             !(i->at.flags & IR_F_TAKE))) continue;
+        if ((i->op != IR_STRUCT_ELEMENT_ADDR_OP && i->op != IR_TUPLE_ELEMENT_ADDR_OP) ||
+            i->result_count != 1 || !record_uses(e, uses, i->results[0], init, depth + 1)) return false;
+    }
+    return true;
+}
+
+static const IrValue *record_base(const IrValue *v) {
+    while (v->def && (v->def->op == IR_STRUCT_ELEMENT_ADDR_OP || v->def->op == IR_TUPLE_ELEMENT_ADDR_OP))
+        v = v->def->operands[0];
+    return v;
+}
+
+/* The original and the copy retain independent ownership. Share their
+ * bytes only while the original local is unchanged on every path. */
+static bool record_window(const IrInst *start, const IrValue *src, const IrValue *dst) {
+    const IrBlock *work[32] = {start->block};
+    uint32_t n = 1, budget = 384;
+    bool ended = false;
+    for (uint32_t b = 0; b < n; ++b) {
+        const IrBlock *bb = work[b];
+        const IrInst *i = b ? bb->first : start->next;
+        for (; i; i = i->next) {
+            if (!budget--) return false;
+            if (i->op == (dst->is_addr ? IR_DEALLOC_STACK_OP : IR_DESTROY_VALUE_OP) && i->operands[0] == dst) {
+                ended = true;
+                break;
+            }
+            if (i->op == IR_BEGIN_APPLY_OP) {
+                for (uint32_t k = 1; k < i->operand_count; ++k)
+                    if (i->operands[k]->is_addr && record_base(i->operands[k]) == src) return false;
+            }
+            if ((i->op == IR_STORE_OP && record_base(i->operands[1]) == src) ||
+                (i->op == IR_LOAD_OP && (i->at.flags & IR_F_TAKE) && record_base(i->operands[0]) == src) ||
+                ((i->op == IR_DEALLOC_STACK_OP || i->op == IR_DESTROY_ADDR_OP) && i->operands[0] == src))
+                return false;
+        }
+        if (i) continue;
+        if (bb->last->op == IR_UNREACHABLE_OP) continue;
+        if (!bb->last->at.succ_count) return false;
+        for (uint32_t k = 0; k < bb->last->at.succ_count; ++k) {
+            const IrBlock *to = bb->last->at.succs[k].block;
+            if (to == start->block) return false;
+            uint32_t j = 0;
+            while (j < n && work[j] != to) ++j;
+            if (j < n) continue;
+            if (n == 32) return false;
+            work[n++] = to;
+        }
+    }
+    return ended;
+}
+
+static bool view_arg(EmFn *e, const ViewUse *u, bool address) {
+    const IrInst *i = u->inst;
+    if (i->op != IR_APPLY_OP || !u->operand || u->operand >= ir_own_operands(i) ||
+        em_can_fold_literal_apply(e, i)) return false;
+    const AbiCall *c = em_call_plan(e, i);
+    if (!c || !c->applied || c->is_c || c->is_async || c->may_throw) return false;
+    const IrSlotTy *param = ir_arg_slot(c->applied, u->operand - 1);
+    return param && param->conv == (address ? IR_INDIRECT_IN_GUARANTEED : IR_IN_GUARANTEED);
+}
+
+static bool record_value(EmFn *e, const ViewUse *u) {
+    for (; u; u = u->next) {
+        if (u->inst->op != IR_BEGIN_BORROW_OP && u->inst->op != IR_DESTROY_VALUE_OP &&
+            !view_arg(e, u, false)) return false;
+    }
+    return true;
+}
+
+/* A result slot first initialized by a take can hold the temporary
+ * itself. Follow full-width field initializers backwards through fresh
+ * wrappers. The frame walk also checks that the outer slot was already
+ * live when each temporary was allocated. */
+static uint32_t *record_moves(EmFn *e, const IrInst *store, const uint32_t *groups,
+                              const bool *passed, uint32_t *sources) {
+    const IrValue *dst = store->operands[1];
+    const EmHome *h = aggregate_local(e, dst);
+    if (!h || h->size <= 8 || h->size > 64 || !groups[dst->id] || passed[dst->id] ||
+        dst->uses != 3 || dst == e->f->self_from) return sources;
+    /* All three uses must occur here, in order, with no earlier access
+     * or outstanding projection of the uninitialized outer slot. */
+    bool taken = false;
+    const IrInst *p = store->next;
+    unsigned limit = 32;
+    for (; p && limit; p = p->next, --limit) {
+        if (p->operand_count != 1 || p->operands[0] != dst) continue;
+        if (taken && p->op == IR_DEALLOC_STACK_OP) break;
+        if (taken || p->op != IR_LOAD_OP || !(p->at.flags & IR_F_TAKE)) return sources;
+        taken = true;
+    }
+    if (!p || !limit) return sources;
+    const IrInst *at = store;
+    for (unsigned depth = 0; depth < 8; ++depth) {
+        const IrValue *v = store->operands[0];
+        const IrInst *load = v->def;
+        if (!load || load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TAKE) ||
+            (load->at.flags & IR_F_COPY) || load->operand_count != 1 || v->uses != 1 ||
+            v->own != IR_OWNED || v->is_addr || v == e->f->self_from ||
+            em_reg_of(e, v) || em_fp_reg_of(e, v)) break;
+        const IrValue *src = load->operands[0];
+        const EmHome *a = aggregate_local(e, src), *d = e->homes + v->id;
+        if (!a || src == dst || src == e->f->self_from || !groups[src->id] || passed[src->id] ||
+            (sources && sources[src->id]) || a->size != h->size || a->align != h->align ||
+            d->kind != EM_HOME_SLOT || !d->offset || (d->offset & EM_BUFFER) ||
+            d->size != a->size || d->align > a->align || src->ty != v->ty ||
+            v->ty != store->operands[1]->ty || !plain_record(e, src->ty, 0)) break;
+        p = at->prev;
+        while (p && (p->op == IR_END_BORROW_OP || p->op == IR_DEBUG_VALUE_OP ||
+                     p->op == IR_DESTROY_VALUE_OP)) p = p->prev;
+        if (!p || p->op != IR_DEALLOC_STACK_OP || p->operand_count != 1 ||
+            p->operands[0] != src || p->prev != load) break;
+        if (!sources) sources = ONE_NEW_N(e->cx->scratch, uint32_t, e->f->value_count);
+        sources[src->id] = dst->id + 1;
+        sources[v->id] = src->id + 1;
+
+        store = load->prev;
+        if (!store || store->op != IR_STORE_OP || store->operand_count != 2 ||
+            !(store->at.flags & IR_F_INIT) || (store->at.flags & IR_F_ASSIGN)) break;
+        const IrValue *field = store->operands[1];
+        const IrInst *project = field->def;
+        uint32_t off;
+        if (!project || project != store->prev || project->prev != src->def ||
+            (project->op != IR_STRUCT_ELEMENT_ADDR_OP && project->op != IR_TUPLE_ELEMENT_ADDR_OP) ||
+            project->operand_count != 1 || project->operands[0] != src || field->uses != 1 ||
+            !tl_field_offset(e->cx, src->ty, project->at.decl, project->at.index, e->f->generics, &off) ||
+            off) break;
+        at = src->def;
+    }
+    return sources;
+}
+
+uint32_t *em_record_sources(EmFn *e, const uint32_t *groups, const bool *passed);
+uint32_t *em_record_sources(EmFn *e, const uint32_t *groups, const bool *passed) {
+    uint32_t *sources = NULL;
+    ViewUse **uses = NULL;
+    for (uint32_t b = 0; b < e->f->blocks.count; ++b) {
+        for (const IrInst *i = e->f->blocks.items[b]->first; i; i = i->next) {
+            const IrValue *src, *dst;
+            if (i->op == IR_LOAD_OP && (i->at.flags & IR_F_COPY) && !(i->at.flags & IR_F_TAKE) &&
+                i->operand_count == 1 && i->result_count == 1) {
+                src = i->operands[0];
+                dst = i->results[0];
+                if (dst->is_addr || dst->own != IR_OWNED || dst->uses < 2 || dst->uses > 8 ||
+                    dst == e->f->self_from) continue;
+            } else {
+                if ((i->op != IR_STORE_OP && i->op != IR_COPY_ADDR_OP) || i->operand_count != 2 ||
+                    !(i->at.flags & IR_F_INIT) || (i->at.flags & (IR_F_TAKE | IR_F_ASSIGN))) continue;
+                src = i->operands[0];
+                dst = i->operands[1];
+                if (i->op == IR_STORE_OP && src->def && src->def->op == IR_LOAD_OP &&
+                    (src->def->at.flags & IR_F_TAKE)) {
+                    sources = record_moves(e, i, groups, passed, sources);
+                    continue;
+                }
+                if (!aggregate_local(e, dst) || !groups[dst->id] || passed[dst->id] ||
+                    dst->def != i->prev || dst == e->f->self_from) continue;
+            }
+            if (i->op == IR_STORE_OP) {
+                const IrInst *d = src->def;
+                if (src->uses != 1 || !d || d->op != IR_LOAD_OP || !(d->at.flags & IR_F_COPY) ||
+                    (d->at.flags & IR_F_TAKE) || d->operand_count != 1 || src == e->f->self_from) continue;
+                const IrInst *p = i->prev;
+                while (p && p->op == IR_ALLOC_STACK_OP) p = p->prev;
+                if (p != d) continue;
+                src = d->operands[0];
+            }
+            const EmHome *h = aggregate_local(e, src);
+            if (!h || h->size <= 8 || h->size > 64 || src == dst || src->ty != dst->ty ||
+                (dst->is_addr && (!groups[src->id] || passed[src->id])) ||
+                src == e->f->self_from || !plain_record(e, src->ty, 0)) continue;
+            if (!uses) uses = view_index(e).users;
+            if (dst->is_addr ? !record_uses(e, uses, dst, i, 0) : !record_value(e, uses[dst->id])) continue;
+            if (!record_uses(e, uses, src, NULL, 0) || !record_window(i, src, dst)) continue;
+            if (!sources) sources = ONE_NEW_N(e->cx->scratch, uint32_t, e->f->value_count);
+            sources[dst->id] = src->id + 1;
+        }
+    }
+    return sources;
+}
+
+static bool view_reader(EmFn *e, const ViewUse *u) {
+    const IrInst *i = u->inst;
+    if (i->op == IR_DEALLOC_STACK_OP) return true;
+    if (i->op == IR_LOAD_OP) return (i->at.flags & IR_F_TRIVIAL) != 0;
+    return view_arg(e, u, true);
+}
+
+/* A case parameter or a load stored on separate edges may use its
+ * source bytes until the local is written or popped. Walk backwards
+ * from every reader to the case entry or defining load,
+ * including the lifetime of a fresh, read-only local initialized from it.
+ * Reject any other way of observing or modifying the source address. */
+static void place_case_view(EmFn *e, const IrValue *slot, const IrValue *value,
+                            const uint32_t *groups, ViewIndex index) {
+    const EmHome *h = e->homes + slot->id;
+    ViewUse **uses = index.users;
+    const IrValue *copy = NULL;
+    const IrBlock *work[64];
+    uint32_t n = 0;
+    bool stored = value->def != NULL;
+    for (const ViewUse *u = uses[slot->id]; u; u = u->next) {
+        const IrInst *i = u->inst;
+        if (i->op == IR_LOAD_OP && (i->at.flags & IR_F_TRIVIAL)) continue;
+        if (i->op == IR_STORE_OP && u->operand == 1 && (i->at.flags & IR_F_TRIVIAL)) continue;
+        if (stored && (i->op == IR_SWITCH_ENUM_ADDR_OP ||
+            (i->op == IR_ENUM_DATA_ADDR_OP && record_uses(e, uses, i->results[0], i, 1)))) continue;
+        if (i->op != IR_DEALLOC_STACK_OP) return;
+    }
+    for (const ViewUse *u = uses[value->id]; u; u = u->next) {
+        const IrInst *i = u->inst;
+        if (n == 64) return;
+        work[n++] = i->block;
+        if (stored) {
+            if (i->op != IR_STORE_OP || i->operand_count != 2) return;
+            const IrValue *to = i->operands[1];
+            if (u->operand || !(i->at.flags & IR_F_TRIVIAL) ||
+                (!external_address(e, to) && !(to->def && to->def->op == IR_BEGIN_APPLY_OP))) return;
+            continue;
+        }
+        if (i->op == IR_STRUCT_EXTRACT_OP || i->op == IR_TUPLE_EXTRACT_OP) continue;
+        if (copy || i->op != IR_STORE_OP || u->operand || !(i->at.flags & IR_F_TRIVIAL)) return;
+        copy = i->operands[1];
+        if (!groups[copy->id] || !aggregate_local(e, copy) || i->prev != copy->def ||
+            copy->ty != value->ty || copy == slot || copy == e->f->self_from ||
+            e->homes[copy->id].align > h->align) return;
+        for (const ViewUse *v = uses[copy->id]; v; v = v->next) {
+            if (v->inst == i) continue;
+            if (!view_reader(e, v) || n == 64) return;
+            work[n++] = v->inst->block;
+        }
+    }
+    if (stored && value->uses != n) return;
+    for (uint32_t b = 0; b < n; ++b) {
+        const IrBlock *bb = work[b];
+        for (const ViewUse *u = uses[slot->id]; u; u = u->next)
+            if (u->inst->block == bb &&
+                (u->inst->op == IR_STORE_OP || u->inst->op == IR_DEALLOC_STACK_OP)) return;
+        if (bb == value->block) continue;
+        if (!index.preds[bb->id] || bb == e->f->blocks.items[0]) return;
+        for (const ViewUse *u = index.preds[bb->id]; u; u = u->next) {
+            const IrBlock *pred = u->inst->block;
+            uint32_t j = 0;
+            while (j < n && work[j] != pred) ++j;
+            if (j < n) continue;
+            if (n == 64) return;
+            work[n++] = pred;
+        }
+    }
+    e->homes[value->id].offset = h->offset;
+    if (copy) e->homes[copy->id].offset = h->offset;
+}
+
+static void place_case_views(EmFn *e, const uint32_t *groups) {
+    if (!groups) return;
+    ViewIndex index = {0};
+    for (uint32_t b = 0; b < e->f->blocks.count; ++b) {
+        for (const IrInst *i = e->f->blocks.items[b]->first; i; i = i->next) {
+            if (i->op != IR_LOAD_OP || !(i->at.flags & IR_F_TRIVIAL)) continue;
+            const IrValue *v = i->results[0], *slot = i->operands[0];
+            const EmHome *h = aggregate_local(e, slot);
+            if (!h || !groups[slot->id] || h->size <= 8 || slot == e->f->self_from ||
+                slot->uses > 64 || v->uses < 2 || v == e->f->self_from ||
+                !aggregate_temp(e, v, v->uses) || v->ty != slot->ty) continue;
+            if (!index.users) index = view_index(e);
+            place_case_view(e, slot, v, groups, index);
+        }
+        const IrInst *sw = e->f->blocks.items[b]->last;
+        if (sw->op != IR_SWITCH_ENUM_OP || !sw->operand_count || !sw->at.cases ||
+            sw->at.case_count != sw->at.succ_count || !aggregate_temp(e, sw->operands[0], 1)) continue;
+        const IrInst *load = sw->prev;
+        if (!load || load != sw->operands[0]->def || load->op != IR_LOAD_OP ||
+            !(load->at.flags & IR_F_TRIVIAL)) continue;
+        const IrValue *slot = load->operands[0];
+        const EmHome *h = aggregate_local(e, slot);
+        if (!h || !groups[slot->id] || h->size <= 8 || slot == e->f->self_from || slot->uses > 64) continue;
+        const TlEnum *en = tl_enum(e->cx, slot->ty, e->f->generics);
+        if (!en) continue;
+        for (uint32_t k = 0; k < sw->at.succ_count; ++k) {
+            const IrSucc *edge = &sw->at.succs[k];
+            if (edge->count || edge->block->params.count != 1 ||
+                edge->block == e->f->blocks.items[0] || sw->at.cases[k].is_default) continue;
+            const IrValue *v = edge->block->params.items[0];
+            if (!v->uses || v == e->f->self_from || !aggregate_temp(e, v, v->uses) ||
+                h->size < e->homes[v->id].size || h->align < e->homes[v->id].align ||
+                !enum_plain_payload(e, en, sw->at.cases[k].decl)) continue;
+            if (!index.users) index = view_index(e);
+            if (!index.preds[edge->block->id]->next) place_case_view(e, slot, v, groups, index);
+        }
+    }
 }
 
 void em_place_aggregates(EmFn *e, const uint32_t *groups);
 void em_place_aggregates(EmFn *e, const uint32_t *groups) {
+    place_case_views(e, groups);
     for (uint32_t b = 0; b < e->f->blocks.count; ++b) {
         for (const IrInst *i = e->f->blocks.items[b]->first; i; i = i->next) {
             if (i->op == IR_STORE_OP && i->operand_count == 2 && (i->at.flags & IR_F_INIT) &&
@@ -319,19 +1343,40 @@ void em_place_aggregates(EmFn *e, const uint32_t *groups) {
                 /* A full-width trivial load immediately stored to a scoped
                  * allocation can use its destination as the result buffer.
                  * A valid source cannot partially overlap the entire local.
-                 * Exclude exposed addresses and all intervening operations. */
-                if (groups && groups[i->operands[1]->id] && h->size > 8 &&
+                 * The immediately following tag test may use the same
+                 * bytes since there is no intervening write. */
+                bool scoped = groups && groups[i->operands[1]->id];
+                const IrInst *next = i->next;
+                while (next && (next->op == IR_END_BORROW_OP || next->op == IR_DEBUG_VALUE_OP ||
+                                next->op == IR_FIX_LIFETIME_OP || next->op == IR_END_LIFETIME_OP))
+                    next = next->next;
+                bool tested = next && next->op == IR_SWITCH_ENUM_OP &&
+                              next->operand_count == 1 && next->operands[0] == v;
+                if (scoped && h->size > 8 &&
                     v->def && v->def == i->prev && v->def->op == IR_LOAD_OP &&
                     v->def->operand_count == 1 && !aggregate_local(e, v->def->operands[0]) &&
-                    (v->def->at.flags & IR_F_TRIVIAL) && aggregate_temp(e, v))
+                    (v->def->at.flags & IR_F_TRIVIAL) && aggregate_temp(e, v, tested ? 2 : 1))
                     e->homes[v->id].offset = h->offset;
-                else
-                    place_constructor(e, i->prev, v, h->offset, h->size, 0);
+                else {
+                    /* A fresh local has no observers before allocation.
+                     * Address projections do not end a previous lifetime
+                     * or touch the bytes of a reused slot. */
+                    const IrInst *p = i->prev;
+                    const IrValue *dst = i->operands[1];
+                    if (scoped && p == dst->def) {
+                        p = p->prev;
+                        while (p && (p->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                                     p->op == IR_TUPLE_ELEMENT_ADDR_OP)) p = p->prev;
+                    }
+                    place_constructor(e, p, v, h->offset, h->size, 0, scoped);
+                }
             } else if (i->op == IR_LOAD_OP && i->operand_count == 1 && i->result_count == 1) {
                 const EmHome *h = aggregate_local(e, i->operands[0]);
                 const IrValue *v = i->results[0];
-                if (h && h->size == e->homes[v->id].size && aggregate_temp(e, v) &&
-                    local_read(e, i->next, v))
+                bool scoped = groups && groups[i->operands[0]->id];
+                if (h && h->size == e->homes[v->id].size && aggregate_temp(e, v, v->uses) &&
+                    ((v->uses == 1 && local_read(e, i->next, v, scoped)) ||
+                     (scoped && h->size > 8 && edge_read(e, i->next, v))))
                     e->homes[v->id].offset = h->offset;
             }
         }
@@ -819,6 +1864,17 @@ static bool ev_outline_analyze(EmFn *e, const Ty *t, bool in_enum, uint32_t dept
     return true;
 }
 
+/* Reuse the same recursive checks as outlining. Forbid any component
+ * needing a writeback, even if it occurs outside an enum payload. */
+bool em_readonly_copy(EmFn *e, const Ty *t);
+bool em_readonly_copy(EmFn *e, const Ty *t) {
+    const TlInfo *info = tl_info(e->cx, t, e->f->generics);
+    if (!info || !info->is.known || !info->fixed || !info->takable ||
+        info->is.address_only || info->addressable) return false;
+    EvOutlineStats stats = {0};
+    return ev_outline_analyze(e, t, true, 0, &stats);
+}
+
 typedef struct EvBuf {
     char data[1024];
     uint32_t len;
@@ -1225,6 +2281,11 @@ static EmValueOp addr_op(const IrInst *i) {
 }
 
 bool em_op_copy_addr(EmFn *e, const IrInst *i) {
+    const IrValue *src = i->operands[0], *dst = i->operands[1];
+    const EmHome *a = aggregate_local(e, src), *b = aggregate_local(e, dst);
+    if (a && b && src != dst && a->offset == b->offset && a->size == b->size &&
+        src->ty == dst->ty && addr_op(i) == EM_COPY && em_readonly_copy(e, src->ty))
+        return count_all(e, true, src->ty, em_home(e, src), NULL) && em_ok(e);
     em_get_addr(e, 0, i->operands[1]);
     em_get_addr(e, 1, i->operands[0]);
     return em_value_op(e, addr_op(i), i->operands[0]->ty, (EmMem){0, 0}, (EmMem){1, 0}) && em_ok(e);

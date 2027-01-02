@@ -1607,8 +1607,14 @@ static uint32_t scan_written_callee_saved(const uint32_t *words, int n) {
     return mask;
 }
 
+typedef struct {
+    uint64_t object;
+    unsigned count, pair_call;
+} RefCalls;
+
 static bool exec_concrete(const uint32_t *words, int n, const uint64_t args[8],
-                          bool check_saves, unsigned call_args, uint64_t *out_x0, uint64_t *out_x1,
+                          bool check_saves, unsigned call_args, const RefCalls *refs,
+                          uint64_t *out_x0, uint64_t *out_x1,
                           bool *out_trapped, char *why, size_t cap) {
     pm_term_reset();
     PmArmState *s = malloc(sizeof *s);
@@ -1634,6 +1640,7 @@ static bool exec_concrete(const uint32_t *words, int n, const uint64_t args[8],
     *out_x0 = 0;
     *out_x1 = 0;
     int pc = 0, steps = 0;
+    unsigned calls = 0;
     bool ok = true;
     while (steps++ < 20000) {
         if (pc < 0 || pc >= n) {
@@ -1660,10 +1667,38 @@ static bool exec_concrete(const uint32_t *words, int n, const uint64_t args[8],
             }
             /* Mix arguments in order before clobbering the volatile registers. */
             uint64_t a0 = 0;
-            if (!eval_u64(s->x[0], &a0)) {
+            if (!call_args) {
+                /* The four-word fixture passes one indirect argument
+                 * and no scalars. Check every byte before the call. */
+                int64_t off;
+                if (!pm_stack_offset(s->x[0], &off) || off < sp_off || off < -PM_BELOW || off > -32) {
+                    snprintf(why, cap, "invalid indirect argument");
+                    ok = false;
+                    break;
+                }
+                for (int j = 0; j < 4; ++j) {
+                    uint64_t word;
+                    if (!eval_u64(pm_arm_load(s, off + 8 * j, 8), &word) || word != args[j & 1]) {
+                        snprintf(why, cap, "wrong indirect word %d", j);
+                        ok = false;
+                        break;
+                    }
+                }
+                if (!ok) break;
+            } else if (!eval_u64(s->x[0], &a0)) {
                 snprintf(why, cap, "non-concrete x0 at call");
                 ok = false;
                 break;
+            }
+            if (refs) {
+                ++calls;
+                uint64_t second;
+                if (a0 != refs->object || (calls == refs->pair_call &&
+                    (!eval_u64(s->x[1], &second) || second != args[1]))) {
+                    snprintf(why, cap, "wrong reference or payload at call %u", calls);
+                    ok = false;
+                    break;
+                }
             }
             for (unsigned j = 1; j < call_args; ++j) {
                 uint64_t arg;
@@ -1768,6 +1803,10 @@ static bool exec_concrete(const uint32_t *words, int n, const uint64_t args[8],
         snprintf(why, cap, "unexpected step kind %d at pc %d", (int)st.kind, pc);
         ok = false;
         break;
+    }
+    if (ok && refs && calls != refs->count) {
+        snprintf(why, cap, "expected %u reference calls, saw %u", refs->count, calls);
+        ok = false;
     }
     if (ok && steps >= 20000) {
         snprintf(why, cap, "execution hit step limit");
@@ -1992,6 +2031,14 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
         if (!strcmp(opt_suites[si], "stack")) {
             const char types[] = "// module: Tags\n"
                                  "@frozen public enum ByteCase { case empty, byte(Builtin.Int8) }\n"
+                                 "@frozen public enum Code { case zero, one }\n"
+                                 "@frozen public struct Wide {\n"
+                                 "  public var low: Builtin.Int64\n"
+                                 "  public var high: Builtin.Int64\n"
+                                 "}\n"
+                                 "@frozen public enum WideCase { case empty, pair(Tags.Wide) }\n"
+                                 "@frozen public struct Word { public var value: Builtin.Int64 }\n"
+                                 "@frozen public struct FloatWord { public var bits: Builtin.FPIEEE64 }\n"
                                  "@frozen public struct Pair {\n"
                                  "  public var object: Builtin.NativeObject\n"
                                  "  public var word: Builtin.Int64\n"
@@ -2007,11 +2054,13 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                 return false;
             }
         }
-        IrModule *m_n = ir_parse(cx_n, buf, NULL);
-        IrModule *m_o = ir_parse(cx_o, buf, NULL);
+        const char *why_n = NULL, *why_o = NULL;
+        IrModule *m_n = ir_parse(cx_n, buf, &why_n);
+        IrModule *m_o = ir_parse(cx_o, buf, &why_o);
         free(buf);
         if (!m_n || !m_o || m_n->funcs.count != m_o->funcs.count) {
-            fprintf(stderr, "FAIL parse %s for regalloc check\n", opt_suites[si]);
+            fprintf(stderr, "FAIL parse %s for regalloc check (%s)\n", opt_suites[si],
+                    why_n ? why_n : why_o ? why_o : "function count");
             one_test_cx_free(cx_n);
             one_test_cx_free(cx_o);
             return false;
@@ -2158,9 +2207,57 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     break;
                 }
             }
+            bool choice = stack && !strcmp(fo->symbol, "literal_choice");
+            if (choice) {
+                unsigned raw = 0;
+                for (const IrInst *i = eo.f->blocks.items[5]->first; i; i = i->next)
+                    if (i->op == IR_SELECT_ENUM_OP && i->operand_count == 3 && i->next &&
+                        i->next->op == IR_STRUCT_OP && i->next->operand_count == 1 &&
+                        i->next->operands[0] == i->results[0] && i->operands[1]->def && i->operands[2]->def &&
+                        i->operands[1]->def->op == IR_INTEGER_LITERAL_OP &&
+                        i->operands[2]->def->op == IR_INTEGER_LITERAL_OP) ++raw;
+                if (raw != 2) {
+                    fprintf(stderr, "FAIL wrapped tag choices %u\n", raw);
+                    ok = false;
+                    break;
+                }
+            }
+            bool local_case = stack && !strcmp(fo->symbol, "local_case");
+            bool observed = stack && !strcmp(fo->symbol, "observed_case");
+            if (local_case || observed) {
+                unsigned stores = 0, tags = 0, allocs = 0;
+                for (uint32_t b = 0; b < eo.f->blocks.count; ++b) {
+                    for (const IrInst *i = eo.f->blocks.items[b]->first; i; i = i->next) {
+                        stores += i->op == IR_STORE_OP;
+                        tags += i->op == IR_ENUM_OP || i->op == IR_SWITCH_ENUM_OP;
+                        allocs += i->op == IR_ALLOC_STACK_OP;
+                    }
+                }
+                const IrInst *br = eo.f->blocks.items[4]->last;
+                if ((observed && (stores != 2 || tags != 3 || allocs != 1)) ||
+                    (local_case && (stores || tags || allocs || br->operand_count != 1 ||
+                                    br->operands[0] != br->at.succs[0].block->params.items[0]))) {
+                    fprintf(stderr, "FAIL local case %s stores %u tags %u allocs %u\n", fo->symbol, stores, tags, allocs);
+                    ok = false;
+                    break;
+                }
+            }
+            bool early = stack && !strcmp(fo->symbol, "edge_overflow");
+            bool after_call = stack && !strcmp(fo->symbol, "guard_after_call");
+            bool conditional = stack && !strcmp(fo->symbol, "guard_on_taken");
+            if (early || after_call || conditional) {
+                const IrInst *guard = eo.f->blocks.items[early ? 0 : 1]->first;
+                while (guard && guard->op != IR_COND_FAIL_OP) guard = guard->next;
+                if (!guard || (early && (!guard->prev || guard->prev->op != IR_TUPLE_EXTRACT_OP)) ||
+                    (after_call && (!guard->prev || guard->prev->op != IR_APPLY_OP))) {
+                    fprintf(stderr, "FAIL overflow position in %s\n", fo->symbol);
+                    ok = false;
+                    break;
+                }
+            }
             if (stack && !strcmp(fo->symbol, "checked_remat")) {
                 const IrBlock *body = eo.f->blocks.items[2];
-                unsigned paired = 0, mask = 0, affine = 0;
+                unsigned paired = 0, mask = 0, literals = 0, affine = 0;
                 for (const IrInst *i = body->first; i; i = i->next) {
                     if (i->op != IR_BUILTIN_OP) continue;
                     if (ir_find_builtin(i->at.text) == IR_BI_SADD_O && i->next &&
@@ -2170,13 +2267,17 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     if (ir_find_builtin(i->at.text) != IR_BI_XOR) continue;
                     const IrValue *rhs = i->operands[1];
                     if (rhs->block != body || !rhs->def) continue;
-                    if (rhs->def->op == IR_INTEGER_LITERAL_OP && !em_reg_of(&eo, rhs) &&
-                        !eo.homes[rhs->id].offset) ++mask;
+                    if (rhs->def->op == IR_INTEGER_LITERAL_OP && !eo.homes[rhs->id].offset) {
+                        ++literals;
+                        if (!em_reg_of(&eo, rhs) && rhs->def->at.text.len == 19 &&
+                            !memcmp(rhs->def->at.text.ptr, "9223372036854775800", 19)) ++mask;
+                    }
                     if (rhs->def->op == IR_BUILTIN_OP && ir_find_builtin(rhs->def->at.text) == IR_BI_ADD &&
                         rhs->def->operands[1]->block == body) ++affine;
                 }
-                if (paired != 1 || mask != 1 || affine != 1) {
-                    fprintf(stderr, "FAIL checked arithmetic, mask and offset %u/%u/%u\n", paired, mask, affine);
+                if (paired != 1 || mask != 1 || literals != 2 || affine != 1) {
+                    fprintf(stderr, "FAIL checked arithmetic, mask, literals and offset %u/%u/%u/%u\n",
+                            paired, mask, literals, affine);
                     ok = false;
                     break;
                 }
@@ -2208,12 +2309,36 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     break;
                 }
             }
-            if (stack && !strcmp(fo->symbol, "init_pair")) {
+            if (stack && (!strcmp(fo->symbol, "init_pair") || !strcmp(fo->symbol, "keep_parameter"))) {
                 const IrBlock *entry = eo.f->blocks.items[0];
                 uint32_t slot = eo.homes[entry->first->results[0]->id].offset;
-                if (!slot || slot == eo.homes[entry->params.items[0]->id].offset ||
+                bool shared = slot == eo.homes[entry->params.items[0]->id].offset;
+                if (!slot || shared != !strcmp(fo->symbol, "init_pair") ||
                     slot != eo.homes[entry->first->next->results[0]->id].offset) {
                     fprintf(stderr, "FAIL owned initialization home\n");
+                    ok = false;
+                    break;
+                }
+            }
+            bool changed = stack && !strcmp(fo->symbol, "changed_field");
+            bool view = stack && (changed || !strcmp(fo->symbol, "view_pair") ||
+                                  !strcmp(fo->symbol, "inspect_view") || !strcmp(fo->symbol, "invoke_view"));
+            bool wrap = stack && !strcmp(fo->symbol, "wrap_after_take");
+            if (view || wrap) {
+                uint32_t owner = 0, locals = 0, loads = 0;
+                for (const IrInst *i = eo.f->blocks.items[0]->first; i; i = i->next) {
+                    if (i->op != IR_ALLOC_STACK_OP && i->op != IR_LOAD_OP) continue;
+                    const EmHome *h = &eo.homes[i->results[0]->id];
+                    if (h->size != 16) continue;
+                    if (i->op == IR_ALLOC_STACK_OP) {
+                        if (!locals++) { owner = h->offset; continue; }
+                    } else {
+                        if (loads++ && wrap) continue;
+                    }
+                    if (!h->offset || (owner == h->offset) == changed) ok = false;
+                }
+                if (!ok || !owner || !loads || (!strcmp(fo->symbol, "view_pair") && locals != 3)) {
+                    fprintf(stderr, "FAIL copied storage in %s\n", fo->symbol);
                     ok = false;
                     break;
                 }
@@ -2237,6 +2362,50 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     break;
                 }
             }
+            bool fp_bits = stack && !strcmp(fo->symbol, "fp_bits");
+            if (fp_bits) {
+                unsigned nearby = 0;
+                for (const IrInst *i = eo.f->blocks.items[3]->first; i; i = i->next)
+                    nearby += i->op == IR_FLOAT_LITERAL_OP;
+                if (nearby != 2) {
+                    fprintf(stderr, "FAIL floating literal placement %u\n", nearby);
+                    ok = false;
+                    break;
+                }
+            }
+            bool edge_pair = stack && !strcmp(fo->symbol, "edge_pair");
+            bool take_join = stack && !strcmp(fo->symbol, "take_join");
+            if (take_join && (eo.f->blocks.items[3]->params.count != 1 ||
+                              eo.f->blocks.items[1]->last->operand_count != 1 ||
+                              eo.f->blocks.items[2]->last->operand_count != 1)) {
+                fprintf(stderr, "FAIL multiple aggregate inputs\n");
+                ok = false;
+                break;
+            }
+            if (edge_pair) {
+                const IrBlock *entry = eo.f->blocks.items[0], *next = eo.f->blocks.items[1];
+                const IrInst *take = entry->last->prev->prev;
+                uint32_t slot = eo.homes[entry->first->results[0]->id].offset;
+                if (!slot || entry->last->operand_count || next->params.count ||
+                    take->op != IR_LOAD_OP || eo.homes[take->results[0]->id].offset != slot ||
+                    eo.homes[next->first->results[0]->id].offset == slot ||
+                    fo->blocks.items[1]->params.count != 1) {
+                    fprintf(stderr, "FAIL aggregate branch lifetime\n");
+                    ok = false;
+                    break;
+                }
+            }
+            if (stack && !strcmp(fo->symbol, "copy_at")) {
+                const IrInst *pair = eo.f->blocks.items[0]->first->next;
+                uint32_t slot = eo.homes[pair->next->results[0]->id].offset;
+                const IrInst *load = pair->next->next->next;
+                if (!slot || slot != eo.homes[pair->results[0]->id].offset ||
+                    slot != eo.homes[load->results[0]->id].offset) {
+                    fprintf(stderr, "FAIL indexed aggregate transfer\n");
+                    ok = false;
+                    break;
+                }
+            }
             if (stack && !strcmp(fo->symbol, "direct_fields")) {
                 uint32_t data[6] = {0}, n = 0;
                 for (const IrInst *i = eo.f->blocks.items[0]->first; i && n < 6; i = i->next) {
@@ -2247,6 +2416,16 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     data[0] != data[2] || data[0] != data[3] || data[0] != data[4] || data[1] != data[5]) {
                     fprintf(stderr, "FAIL aggregate placement %u %u %u %u %u %u\n",
                             data[0], data[1], data[2], data[3], data[4], data[5]);
+                    ok = false;
+                    break;
+                }
+            }
+            if (stack && !strcmp(fo->symbol, "read_words")) {
+                uint32_t off[2] = {0}, n = 0;
+                for (const IrInst *i = eo.f->blocks.items[0]->first; i && n < 2; i = i->next)
+                    if (i->op == IR_ALLOC_STACK_OP) off[n++] = eo.homes[i->results[0]->id].offset;
+                if (!off[0] || !off[1] || off[0] == off[1]) {
+                    fprintf(stderr, "FAIL shared whole and projected call argument\n");
                     ok = false;
                     break;
                 }
@@ -2269,6 +2448,7 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                 int stores = 0, restores = 0, transfers = 0;
                 for (uint32_t b = 0; b < eo.f->blocks.count; ++b) {
                     bool called = false;
+                    uint32_t saved = 0;
                     for (const IrInst *i = eo.f->blocks.items[b]->first; i; i = i->next) {
                         if (i->op == IR_APPLY_OP) called = true;
                         if (i->op != IR_MOVE_VALUE_OP && i->op != IR_COPY_VALUE_OP) continue;
@@ -2277,13 +2457,15 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                             if (!called) ok = false;
                             ++restores;
                         } else {
-                            if (called) ok = false;
+                            uint32_t bit = 1u << em_reg_of(&eo, i->operands[0]);
+                            if (called || (saved & bit)) ok = false;
+                            saved |= bit;
                             if (em_fp_reg_of(&eo, i->results[0])) ++transfers;
                             ++stores;
                         }
                     }
                 }
-                if (!ok || transfers < 3 || stores != restores) {
+                if (!ok || transfers < 3 || transfers != stores || stores != restores) {
                     fprintf(stderr, "FAIL cold saves, restores and transfers %d/%d/%d\n", stores, restores, transfers);
                     ok = false;
                     break;
@@ -2325,11 +2507,24 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                 if (is_loops && !strcmp(fo->symbol, "gcd") && args[0] == 0 && args[1] == 0) args[0] = 6;
                 uint64_t nx0 = 0, nx1 = 0, ox0 = 0, ox1 = 0;
                 bool nt = false, ot = false;
+                if (early || after_call || conditional) {
+                    args[0] = (r & 1) ? INT64_MAX : 0;
+                    args[1] = (uint64_t)r;
+                }
+                if (edge_pair || take_join) {
+                    args[1] = pm_rnd();
+                    args[3] = ~args[1];
+                    args[4] = (r & 1) ? (uint64_t)r : 0;
+                }
+                if (view || wrap) {
+                    args[1] = pm_rnd();
+                    args[2] = (r & 1) ? UINT64_MAX : 0;
+                }
                 if (stack && !strcmp(fo->symbol, "pointer_guard")) {
                     args[0] = (uint64_t)r;
                     args[1] = r & 1 ? 0 : 17;
                 }
-                if (stack && !strcmp(fo->symbol, "known_case")) {
+                if (choice || local_case || observed || (stack && !strcmp(fo->symbol, "known_case"))) {
                     args[0] = (uint64_t)r;
                     args[1] = UINT64_MAX - (uint64_t)r;
                 }
@@ -2345,20 +2540,61 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     args[0] = (uint64_t)r;
                     for (int j = 1; j < 8; ++j) args[j] = pm_rnd();
                 }
-                unsigned argc = stack ? 5u : 1u;
-                if (!exec_concrete(wn, nn, args, true, argc, &nx0, &nx1, &nt, why, sizeof why) ||
-                    !exec_concrete(wo, no, args, true, argc, &ox0, &ox1, &ot, why, sizeof why)) {
+                unsigned argc = (!stack || view || wrap || edge_pair || take_join) ? 1u : !strcmp(fo->symbol, "read_words") ? 0u : 5u;
+                RefCalls calls = {.object = args[0], .count = 3};
+                unsigned pair_src = take_join && args[4] ? 2u : 0u;
+                if (wrap || edge_pair || take_join) calls = (RefCalls){.object = args[2 - pair_src], .count = 1};
+                else if (view && !strcmp(fo->symbol, "view_pair")) calls.count = 5;
+                else if (view && !strcmp(fo->symbol, "invoke_view")) {
+                    calls.pair_call = 2;
+                    calls.count = 4;
+                }
+                const RefCalls *refs = (view || wrap || edge_pair || take_join) ? &calls : NULL;
+                if (!exec_concrete(wn, nn, args, true, argc, refs, &nx0, &nx1, &nt, why, sizeof why) ||
+                    !exec_concrete(wo, no, args, true, argc, refs, &ox0, &ox1, &ot, why, sizeof why)) {
                     fprintf(stderr, "FAIL exec %s/%s (r=%d): %s\n", opt_suites[si], fo->symbol, r, why);
                     ok = false;
                     break;
                 }
-                if (stack && (!strcmp(fo->symbol, "handoff_pair") || !strcmp(fo->symbol, "replace_pair"))) {
+                if (stack && (!strcmp(fo->symbol, "handoff_pair") || !strcmp(fo->symbol, "replace_pair") ||
+                              !strcmp(fo->symbol, "init_pair") || !strcmp(fo->symbol, "keep_parameter"))) {
                     unsigned src = !strcmp(fo->symbol, "replace_pair") ? 2 : 0;
                     if (ot || ox0 != args[src] || ox1 != args[src + 1]) {
                         fprintf(stderr, "FAIL local handoff result %d\n", r);
                         ok = false;
                         break;
                     }
+                }
+                if ((early || after_call || conditional) && ot != ((r & 1) && !conditional)) {
+                    fprintf(stderr, "FAIL overflow trap in %s\n", fo->symbol);
+                    ok = false;
+                    break;
+                }
+                if ((view && (ot || ox0 != args[1])) || ((wrap || edge_pair || take_join) &&
+                    (ot || ox0 != args[pair_src] || ox1 != args[pair_src + 1]))) {
+                    fprintf(stderr, "FAIL copied bits in %s\n", fo->symbol);
+                    ok = false;
+                    break;
+                }
+                if (stack && !strcmp(fo->symbol, "read_words") && (ot || ox0 != args[1])) {
+                    fprintf(stderr, "FAIL projected call argument result %d\n", r);
+                    ok = false;
+                    break;
+                }
+                if (stack && !strcmp(fo->symbol, "keep_snapshot") && (ot || ox0 != args[0])) {
+                    fprintf(stderr, "FAIL overwritten aggregate snapshot %d\n", r);
+                    ok = false;
+                    break;
+                }
+                if (fp_bits && (ot || ox0 != UINT64_C(0x412e848000000000))) {
+                    fprintf(stderr, "FAIL floating literal bits %d\n", r);
+                    ok = false;
+                    break;
+                }
+                if (stack && !strcmp(fo->symbol, "copy_at") && (ot || ox0 != args[1])) {
+                    fprintf(stderr, "FAIL indexed aggregate result %d\n", r);
+                    ok = false;
+                    break;
                 }
                 if (stack && !strcmp(fo->symbol, "shared_guard") &&
                     (ot || ox0 != args[0] * (args[1] < 5 ? args[1] : 0 - args[1]))) {
@@ -2385,6 +2621,20 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                     uint64_t mix = ((args[0] * 17 + args[1]) * 17 + args[1]) * 17 * 17 + 1;
                     if (ot || ox0 != ((args[0] + 8) ^ (mix * 3 + 1))) {
                         fprintf(stderr, "FAIL projected address %d\n", r);
+                        ok = false;
+                        break;
+                    }
+                }
+                if (choice && (ot || ox0 != (args[0] / 2) * 7 + ((args[0] + 1) / 2) * 12)) {
+                    fprintf(stderr, "FAIL literal choices %d\n", r);
+                    ok = false;
+                    break;
+                }
+                if (local_case || observed) {
+                    uint64_t expected = 0;
+                    for (uint64_t j = 1; j <= args[0]; j += 2) expected += args[1] ^ j;
+                    if (ot || ox0 != expected) {
+                        fprintf(stderr, "FAIL local payload %s %d\n", fo->symbol, r);
                         ok = false;
                         break;
                     }
@@ -2433,14 +2683,14 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
         };
         uint64_t args[8] = {0}, x0 = 0, x1 = 0;
         bool tr = false;
-        record_planted(!exec_concrete(bad_restore, 8, args, true, 1, &x0, &x1, &tr, why, sizeof why),
+        record_planted(!exec_concrete(bad_restore, 8, args, true, 1, NULL, &x0, &x1, &tr, why, sizeof why),
                        "regalloc: missing ldp x24, x23 restore clobbers callee-saved register",
                        planted_refused, planted_total);
         uint32_t bad_fp[8];
         memcpy(bad_fp, bad_restore, sizeof bad_fp);
         bad_fp[3] = 0x6d3f23a9u; /* stp d9, d8, [x29, #-16] */
         bad_fp[4] = 0x9e670008u; /* fmov d8, x0 */
-        record_planted(!exec_concrete(bad_fp, 8, args, true, 1, &x0, &x1, &tr, why, sizeof why) &&
+        record_planted(!exec_concrete(bad_fp, 8, args, true, 1, NULL, &x0, &x1, &tr, why, sizeof why) &&
                        strstr(why, "d8 clobbered"),
                        "missing restore of a saved FP word", planted_refused, planted_total);
     }
@@ -2969,6 +3219,63 @@ static bool check_sched_peephole_layout(int *checks, int *planted_refused, int *
         ++*checks;
     }
 
+    /* Two live parameter words can use one paired store. A move that
+     * overwrites the first register and defines the second blocks it. */
+    for (unsigned hazard = 0; hazard < 2; ++hazard) {
+        uint32_t start = (uint32_t)sec->len;
+        const uint32_t insns[] = {
+            w2_enc_addsub_i(31, 31, -64),
+            w2_enc_uimm(false, false, 3, 1, 31, 32),
+            enc_mov_x(hazard ? 1 : 4, 3),
+            w2_enc_uimm(false, false, 3, hazard ? 1 : 2, 31, 40),
+            0x94000000u,
+            enc_ldp_x_off(0, 1, 31, 32),
+            0xd65f03c0u,
+        };
+        for (size_t j = 0; j < sizeof insns / sizeof insns[0]; ++j)
+            me_emit_u32(em->me, cg->secs.text, insns[j]);
+        EmLabelTarget body = {start + 16, true};
+        uint32_t count = 0;
+        if (!em_sched_optimize(&e, &body, 1, NULL, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        uint32_t pair = enc_ldp_x_off(1, 2, 31, 32) & ~0x00400000u;
+        if (body.pc != start + (hazard ? 16u : 12u) ||
+            (hazard ? out[1] != insns[1] || out[3] != insns[3] : out[1] != pair)) {
+            fprintf(stderr, "FAIL argument pair %u\n", hazard);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* A register assigned to a later parameter cannot stand in for the
+     * original store. An unrelated move permits forwarding, but even a
+     * single overlapping byte written by a later argument rules it out. */
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t store = w2_enc_uimm(false, false, 3, 1, 31, 32);
+        const uint32_t insns[] = {
+            w2_enc_addsub_i(31, 31, -64), store,
+            mode == 3 ? w2_enc_uimm(false, false, 0, 2, 31, 34) :
+            mode == 2 ? w2_enc_uimm(false, true, 3, 1, 9, 8) : enc_mov_x(mode ? 1 : 5, 2),
+            w2_enc_uimm(false, true, 3, 0, 31, 32),
+            0xd65f03c0u,
+        };
+        for (size_t j = 0; j < sizeof insns / sizeof insns[0]; ++j)
+            me_emit_u32(em->me, cg->secs.text, insns[j]);
+        EmLabelTarget body = {start + 12, true};
+        uint32_t count = 0;
+        if (!em_sched_optimize(&e, &body, 1, NULL, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        if ((out[1] == store) != (mode != 0) || body.pc != start + (mode ? 12u : 8u) ||
+            out[mode ? 2 : 1] != insns[2] || out[mode ? 3 : 2] != (mode ? insns[3] : enc_mov_x(0, 1))) {
+            fprintf(stderr, "FAIL parameter move %u\n", mode);
+            ok = false;
+        }
+        ++*checks;
+    }
+
     /* The next occupant of a spill slot starts on both sides of a
      * diamond. A partial overwrite or a missing overwrite leaves the
      * incoming word live through the join. */
@@ -3155,6 +3462,110 @@ static bool check_sched_peephole_layout(int *checks, int *planted_refused, int *
         sec = me_section(em->me, cg->secs.text);
         if (!w2_check_spill(sec, start, load, mov, !overlap)) {
             fprintf(stderr, "FAIL constant spill alias %u\n", overlap);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* An indirect result cannot read the old bytes. Passing the same
+     * address as an argument, copying the pointer or reading the word
+     * after the call must keep its store. */
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        uint32_t start = (uint32_t)sec->len;
+        EmHome word = {.kind = EM_HOME_FRAME_ADDR, .offset = 16, .size = 8};
+        EmFn body = e;
+        body.homes = &word;
+        uint32_t store = w2_enc_uimm(false, false, 3, 5, 31, 32);
+        uint32_t insns[] = {
+            store,
+            w2_enc_addsub_i(mode == 1 ? 0 : 8, 31, 32),
+            mode == 2 ? enc_mov_x(0, 8) : enc_mov_x(1, 3),
+            0x94000000u,
+            mode == 3 ? w2_enc_uimm(false, true, 3, 0, 31, 32) : enc_mov_x(0, 2),
+            0xd65f03c0u,
+        };
+        for (size_t j = 0; j < sizeof insns / sizeof insns[0]; ++j)
+            me_emit_u32(em->me, cg->secs.text, insns[j]);
+        EmLabelTarget target = {start, true};
+        uint32_t count = 0;
+        if (!em_sched_optimize(&body, &target, 1, NULL, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        bool kept = false;
+        for (size_t j = 0; j < (sec->len - start) / 4; ++j) kept |= out[j] == store;
+        if (kept != (mode != 0)) {
+            fprintf(stderr, "FAIL indirect result word %u kept=%d\n", mode, kept);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* Keep the register copy only if both incoming paths still have
+     * the same low bytes. One arm can overwrite the register, write a
+     * byte inside the word, or call code that clobbers the register. */
+    for (unsigned mode = 0; mode < 7; ++mode) {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t width = mode == 4 ? 0 : 3;
+        uint32_t load = w2_enc_uimm(false, true, width, 6, 31, 32);
+        uint32_t words[] = {
+            w2_enc_uimm(false, false, width, 1, 31, 32),
+            0xb4000004u,
+            w2_enc_addsub_i(0, 3, 1),
+            0x14000000u,
+            w2_enc_addsub_i(0, 5, 2),
+            w2_enc_addsub_i(0, 0, 3),
+            load,
+            0x8b060000u,
+            0xd65f03c0u,
+        };
+        if (mode == 1) words[5] = w2_enc_addsub_i(1, 1, 1);
+        if (mode == 2) words[5] = w2_enc_uimm(false, false, 0, 5, 31, 35);
+        if (mode == 3 || mode >= 5) words[5] = 0x94000000u;
+        if (mode >= 5) words[0] = w2_enc_uimm(false, false, width, 23, 31, 32);
+        if (mode == 6) words[4] = w2_enc_addsub_i(0, 31, 32);
+        for (size_t j = 0; j < sizeof words / sizeof words[0]; ++j)
+            me_emit_u32(em->me, cg->secs.text, words[j]);
+        EmLabelTarget targets[] = {{start, true}, {start + 16, true}, {start + 24, true}};
+        EmJumpEntry jumps[] = {{start + 4, 1, EM_JUMP_CB}, {start + 12, 2, EM_JUMP_B}};
+        uint32_t count = 2;
+        if (!em_sched_optimize(&e, targets, 3, jumps, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        bool kept = false;
+        for (size_t j = 0; j < (sec->len - start) / 4; ++j) kept |= out[j] == load;
+        if (kept != ((mode > 0 && mode < 4) || mode == 6)) {
+            fprintf(stderr, "FAIL reload at join %u kept=%d\n", mode, kept);
+            ok = false;
+        }
+        ++*checks;
+    }
+
+    /* The entry value matches x1 only on the first iteration. */
+    {
+        uint32_t start = (uint32_t)sec->len;
+        uint32_t load = w2_enc_uimm(false, true, 3, 6, 31, 32);
+        const uint32_t insns[] = {
+            w2_enc_uimm(false, false, 3, 1, 31, 32),
+            load,
+            0x8b060000u,
+            w2_enc_addsub_i(1, 1, 1),
+            w2_enc_addsub_i(4, 4, -1),
+            0xb5000004u,
+            0x8b010000u,
+            0xd65f03c0u,
+        };
+        for (size_t j = 0; j < sizeof insns / sizeof insns[0]; ++j)
+            me_emit_u32(em->me, cg->secs.text, insns[j]);
+        EmLabelTarget targets[] = {{start, true}, {start + 4, true}};
+        EmJumpEntry jump = {start + 20, 1, EM_JUMP_CB};
+        uint32_t count = 1;
+        if (!em_sched_optimize(&e, targets, 2, &jump, &count)) ok = false;
+        sec = me_section(em->me, cg->secs.text);
+        const uint32_t *out = (const uint32_t *)(sec->data + start);
+        bool kept = false;
+        for (size_t j = 0; j < (sec->len - start) / 4; ++j) kept |= out[j] == load;
+        if (!kept) {
+            fprintf(stderr, "FAIL reload at loop header\n");
             ok = false;
         }
         ++*checks;

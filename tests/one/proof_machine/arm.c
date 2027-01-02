@@ -468,7 +468,8 @@ PmStep pm_arm_step(PmArmState *s, uint32_t word) {
     }
 
     /* LDR, STR: unsigned offset, unscaled, register offset (scaled or unscaled) */
-    if ((word & 0x3f000000u) == 0x39000000u || (word & 0x3f200c00u) == 0x38000000u ||
+    bool fp_scalar = (word & 0xbf800000u) == 0xbd000000u;
+    if (fp_scalar || (word & 0x3f000000u) == 0x39000000u || (word & 0x3f200c00u) == 0x38000000u ||
         (word & 0x3f20ec00u) == 0x38206800u) {
         int size = 1 << BITS(31, 30);
         uint32_t opc = BITS(23, 22);
@@ -488,7 +489,11 @@ PmStep pm_arm_step(PmArmState *s, uint32_t word) {
         if (!pm_stack_offset(base, &o)) return arm_err("%08x: address outside frame", word);
         PmStep p = check_place(s, o, size, !opc, word);
         if (p.kind) return p;
-        if (opc > 1) {
+        if (fp_scalar) {
+            if (opc) s->d[rd] = pm_zext(pm_arm_load(s, o, size), 64);
+            else if (s->d[rd] < 0) return arm_err("%08x reads uninitialized d%u", word, rd);
+            else pm_arm_store(s, o, size, s->d[rd]);
+        } else if (opc > 1) {
             int t = pm_arm_load(s, o, size);
             WRITE(rd, opc == 2 ? pm_sext(t, 64) : pm_sext(t, 32));
         } else if (opc) {
