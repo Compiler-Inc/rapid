@@ -1172,7 +1172,6 @@ static bool fpr_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_id
                          const EmJumpEntry *jumps, uint32_t jump_count,
                          bool dynamic_sp, VisitBlock *visited, uint32_t *steps_left) {
     uint32_t mask = 1u << fr;
-    bool caller_fp = (fr < 8u || fr >= 16u);
     uint32_t p = idx;
     while (p < end_idx) {
         if (*steps_left == 0u) return false;
@@ -1204,7 +1203,8 @@ static bool fpr_dead_dfs(const uint32_t *code, uint32_t base_pc, uint32_t end_id
             p = tidx;
             continue;
         }
-        if (is_bl(w) || (w & 0xfffffc1fu) == 0xd63f0000u) return caller_fp;
+        /* v0..v7 carry FP/SIMD arguments across calls; only v16..v31 are dead on bl/blr. */
+        if (is_bl(w) || (w & 0xfffffc1fu) == 0xd63f0000u) return fr >= 16u;
         if (is_adrp(w)) { p++; continue; }
         InsnDesc d = describe_insn(w, dynamic_sp);
         if (d.fpr_read & mask) return false;

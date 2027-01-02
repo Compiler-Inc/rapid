@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '0 9 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -12,8 +15,105 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-rapid:
-    name: build-rapid
+  fast-gate:
+    name: fast-gate
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Install ccache
+        run: |
+          if ! command -v ccache >/dev/null; then
+            mkdir -p "$HOME/.local/bin"
+            curl -fsSL https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz \
+              | tar -xz --strip-components=1 -C "$HOME/.local/bin" ccache-4.14.4-darwin/ccache
+            chmod +x "$HOME/.local/bin/ccache"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Restore macOS SDK image cache
+        id: sdk-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+          restore-keys: |
+            rapid-sdk-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Restore smoke corpus reference cache
+        id: smoke-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid-corpus-smoke
+          key: rapid-corpus-smoke-${{ env.XCODE_BUILD }}-${{ hashFiles('scripts/corpus-smoke-cases.txt', 'tests/link_diff.c', 'tests/full_programs.c') }}
+
+      - name: Run fast PR gate
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+          RAPID_CORPUS_CACHE_WRITE: "1"
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export RAPID_CORPUS_CACHE="$HOME/.cache/rapid-corpus-smoke"
+          if [ "${{ steps.sdk-cache.outputs.cache-hit }}" != "true" ]; then
+            rm -rf ~/.cache/rapid/.sdk-work-* ~/.cache/rapid/sdk-macos-format6.img*
+          fi
+          ccache --zero-stats
+          ./scripts/ci-gate.sh --fast
+          if [ "${{ steps.sdk-cache.outputs.cache-hit }}" != "true" ]; then
+            rm -rf ~/.cache/rapid/.sdk-work-*
+          fi
+          ccache --show-stats
+
+      - name: Save ccache
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+
+      - name: Save macOS SDK image cache
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+
+      - name: Save smoke corpus reference cache
+        if: always() && steps.smoke-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid-corpus-smoke
+          key: rapid-corpus-smoke-${{ env.XCODE_BUILD }}-${{ hashFiles('scripts/corpus-smoke-cases.txt', 'tests/link_diff.c', 'tests/full_programs.c') }}
+
+      - name: Upload rapid binary
+        if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapid-bin
+          path: rapid
+          retention-days: 1
+
+  p42:
+    name: p42
+    needs: [fast-gate]
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -27,7 +127,14 @@ jobs:
           echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
 
       - name: Install ccache
-        run: command -v ccache >/dev/null || brew install ccache
+        run: |
+          if ! command -v ccache >/dev/null; then
+            mkdir -p "$HOME/.local/bin"
+            curl -fsSL https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz \
+              | tar -xz --strip-components=1 -C "$HOME/.local/bin" ccache-4.14.4-darwin/ccache
+            chmod +x "$HOME/.local/bin/ccache"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Restore ccache
         uses: actions/cache/restore@v5
@@ -37,131 +144,19 @@ jobs:
           restore-keys: |
             rapid-ccache-macos-${{ env.XCODE_BUILD }}-
 
-      - name: Build rapid
+      - name: Run P42 SDK-interface sweep
         env:
           CC: ccache clang
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_SLOPPINESS: time_macros
         run: |
           export CCACHE_DIR="$HOME/.cache/ccache"
-          ccache --zero-stats
-          make -j3 rapid
-          ccache --show-stats
-
-      - name: Save ccache
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.cache/ccache
-          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
-
-      - name: Upload rapid binary
-        uses: actions/upload-artifact@v7
-        with:
-          name: rapid-bin
-          path: rapid
-          retention-days: 1
-
-  sdk-cache:
-    name: sdk-cache
-    runs-on: macos-26
-    timeout-minutes: 25
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Show toolchain versions
-        run: |
-          xcodebuild -version
-          swiftc --version
-          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
-
-      - name: Restore macOS SDK image cache
-        id: sdk-cache
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/rapid
-          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
-          restore-keys: |
-            rapid-sdk-macos-${{ env.XCODE_BUILD }}-
-
-      - name: Install ccache (cache miss)
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        run: command -v ccache >/dev/null || brew install ccache
-
-      - name: Restore ccache (cache miss)
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ccache
-          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
-          restore-keys: |
-            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
-
-      - name: Build macOS SDK image
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        env:
-          CC: ccache clang
-          CCACHE_BASEDIR: ${{ github.workspace }}
-          CCACHE_SLOPPINESS: time_macros
-        run: |
-          export CCACHE_DIR="$HOME/.cache/ccache"
-          rm -rf ~/.cache/rapid/.sdk-work-* ~/.cache/rapid/sdk-macos-format6.img*
-          make -j3 rapid
-          ./rapid sdk init --platform macos --allow-missing --jobs 3
-          rm -rf ~/.cache/rapid/.sdk-work-*
-
-      - name: Save macOS SDK image cache
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.cache/rapid
-          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
-
-  unit-and-proofs:
-    name: unit-and-proofs
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Show toolchain versions
-        run: |
-          xcodebuild -version
-          swiftc --version
-          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
-
-      - name: Install ccache
-        run: command -v ccache >/dev/null || brew install ccache
-
-      - name: Restore ccache
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ccache
-          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
-          restore-keys: |
-            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
-
-      - name: Run unit, proof, and driver suites
-        env:
-          CC: ccache clang
-          CCACHE_BASEDIR: ${{ github.workspace }}
-          CCACHE_SLOPPINESS: time_macros
-        run: |
-          export CCACHE_DIR="$HOME/.cache/ccache"
-          ccache --zero-stats
-          ./scripts/ci-gate.sh --skip-corpus
-          ccache --show-stats
-
-      - name: Save ccache
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.cache/ccache
-          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-unit-${{ github.sha }}
+          ./scripts/ci-gate.sh --p42-only
 
   corpus:
     name: corpus (${{ matrix.shard }}/4)
-    needs: [build-rapid, sdk-cache]
+    needs: [fast-gate]
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
@@ -220,12 +215,14 @@ jobs:
   ci-gate:
     name: ci-gate
     runs-on: ubuntu-latest
-    needs: [unit-and-proofs, corpus]
+    needs: [fast-gate, p42, corpus]
     if: always()
     steps:
       - name: Check required jobs
         run: |
-          echo "unit-and-proofs=${{ needs.unit-and-proofs.result }}"
+          echo "fast-gate=${{ needs.fast-gate.result }}"
+          echo "p42=${{ needs.p42.result }}"
           echo "corpus=${{ needs.corpus.result }}"
-          test "${{ needs.unit-and-proofs.result }}" = "success"
-          test "${{ needs.corpus.result }}" = "success"
+          test "${{ needs.fast-gate.result }}" = "success"
+          test "${{ needs.p42.result }}" = "success" -o "${{ needs.p42.result }}" = "skipped"
+          test "${{ needs.corpus.result }}" = "success" -o "${{ needs.corpus.result }}" = "skipped"
