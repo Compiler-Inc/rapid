@@ -4725,15 +4725,15 @@ static void rg_run_swift_dag(RgGraph *g) {
             size_t ti = ready[rpos++];
             const RgSwTarget *target = &g->sw_targets[ti];
 
-            unsigned heavy_floor = 1;
+            unsigned heavy_worker_floor = 1;
             if (budget >= 8 && target->src_count >= 32)
-                heavy_floor = (target->src_count >= 96 && budget >= 12) ? 4u : 2u;
+                heavy_worker_floor = (target->src_count >= 96 && budget >= 12) ? 4u : 2u;
             unsigned j = 1;
             if (allow_pipeline_overlap) {
                 /* Keep parallel workers on heavy targets even when launched via .rmi.ready overlap,
                  * so they are not locked to j=1 for their entire lifetime (bound transient overshoot). */
-                if (heavy_floor > 1 && active_j + heavy_floor <= budget + budget / 2)
-                    j = heavy_floor;
+                if (heavy_worker_floor > 1 && active_j + heavy_worker_floor <= budget + budget / 2)
+                    j = heavy_worker_floor;
             } else {
                 j = budget;
                 if (window > 1 || nrun > 0) {
@@ -4742,19 +4742,19 @@ static void rg_run_swift_dag(RgGraph *g) {
                     for (size_t k = 0; k < window; ++k)
                         total_weight += rg_target_weight(&g->sw_targets[ready[rpos - 1 + k]]);
 
-                    size_t avail_sz = (size_t)avail;
-                    unsigned share = (unsigned)((avail_sz * my_weight + total_weight / 2) / total_weight);
-                    if (heavy_floor > 1) {
+                    size_t available_workers = (size_t)avail;
+                    unsigned share = (unsigned)((available_workers * my_weight + total_weight / 2) / total_weight);
+                    if (heavy_worker_floor > 1) {
                         /* Keep enough workers on heavy targets to use parallel decls and codegen,
                          * instead of crushing them to j=1 when many small leaves become ready together. */
-                        j = share > heavy_floor ? share : heavy_floor;
-                        unsigned max_j = (unsigned)avail_sz;
-                        if (pipelined_running > 0 && max_j < heavy_floor &&
-                            active_j + heavy_floor <= budget + budget / 2)
-                            max_j = heavy_floor;
-                        if (j > max_j) j = max_j;
+                        j = share > heavy_worker_floor ? share : heavy_worker_floor;
+                        unsigned max_workers = (unsigned)available_workers;
+                        if (pipelined_running > 0 && max_workers < heavy_worker_floor &&
+                            active_j + heavy_worker_floor <= budget + budget / 2)
+                            max_workers = heavy_worker_floor;
+                        if (j > max_workers) j = max_workers;
                     } else {
-                        unsigned max_for_target = avail_sz > window ? (unsigned)(avail_sz - window + 1) : 1;
+                        unsigned max_for_target = available_workers > window ? (unsigned)(available_workers - window + 1) : 1;
                         j = share < max_for_target ? share : max_for_target;
                     }
                 }
@@ -4771,7 +4771,7 @@ static void rg_run_swift_dag(RgGraph *g) {
                     unsigned worker_cap = (nrun + window < max_procs)
                         ? (budget + (unsigned)max_procs - 1) / (unsigned)max_procs
                         : budget / 2;
-                    if (worker_cap < heavy_floor) worker_cap = heavy_floor;
+                    if (worker_cap < heavy_worker_floor) worker_cap = heavy_worker_floor;
                     if (worker_cap < 1) worker_cap = 1;
                     if (j > worker_cap) j = worker_cap;
                 }
@@ -5449,9 +5449,9 @@ static void *rg_run_link_track(void *arg) {
     }
 
     size_t n = g->link_count;
-    size_t max_l = g->o.max_procs ? g->o.max_procs : rg_host_cpus();
-    if (max_l > n) max_l = n;
-    RgLinkRun *runs = calloc(max_l ? max_l : 1, sizeof(*runs));
+    size_t max_concurrent_links = g->o.max_procs ? g->o.max_procs : rg_host_cpus();
+    if (max_concurrent_links > n) max_concurrent_links = n;
+    RgLinkRun *runs = calloc(max_concurrent_links ? max_concurrent_links : 1, sizeof(*runs));
     if (!runs) {
         rg_set_error(g, "out of memory starting link track");
         if (!g->o.keep_going) atomic_store(&g->stop, 1);
@@ -5460,7 +5460,7 @@ static void *rg_run_link_track(void *arg) {
     }
 
     size_t pending = n, nrun = 0, ok_links = 0;
-    double first_start = 0.0, last_end = 0.0, sum_ms = 0.0, max_ms = 0.0;
+    double first_start = 0.0, last_end = 0.0, total_link_ms = 0.0, longest_link_ms = 0.0;
     while ((pending > 0 || nrun > 0) && !(atomic_load(&g->stop) && !g->o.keep_going)) {
         /* Reap finished linker processes. */
         double now = rb_now();
@@ -5483,8 +5483,8 @@ static void *rg_run_link_track(void *arg) {
             double t_end = rb_now();
             double dt_ms = t_end - runs[i].t_start;
             last_end = t_end;
-            sum_ms += dt_ms;
-            if (dt_ms > max_ms) max_ms = dt_ms;
+            total_link_ms += dt_ms;
+            if (dt_ms > longest_link_ms) longest_link_ms = dt_ms;
             int rc = (r > 0 && status != -1 && WIFEXITED(status)) ? WEXITSTATUS(status) : -1;
             bool ok = (rc == 0 && rg_file_nonempty(lt->resolved_output));
             size_t out_sz = 0;
@@ -5529,7 +5529,7 @@ static void *rg_run_link_track(void *arg) {
         /* Check pending links under state_mu for newly satisfied deps. */
         bool spawned = false;
         pthread_mutex_lock(&g->state_mu);
-        for (size_t i = 0; i < n && nrun < max_l && !atomic_load(&g->stop); ++i) {
+        for (size_t i = 0; i < n && nrun < max_concurrent_links && !atomic_load(&g->stop); ++i) {
             RgLinkTarget *lt = &g->links[i];
             if (lt->state != 0) continue;
             const char *failed_dep = NULL;
@@ -5592,7 +5592,7 @@ static void *rg_run_link_track(void *arg) {
     pthread_mutex_lock(&g->io_mu);
     if (n > 1)
         printf("TRACK3_LINK_DONE %zu/%zu targets, wall=%.2fs sum=%.2fs max=%.2fs\n",
-               ok_links, n, g->link_ms / 1000.0, sum_ms / 1000.0, max_ms / 1000.0);
+               ok_links, n, g->link_ms / 1000.0, total_link_ms / 1000.0, longest_link_ms / 1000.0);
     else
         printf("TRACK3_LINK_DONE %zu/%zu targets, wall=%.2fs\n",
                ok_links, n, g->link_ms / 1000.0);

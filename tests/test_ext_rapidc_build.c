@@ -3040,16 +3040,16 @@ static void test_graph_pipelined_rmi(Fixture *f) {
 }
 
 static void test_graph_heavy_worker_floor(Fixture *f) {
-    char pkg_dir[128], out[128], mock_compiler[128], graph[128], trace[256];
-    if (!CHECK(join(pkg_dir, sizeof(pkg_dir), f->root, "gheavy")) || !CHECK(!mkdir(pkg_dir, 0700)) ||
-        !CHECK(join(out, sizeof(out), pkg_dir, "out")) ||
-        !CHECK(join(mock_compiler, sizeof(mock_compiler), pkg_dir, "mock-swiftc")) ||
-        !CHECK(join(graph, sizeof(graph), pkg_dir, "heavy.rapidgraph")) ||
-        !CHECK(join(trace, sizeof(trace), pkg_dir, "jobs.log")))
+    char package_dir[128], output_dir[128], mock_compiler[128], graph_path[128], trace_path[256];
+    if (!CHECK(join(package_dir, sizeof(package_dir), f->root, "gheavy")) || !CHECK(!mkdir(package_dir, 0700)) ||
+        !CHECK(join(output_dir, sizeof(output_dir), package_dir, "out")) ||
+        !CHECK(join(mock_compiler, sizeof(mock_compiler), package_dir, "mock-swiftc")) ||
+        !CHECK(join(graph_path, sizeof(graph_path), package_dir, "heavy.rapidgraph")) ||
+        !CHECK(join(trace_path, sizeof(trace_path), package_dir, "jobs.log")))
         return;
 
-    char sw_script[1024];
-    int sn = snprintf(sw_script, sizeof(sw_script),
+    char compiler_script[1024];
+    int script_len = snprintf(compiler_script, sizeof(compiler_script),
         "#!/bin/sh\n"
         "batch=\"\"; rmi=\"\"; mod=\"\"; jobs=\"1\"\n"
         "while [ $# -gt 0 ]; do\n"
@@ -3065,60 +3065,60 @@ static void test_graph_heavy_worker_floor(Fixture *f) {
         "echo rmi > \"$rmi\"\n"
         "awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj > \"$o\"; done\n"
         "exit 0\n",
-        trace);
-    if (!CHECK(sn > 0 && (size_t)sn < sizeof(sw_script)) ||
-        !CHECK(put(f, "gheavy/mock-swiftc", sw_script)) || !CHECK(!chmod(mock_compiler, 0700)))
+        trace_path);
+    if (!CHECK(script_len > 0 && (size_t)script_len < sizeof(compiler_script)) ||
+        !CHECK(put(f, "gheavy/mock-swiftc", compiler_script)) || !CHECK(!chmod(mock_compiler, 0700)))
         return;
 
-    char tsv[8192];
-    size_t pos = 0;
-    pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos, "name\tHeavyMock\n");
+    char graph_tsv[8192];
+    size_t tsv_len = 0;
+    tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len, "name\tHeavyMock\n");
 
-    const struct { const char *name; int files; } mods[] = {
+    const struct { const char *name; int files; } modules[] = {
         {"ChainBase", 40}, {"ChainMid", 60}, {"ChainTop", 60}, {"HeavyA", 100},
         {"Leaf0", 1}, {"Leaf1", 1}, {"Leaf2", 1}, {"Leaf3", 1}, {"Leaf4", 1},
         {"Leaf5", 1}, {"Leaf6", 1}, {"Leaf7", 1}, {"Leaf8", 1}, {"Leaf9", 1},
     };
-    for (size_t m = 0; m < sizeof(mods) / sizeof(mods[0]); ++m) {
+    for (size_t mod_idx = 0; mod_idx < sizeof(modules) / sizeof(modules[0]); ++mod_idx) {
         char dir[192];
-        if (!CHECK(join(dir, sizeof(dir), pkg_dir, mods[m].name)) || !CHECK(!mkdir(dir, 0700)))
+        if (!CHECK(join(dir, sizeof(dir), package_dir, modules[mod_idx].name)) || !CHECK(!mkdir(dir, 0700)))
             return;
-        for (int i = 0; i < mods[m].files; ++i) {
-            char rel[192];
-            snprintf(rel, sizeof(rel), "gheavy/%s/f%d.swift", mods[m].name, i);
-            if (!CHECK(put(f, rel, "public func f() -> Int { 1 }\n"))) return;
+        for (int i = 0; i < modules[mod_idx].files; ++i) {
+            char rel_path[192];
+            snprintf(rel_path, sizeof(rel_path), "gheavy/%s/f%d.swift", modules[mod_idx].name, i);
+            if (!CHECK(put(f, rel_path, "public func f() -> Int { 1 }\n"))) return;
         }
-        pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos,
-                                "sw_target\t%s\town\t6\nsw_dir\t%s\t%s\n",
-                                mods[m].name, mods[m].name, dir);
+        tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len,
+                                    "sw_target\t%s\town\t6\nsw_dir\t%s\t%s\n",
+                                    modules[mod_idx].name, modules[mod_idx].name, dir);
     }
-    pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos,
-                            "sw_dep\tChainMid\tChainBase\nsw_dep\tChainTop\tChainMid\n");
-    if (!CHECK(pos < sizeof(tsv)) || !CHECK(put(f, "gheavy/heavy.rapidgraph", tsv))) return;
+    tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len,
+                                "sw_dep\tChainMid\tChainBase\nsw_dep\tChainTop\tChainMid\n");
+    if (!CHECK(tsv_len < sizeof(graph_tsv)) || !CHECK(put(f, "gheavy/heavy.rapidgraph", graph_tsv))) return;
 
     const char *args[] = {
-        "rapidc-build", "--graph", graph, "--output", out,
+        "rapidc-build", "--graph", graph_path, "--output", output_dir,
         "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "16.0",
         "--compiler", mock_compiler, "--max-procs", "16", "--budget", "16", NULL
     };
     if (!CHECK(rb_cli((int)(sizeof(args) / sizeof(args[0]) - 1), args) == 0)) return;
 
     Blob log = {0};
-    if (!CHECK(read_blob(trace, &log))) return;
+    if (!CHECK(read_blob(trace_path, &log))) return;
     char *text = malloc(log.size + 1);
     if (!CHECK(text != NULL)) { free(log.bytes); return; }
     memcpy(text, log.bytes, log.size);
     text[log.size] = '\0';
     free(log.bytes);
 
-    int heavy_j = 0, base_j = 0;
-    const char *hp = strstr(text, "HeavyA:");
-    const char *bp = strstr(text, "ChainBase:");
-    if (hp) heavy_j = atoi(hp + strlen("HeavyA:"));
-    if (bp) base_j = atoi(bp + strlen("ChainBase:"));
+    int heavy_target_workers = 0, chain_base_workers = 0;
+    const char *heavy_entry = strstr(text, "HeavyA:");
+    const char *base_entry = strstr(text, "ChainBase:");
+    if (heavy_entry) heavy_target_workers = atoi(heavy_entry + strlen("HeavyA:"));
+    if (base_entry) chain_base_workers = atoi(base_entry + strlen("ChainBase:"));
     /* HeavyA (100 files, non-longest path) must keep >= 4 workers; ChainBase (40 files) >= 2. */
-    CHECK(heavy_j >= 4);
-    CHECK(base_j >= 2);
+    CHECK(heavy_target_workers >= 4);
+    CHECK(chain_base_workers >= 2);
     free(text);
 }
 

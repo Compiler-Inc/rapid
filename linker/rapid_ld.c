@@ -5118,7 +5118,7 @@ static void uuid_hash_worker(int tid, int nthreads, void *ctx) {
 typedef struct {
     int fd;
     const uint8_t *buf;
-    size_t base_off;
+    size_t base_offset;
     size_t size;
     size_t chunk;
     size_t next_off;
@@ -5127,88 +5127,90 @@ typedef struct {
 
 static void pwrite_worker(int tid, int nthreads, void *ctx) {
     (void)tid; (void)nthreads;
-    PwriteCtx *wc = (PwriteCtx *)ctx;
-    while (!__atomic_load_n(&wc->err, __ATOMIC_RELAXED)) {
-        size_t rel = __atomic_fetch_add(&wc->next_off, wc->chunk, __ATOMIC_RELAXED);
-        if (rel >= wc->size) break;
-        size_t rem = wc->size - rel;
-        if (rem > wc->chunk) rem = wc->chunk;
-        size_t off = wc->base_off + rel;
-        size_t done = 0;
-        while (done < rem) {
-            ssize_t w = pwrite(wc->fd, wc->buf + off + done, rem - done, (off_t)(off + done));
-            if (w < 0 && errno == EINTR) continue;
-            if (w <= 0) {
-                __atomic_store_n(&wc->err, 1, __ATOMIC_RELAXED);
+    PwriteCtx *write_ctx = (PwriteCtx *)ctx;
+    while (!__atomic_load_n(&write_ctx->err, __ATOMIC_RELAXED)) {
+        size_t chunk_offset = __atomic_fetch_add(&write_ctx->next_off, write_ctx->chunk, __ATOMIC_RELAXED);
+        if (chunk_offset >= write_ctx->size) break;
+        size_t bytes_remaining = write_ctx->size - chunk_offset;
+        if (bytes_remaining > write_ctx->chunk) bytes_remaining = write_ctx->chunk;
+        size_t file_offset = write_ctx->base_offset + chunk_offset;
+        size_t bytes_written = 0;
+        while (bytes_written < bytes_remaining) {
+            ssize_t written = pwrite(write_ctx->fd, write_ctx->buf + file_offset + bytes_written,
+                                     bytes_remaining - bytes_written, (off_t)(file_offset + bytes_written));
+            if (written < 0 && errno == EINTR) continue;
+            if (written <= 0) {
+                __atomic_store_n(&write_ctx->err, 1, __ATOMIC_RELAXED);
                 return;
             }
-            done += (size_t)w;
+            bytes_written += (size_t)written;
         }
     }
 }
 
 typedef struct {
     const char *path;
-    const uint8_t *buf;
-    size_t start_off;
-    size_t end_off;
+    const uint8_t *buffer;
+    size_t start_offset;
+    size_t end_offset;
     int fd;
     bool started;
     bool joined;
     bool ok;
-    pthread_t thr;
-} BgBodyWriter;
+    pthread_t thread;
+} BackgroundBodyWriter;
 
-static void *bg_body_write_main(void *arg) {
-    BgBodyWriter *w = (BgBodyWriter *)arg;
-    unlink(w->path);
-    int fd = open(w->path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
+static void *background_body_write_main(void *arg) {
+    BackgroundBodyWriter *writer = (BackgroundBodyWriter *)arg;
+    unlink(writer->path);
+    int fd = open(writer->path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
     if (fd < 0) return NULL;
-    w->fd = fd;
+    writer->fd = fd;
 #ifdef F_PREALLOCATE
-    fstore_t fs = {
+    fstore_t prealloc = {
         .fst_flags = F_ALLOCATECONTIG,
         .fst_posmode = F_PEOFPOSMODE,
         .fst_offset = 0,
-        .fst_length = (off_t)w->end_off,
+        .fst_length = (off_t)writer->end_offset,
     };
-    if (fcntl(fd, F_PREALLOCATE, &fs) == -1) {
-        fs.fst_flags = F_ALLOCATEALL;
-        (void)fcntl(fd, F_PREALLOCATE, &fs);
+    if (fcntl(fd, F_PREALLOCATE, &prealloc) == -1) {
+        prealloc.fst_flags = F_ALLOCATEALL;
+        (void)fcntl(fd, F_PREALLOCATE, &prealloc);
     }
 #endif
-    size_t pos = w->start_off;
-    const size_t chunk_sz = 4u << 20;
-    while (pos < w->end_off) {
-        size_t rem = w->end_off - pos;
-        if (rem > chunk_sz) rem = chunk_sz;
-        size_t done = 0;
-        while (done < rem) {
-            ssize_t n = pwrite(fd, w->buf + pos + done, rem - done, (off_t)(pos + done));
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0) return NULL;
-            done += (size_t)n;
+    size_t offset = writer->start_offset;
+    const size_t chunk_size = 4u << 20;
+    while (offset < writer->end_offset) {
+        size_t bytes_remaining = writer->end_offset - offset;
+        if (bytes_remaining > chunk_size) bytes_remaining = chunk_size;
+        size_t bytes_written = 0;
+        while (bytes_written < bytes_remaining) {
+            ssize_t written = pwrite(fd, writer->buffer + offset + bytes_written,
+                                     bytes_remaining - bytes_written, (off_t)(offset + bytes_written));
+            if (written < 0 && errno == EINTR) continue;
+            if (written <= 0) return NULL;
+            bytes_written += (size_t)written;
         }
-        pos += rem;
+        offset += bytes_remaining;
     }
-    w->ok = true;
+    writer->ok = true;
     return NULL;
 }
 
-static void bg_body_write_join(BgBodyWriter *w) {
-    if (w->started && !w->joined) {
-        pthread_join(w->thr, NULL);
-        w->joined = true;
+static void background_body_write_join(BackgroundBodyWriter *writer) {
+    if (writer->started && !writer->joined) {
+        pthread_join(writer->thread, NULL);
+        writer->joined = true;
     }
 }
 
-static void bg_body_write_abort(BgBodyWriter *w) {
-    if (!w->started) return;
-    bg_body_write_join(w);
-    if (w->fd >= 0) { close(w->fd); w->fd = -1; }
-    unlink(w->path);
-    w->ok = false;
-    w->started = false;
+static void background_body_write_abort(BackgroundBodyWriter *writer) {
+    if (!writer->started) return;
+    background_body_write_join(writer);
+    if (writer->fd >= 0) { close(writer->fd); writer->fd = -1; }
+    unlink(writer->path);
+    writer->ok = false;
+    writer->started = false;
 }
 
 static int cmp_gsym_idx_by_name(const void *a, const void *b) {
@@ -9312,177 +9314,183 @@ static uint64_t rtbc_compute_key(const char *tag, const LdFile *list, const int 
 }
 
 typedef struct {
-    const RtbcHeader *hdr;
-    const RtbcFile *rfiles;
-    const RtbcDylib *rdylibs;
-    const RtbcSeen *rseen;
-    const RtbcSym *rsyms;
-    const char *strtab;
-    int next_stat;
-    int stat_done;
-    int meta_ready; /* 0 = pending, 1 = metadata loaded, -1 = failed */
-    int bad;
-    int next_shard;
+    const RtbcHeader *header;
+    const RtbcFile *cached_files;
+    const RtbcDylib *cached_dylibs;
+    const RtbcSeen *cached_seen;
+    const RtbcSym *cached_syms;
+    const char *string_table;
+    int next_stat_index;
+    int stats_completed;
+    int metadata_state; /* 0 = pending, 1 = metadata loaded, -1 = failed */
+    int validation_failed;
+    int next_shard_index;
     const LdFile *inputs;
-    const int *rem;
-    int nrem;
-    int next_rem;
+    const int *object_indices;
+    int object_count;
+    int next_object_index;
     ParsedInput *parsed;
     const ObjectCache *cache;
     bool use_slab;
-} RtbcOverlapCtx;
+} TbdCacheOverlapCtx;
 
-static void rtbc_load_meta(const RtbcHeader *hdr, const RtbcDylib *rdylibs,
-                           const RtbcSeen *rseen, const char *strtab) {
-    if (hdr->n_dylibs > 0) {
-        g_cap_dylibs = (int)hdr->n_dylibs + 32;
+static void rtbc_load_metadata(const RtbcHeader *header, const RtbcDylib *cached_dylibs,
+                               const RtbcSeen *cached_seen, const char *string_table) {
+    if (header->n_dylibs > 0) {
+        g_cap_dylibs = (int)header->n_dylibs + 32;
         g_dylibs = ld_need(realloc(g_dylibs, (size_t)g_cap_dylibs * sizeof(DylibEntry)));
-        g_ndylibs = (int)hdr->n_dylibs;
-        for (uint32_t i = 0; i < hdr->n_dylibs; i++) {
-            const RtbcDylib *rd = &rdylibs[i];
+        g_ndylibs = (int)header->n_dylibs;
+        for (uint32_t i = 0; i < header->n_dylibs; i++) {
+            const RtbcDylib *cached_dylib = &cached_dylibs[i];
             g_dylibs[i] = (DylibEntry){
-                .install_name = arena_strdup(strtab + rd->name_off),
-                .current_version = rd->current_version,
-                .compat_version = rd->compat_version,
-                .order = rd->order,
-                .use = rd->use,
-                .named = rd->named != 0,
-                .known = rd->known != 0,
-                .read = rd->read != 0,
+                .install_name = arena_strdup(string_table + cached_dylib->name_off),
+                .current_version = cached_dylib->current_version,
+                .compat_version = cached_dylib->compat_version,
+                .order = cached_dylib->order,
+                .use = cached_dylib->use,
+                .named = cached_dylib->named != 0,
+                .known = cached_dylib->known != 0,
+                .read = cached_dylib->read != 0,
             };
         }
     }
-    for (uint32_t i = 0; i < hdr->n_seen; i++) {
-        record_seen_id((InputIdentity){ (dev_t)rseen[i].dev, (ino_t)rseen[i].ino });
+    for (uint32_t i = 0; i < header->n_seen; i++) {
+        record_seen_id((InputIdentity){ (dev_t)cached_seen[i].dev, (ino_t)cached_seen[i].ino });
     }
 }
 
-static bool rtbc_open_mapped(const char *path, const RtbcHeader **out_hdr,
-                             const RtbcFile **out_files, const RtbcDylib **out_dylibs,
-                             const RtbcSeen **out_seen, const RtbcSym **out_syms,
-                             const char **out_strtab) {
-    size_t len = 0;
-    const uint8_t *buf = mmap_file_ro(path, &len);
-    if (!buf || len < sizeof(RtbcHeader)) return false;
-    const RtbcHeader *hdr = (const RtbcHeader *)buf;
-    if (memcmp(hdr->magic, "RTBC", 4) != 0 || hdr->version != 1 || hdr->total_sz != len) return false;
-    size_t off = sizeof(RtbcHeader);
-    size_t files_sz = (size_t)hdr->n_files * sizeof(RtbcFile);
-    size_t dylibs_sz = (size_t)hdr->n_dylibs * sizeof(RtbcDylib);
-    size_t seen_sz = (size_t)hdr->n_seen * sizeof(RtbcSeen);
-    size_t syms_sz = (size_t)hdr->n_syms * sizeof(RtbcSym);
-    if (off + files_sz + dylibs_sz + seen_sz + syms_sz + hdr->strtab_sz != len) return false;
-    *out_hdr = hdr;
-    *out_files = (const RtbcFile *)(buf + off); off += files_sz;
-    *out_dylibs = (const RtbcDylib *)(buf + off); off += dylibs_sz;
-    *out_seen = (const RtbcSeen *)(buf + off); off += seen_sz;
-    *out_syms = (const RtbcSym *)(buf + off); off += syms_sz;
-    *out_strtab = (const char *)(buf + off);
+static bool rtbc_map_cache(const char *path, const RtbcHeader **out_header,
+                           const RtbcFile **out_files, const RtbcDylib **out_dylibs,
+                           const RtbcSeen **out_seen, const RtbcSym **out_syms,
+                           const char **out_string_table) {
+    size_t file_size = 0;
+    const uint8_t *mapped_bytes = mmap_file_ro(path, &file_size);
+    if (!mapped_bytes || file_size < sizeof(RtbcHeader)) return false;
+    const RtbcHeader *header = (const RtbcHeader *)mapped_bytes;
+    if (memcmp(header->magic, "RTBC", 4) != 0 || header->version != 1 || header->total_sz != file_size) return false;
+    size_t offset = sizeof(RtbcHeader);
+    size_t files_bytes = (size_t)header->n_files * sizeof(RtbcFile);
+    size_t dylibs_bytes = (size_t)header->n_dylibs * sizeof(RtbcDylib);
+    size_t seen_bytes = (size_t)header->n_seen * sizeof(RtbcSeen);
+    size_t syms_bytes = (size_t)header->n_syms * sizeof(RtbcSym);
+    if (offset + files_bytes + dylibs_bytes + seen_bytes + syms_bytes + header->strtab_sz != file_size) return false;
+    *out_header = header;
+    *out_files = (const RtbcFile *)(mapped_bytes + offset); offset += files_bytes;
+    *out_dylibs = (const RtbcDylib *)(mapped_bytes + offset); offset += dylibs_bytes;
+    *out_seen = (const RtbcSeen *)(mapped_bytes + offset); offset += seen_bytes;
+    *out_syms = (const RtbcSym *)(mapped_bytes + offset); offset += syms_bytes;
+    *out_string_table = (const char *)(mapped_bytes + offset);
     return true;
 }
 
 static void rtbc_overlap_worker(int tid, int nthreads, void *ctx) {
     (void)tid; (void)nthreads;
-    RtbcOverlapCtx *ov = (RtbcOverlapCtx *)ctx;
-    const RtbcHeader *hdr = ov->hdr;
+    TbdCacheOverlapCtx *overlap = (TbdCacheOverlapCtx *)ctx;
+    const RtbcHeader *header = overlap->header;
     /* Phase 1: parallel stat validation; the thread finishing the last stat loads metadata. */
-    if (hdr && hdr->n_files > 0) {
+    if (header && header->n_files > 0) {
         for (;;) {
-            if (__atomic_load_n(&ov->bad, __ATOMIC_RELAXED)) break;
-            int i = __atomic_fetch_add(&ov->next_stat, 1, __ATOMIC_RELAXED);
-            if ((uint32_t)i >= hdr->n_files) break;
-            const RtbcFile *f = &ov->rfiles[i];
-            struct stat st;
-            if (stat(ov->strtab + f->path_off, &st) != 0 ||
-                (uint64_t)st.st_dev != f->dev ||
-                (uint64_t)st.st_ino != f->ino ||
-                (uint64_t)st.st_size != f->size ||
-                (int64_t)st.st_mtimespec.tv_sec != f->mtime_sec ||
-                (int64_t)st.st_mtimespec.tv_nsec != f->mtime_nsec) {
-                __atomic_store_n(&ov->bad, 1, __ATOMIC_RELAXED);
-                __atomic_store_n(&ov->meta_ready, -1, __ATOMIC_RELEASE);
+            if (__atomic_load_n(&overlap->validation_failed, __ATOMIC_RELAXED)) break;
+            int file_index = __atomic_fetch_add(&overlap->next_stat_index, 1, __ATOMIC_RELAXED);
+            if ((uint32_t)file_index >= header->n_files) break;
+            const RtbcFile *cached_file = &overlap->cached_files[file_index];
+            struct stat file_stat;
+            if (stat(overlap->string_table + cached_file->path_off, &file_stat) != 0 ||
+                (uint64_t)file_stat.st_dev != cached_file->dev ||
+                (uint64_t)file_stat.st_ino != cached_file->ino ||
+                (uint64_t)file_stat.st_size != cached_file->size ||
+                (int64_t)file_stat.st_mtimespec.tv_sec != cached_file->mtime_sec ||
+                (int64_t)file_stat.st_mtimespec.tv_nsec != cached_file->mtime_nsec) {
+                __atomic_store_n(&overlap->validation_failed, 1, __ATOMIC_RELAXED);
+                __atomic_store_n(&overlap->metadata_state, -1, __ATOMIC_RELEASE);
                 break;
             }
-            if (__atomic_fetch_add(&ov->stat_done, 1, __ATOMIC_ACQ_REL) == (int)hdr->n_files - 1 &&
-                !__atomic_load_n(&ov->bad, __ATOMIC_RELAXED)) {
-                rtbc_load_meta(hdr, ov->rdylibs, ov->rseen, ov->strtab);
-                __atomic_store_n(&ov->meta_ready, 1, __ATOMIC_RELEASE);
+            if (__atomic_fetch_add(&overlap->stats_completed, 1, __ATOMIC_ACQ_REL) == (int)header->n_files - 1 &&
+                !__atomic_load_n(&overlap->validation_failed, __ATOMIC_RELAXED)) {
+                rtbc_load_metadata(header, overlap->cached_dylibs, overlap->cached_seen, overlap->string_table);
+                __atomic_store_n(&overlap->metadata_state, 1, __ATOMIC_RELEASE);
             }
         }
     }
     /* Phase 2: interleave shard loading (once metadata is ready) with .o/.a parsing. */
     InputSlab slab = {0};
-    int batch = ov->use_slab ? 8 : 1;
-    bool did_shards = !hdr || hdr->n_syms == 0;
+    int batch_size = overlap->use_slab ? 8 : 1;
+    bool shards_done = !header || header->n_syms == 0;
     for (;;) {
-        int mr = __atomic_load_n(&ov->meta_ready, __ATOMIC_ACQUIRE);
-        if (mr == 1 && !did_shards) {
-            int s = __atomic_fetch_add(&ov->next_shard, 1, __ATOMIC_RELAXED);
-            if (s < LDSYM_SHARDS) {
-                size_t cap = (size_t)hdr->shard_cap[s];
-                size_t cnt = (size_t)hdr->shard_count[s];
-                if (cap && cnt) {
-                    LdsymShard *sh = &g_ldsym_shards[s];
-                    free(sh->slots);
-                    sh->slots = ld_need(calloc(cap, sizeof(LocalDylibSym)));
-                    sh->cap = cap;
-                    sh->count = cnt;
-                    size_t mask = cap - 1;
-                    size_t a = (size_t)hdr->shard_off[s];
-                    size_t b = (size_t)hdr->shard_off[s + 1];
-                    for (size_t i = a; i < b; i++) {
-                        const RtbcSym *rs = &ov->rsyms[i];
-                        size_t pos = (size_t)rs->hash & mask;
-                        while (sh->slots[pos].name) pos = (pos + 1) & mask;
-                        sh->slots[pos] = (LocalDylibSym){ ov->strtab + rs->name_off, rs->hash, rs->len, rs->dylib_table_idx };
+        int metadata_state = __atomic_load_n(&overlap->metadata_state, __ATOMIC_ACQUIRE);
+        if (metadata_state == 1 && !shards_done) {
+            int shard_index = __atomic_fetch_add(&overlap->next_shard_index, 1, __ATOMIC_RELAXED);
+            if (shard_index < LDSYM_SHARDS) {
+                size_t shard_capacity = (size_t)header->shard_cap[shard_index];
+                size_t shard_count = (size_t)header->shard_count[shard_index];
+                if (shard_capacity && shard_count) {
+                    LdsymShard *shard = &g_ldsym_shards[shard_index];
+                    free(shard->slots);
+                    shard->slots = ld_need(calloc(shard_capacity, sizeof(LocalDylibSym)));
+                    shard->cap = shard_capacity;
+                    shard->count = shard_count;
+                    size_t slot_mask = shard_capacity - 1;
+                    size_t sym_begin = (size_t)header->shard_off[shard_index];
+                    size_t sym_end = (size_t)header->shard_off[shard_index + 1];
+                    for (size_t sym_index = sym_begin; sym_index < sym_end; sym_index++) {
+                        const RtbcSym *cached_sym = &overlap->cached_syms[sym_index];
+                        size_t slot_pos = (size_t)cached_sym->hash & slot_mask;
+                        while (shard->slots[slot_pos].name) slot_pos = (slot_pos + 1) & slot_mask;
+                        shard->slots[slot_pos] = (LocalDylibSym){
+                            overlap->string_table + cached_sym->name_off,
+                            cached_sym->hash, cached_sym->len, cached_sym->dylib_table_idx
+                        };
                     }
                 }
                 continue;
             }
-            did_shards = true;
+            shards_done = true;
         }
-        int s = __atomic_fetch_add(&ov->next_rem, batch, __ATOMIC_RELAXED);
-        if (s < ov->nrem) {
-            int e = s + batch;
-            if (e > ov->nrem) e = ov->nrem;
-            for (int k = s; k < e; k++) {
-                int i = ov->rem[k];
-                const char *path = ov->inputs[i].path;
+        int batch_start = __atomic_fetch_add(&overlap->next_object_index, batch_size, __ATOMIC_RELAXED);
+        if (batch_start < overlap->object_count) {
+            int batch_end = batch_start + batch_size;
+            if (batch_end > overlap->object_count) batch_end = overlap->object_count;
+            for (int k = batch_start; k < batch_end; k++) {
+                int input_idx = overlap->object_indices[k];
+                const char *path = overlap->inputs[input_idx].path;
                 if (path_ends_in(path, ".xcframework"))
-                    parse_xcframework(&ov->parsed[i], path);
+                    parse_xcframework(&overlap->parsed[input_idx], path);
                 else {
-                    bool object = path_ends_in(path, ".o");
-                    ObjectSource *source = object && ov->cache ? ov->cache->sources + i : NULL;
-                    parse_one_input(&ov->parsed[i], path,
-                                    object && ov->use_slab ? &slab : NULL,
-                                    source ? ov->cache : NULL, source);
+                    bool is_object = path_ends_in(path, ".o");
+                    ObjectSource *source = is_object && overlap->cache ? overlap->cache->sources + input_idx : NULL;
+                    parse_one_input(&overlap->parsed[input_idx], path,
+                                    is_object && overlap->use_slab ? &slab : NULL,
+                                    source ? overlap->cache : NULL, source);
                 }
             }
             continue;
         }
-        if (mr == -1 || (mr == 1 && did_shards)) break;
+        if (metadata_state == -1 || (metadata_state == 1 && shards_done)) break;
         /* Only happens if all parse items are gone while the last stat loads metadata. */
         sched_yield();
     }
 }
 
 static bool rtbc_try_load(const char *path, int threads) {
-    const RtbcHeader *hdr = NULL;
-    const RtbcFile *rfiles = NULL;
-    const RtbcDylib *rdylibs = NULL;
-    const RtbcSeen *rseen = NULL;
-    const RtbcSym *rsyms = NULL;
-    const char *strtab = NULL;
-    if (!rtbc_open_mapped(path, &hdr, &rfiles, &rdylibs, &rseen, &rsyms, &strtab)) return false;
-    if (hdr->n_files > 0) {
-        RtbcStatCtx sctx = { rfiles, strtab, hdr->n_files, 0, 0 };
-        int nt = (threads > 1 && hdr->n_files > 4) ? (hdr->n_files < (uint32_t)threads ? (int)hdr->n_files : threads) : 1;
-        pool_run(nt, rtbc_stat_worker, &sctx);
-        if (sctx.bad) return false;
+    const RtbcHeader *header = NULL;
+    const RtbcFile *cached_files = NULL;
+    const RtbcDylib *cached_dylibs = NULL;
+    const RtbcSeen *cached_seen = NULL;
+    const RtbcSym *cached_syms = NULL;
+    const char *string_table = NULL;
+    if (!rtbc_map_cache(path, &header, &cached_files, &cached_dylibs, &cached_seen, &cached_syms, &string_table))
+        return false;
+    if (header->n_files > 0) {
+        RtbcStatCtx stat_ctx = { cached_files, string_table, header->n_files, 0, 0 };
+        int stat_threads = (threads > 1 && header->n_files > 4)
+            ? (header->n_files < (uint32_t)threads ? (int)header->n_files : threads)
+            : 1;
+        pool_run(stat_threads, rtbc_stat_worker, &stat_ctx);
+        if (stat_ctx.bad) return false;
     }
-    rtbc_load_meta(hdr, rdylibs, rseen, strtab);
-    if (hdr->n_syms > 0) {
-        RtbcLoadCtx lctx = { hdr, rsyms, strtab, 0 };
+    rtbc_load_metadata(header, cached_dylibs, cached_seen, string_table);
+    if (header->n_syms > 0) {
+        RtbcLoadCtx lctx = { header, cached_syms, string_table, 0 };
         int nt = threads > 1 ? (threads < LDSYM_SHARDS ? threads : LDSYM_SHARDS) : 1;
         pool_run(nt, rtbc_load_shard_worker, &lctx);
     }
@@ -9972,37 +9980,50 @@ static int read_inputs(const LdOptions *o, ObjectCache *cache, int threads, Load
             }
         }
     }
-    bool rem_parsed = false;
+    bool objects_parsed = false;
     if (cdir && nlib > 0 && g_ndylibs == 0 && !g_seen_id_cap) {
         uint64_t key = rtbc_compute_key("in", files.data, lib_idxs, (size_t)nlib);
-        int pn = snprintf(rtbc_path, sizeof(rtbc_path), "%s/rtbc-%016llx.bin", cdir, (unsigned long long)key);
-        if (pn > 0 && (size_t)pn < sizeof(rtbc_path)) {
+        int path_len = snprintf(rtbc_path, sizeof(rtbc_path), "%s/rtbc-%016llx.bin", cdir, (unsigned long long)key);
+        if (path_len > 0 && (size_t)path_len < sizeof(rtbc_path)) {
             if (threads > 1 && nobj >= 16) {
-                const RtbcHeader *hdr = NULL;
-                const RtbcFile *rfiles = NULL;
-                const RtbcDylib *rdylibs = NULL;
-                const RtbcSeen *rseen = NULL;
-                const RtbcSym *rsyms = NULL;
-                const char *strtab = NULL;
-                if (rtbc_open_mapped(rtbc_path, &hdr, &rfiles, &rdylibs, &rseen, &rsyms, &strtab)) {
-                    int nrem = nobj + nar;
-                    int *rem = ld_need(malloc((size_t)(nrem ? nrem : 1) * sizeof(int)));
-                    if (nar) memcpy(rem, ar_idxs, (size_t)nar * sizeof(int));
-                    if (nobj) memcpy(rem + nar, objs, (size_t)nobj * sizeof(int));
-                    RtbcOverlapCtx ov = {
-                        .hdr = hdr, .rfiles = rfiles, .rdylibs = rdylibs, .rseen = rseen,
-                        .rsyms = rsyms, .strtab = strtab,
-                        .next_stat = 0, .stat_done = 0,
-                        .meta_ready = hdr->n_files == 0 ? 1 : 0,
-                        .bad = 0, .next_shard = 0,
-                        .inputs = files.data, .rem = rem, .nrem = nrem, .next_rem = 0,
-                        .parsed = parsed, .cache = cache->writable ? cache : NULL, .use_slab = true,
+                const RtbcHeader *header = NULL;
+                const RtbcFile *cached_files = NULL;
+                const RtbcDylib *cached_dylibs = NULL;
+                const RtbcSeen *cached_seen = NULL;
+                const RtbcSym *cached_syms = NULL;
+                const char *string_table = NULL;
+                if (rtbc_map_cache(rtbc_path, &header, &cached_files, &cached_dylibs,
+                                   &cached_seen, &cached_syms, &string_table)) {
+                    int object_input_count = nobj + nar;
+                    int *object_input_indices = ld_need(malloc((size_t)(object_input_count ? object_input_count : 1) * sizeof(int)));
+                    if (nar) memcpy(object_input_indices, ar_idxs, (size_t)nar * sizeof(int));
+                    if (nobj) memcpy(object_input_indices + nar, objs, (size_t)nobj * sizeof(int));
+                    TbdCacheOverlapCtx overlap = {
+                        .header = header,
+                        .cached_files = cached_files,
+                        .cached_dylibs = cached_dylibs,
+                        .cached_seen = cached_seen,
+                        .cached_syms = cached_syms,
+                        .string_table = string_table,
+                        .next_stat_index = 0,
+                        .stats_completed = 0,
+                        .metadata_state = header->n_files == 0 ? 1 : 0,
+                        .validation_failed = 0,
+                        .next_shard_index = 0,
+                        .inputs = files.data,
+                        .object_indices = object_input_indices,
+                        .object_count = object_input_count,
+                        .next_object_index = 0,
+                        .parsed = parsed,
+                        .cache = cache->writable ? cache : NULL,
+                        .use_slab = true,
                     };
-                    if (hdr->n_files == 0) rtbc_load_meta(hdr, rdylibs, rseen, strtab);
-                    pool_run(threads, rtbc_overlap_worker, &ov);
-                    free(rem);
-                    rem_parsed = true;
-                    rtbc_hit = (!ov.bad && ov.meta_ready == 1);
+                    if (header->n_files == 0)
+                        rtbc_load_metadata(header, cached_dylibs, cached_seen, string_table);
+                    pool_run(threads, rtbc_overlap_worker, &overlap);
+                    free(object_input_indices);
+                    objects_parsed = true;
+                    rtbc_hit = (!overlap.validation_failed && overlap.metadata_state == 1);
                 }
             } else {
                 rtbc_hit = rtbc_try_load(rtbc_path, threads);
@@ -10011,16 +10032,16 @@ static int read_inputs(const LdOptions *o, ObjectCache *cache, int threads, Load
     }
     if (rtbc_hit) {
         /* Skip all cached TBDs/dylibs/reexports; parse .o and .a if not overlapped above. */
-        if (!rem_parsed) {
-            int nrem = nobj + nar;
-            int *rem = ld_need(malloc((size_t)(nrem ? nrem : 1) * sizeof(int)));
-            if (nar) memcpy(rem, ar_idxs, (size_t)nar * sizeof(int));
-            if (nobj) memcpy(rem + nar, objs, (size_t)nobj * sizeof(int));
-            if (nrem > 0) {
-                FusedParseCtx ctx = { files.data, rem, nrem, parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, nobj >= 16 };
-                pool_run(nrem > SMALL_INPUT_THRESHOLD ? threads : 1, fused_parse_worker, &ctx);
+        if (!objects_parsed) {
+            int object_input_count = nobj + nar;
+            int *object_input_indices = ld_need(malloc((size_t)(object_input_count ? object_input_count : 1) * sizeof(int)));
+            if (nar) memcpy(object_input_indices, ar_idxs, (size_t)nar * sizeof(int));
+            if (nobj) memcpy(object_input_indices + nar, objs, (size_t)nobj * sizeof(int));
+            if (object_input_count > 0) {
+                FusedParseCtx ctx = { files.data, object_input_indices, object_input_count, parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, nobj >= 16 };
+                pool_run(object_input_count > SMALL_INPUT_THRESHOLD ? threads : 1, fused_parse_worker, &ctx);
             }
-            free(rem);
+            free(object_input_indices);
         }
         free(non_objs); free(objs); free(lib_idxs); free(ar_idxs);
         stats->parse = now_ms() - start;
@@ -10044,9 +10065,9 @@ static int read_inputs(const LdOptions *o, ObjectCache *cache, int threads, Load
     }
     if (threads > 1 && count > SMALL_INPUT_THRESHOLD && nnon > 0 && nobj >= 16) {
         /* Wave 1: parse libraries/TBDs first (batch=1) so large TBDs start at t=0. */
-        FusedParseCtx w1 = { files.data, rem_parsed ? lib_idxs : non_objs, rem_parsed ? nlib : nnon,
-                             parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, false };
-        if (w1.nidxs > 0) pool_run(w1.nidxs < threads ? w1.nidxs : threads, fused_parse_worker, &w1);
+        FusedParseCtx lib_wave = { files.data, objects_parsed ? lib_idxs : non_objs, objects_parsed ? nlib : nnon,
+                                   parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, false };
+        if (lib_wave.nidxs > 0) pool_run(lib_wave.nidxs < threads ? lib_wave.nidxs : threads, fused_parse_worker, &lib_wave);
         /* Collect depth-1 re-exports and parse them alongside all .o files in Wave 2. */
         char **reexp_batch = NULL;
         size_t nb = 0, cap_b = 0;
@@ -10060,8 +10081,8 @@ static int read_inputs(const LdOptions *o, ObjectCache *cache, int threads, Load
             free(dir);
         }
         /* Wave 2: reuse already-parsed .o files on RTBC miss; otherwise parse alongside depth-1 re-exports. */
-        FusedParseCtx w2 = { files.data, objs, rem_parsed ? 0 : nobj, parsed, 0, cache->writable ? cache : NULL, reexp_batch, nb, 0, true };
-        if (w2.nidxs > 0 || w2.nreexp > 0) pool_run(threads, fused_parse_worker, &w2);
+        FusedParseCtx object_wave = { files.data, objs, objects_parsed ? 0 : nobj, parsed, 0, cache->writable ? cache : NULL, reexp_batch, nb, 0, true };
+        if (object_wave.nidxs > 0 || object_wave.nreexp > 0) pool_run(threads, fused_parse_worker, &object_wave);
         /* Handle any depth >= 2 re-exports from newly parsed depth-1 TBDs. */
         if (nb > 0) {
             for (int depth = 1; depth < 8; depth++) {
@@ -11941,10 +11962,19 @@ int main(int argc, char **argv) {
     t_le_tmp = now_ms();
 
     /* Overlap immutable body [hdr_pad..body_size) write with trie/locals/syms_copy. */
-    BgBodyWriter bgw = { .path = out_path, .buf = image.data, .start_off = (size_t)hdr_pad,
-                         .end_off = (size_t)body_size, .fd = -1, .started = false, .joined = false, .ok = false };
+    BackgroundBodyWriter body_writer = {
+        .path = out_path,
+        .buffer = image.data,
+        .start_offset = (size_t)hdr_pad,
+        .end_offset = (size_t)body_size,
+        .fd = -1,
+        .started = false,
+        .joined = false,
+        .ok = false,
+    };
     if (body_size > hdr_pad + (4u << 20) && max_threads > 1 && !options.fatal_warnings && !options.map) {
-        if (pthread_create(&bgw.thr, NULL, bg_body_write_main, &bgw) == 0) bgw.started = true;
+        if (pthread_create(&body_writer.thread, NULL, background_body_write_main, &body_writer) == 0)
+            body_writer.started = true;
     }
 
     ExportKey *extdef_keys = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(*extdef_keys)));
@@ -12296,13 +12326,13 @@ int main(int argc, char **argv) {
     uint32_t linkedit_vmsz = (uint32_t)align_up(linkedit_sz, PAGE_SZ);
 
     /* Join background body writer before ld_reserve_image may realloc/move image.data. */
-    bg_body_write_join(&bgw);
+    background_body_write_join(&body_writer);
 
     /* Ensure headroom for the ad-hoc signature so cs_sign_macho_inplace succeeds. */
     size_t cs_headroom = (size_t)((total_sz >> 7) + 65536);
     if (cs_headroom > (size_t)UINT32_MAX - total_sz) cs_headroom = 0;
     if (!ld_reserve_image(&image, (size_t)total_sz + cs_headroom, body_size)) {
-        bg_body_write_abort(&bgw);
+        background_body_write_abort(&body_writer);
         fprintf(stderr, "rapid-ld: cannot allocate linkedit\n");
         free(extdef_keys);
         free(imp_to_outsym);
@@ -12548,7 +12578,7 @@ int main(int argc, char **argv) {
 
     uint32_t sizeofcmds = (uint32_t)(lc_p - (seg_buf[OSEG_TEXT] + sizeof(struct mach_header_64)));
     if (sizeof(struct mach_header_64) + sizeofcmds + spare > hdr_pad) {
-        bg_body_write_abort(&bgw);
+        background_body_write_abort(&body_writer);
         fprintf(stderr, "rapid-ld: header overflow (%zu > %llu)\n",
                 sizeof(struct mach_header_64) + sizeofcmds, (unsigned long long)hdr_pad);
         pool_shutdown();
@@ -12615,7 +12645,7 @@ int main(int argc, char **argv) {
     if (options.entitlements) {
         ent_buf = read_file_bytes(options.entitlements, &ent_len);
         if (!ent_buf || ent_len == 0) {
-            bg_body_write_abort(&bgw);
+            background_body_write_abort(&body_writer);
             fprintf(stderr, "rapid-ld: cannot read entitlements plist %s\n", options.entitlements);
             free(ent_buf);
             pool_shutdown();
@@ -12627,7 +12657,7 @@ int main(int argc, char **argv) {
     if (content_uuid) {
         MtStatus status = mt_uuid((MtBytes){unsigned_img, total_sz}, unsigned_img + uuid_offset);
         if (status != MT_OK) {
-            bg_body_write_abort(&bgw);
+            background_body_write_abort(&body_writer);
             fprintf(stderr, "rapid-ld: UUID generation failed: %s\n", mt_status_string(status));
             free(ent_buf);
             return 2;
@@ -12662,7 +12692,7 @@ int main(int argc, char **argv) {
     }
     free(ent_buf);
     if (cs_st != CS_OK) {
-        bg_body_write_abort(&bgw);
+        background_body_write_abort(&body_writer);
         if (signed_inplace) ld_free_image(&image);
         else free(signed_img);
         fprintf(stderr, "rapid-ld: codesign failed: %s\n", cs_status_string(cs_st));
@@ -12689,40 +12719,41 @@ int main(int argc, char **argv) {
     t0 = now_ms();
     int out_fd = -1;
     bool write_failed = false;
-    const size_t chunk_sz = 4u << 20;
-    if (bgw.ok && bgw.fd >= 0 && signed_sz >= (size_t)body_size && (size_t)hdr_pad <= signed_sz) {
-        out_fd = bgw.fd;
-        bgw.fd = -1;
+    const size_t chunk_size = 4u << 20;
+    if (body_writer.ok && body_writer.fd >= 0 && signed_sz >= (size_t)body_size && (size_t)hdr_pad <= signed_sz) {
+        out_fd = body_writer.fd;
+        body_writer.fd = -1;
         /* Write header [0..hdr_pad) and tail [body_size..signed_sz). */
-        size_t hdone = 0;
-        while (hdone < (size_t)hdr_pad) {
-            ssize_t w = pwrite(out_fd, signed_img + hdone, (size_t)hdr_pad - hdone, (off_t)hdone);
-            if (w < 0 && errno == EINTR) continue;
-            if (w <= 0) { write_failed = true; break; }
-            hdone += (size_t)w;
+        size_t header_written = 0;
+        while (header_written < (size_t)hdr_pad) {
+            ssize_t written = pwrite(out_fd, signed_img + header_written,
+                                     (size_t)hdr_pad - header_written, (off_t)header_written);
+            if (written < 0 && errno == EINTR) continue;
+            if (written <= 0) { write_failed = true; break; }
+            header_written += (size_t)written;
         }
-        size_t tail_sz = signed_sz - (size_t)body_size;
-        if (!write_failed && tail_sz > 0) {
-            if (tail_sz >= (4u << 20) && max_threads > 1) {
-                size_t nchunks = (tail_sz + chunk_sz - 1) / chunk_sz;
-                int max_wt = max_threads < 8 ? max_threads : 8;
-                int wt = nchunks < (size_t)max_wt ? (int)nchunks : max_wt;
-                PwriteCtx wctx = { out_fd, signed_img, (size_t)body_size, tail_sz, chunk_sz, 0, 0 };
-                pool_run(wt, pwrite_worker, &wctx);
-                write_failed = wctx.err != 0;
+        size_t tail_size = signed_sz - (size_t)body_size;
+        if (!write_failed && tail_size > 0) {
+            if (tail_size >= (4u << 20) && max_threads > 1) {
+                size_t chunk_count = (tail_size + chunk_size - 1) / chunk_size;
+                int max_write_threads = max_threads < 8 ? max_threads : 8;
+                int write_threads = chunk_count < (size_t)max_write_threads ? (int)chunk_count : max_write_threads;
+                PwriteCtx write_ctx = { out_fd, signed_img, (size_t)body_size, tail_size, chunk_size, 0, 0 };
+                pool_run(write_threads, pwrite_worker, &write_ctx);
+                write_failed = write_ctx.err != 0;
             } else {
-                size_t tdone = 0;
-                while (tdone < tail_sz) {
-                    ssize_t w = pwrite(out_fd, signed_img + body_size + tdone, tail_sz - tdone,
-                                       (off_t)(body_size + tdone));
-                    if (w < 0 && errno == EINTR) continue;
-                    if (w <= 0) { write_failed = true; break; }
-                    tdone += (size_t)w;
+                size_t tail_written = 0;
+                while (tail_written < tail_size) {
+                    ssize_t written = pwrite(out_fd, signed_img + body_size + tail_written,
+                                             tail_size - tail_written, (off_t)(body_size + tail_written));
+                    if (written < 0 && errno == EINTR) continue;
+                    if (written <= 0) { write_failed = true; break; }
+                    tail_written += (size_t)written;
                 }
             }
         }
     } else {
-        bg_body_write_abort(&bgw);
+        background_body_write_abort(&body_writer);
         unlink(out_path);
         out_fd = open(out_path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
         if (out_fd < 0) {
@@ -12747,12 +12778,12 @@ int main(int argc, char **argv) {
 #endif
         }
         if (signed_sz >= (4u << 20) && max_threads > 1 && ftruncate(out_fd, (off_t)signed_sz) == 0) {
-            size_t nchunks = (signed_sz + chunk_sz - 1) / chunk_sz;
-            int max_wt = max_threads < 8 ? max_threads : 8;
-            int wt = nchunks < (size_t)max_wt ? (int)nchunks : max_wt;
-            PwriteCtx wctx = { out_fd, signed_img, 0, signed_sz, chunk_sz, 0, 0 };
-            pool_run(wt, pwrite_worker, &wctx);
-            write_failed = wctx.err != 0;
+            size_t chunk_count = (signed_sz + chunk_size - 1) / chunk_size;
+            int max_write_threads = max_threads < 8 ? max_threads : 8;
+            int write_threads = chunk_count < (size_t)max_write_threads ? (int)chunk_count : max_write_threads;
+            PwriteCtx write_ctx = { out_fd, signed_img, 0, signed_sz, chunk_size, 0, 0 };
+            pool_run(write_threads, pwrite_worker, &write_ctx);
+            write_failed = write_ctx.err != 0;
         } else {
             size_t written = 0;
             while (written < signed_sz) {
