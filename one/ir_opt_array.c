@@ -1214,7 +1214,7 @@ static bool lower_modify_hoisted(IrModule *m, IrFunc *f, Arena *arena,
                                  const ArrMutRegion *reg,
                                  const HoistedBuf *hb, PtrSet *slow_skip, IrBlock **cont_out) {
     if (!reg || (!reg->is_simple && reg->has_inner_get)) return false;
-    IrValue *idx_val = reg->idx_val;
+    IrValue *idx_val = reg->begin_inst->operands[1];
     const Ty *elem_ty = reg->elem_ty;
     const Ty *i64_ty = ty_builtin(m->cx, "Int64");
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
@@ -2928,7 +2928,7 @@ static bool lower_mut_region_inplace(IrModule *m, IrFunc *f,
     IrB b = {.m = m, .f = f, .block = reg->begin_inst->block, .loc = reg->begin_inst->loc,
              .scope = reg->begin_inst->scope, .implicit = true};
 
-    IrValue *idx_w = irb_field(&b, reg->idx_val, hb->chain.int_value_field);
+    IrValue *idx_w = irb_field(&b, reg->begin_inst->operands[1], hb->chain.int_value_field);
     IrValue *oob = emit_bi(&b, "cmp_uge_Int64", i1_ty, (IrValue *const[]){idx_w, hb->count}, 2);
     irb_cond_fail(&b, oob, "Index out of range");
     IrValue *elem_base = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, hb->base_rp, reg->elem_ty);
