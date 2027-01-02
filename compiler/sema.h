@@ -73,7 +73,7 @@ typedef struct SemaOneOptions {
     size_t       c_arg_count;
     OnePaths     paths;                /* prefix maps and the folder of the compilation */
     int          optimize;             /* 0 -Onone, 1 -O, 2 -Osize: OneLevel of one/one.h */
-    bool         whole_module, split_objects;
+    bool         whole_module, split_objects, lazy_bodies;
     bool         evolution, debug_lines, debug_variables, library, default_main_actor, app_extension;
     bool         warnings_as_errors, suppress_warnings, verify_each;
     InstrumentOptions instrument;

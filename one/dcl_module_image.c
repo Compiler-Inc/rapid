@@ -308,21 +308,24 @@ static Loaded *find_image(const Load *l, StrView name) {
     return NULL;
 }
 
+typedef ONE_VEC(StrView) MapNameVec;
+
 /* C modules are entered at once: they know no Swift. */
-static bool want_imports(Load *l, const SourceFile *source) {
-    bool ok = true;
+static void collect_imports(Load *l, const SourceFile *source, MapNameVec *map_names) {
     for (uint32_t i = 0; source && i < source->decl_count; i++) {
         if (source->decls[i]->kind != DECL_IMPORT) continue;
         StrView path = source->decls[i]->as.import_decl.path;
         const char *dot = path.len ? memchr(path.ptr, '.', path.len) : NULL;
         if (dot) path.len = (uint32_t)(dot - path.ptr);
         Loaded *found = find_image(l, path);
-        if (!found) ok &= dcl_add_map_module(l->cx, path);
-        if (!found || found->wanted) continue;
+        if (!found) {
+            if (map_names) *ONE_PUSH(l->cx->arena, map_names) = path;
+            continue;
+        }
+        if (found->wanted) continue;
         found->wanted = true;
         *ONE_PUSH(l->cx->arena, &l->wanted) = found;
     }
-    return ok;
 }
 
 static bool apply_import_hints(Load *l, const ModuleImageFile *file) {
@@ -347,13 +350,13 @@ static bool apply_import_hints(Load *l, const ModuleImageFile *file) {
     return true;
 }
 
-static bool read_files(Load *l, Loaded *m) {
+static bool read_files(Load *l, Loaded *m, MapNameVec *map_names) {
     Arena *arena = l->cx->module->arena;
     m->files = ONE_NEW_N(arena, ModuleImageFile, m->file_count);
     for (uint32_t i = 0; i < m->file_count; i++) {
         if (!module_image_file(m->image, arena, i, &m->files[i])) return refuse(l->cx, ONE_WHY_UNKNOWN, "it is damaged");
         if (!apply_import_hints(l, &m->files[i])) return false;
-        if (!want_imports(l, m->files[i].source)) return false;
+        collect_imports(l, m->files[i].source, map_names);
     }
     return true;
 }
@@ -495,8 +498,13 @@ bool dcl_add_module_images(OneCx *cx) {
     Load l = {.cx = cx};
     bool ok = open_all(&l);
     if (!ok) return false;
-    for (uint32_t i = 0; i < cx->module->file_count; i++) ok &= want_imports(&l, cx->module->files[i].source);
-    for (uint32_t i = 0; i < l.wanted.count; i++) ok &= read_files(&l, l.wanted.items[i]) && make_module(cx, l.wanted.items[i]);
+    MapNameVec map_names = {0};
+    for (uint32_t i = 0; i < cx->module->file_count; i++) collect_imports(&l, cx->module->files[i].source, &map_names);
+    for (uint32_t i = 0; i < l.wanted.count; i++) ok &= read_files(&l, l.wanted.items[i], &map_names);
+    if (!ok) return false;
+    dcl_prefetch_map_modules(cx, map_names.items, map_names.count);
+    for (uint32_t i = 0; i < map_names.count; i++) ok &= dcl_add_map_module(cx, map_names.items[i]);
+    for (uint32_t i = 0; i < l.wanted.count; i++) ok &= make_module(cx, l.wanted.items[i]);
     if (!ok) return false;
     for (uint32_t i = 0; i < l.wanted.count; i++) ok &= enter_names(cx, l.wanted.items[i]);
     for (uint32_t i = 0; i < l.wanted.count; i++) ok &= enter_members(cx, l.wanted.items[i]);

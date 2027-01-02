@@ -171,9 +171,25 @@ void tc_note_shape(const TcContext *ctx, TcType *ty) {
     ty->closed = closed && args_closed;
 }
 
+static bool is_local_settled(const TcContext *ctx, TcType *ty, uint32_t floor) {
+    for (unsigned g = 0; ty && ty->kind == TC_TY_VAR && g < 128u; ++g) {
+        if (ty->as.var.id < floor) return false;
+        const TcTypeVar *tv = &ctx->tvars[ty->as.var.id];
+        if (!tv->bound) return false;
+        ty = tv->bound;
+    }
+    return ty && tc_type_shape(ctx, ty, false, 0) != 0;
+}
+
 /* A variable of the scope was read. What it means can change with its type. */
-void tc_note_read(TcContext *ctx, const TcSymbol *sym) {
-    if (sym->type && !tc_type_shape(ctx, sym->type, false, 0)) ++ctx->open_reads;
+void tc_note_read(TcContext *ctx, const TcSymbol *sym, bool in_env) {
+    if (sym->type && !tc_type_shape(ctx, sym->type, false, 0)) {
+        if (!ctx->memo_tvar_floor || !is_local_settled(ctx, sym->type, ctx->memo_tvar_floor - 1u)) {
+            ++ctx->open_reads;
+            if (!in_env || !is_local_settled(ctx, sym->type, 0))
+                ++ctx->closure_open_reads;
+        }
+    }
 }
 
 static bool is_remembered(const AstExpr *e) {

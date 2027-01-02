@@ -2536,6 +2536,90 @@ static bool arc_slot_take_last(IrModule *m, IrFunc *f, Arena *arena) {
     return changed;
 }
 
+static const IrValue *base_slot_of(const IrValue *v);
+
+static void compute_nonescaping_slots(const IrFunc *f, uint32_t vc,
+                                      bool *local_slot, bool *local_slot_dyn) {
+    bool any = false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            if (i->op == IR_ALLOC_STACK_OP && i->result_count == 1 &&
+                i->results[0]->is_addr && i->results[0]->id < vc) {
+                if (local_slot) local_slot[i->results[0]->id] = true;
+                if (local_slot_dyn) local_slot_dyn[i->results[0]->id] = true;
+                any = true;
+            }
+        }
+    }
+    if (!any) return;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        const IrBlock *bb = f->blocks.items[b];
+        for (const IrInst *i = bb->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->operand_count; k++) {
+                const IrValue *op = i->operands[k];
+                if (!op) continue;
+                if (local_slot) {
+                    const IrValue *r = slot_root_of(op);
+                    if (r && r->id < vc && local_slot[r->id]) {
+                        bool ok = false;
+                        switch (i->op) {
+                        case IR_BEGIN_ACCESS_OP:
+                            ok = (k == 0 && !(i->at.flags & IR_F_DYNAMIC));
+                            break;
+                        case IR_END_ACCESS_OP:
+                        case IR_LOAD_OP:
+                        case IR_LOAD_BORROW_OP:
+                        case IR_DESTROY_ADDR_OP:
+                        case IR_DEALLOC_STACK_OP:
+                            ok = (k == 0);
+                            break;
+                        case IR_STORE_OP:
+                            ok = (k == 1);
+                            break;
+                        case IR_DEBUG_VALUE_OP:
+                        case IR_FIX_LIFETIME_OP:
+                            ok = true;
+                            break;
+                        default:
+                            break;
+                        }
+                        if (!ok) local_slot[r->id] = false;
+                    }
+                }
+                if (local_slot_dyn) {
+                    const IrValue *rb = base_slot_of(op);
+                    if (rb && rb->id < vc && local_slot_dyn[rb->id]) {
+                        bool ok = false;
+                        switch (i->op) {
+                        case IR_BEGIN_ACCESS_OP:
+                        case IR_END_ACCESS_OP:
+                        case IR_STRUCT_ELEMENT_ADDR_OP:
+                        case IR_TUPLE_ELEMENT_ADDR_OP:
+                        case IR_INDEX_ADDR_OP:
+                        case IR_LOAD_OP:
+                        case IR_LOAD_BORROW_OP:
+                        case IR_DESTROY_ADDR_OP:
+                        case IR_DEALLOC_STACK_OP:
+                            ok = (k == 0);
+                            break;
+                        case IR_STORE_OP:
+                            ok = (k == 1);
+                            break;
+                        case IR_DEBUG_VALUE_OP:
+                        case IR_FIX_LIFETIME_OP:
+                            ok = true;
+                            break;
+                        default:
+                            break;
+                        }
+                        if (!ok) local_slot_dyn[rb->id] = false;
+                    }
+                }
+            }
+        }
+    }
+}
+
 static bool arc_unique_take_next(IrModule *m, IrFunc *f, Arena *arena) {
     uint32_t vc = f->value_count;
     if (!vc || vc > 4096) return false;
@@ -2547,12 +2631,11 @@ static bool arc_unique_take_next(IrModule *m, IrFunc *f, Arena *arena) {
             if (i->op == IR_ALLOC_REF_OP && i->result_count == 1 && i->results[0]->id < vc) {
                 local_obj[i->results[0]->id] = true;
                 any_seed = true;
-            } else if (i->op == IR_ALLOC_STACK_OP && i->result_count == 1 && i->results[0]->id < vc) {
-                if (is_nonescaping_slot(f, i->results[0])) local_slot[i->results[0]->id] = true;
             }
         }
     }
     if (!any_seed) return false;
+    compute_nonescaping_slots(f, vc, local_slot, NULL);
 
     bool *slot_tainted = ONE_NEW_N(arena, bool, vc);
     for (uint32_t iter = 0; iter < 16; iter++) {
@@ -2877,19 +2960,23 @@ static bool arc_strip_local_dynamic_access(IrFunc *f, Arena *arena) {
             if (i->op == IR_ALLOC_REF_OP && i->result_count == 1 && i->results[0]->id < vc) {
                 local_obj[i->results[0]->id] = true;
                 any_obj_seed = true;
-            } else if (i->op == IR_ALLOC_STACK_OP && i->result_count == 1 && i->results[0]->id < vc) {
-                if (is_nonescaping_slot(f, i->results[0])) {
-                    local_slot[i->results[0]->id] = true;
-                    local_slot_dyn[i->results[0]->id] = true;
-                    any_slot_seed = true;
-                } else if (is_nonescaping_slot_allow_dyn(f, i->results[0])) {
-                    local_slot_dyn[i->results[0]->id] = true;
-                    any_slot_seed = true;
-                }
+            } else if (i->op == IR_ALLOC_STACK_OP && i->result_count == 1 &&
+                       i->results[0]->is_addr && i->results[0]->id < vc) {
+                local_slot[i->results[0]->id] = true;
+                local_slot_dyn[i->results[0]->id] = true;
+                any_slot_seed = true;
             }
         }
     }
     if (!any_obj_seed && !any_slot_seed) return false;
+    if (any_slot_seed) {
+        compute_nonescaping_slots(f, vc, local_slot, local_slot_dyn);
+        any_slot_seed = false;
+        for (uint32_t id = 0; id < vc; id++) {
+            if (local_slot_dyn[id]) { any_slot_seed = true; break; }
+        }
+        if (!any_obj_seed && !any_slot_seed) return false;
+    }
 
     bool changed = false;
     if (any_slot_seed) {
@@ -12034,29 +12121,30 @@ static const IrInst *arc_arr_state_step(const IrModule *m, const IrFunc *f,
         arc_arr_state_reset(s, 0);
     } else if (ins->op == IR_STORE_OP) {
         uint8_t init_st = 0;
-        const IrValue *st_dst = ins->operand_count == 2 ? ins->operands[1] : NULL;
-        while (st_dst && st_dst->def && st_dst->def->op == IR_BEGIN_ACCESS_OP &&
-               st_dst->def->at.number == IR_ACCESS_MODIFY &&
-               st_dst->def->operand_count == 1)
-            st_dst = st_dst->def->operands[0];
-        bool init_single = (ins->operands[0] != NULL);
-        if (init_single && ins->operands[0]->uses > 1u) {
-            for (uint32_t ub = 0; ub < f->blocks.count && init_single; ub++) {
-                for (const IrInst *ui = f->blocks.items[ub]->first; ui && init_single; ui = ui->next) {
+        const IrValue *st_dst = NULL;
+        if (ins->operand_count == 2 && (ins->at.flags & IR_F_INIT) &&
+            key->nflds == 3 && key->root->def && key->root->def->op == IR_ALLOC_STACK_OP) {
+            st_dst = ins->operands[1];
+            while (st_dst && st_dst->def && st_dst->def->op == IR_BEGIN_ACCESS_OP &&
+                   st_dst->def->at.number == IR_ACCESS_MODIFY &&
+                   st_dst->def->operand_count == 1)
+                st_dst = st_dst->def->operands[0];
+        }
+        bool init_match = (st_dst != NULL && st_dst == key->root && ins->operands[0] != NULL &&
+                           arc_is_fresh_native_array_val(f, ins->operands[0], &init_st, 0));
+        if (init_match && ins->operands[0]->uses > 1u) {
+            for (uint32_t ub = 0; ub < f->blocks.count && init_match; ub++) {
+                for (const IrInst *ui = f->blocks.items[ub]->first; ui && init_match; ui = ui->next) {
                     if (ui == ins) continue;
                     if (inst_uses_value(ui, ins->operands[0]) &&
                         ui->op != IR_STRUCT_EXTRACT_OP &&
                         ui->op != IR_DEBUG_VALUE_OP &&
                         ui->op != IR_FIX_LIFETIME_OP)
-                        init_single = false;
+                        init_match = false;
                 }
             }
         }
-        if (ins->operand_count == 2 && (ins->at.flags & IR_F_INIT) &&
-            key->nflds == 3 && st_dst == key->root &&
-            key->root->def && key->root->def->op == IR_ALLOC_STACK_OP &&
-            init_single &&
-            arc_is_fresh_native_array_val(f, ins->operands[0], &init_st, 0)) {
+        if (init_match) {
             arc_arr_state_reset(s, (uint8_t)(init_st | 8u));
         } else {
             bool is_active_mut_store =

@@ -5,6 +5,11 @@
 
 /* From a declaration of the SDK image to an entry of the checker. See typecheck_image.h. */
 
+typedef struct TcImageAccess {
+    SdkDeclId id;
+    SdkModuleId module;            /* TC_NO_INDEX if unavailable to this compilation */
+} TcImageAccess;
+
 struct TcImage {
     SdkImage *sdk;
     uint32_t *types;               /* entry in the type table + 1, by id */
@@ -13,6 +18,7 @@ struct TcImage {
     uint32_t count;
     /* What the imports name, and all that is there because a module of the build brought it in. */
     struct { SdkScope *scope; uint32_t imports; } named, loaded;
+    TcImageAccess access[1024];         /* declarations can be checked under many different imports */
     SdkScope **by_file;            /* per own file, under MemberImportVisibility */
     uint32_t by_file_count, by_file_imports, aside_depth;
     bool *read;                    /* by module: read for this program; see tc_image_reads_module */
@@ -180,31 +186,37 @@ static const SdkScope *file_modules(TcContext *ctx, uint32_t file) {
     return im->by_file[file];
 }
 
-static bool is_open(TcContext *ctx, SdkDeclId id) {
+/* The target and access level are fixed for a reader. Cache only those
+ * facts, never the visibility granted by the current file or import set. */
+static SdkModuleId open_module(TcContext *ctx, SdkDeclId id) {
+    struct TcImage *im = open_reader(ctx);
+    if (!im || id == SDK_NONE) return TC_NO_INDEX;
+    TcImageAccess *slot = &im->access[id % (sizeof im->access / sizeof im->access[0])];
+    if (slot->id == id) return slot->module;
     SdkDecl d;
-    if (!open_reader(ctx) || !sdk_decl(ctx->image->sdk, id, &d)) return false;
+    if (!sdk_decl(im->sdk, id, &d)) return TC_NO_INDEX;
     const AvailTarget target = {.platform = ctx->opts.platform, .min_os = ctx->opts.min_os,
                                 .language_mode = ctx->opts.language_mode, .language_mode_minor = ctx->opts.language_mode_minor};
-    if (avail_image_gone(ctx->image->sdk, id, &d, &target)) return false;
-    if (d.module == ctx->image->inside) return true;
-    /* `@inlinable package`: written out, but not for other modules */
-    return !(d.flags & (SDK_DECL_USABLE_FROM_INLINE | SDK_DECL_SPI)) && !(d.mods & (MOD_PACKAGE | MOD_INTERNAL));
+    /* A declaration written out for library bodies need not be public. */
+    const bool hidden = d.module != im->inside &&
+        ((d.flags & (SDK_DECL_USABLE_FROM_INLINE | SDK_DECL_SPI)) || (d.mods & (MOD_PACKAGE | MOD_INTERNAL)));
+    const bool gone = avail_image_gone(im->sdk, id, &d, &target);
+    *slot = (TcImageAccess){id, hidden || gone ? TC_NO_INDEX : d.module};
+    return slot->module;
 }
 
-static bool can_use(TcContext *ctx, SdkDeclId id, bool loaded) {
-    SdkDecl d;
-    if (!is_open(ctx, id) || !sdk_decl(ctx->image->sdk, id, &d)) return false;
-    return d.module == ctx->image->inside || sdk_scope_has(visible_modules(ctx, loaded), d.module);
+static bool can_use(TcContext *ctx, SdkModuleId module, bool loaded) {
+    return module != TC_NO_INDEX &&
+           (module == ctx->image->inside || sdk_scope_has(visible_modules(ctx, loaded), module));
 }
 
-bool tc_image_sees(TcContext *ctx, SdkDeclId id) { return can_use(ctx, id, false); }
+bool tc_image_sees(TcContext *ctx, SdkDeclId id) { return can_use(ctx, open_module(ctx, id), false); }
 
 bool tc_image_file_sees(TcContext *ctx, SdkDeclId id) {
-    SdkDecl d;
-    if (!open_reader(ctx) || ctx->cur_file >= ctx->own_file_count || ctx->image->aside_depth)
-        return can_use(ctx, id, false);
-    if (!is_open(ctx, id) || !sdk_decl(ctx->image->sdk, id, &d)) return false;
-    return d.module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), d.module);
+    SdkModuleId module = open_module(ctx, id);
+    if (module == TC_NO_INDEX) return false;
+    if (ctx->cur_file >= ctx->own_file_count || ctx->image->aside_depth) return can_use(ctx, module, false);
+    return module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), module);
 }
 
 bool tc_image_in_aside(const TcContext *ctx) {
@@ -212,21 +224,20 @@ bool tc_image_in_aside(const TcContext *ctx) {
 }
 
 bool tc_image_sees_member(TcContext *ctx, SdkDeclId type, SdkDeclId member) {
-    SdkDecl t, m;
-    if (ctx->opts.members_need_import && ctx->cur_file < ctx->own_file_count && open_reader(ctx) && !ctx->image->aside_depth) {
-        if (!is_open(ctx, member) || !sdk_decl(ctx->image->sdk, member, &m)) return false;
-        return m.module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), m.module);
-    }
-    if (can_use(ctx, member, ctx->module_count > 0 && !ctx->opts.members_need_import)) return true;
-    return !ctx->opts.members_need_import && is_open(ctx, member) && sdk_decl(ctx->image->sdk, type, &t) &&
-           sdk_decl(ctx->image->sdk, member, &m) && t.module == m.module;
+    SdkModuleId module = open_module(ctx, member);
+    if (module == TC_NO_INDEX) return false;
+    if (ctx->opts.members_need_import && ctx->cur_file < ctx->own_file_count && !ctx->image->aside_depth)
+        return module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), module);
+    if (can_use(ctx, module, ctx->module_count > 0 && !ctx->opts.members_need_import)) return true;
+    SdkModuleId owner;
+    return !ctx->opts.members_need_import && sdk_decl_brief(ctx->image->sdk, type, NULL, NULL, &owner) && owner == module;
 }
 
 bool tc_image_file_sees_member(TcContext *ctx, SdkDeclId member) {
-    SdkDecl m;
+    SdkModuleId module;
     if (ctx->cur_file >= ctx->own_file_count || !open_reader(ctx) || ctx->image->aside_depth) return true;
-    if (!sdk_decl(ctx->image->sdk, member, &m)) return false;
-    return m.module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), m.module);
+    if (!sdk_decl_brief(ctx->image->sdk, member, NULL, NULL, &module)) return false;
+    return module == ctx->image->inside || sdk_scope_has(file_modules(ctx, ctx->cur_file), module);
 }
 
 /* A file can also name the modules that its imports export. */
@@ -615,6 +626,8 @@ TcMemberDef tc_image_read_source(TcContext *ctx, uint32_t tid, const AstDecl *d,
     for (uint32_t i = before; i < td->member_count; ++i)
         if (name.len ? sv_eq(td->members[i].name, name) : td->member_count == before + 1u) m = td->members[i];
     if (name.len) m.name = name;
+    /* Resolving the signature may itself have indexed the temporary members. */
+    if (td->member_count != before) tc_free_member_names(td);
     td->member_count = before;
     td->has_explicit_init = explicit_init;
     return m;

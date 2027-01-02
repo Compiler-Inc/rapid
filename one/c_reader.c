@@ -543,6 +543,7 @@ CrReader *cr_open(Arena *arena, const ClangText *text, const char *platform) {
 }
 
 uint32_t cr_count(const CrReader *r) { return r->decls.count; }
+void cr_set_arena(CrReader *r, Arena *arena) { if (r) r->arena = arena; }
 uint32_t cr_in_file(const CrReader *r, uint32_t i) { return r->decls.items[i].file; }
 
 bool cr_category(const CrReader *r, uint32_t i, StrView *class) {

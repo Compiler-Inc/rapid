@@ -246,6 +246,16 @@ CSearch *cs_open(Arena *arena, const CoOptions *given, const OneOptions *options
     return s;
 }
 
+CSearch *cs_clone_thread(Arena *arena, const CSearch *src) {
+    if (!src) return NULL;
+    CSearch *c = ONE_NEW(arena, CSearch);
+    c->places = src->places;
+    c->overlays = src->overlays;
+    c->stat_cache = ONE_NEW(arena, CsStatCache);
+    c->stat_cache->arena = arena;
+    return c;
+}
+
 /* `Name/File.h` in a folder of frameworks. */
 static char *in_frameworks(const CSearch *s, const char *folder, const char *name) {
     const char *slash = strchr(name, '/');

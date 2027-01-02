@@ -24,6 +24,7 @@
 #include <dirent.h>
 #include <limits.h>
 #include <mach-o/loader.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -2325,6 +2326,14 @@ typedef struct SwiftOverlay {
     ONE_VEC(StrView) classes;
 } SwiftOverlay;
 
+typedef struct PrefetchedMap {
+    StrView name;
+    const char *map;
+    ClangText *text;
+    CrReader *reader;
+    bool found;
+} PrefetchedMap;
+
 typedef struct HeaderMaps {
     ClangImportConfig config;
     CoOptions given;
@@ -2345,6 +2354,7 @@ typedef struct HeaderMaps {
     ONE_VEC(const char *) paths;             /* the maps that are given, and those in folders for includes */
     const char *described;                   /* the SDK and what lies beside it, if an image says what these modules have; else NULL */
     ONE_VEC(StrView) tried;                  /* modules that are entered, are being entered, or are in no map */
+    ONE_VEC(PrefetchedMap) prefetched;       /* parallel clang_import_text + cr_open results */
     const char *trouble;                     /* of a map */
     const char *disobeyed;                   /* an option that a header would need; NULL: none */
 } HeaderMaps;
@@ -2663,7 +2673,8 @@ static bool sort_files(Header *h, StrView module, const char *skip_header) {
 }
 
 /* `module`: empty for a bridging header. NULL: refused. */
-static Header *write_header(OneCx *cx, const ClangText *text, StrView module, const char *skip_header) {
+static Header *write_header(OneCx *cx, const ClangText *text, StrView module, const char *skip_header,
+                            CrReader *prefetched_reader) {
     Header *h = ONE_NEW(cx->module->arena, Header);
     h->cx = cx;
     h->arena = cx->module->arena;
@@ -2672,7 +2683,7 @@ static Header *write_header(OneCx *cx, const ClangText *text, StrView module, co
     h->sdk = dcl_sdk_image(cx);
     h->is_underlying = dcl_table(cx)->hidden_module != NULL;
     h->skip_header = skip_header;
-    h->reader = cr_open(h->arena, text, availability_name(cx->options->platform));
+    h->reader = prefetched_reader ? prefetched_reader : cr_open(h->arena, text, availability_name(cx->options->platform));
     one_text(&h->out, "// swift-interface-format-version: 1.0\n");
     if (!sort_files(h, module, skip_header)) return NULL;
     if (text->trouble) hd_leave_out(h, sv_empty(), text->trouble);
@@ -3256,7 +3267,7 @@ static bool add_bridging_header(OneCx *cx) {
     if (!clang_import_text(cx->module->arena, cx->options->bridging_header, NULL, &open_maps(cx)->config, text)) {
         return refuse(cx, text->trouble);
     }
-    Header *h = write_header(cx, text, sv_empty(), NULL);
+    Header *h = write_header(cx, text, sv_empty(), NULL, NULL);
     DclMod *m = h ? enter_header(cx, sv_from_cstr("__ObjC"), h, NULL) : NULL;
     if (!m) return false;
     dcl_rec(dcl_this_module(cx))->mod->bridging = m;
@@ -3264,13 +3275,25 @@ static bool add_bridging_header(OneCx *cx) {
     return true;
 }
 
+static const PrefetchedMap *find_prefetched(const HeaderMaps *maps, StrView name, const char *map) {
+    for (uint32_t i = 0; i < maps->prefetched.count; i++) {
+        const PrefetchedMap *pm = &maps->prefetched.items[i];
+        if (pm->found && pm->map && sv_eq(pm->name, name) && !strcmp(pm->map, map)) return pm;
+    }
+    return NULL;
+}
+
 /* `*missing`: why the map has no such module; NULL: it has. False: it is refused. */
 static bool add_from_map(OneCx *cx, const char *map, StrView name, const char *swift_iface, const char **missing) {
-    ClangText *text = ONE_NEW(cx->module->arena, ClangText);
-    const char *module = one_printf(cx->module->arena, "%.*s", (int)name.len, name.ptr);
     HeaderMaps *maps = open_maps(cx);
     refresh_maps(cx, maps);
-    const bool found = clang_import_text(cx->module->arena, map, module, &maps->config, text);
+    const PrefetchedMap *pm = find_prefetched(maps, name, map);
+    ClangText *text = pm ? pm->text : ONE_NEW(cx->module->arena, ClangText);
+    CrReader *prefetched_reader = pm ? pm->reader : NULL;
+    const bool found = pm ? true
+                          : clang_import_text(cx->module->arena, map,
+                                              one_printf(cx->module->arena, "%.*s", (int)name.len, name.ptr),
+                                              &maps->config, text);
     *missing = found ? NULL : text->trouble;
     if (!found) return true;
     if (maps->disobeyed) return refuse(cx, maps->disobeyed);
@@ -3285,11 +3308,140 @@ static bool add_from_map(OneCx *cx, const char *map, StrView name, const char *s
         skip_header = swift_header_in_map(cx->scratch, cs_external(maps->config.find_ctx, map, NULL), name);
         if (!skip_header) skip_header = one_printf(cx->scratch, "%.*s-Swift.h", (int)name.len, name.ptr);
     }
-    Header *h = write_header(cx, text, name, skip_header);
+    Header *h = write_header(cx, text, name, skip_header, prefetched_reader);
     if (!h || !enter_header(cx, name, h, swift_source)) return false;
     *ONE_PUSH(dcl_table(cx)->arena, &maps->origins) = (ModuleOrigin){arena_copy_sv(dcl_table(cx)->arena, name),
                                                                       one_printf(dcl_table(cx)->arena, "%s", map)};
     return true;
+}
+
+typedef struct MapPrefetchJob {
+    const HeaderMaps *maps;
+    const OneOptions *opts;
+    const char *platform_name;
+    const char *const *paths;
+    uint32_t path_count;
+    StrView name;
+    Arena arena;
+    PrefetchedMap result;
+} MapPrefetchJob;
+
+typedef struct MapPrefetchPool {
+    MapPrefetchJob *jobs;
+    uint32_t count;
+    uint32_t next;
+} MapPrefetchPool;
+
+static void *map_prefetch_worker(void *arg) {
+    MapPrefetchPool *pool = arg;
+    for (;;) {
+        const uint32_t idx = __atomic_fetch_add(&pool->next, 1u, __ATOMIC_RELAXED);
+        if (idx >= pool->count) break;
+        MapPrefetchJob *j = &pool->jobs[idx];
+        arena_init(&j->arena, 65536u);
+        ClangImportConfig cfg = j->maps->config;
+        cfg.find_ctx = cs_clone_thread(&j->arena, j->maps->config.find_ctx);
+        /* Reuse the shared thread-safe ClangFileCache so SDK headers are read and stripped once. */
+        char mod_buf[256];
+        if (j->name.len >= sizeof(mod_buf)) continue;
+        memcpy(mod_buf, j->name.ptr, j->name.len);
+        mod_buf[j->name.len] = '\0';
+        for (uint32_t i = 0; !j->result.found && i < j->path_count; i++) {
+            const char *map = j->paths[i];
+            if (is_described(j->maps, map)) continue;
+            ClangText *text = ARENA_ALLOC(&j->arena, ClangText);
+            if (clang_import_text(&j->arena, map, mod_buf, &cfg, text)) {
+                j->result = (PrefetchedMap){
+                    .name = j->name,
+                    .map = map,
+                    .text = text,
+                    .reader = cr_open(&j->arena, text, j->platform_name),
+                    .found = true,
+                };
+            }
+        }
+        for (uint32_t pass = 0; !j->result.found && pass < 2u; pass++) {
+            const char *const *fdirs = pass == 0 ? j->opts->framework_dirs : j->maps->extra_frameworks.items;
+            const uint32_t fcount = pass == 0 ? j->opts->framework_dir_count : j->maps->extra_frameworks.count;
+            for (uint32_t i = 0; !j->result.found && i < fcount; i++) {
+                const char *map = one_printf(&j->arena, "%s/%s.framework/" MAP_IN_FRAMEWORK, fdirs[i], mod_buf);
+                if (access(cs_external(cfg.find_ctx, map, NULL), R_OK) != 0 || is_described(j->maps, map)) continue;
+                ClangText *text = ARENA_ALLOC(&j->arena, ClangText);
+                if (clang_import_text(&j->arena, map, mod_buf, &cfg, text)) {
+                    j->result = (PrefetchedMap){
+                        .name = j->name,
+                        .map = map,
+                        .text = text,
+                        .reader = cr_open(&j->arena, text, j->platform_name),
+                        .found = true,
+                    };
+                }
+            }
+        }
+    }
+    return NULL;
+}
+
+void dcl_prefetch_map_modules(OneCx *cx, const StrView *names, uint32_t count) {
+    const OneOptions *o = cx->options;
+    if (!o->lazy_bodies || count < 2u || !(o->module_map_count + o->include_dir_count + o->framework_dir_count)) return;
+    HeaderMaps *maps = open_maps(cx);
+    if (maps->trouble || maps->disobeyed) return;
+    refresh_maps(cx, maps);
+    if (!maps->paths.count && !o->framework_dir_count && !maps->extra_frameworks.count) return;
+    MapPrefetchJob *jobs = calloc(count, sizeof(*jobs));
+    if (!jobs) return;
+    uint32_t njob = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        StrView name = names[i];
+        if (!name.len || name.len >= 256u) continue;
+        const DclMod *known = dcl_mod_named(cx, name, false);
+        if (known && (known->ops || known->files.count || !known->image)) continue;
+        bool dup = false;
+        for (uint32_t k = 0; k < maps->tried.count; k++) if (sv_eq(maps->tried.items[k], name)) { dup = true; break; }
+        for (uint32_t k = 0; !dup && k < maps->prefetched.count; k++) if (sv_eq(maps->prefetched.items[k].name, name)) { dup = true; break; }
+        for (uint32_t k = 0; !dup && k < njob; k++) if (sv_eq(jobs[k].name, name)) { dup = true; break; }
+        if (dup) continue;
+        jobs[njob++] = (MapPrefetchJob){
+            .maps = maps,
+            .opts = o,
+            .platform_name = availability_name(o->platform),
+            .paths = maps->paths.items,
+            .path_count = maps->paths.count,
+            .name = name,
+        };
+    }
+    if (njob < 2u) { free(jobs); return; }
+    uint32_t nthr = njob < 8u ? njob : 8u;
+    MapPrefetchPool pool = {.jobs = jobs, .count = njob, .next = 0};
+    pthread_t threads[8];
+    pthread_attr_t attr;
+    const bool has_attr = pthread_attr_init(&attr) == 0 && pthread_attr_setstacksize(&attr, 8u * 1024u * 1024u) == 0;
+    bool started[8] = {0};
+    for (uint32_t t = 0; t < nthr; t++)
+        started[t] = pthread_create(&threads[t], has_attr ? &attr : NULL, map_prefetch_worker, &pool) == 0;
+    if (has_attr) pthread_attr_destroy(&attr);
+    map_prefetch_worker(&pool);
+    for (uint32_t t = 0; t < nthr; t++) if (started[t]) pthread_join(threads[t], NULL);
+    Arena *dst = cx->module->arena;
+    for (uint32_t i = 0; i < njob; i++) {
+        if (jobs[i].result.found) {
+            if (jobs[i].result.reader) cr_set_arena(jobs[i].result.reader, dst);
+            *ONE_PUSH(dcl_table(cx)->arena, &maps->prefetched) = jobs[i].result;
+            if (jobs[i].arena.head) {
+                ArenaBlock *tail = jobs[i].arena.head;
+                while (tail->next) tail = tail->next;
+                tail->next = dst->head;
+                dst->head = jobs[i].arena.head;
+                dst->total_allocated += jobs[i].arena.total_allocated;
+                dst->total_used += jobs[i].arena.total_used;
+                jobs[i].arena = (Arena){0};
+            }
+        } else {
+            arena_free(&jobs[i].arena);
+        }
+    }
+    free(jobs);
 }
 
 bool dcl_add_map_module(OneCx *cx, StrView path) {

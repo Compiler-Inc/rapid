@@ -1921,3 +1921,26 @@ void tc_check_flow(TcContext *ctx, const SourceFile *const *files, size_t count)
         for (uint32_t k = 0; k < files[i]->decl_count; ++k) tc_walk_decl(&f.walker, files[i]->decls[k]);
     }
 }
+
+void tc_check_flow_file(TcContext *ctx, uint32_t file_idx) {
+    if (!ctx->own_files || file_idx >= ctx->own_file_count || !ctx->own_files[file_idx] || ctx->silent) return;
+    if (!ctx->flow_iso_map) {
+        ctx->flow_iso_map = tc_isolation_map(ctx, ctx->own_files, ctx->own_file_count);
+        ctx->flow_iso_tds = ctx->typedef_count;
+    } else if (ctx->flow_iso_tds < ctx->typedef_count) {
+        tc_isolation_map_add_typedefs(ctx, ctx->flow_iso_map, ctx->flow_iso_tds);
+        ctx->flow_iso_tds = ctx->typedef_count;
+    }
+    Flow f = {.ctx = ctx, .map = ctx->flow_iso_map};
+    f.walker = (TcWalker){.data = &f, .made = ctx, .enter_expr = enter_expr, .leave_expr = leave_expr,
+                          .enter_stmt = enter_stmt, .enter_decl = enter_decl};
+    TcEffect allowed = tc_is_script(f.map) ? TC_EFFECT_YES : TC_EFFECT_UNKNOWN;
+    Body top = {.kind = BODY_TOP, .async = allowed, .throws = allowed};
+    if (tc_script_is_on_main(f.map)) top.isolation = (TcIsolation){.kind = TC_ISOLATION_GLOBAL_ACTOR, .actor = tc_main_actor(ctx)};
+    else if (tc_is_script(f.map)) top.isolation.kind = TC_ISOLATION_NONE;
+    f.body = &top;
+    f.file = ctx->cur_file = file_idx;
+    f.ended = NULL;
+    const SourceFile *sf = ctx->own_files[file_idx];
+    for (uint32_t k = 0; k < sf->decl_count; ++k) tc_walk_decl(&f.walker, sf->decls[k]);
+}

@@ -6,7 +6,7 @@
  * Objective-C, and such an object becomes the value again. Which class that is, the value type
  * says with its conformance to _ObjectiveCBridgeable. */
 
-static TcType *plain(TcContext *ctx, TcType *ty) { return tc_unwrap_alias(ctx, tc_resolve(ctx, ty)); }
+static TcType *plain(TcContext *ctx, TcType *ty) { return tc_underlying_type(ctx, ty); }
 
 static TcImageAnswer either(TcImageAnswer a, TcImageAnswer b) {
     return a == TC_IMAGE_YES || b == TC_IMAGE_YES ? TC_IMAGE_YES : a == TC_IMAGE_UNKNOWN || b == TC_IMAGE_UNKNOWN ? TC_IMAGE_UNKNOWN : TC_IMAGE_NO;

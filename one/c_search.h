@@ -10,6 +10,8 @@ typedef struct CSearch CSearch;
 /* `system`: the folders of the compiler and of the SDK, behind all others. NULL and `*why`: a header map that cannot be read. */
 CSearch *cs_open(Arena *arena, const CoOptions *given, const OneOptions *options, const CoDir *system, uint32_t system_count,
                  const char **why);
+/* A read-only view of `src` with its own stat cache, safe to use on a worker thread. */
+CSearch *cs_clone_thread(Arena *arena, const CSearch *src);
 /* The path in memory of its own, or NULL. The folder of the file with the #include comes before all this. `search`: a CSearch;
  * the signature is that of ClangImportConfig.find. */
 char *cs_find(const void *search, const char *name, bool angled);

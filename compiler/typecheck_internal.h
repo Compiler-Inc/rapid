@@ -699,6 +699,7 @@ typedef struct TcEntryIndex {
 
 typedef struct TcIndexes {
     TcNameIndex symbols;
+    uint64_t symbol_lengths[64];   /* possible lengths by first byte, both modulo 64 */
     const TcSymbol *newest;        /* newest global symbol indexed so far */
     TcEntryIndex entries[TC_TABLE_COUNT];
     uint64_t *misses;              /* names that the library tables do not have */
@@ -724,6 +725,9 @@ typedef struct TcSettled {
 /* Arguments whose type no parameter can change, checked once for all the
  * overloads that are tried. A NULL type marks one with an error. */
 typedef struct TcTriedArgs {
+    const AstCallArg *args;
+    uint32_t arg_count;
+    uint8_t *passes;               /* known argument order for this call, zero if still contextual */
     const AstExpr **expr;
     TcType **type;
     uint32_t count;
@@ -916,7 +920,16 @@ struct TcContext {
     TcOuterCall *outer_call;       /* the innermost one, or NULL */
     struct TcLift *lift;           /* of the call that is tried, or NULL */
     struct TcCheckMemo *checks;    /* outcomes of recent checks */
+    const AstDecl **skip_ht;
+    uint32_t skip_mask;
+    bool *file_bodies_checked;
+    struct TcIsolationMap *flow_iso_map;
+    uint32_t flow_iso_tds;
+    struct TcClosureMemo *closure_checks; /* outcomes of recent silent closure checks */
     uint32_t open_reads;           /* uses of variables whose type a trial can still change */
+    uint32_t closure_open_reads;   /* open_reads not already keyed by closure_env_hash */
+    const TcScope *memo_scope;     /* innermost scope when entering active closure memo, or NULL */
+    uint32_t memo_tvar_floor;      /* tvar_count + 1 of innermost active closure memo, or 0 */
     uint32_t undecided_reads;      /* reads of undecided properties that returned unknown */
     uint32_t known_property_types; /* how often the type of a property without annotation has been found */
 
@@ -1126,7 +1139,9 @@ TcType *tc_mk_own_arg(TcContext *ctx, const TcGenParamInfo *param);
 bool tc_is_own_arg(TcContext *ctx, const TcType *arg, uint32_t id);
 /* `each x` and `repeat x`. The current element of a pack T has the type T itself. */
 TcType *tc_check_pack_expr(TcContext *ctx, const AstExpr *expr, TcType *expected);
-bool tc_is_repeat(const TcType *ty);
+static inline bool tc_is_repeat(const TcType *ty) {
+    return ty && ty->kind == TC_TY_TUPLE && ty->exist == TC_PACK_REPEAT;
+}
 bool tc_is_pack(const TcType *ty);
 /* P of `repeat P`, any other type itself. */
 TcType *tc_repeated(TcType *ty);
@@ -1137,7 +1152,8 @@ bool tc_names_pack(TcContext *ctx, TcType *a, TcType *b, const TcSubst *s);
 bool tc_pack_round(TcContext *ctx, TcType *a, TcType *b, const TcSubst *s, uint32_t at, TcSubst *out);
 bool tc_has_packs(const TcSpecCand *cand);
 void tc_close_packs(TcSpecCand *cand);
-bool tc_open_packs(TcContext *ctx, TcSpecCand *cand, uint32_t *map, const AstExpr *const *args, uint32_t count, TcType *expected);
+bool tc_open_packs(TcContext *ctx, TcSpecCand *cand, uint32_t *map, const AstCallArg *args, uint32_t n,
+                   const AstTrailingClosure *trailing, uint32_t total, TcType *expected);
 bool tc_bind_packs(TcContext *ctx, TcSpecCand *cand, TcSubst *sub);
 void tc_push_packs(TcContext *ctx, const TcSpecCand *cand);
 bool tc_pack_elements(TcContext *ctx, const TcSpecCand *cand, TcType *a, TcType *b, TcSubst *out);
@@ -1158,6 +1174,26 @@ void tc_trail_rollback(TcContext *ctx, uint32_t mark);
 void tc_trail_push(TcContext *ctx, uint32_t var_id);
 bool tc_occurs(const TcContext *ctx, uint32_t var_id, TcType *ty, uint32_t depth);
 TcType *tc_unwrap_alias(TcContext *ctx, TcType *ty);
+static inline TcType *tc_resolve_fast(const TcContext *ctx, TcType *ty) {
+    return ty && ty->kind == TC_TY_VAR ? tc_resolve(ctx, ty) : ty;
+}
+static inline TcType *tc_unwrap_alias_fast(TcContext *ctx, TcType *ty) {
+    if (ty && ty->kind == TC_TY_NOMINAL && ty->as.nominal.type_def_idx != TC_NO_INDEX &&
+        ctx->typedefs[ty->as.nominal.type_def_idx].kind == TC_NOM_TYPEALIAS)
+        return tc_unwrap_alias(ctx, ty);
+    return ty;
+}
+#define tc_resolve(ctx, ty) tc_resolve_fast((ctx), (ty))
+#define tc_unwrap_alias(ctx, ty) tc_unwrap_alias_fast((ctx), (ty))
+/* Leave variable chains and lazy aliases to the resolver. Ordinary types
+ * need neither walk, and no binding is kept across a trial rollback. */
+static inline TcType *tc_underlying_type(TcContext *ctx, TcType *ty) {
+    if (ty && ty->kind == TC_TY_VAR) ty = (tc_resolve)(ctx, ty);
+    if (ty && ty->kind == TC_TY_NOMINAL && ty->as.nominal.type_def_idx != TC_NO_INDEX &&
+        ctx->typedefs[ty->as.nominal.type_def_idx].kind == TC_NOM_TYPEALIAS)
+        return (tc_unwrap_alias)(ctx, ty);
+    return ty;
+}
 TcType *tc_force_implicit(TcContext *ctx, TcType *ty);
 TcType *tc_plain_optional(TcContext *ctx, TcType *ty);
 TcType *tc_subst_lookup(const TcSubst *s, uint32_t gen_id);
@@ -1740,6 +1776,8 @@ static inline bool tc_without_self(const TcContext *ctx) {
 void tc_check_dynamic_self(TcContext *ctx, SrcLoc loc);
 uint32_t tc_infer_properties(TcContext *ctx);
 void tc_check_member_bodies(TcContext *ctx, uint32_t td_idx);
+void tc_check_member_bodies_for_file(TcContext *ctx, uint32_t td_idx, uint32_t file_idx);
+void tc_check_member_init(TcContext *ctx, uint32_t td_idx, uint32_t mem_idx, TcType *self_ty, bool lazy_prop);
 /* One member, whose ast_decl can be another tree of it than the entry of its type has. */
 void tc_check_member_body(TcContext *ctx, const TcMemberDef *member);
 void tc_check_recursive_value_types(TcContext *ctx);
@@ -1887,6 +1925,7 @@ void tc_note_primary(TcContext *ctx, uint32_t id, StrView name);
 /* typecheck_isolation.c */
 typedef struct TcIsolationMap TcIsolationMap;
 TcIsolationMap *tc_isolation_map(TcContext *ctx, const SourceFile *const *files, size_t count);
+void tc_isolation_map_add_typedefs(TcContext *ctx, TcIsolationMap *map, uint32_t from);
 bool tc_is_script(const TcIsolationMap *map);
 bool tc_script_is_on_main(const TcIsolationMap *map);
 bool tc_may_be_script(const TcIsolationMap *map);
@@ -1921,6 +1960,7 @@ void tc_check_sendable_type(TcContext *ctx, TcIsolationMap *map, const AstDecl *
 
 /* typecheck_flow.c */
 void tc_check_flow(TcContext *ctx, const SourceFile *const *files, size_t count);
+void tc_check_flow_file(TcContext *ctx, uint32_t file_idx);
 /* How many parameters are named, or how many of $0, $1, ... are used. */
 uint32_t tc_closure_takes(const AstExpr *closure);
 
@@ -1943,7 +1983,7 @@ typedef struct TcCheckMark {
     bool had_error;
 } TcCheckMark;
 
-void tc_note_read(TcContext *ctx, const TcSymbol *sym);
+void tc_note_read(TcContext *ctx, const TcSymbol *sym, bool in_env);
 /* True if the outcome is known already; it is then in mark->type. */
 const AstExpr *tc_used_base(const AstExpr *use, bool *optional);
 const AstExpr *tc_unwrap_parens(const AstExpr *e);

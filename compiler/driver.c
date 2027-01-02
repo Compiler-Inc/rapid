@@ -1479,7 +1479,35 @@ static int driver_run_workers(SemaContext *ctx, const char *const *outs, DriverS
  * Lowering mutates the arena and declaration flags. Fork once per worker to
  * share the resolved input pages and isolate those writes. Only ordered result
  * slots cross the process boundary. The parent owns all reporting. */
-static bool driver_emit_jobs(SemaContext *ctx, const char *const *outs, size_t count,
+static bool driver_temp_output(const Driver *d, const char *path, OutFile *f, const DriverCachedObject *object, BCBytes bytes);
+
+static void driver_early_image_paths(const char *image_out, char *ready_path, size_t cap) {
+    snprintf(ready_path, cap, "%s.ready", image_out);
+}
+
+static bool driver_publish_early_image(const Driver *d, const SemaContext *ctx) {
+    if (!d || !d->image_out || d->image.survey || d->check_twice || ctx->has_errors) return false;
+    if (!d->image.data || !d->image.size) return false;
+    OutFile img = {0}, rdy = {0};
+    char why[1200], ready_path[PATH_MAX];
+    driver_early_image_paths(d->image_out, ready_path, sizeof(ready_path));
+    BCBytes bytes = {d->image.data, d->image.size};
+    if (!driver_temp_output(d, d->image_out, &img, NULL, bytes)) return false;
+    if (!out_commit(&img, why, sizeof(why))) {
+        out_drop(&img);
+        return false;
+    }
+    static const uint8_t ok_byte = '1';
+    BCBytes flag = {&ok_byte, 1};
+    if (!driver_temp_output(d, ready_path, &rdy, NULL, flag)) return false;
+    if (!out_commit(&rdy, why, sizeof(why))) {
+        out_drop(&rdy);
+        return false;
+    }
+    return true;
+}
+
+static bool driver_emit_jobs(const Driver *d, SemaContext *ctx, const char *const *outs, size_t count,
                              unsigned jobs, DriverResult *results) {
     if (!ctx || count > ctx->file_count || (count && (!outs || !results)) ||
         count > (SIZE_MAX - sizeof(DriverShare)) / sizeof(*results)) {
@@ -1502,9 +1530,11 @@ static bool driver_emit_jobs(SemaContext *ctx, const char *const *outs, size_t c
         if (img && !img->data && !img->why) sema_one_open(ctx);
         return true;
     }
-    sema_one_open(ctx);
-    if (ctx->opts.one.split_objects) sema_one_prepare_partitions(ctx);
     if (jobs > pending) jobs = (unsigned)pending;
+    ctx->opts.one.lazy_bodies = d && !d->typecheck && (d->batch != NULL || ctx->opts.one.split_objects) && jobs > 1 && pending > 1;
+    sema_one_open(ctx);
+    (void)driver_publish_early_image(d, ctx);
+    if (ctx->opts.one.split_objects) sema_one_prepare_partitions(ctx);
     if (jobs < 2) {
         for (size_t i = 0; i < count; ++i)
             if (results[i].waiting) driver_emit_one(ctx, i, outs[i], &results[i]);
@@ -2691,7 +2721,7 @@ static bool driver_cached_jobs(Driver *d, SemaContext *ctx, DriverResult *result
     if (!outs) return driver_error(d, NULL, "cannot allocate object paths");
     size_t misses = d->cache.misses;
     bool ok = driver_object_paths(d, results, outs);
-    if (ok && d->cache.misses > misses && !driver_emit_jobs(ctx, outs, n, d->jobs, results))
+    if (ok && d->cache.misses > misses && !driver_emit_jobs(d, ctx, outs, n, d->jobs, results))
         ok = driver_error(d, NULL, "worker pool failed: %s", strerror(errno));
     if (ok) ok = driver_publish_objects(d, results);
     free(outs);
@@ -2715,7 +2745,7 @@ static bool driver_emit_objects(Driver *d, SemaContext *ctx, size_t *refused) {
         }
         if (d->cache.active) {
             if (!driver_cached_jobs(d, ctx, results)) { free(results); return false; }
-        } else if (!driver_emit_jobs(ctx, (const char *const *)d->objects.items, count, d->jobs, results)) {
+        } else if (!driver_emit_jobs(d, ctx, (const char *const *)d->objects.items, count, d->jobs, results)) {
             int saved = errno;
             free(results);
             return driver_error(d, NULL, "worker pool failed: %s", strerror(saved));
@@ -2951,7 +2981,13 @@ static void driver_save_snapshot(Driver *d, BCBytes module, BCBytes interface) {
 static bool driver_stage_image(Driver *d, size_t refused) {
     if (!d->image_out) return true;
     if (d->image.survey) d->survey_refused = refused;
-    else if (refused) return driver_error(d, d->image_out, "not written: %zu of the files are refused", refused);
+    else if (refused) {
+        char ready_path[PATH_MAX];
+        driver_early_image_paths(d->image_out, ready_path, sizeof(ready_path));
+        unlink(ready_path);
+        unlink(d->image_out);
+        return driver_error(d, d->image_out, "not written: %zu of the files are refused", refused);
+    }
     BCBytes bytes = d->cache.active && d->cache.ready && d->cache.manifest.rapidmod.size
                   ? d->cache.manifest.rapidmod
                   : (BCBytes){d->image.data, d->image.size};

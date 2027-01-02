@@ -229,6 +229,7 @@ static void drop_made_raw_members(TcTypeDef *td, uint32_t first) {
         if (made && ((property && is_raw_property(m)) || (init && is_raw_init(m)))) continue;
         td->members[kept++] = *m;
     }
+    if (kept != td->member_count) tc_free_member_names(td);
     td->member_count = kept;
 }
 
@@ -1911,6 +1912,45 @@ static void check_initial_value(TcContext *ctx, const TcMemberDef *md) {
     }
 }
 
+void tc_check_member_init(TcContext *ctx, uint32_t td_idx, uint32_t mem_idx, TcType *self_ty, bool lazy_prop) {
+    TcMemberDef md = ctx->typedefs[td_idx].members[mem_idx];
+    const AstDecl *ad = md.ast_decl;
+    TcType *saved_self = ctx->cur_self_type;
+    uint32_t saved_owner = ctx->cur_owner_idx, saved_file = ctx->cur_file;
+    bool saved_ext = ctx->in_extension, saved_mut = ctx->in_mutating;
+    TcBodyScope bounds;
+    uint32_t owner = td_idx;
+    TcType *self = md.is_static ? tc_mk_meta(ctx, self_ty) : self_ty;
+    self = tc_enter_bounds(ctx, &bounds, self, &owner, md.extension_where, NULL, 0, NULL);
+    ctx->cur_self_type = self;
+    ctx->cur_owner_idx = owner;
+    ctx->cur_file = md.file;
+    ctx->in_extension = md.extension_where != NULL;
+    if (md.type) md.type = tc_body_type(ctx, md.type);
+    if (lazy_prop) {
+        for (uint32_t b = 0; b < ad->as.var_decl.binding_count; b++) {
+            const AstPatternBinding *pb = &ad->as.var_decl.bindings[b];
+            const AstExpr *val = pb->init ? pb->init : ast_lazy_value(pb);
+            if (!val || !pb->pattern || pb->pattern->kind != PAT_IDENT || !sv_eq(pb->pattern->as.ident.name, md.name))
+                continue;
+            const AstPatternBinding lazy_pb = {.pattern = pb->pattern, .init = (AstExpr *)(uintptr_t)val, .is_lazy = true};
+            ctx->in_mutating = true;
+            TcType *it = tc_check_property_value(ctx, &md, &lazy_pb, NULL);
+            ctx->in_mutating = saved_mut;
+            if (md.type) (void)tc_unify(ctx, md.type, it, NULL);
+        }
+    } else {
+        check_initial_value(ctx, &md);
+        ctx->typedefs[td_idx].members[mem_idx].init_checked = true;
+    }
+    tc_leave_bounds(ctx, &bounds);
+    ctx->in_mutating = saved_mut;
+    ctx->in_extension = saved_ext;
+    ctx->cur_file = saved_file;
+    ctx->cur_owner_idx = saved_owner;
+    ctx->cur_self_type = saved_self;
+}
+
 /* The initial value, observers and accessors of a property. */
 static void check_property_bodies(TcContext *ctx, TcMemberDef md, TcType *self, uint32_t owner) {
     const AstDecl *d = md.ast_decl;
@@ -1954,7 +1994,7 @@ static void check_property_bodies(TcContext *ctx, TcMemberDef md, TcType *self, 
             }
         }
     } else {
-        if (md.has_init_expr && init_accessor(&md)) check_initial_value(ctx, &md);     /* inits use it */
+        if (md.has_init_expr && !md.init_checked && init_accessor(&md)) check_initial_value(ctx, &md);     /* inits use it */
         for (uint32_t b = 0; b < d->as.var_decl.binding_count; b++) {
             const AstPatternBinding *pb = &d->as.var_decl.bindings[b];
             if (!pb->has_accessor_block || !pb->pattern || pb->pattern->kind != PAT_IDENT) continue;
@@ -2082,6 +2122,27 @@ void tc_check_member_bodies(TcContext *ctx, uint32_t td_idx) {
         check_member_body(ctx, md, self_ty, td_idx);
     }
     check_deinit(ctx, td_idx, self_ty);
+    tc_pop_gen_params(ctx, sg);
+}
+
+void tc_check_member_bodies_for_file(TcContext *ctx, uint32_t td_idx, uint32_t file_idx) {
+    if (td_idx >= ctx->typedef_count || ctx->typedefs[td_idx].bodies_checked) return;
+    uint32_t mcount = ctx->typedefs[td_idx].member_count;
+    bool any = ctx->typedefs[td_idx].file == file_idx && ctx->typedefs[td_idx].ast_decl != NULL;
+    for (uint32_t i = 0; !any && i < mcount; i++) {
+        const TcMemberDef *md = &ctx->typedefs[td_idx].members[i];
+        if (md->file == file_idx && md->ast_decl && !md->is_from_sdk && !tc_is_imported(md->file)) any = true;
+    }
+    if (!any) return;
+    TcType *self_ty = self_in_bodies(ctx, td_idx);
+    uint32_t sg = tc_push_gen_params(ctx, ctx->typedefs[td_idx].gen_params, ctx->typedefs[td_idx].gen_param_count);
+    for (uint32_t i = 0; i < mcount; i++) {
+        TcMemberDef md = ctx->typedefs[td_idx].members[i];
+        if (md.file != file_idx || !md.ast_decl || md.is_from_sdk || tc_is_imported(md.file)) continue;
+        ctx->cur_file = md.file;
+        check_member_body(ctx, md, self_ty, td_idx);
+    }
+    if (ctx->typedefs[td_idx].file == file_idx) check_deinit(ctx, td_idx, self_ty);
     tc_pop_gen_params(ctx, sg);
 }
 

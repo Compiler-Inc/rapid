@@ -36,7 +36,7 @@ static uint32_t library_type(TcContext *ctx, const char *name) {
 }
 
 uint32_t tc_get_type_def_for_type(TcContext *ctx, TcType *ty) {
-    ty = tc_unwrap_alias(ctx, tc_resolve(ctx, ty));
+    ty = tc_underlying_type(ctx, ty);
     switch (ty->kind) {
         case TC_TY_GEN_PARAM:
             if (ctx->opts.image) return tc_image_param_def(ctx, ty);
@@ -84,7 +84,7 @@ uint32_t tc_get_type_def_for_type(TcContext *ctx, TcType *ty) {
 void tc_extract_type_args(TcContext *ctx, TcType *ty, TcTypeArgs *out) {
     *out = (TcTypeArgs){0};
     if (!ty) return;
-    ty = tc_unwrap_alias(ctx, tc_resolve(ctx, ty));
+    ty = tc_underlying_type(ctx, ty);
     switch (ty->kind) {
         case TC_TY_ARRAY:
         case TC_TY_SET:
@@ -418,17 +418,20 @@ static uint32_t member_origin_rank(const TcMemberDef *m) {
 
 /* With an image one list has the members of the program and of the library. One that may lack a
  * member, or does not fit, ends with an entry that is not known. */
-static uint32_t image_members(TcContext *ctx, uint32_t tid, StrView name, bool want_static, bool want_instance,
-                              TcMemberDef *out, uint32_t max_out) {
-    tid = unwrap_alias_def(ctx, tid);
-    const TcImageMembers *all = tc_image_members(ctx, tid, name);
+static uint32_t image_members(TcContext *ctx, uint32_t tid, StrView name, const TcImageMembers *all,
+                              bool want_static, bool want_instance, TcMemberDef *out, uint32_t max_out) {
     uint32_t found = 0;
-    bool more = all->unknown, visible = false;
-    for (uint32_t i = 0; i < all->count && !visible; ++i)
-        visible = !tc_hidden_member(ctx, all->items[i]) || same_constrained_extension(ctx, all->items[i]);
-    for (uint32_t i = 0; i < all->count; ++i) {
+    bool more = all->unknown;
+    const bool derived = name.len > 1u && (name.ptr[0] == '$' || name.ptr[0] == '_');
+    if (!all->count && !more && !derived) return 0;
+    /* When every declaration is hidden, retain the original diagnostic fallback.
+     * Otherwise the first visible one also starts the output scan. */
+    uint32_t first = 0;
+    while (first < all->count && is_skipped(ctx, all->items[first], true)) ++first;
+    const bool visible = first != all->count;
+    for (uint32_t i = visible ? first : 0; i < all->count; ++i) {
         const TcMemberDef *m = all->items[i];
-        if (is_skipped(ctx, m, visible)) continue;
+        if (i != first && is_skipped(ctx, m, visible)) continue;
         bool init = m->kind == TC_MEM_INIT;
         if (!init && !(m->is_static ? want_static : want_instance)) continue;
         if (found == max_out) {
@@ -452,20 +455,19 @@ static uint32_t image_members(TcContext *ctx, uint32_t tid, StrView name, bool w
             uint32_t rank = member_origin_rank(&out[i]);
             uint32_t owner = out[i].owner_type_idx;
             uint32_t j = i;
-            TcMemberDef tmp = out[i];
             while (j > 0 && out[j - 1].kind != TC_MEM_INIT &&
                    out[j - 1].owner_type_idx == owner &&
-                   member_origin_rank(&out[j - 1]) > rank) {
-                out[j] = out[j - 1];
-                --j;
+                   member_origin_rank(&out[j - 1]) > rank) --j;
+            if (j != i) {
+                TcMemberDef tmp = out[i];
+                memmove(out + j + 1u, out + j, (i - j) * sizeof(*out));
+                out[j] = tmp;
             }
-            out[j] = tmp;
         }
     }
     if (!found && want_instance && max_out) found = wrapper_member(ctx, tid, name, false, out);
     if (!found && want_static && max_out) found = wrapper_member(ctx, tid, name, true, out);
     /* A subclass has those of its superclasses, also where it overrides the property itself. */
-    bool derived = name.len > 1u && (name.ptr[0] == '$' || name.ptr[0] == '_');
     TcType *type = !found && derived && max_out && ctx->typedefs[tid].kind == TC_NOM_CLASS
                        ? tc_build_owner_self_type(ctx, &ctx->typedefs[tid], tid) : NULL;
     for (uint32_t above = tid, depth = 0; type && !found && depth < 64u; ++depth) {
@@ -523,7 +525,10 @@ uint32_t tc_collect_members_rec(TcContext *ctx, uint32_t td_idx, StrView name,
                                 bool want_static, bool want_instance,
                                 TcMemberDef *out, uint32_t max_out, uint32_t depth) {
     if (td_idx == TC_NO_INDEX || td_idx >= ctx->typedef_count || depth > MAX_SUPERCLASSES) return 0;
-    if (ctx->opts.image) return image_members(ctx, td_idx, name, want_static, want_instance, out, max_out);
+    if (ctx->opts.image) {
+        uint32_t tid = unwrap_alias_def(ctx, td_idx);
+        return image_members(ctx, tid, name, tc_image_members(ctx, tid, name), want_static, want_instance, out, max_out);
+    }
     uint32_t found = 0;
     bool is_init_lookup = sv_eq_cstr(name, "init");
 
@@ -782,6 +787,16 @@ uint32_t tc_collect_members_rec(TcContext *ctx, uint32_t td_idx, StrView name,
 /* All of them, however many there are. The list lives as long as the check of the expression. */
 TcMemberDef *tc_all_members(TcContext *ctx, uint32_t tid, StrView name, bool want_static, bool want_instance,
                             uint32_t *count) {
+    if (ctx->opts.image && tid < ctx->typedef_count) {
+        tid = unwrap_alias_def(ctx, tid);
+        const TcImageMembers *list = tc_image_members(ctx, tid, name);
+        /* The list bounds the filtered result. An empty result may supply a
+         * wrapper, and an incomplete list also needs its final marker. */
+        uint32_t room = (list->count ? list->count : 1u) + list->unknown;
+        TcMemberDef *all = TC_SCRATCH_N(ctx, TcMemberDef, room);
+        *count = image_members(ctx, tid, name, list, want_static, want_instance, all, room);
+        return all;
+    }
     for (uint32_t room = TC_MAX_OVERLOAD_CANDS;; room *= 2u) {
         TcMemberDef *all = TC_SCRATCH_N(ctx, TcMemberDef, room);
         *count = tc_collect_members_rec(ctx, tid, name, want_static, want_instance, all, room, 0);

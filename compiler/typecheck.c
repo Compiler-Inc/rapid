@@ -525,7 +525,7 @@ void tc_trail_push(TcContext *ctx, uint32_t var_id) {
     tv->bound_in_trial = ctx->silent;
 }
 
-TcType *tc_resolve(const TcContext *ctx, TcType *ty) {
+TcType *(tc_resolve)(const TcContext *ctx, TcType *ty) {
     if (!ty) return NULL;
     uint32_t guard = 0;
     while (ty->kind == TC_TY_VAR && guard < 128u) {
@@ -574,7 +574,7 @@ bool tc_occurs(const TcContext *ctx, uint32_t var_id, TcType *ty, uint32_t depth
     }
 }
 
-TcType *tc_unwrap_alias(TcContext *ctx, TcType *ty) {
+TcType *(tc_unwrap_alias)(TcContext *ctx, TcType *ty) {
     uint32_t guard = 0;
     while (ty && ty->kind == TC_TY_NOMINAL && ty->as.nominal.type_def_idx != TC_NO_INDEX && guard < 16u) {
         TcTypeDef *td = &ctx->typedefs[ty->as.nominal.type_def_idx];
@@ -640,7 +640,7 @@ static TcType *subst_primary(TcContext *ctx, TcType *self, StrView name) {
 
 TcType *tc_subst(TcContext *ctx, TcType *ty, const TcSubst *s, uint32_t depth) {
     if (!ty || !s || (s->count == 0 && !s->self_type) || depth > 24u) return ty;
-    ty = tc_resolve(ctx, ty);
+    if (ty->kind == TC_TY_VAR) ty = tc_resolve(ctx, ty);
     if (ty->closed) return ty;
     const TcOpaque *opaque = ty->opaque ? tc_subst_opaque(ctx, ty->opaque, s, depth) : NULL;
     if (opaque != ty->opaque) {
@@ -661,19 +661,29 @@ TcType *tc_subst(TcContext *ctx, TcType *ty, const TcSubst *s, uint32_t depth) {
         }
         case TC_TY_OPTIONAL: {
             TcType *inner = tc_subst(ctx, ty->as.inner, s, depth + 1u);
+            if (inner == ty->as.inner) return ty;
             return ty->implicit_unwrap ? tc_mk_iuo(ctx, inner) : tc_mk_opt(ctx, inner);
         }
-        case TC_TY_ARRAY:
-            return tc_mk_array(ctx, tc_subst(ctx, ty->as.inner, s, depth + 1u));
-        case TC_TY_SET:
-            return tc_mk_set(ctx, tc_subst(ctx, ty->as.inner, s, depth + 1u));
-        case TC_TY_METATYPE:
+        case TC_TY_ARRAY: {
+            TcType *inner = tc_subst(ctx, ty->as.inner, s, depth + 1u);
+            return inner == ty->as.inner ? ty : tc_mk_array(ctx, inner);
+        }
+        case TC_TY_SET: {
+            TcType *inner = tc_subst(ctx, ty->as.inner, s, depth + 1u);
+            return inner == ty->as.inner ? ty : tc_mk_set(ctx, inner);
+        }
+        case TC_TY_METATYPE: {
+            TcType *inner = tc_subst(ctx, ty->as.inner, s, depth + 1u);
+            if (inner == ty->as.inner) return ty;
             /* `T.Type` with a protocol type for T is the type of that alone. */
-            return (ty->exist & TC_EXIST_ITSELF || !tc_is_existential(ctx, ty->as.inner) ? tc_mk_meta_of : tc_mk_meta)(
-                ctx, tc_subst(ctx, ty->as.inner, s, depth + 1u));
-        case TC_TY_DICT:
-            return tc_mk_dict(ctx, tc_subst(ctx, ty->as.dict.key, s, depth + 1u),
-                              tc_subst(ctx, ty->as.dict.val, s, depth + 1u));
+            return (ty->exist & TC_EXIST_ITSELF || !tc_is_existential(ctx, inner) ? tc_mk_meta_of : tc_mk_meta)(
+                ctx, inner);
+        }
+        case TC_TY_DICT: {
+            TcType *k = tc_subst(ctx, ty->as.dict.key, s, depth + 1u);
+            TcType *v = tc_subst(ctx, ty->as.dict.val, s, depth + 1u);
+            return (k == ty->as.dict.key && v == ty->as.dict.val) ? ty : tc_mk_dict(ctx, k, v);
+        }
         case TC_TY_TUPLE: {
             if (ty->exist || tc_has_repeat(ty)) return tc_subst_tuple_packs(ctx, ty, s, depth);
             uint32_t n = ty->as.tuple.count;
@@ -728,7 +738,8 @@ TcType *tc_subst(TcContext *ctx, TcType *ty, const TcSubst *s, uint32_t depth) {
             return nft;
         }
         case TC_TY_NOMINAL: {
-            if (sv_eq_cstr(ty->as.nominal.name, "Self") && s->self_type) {
+            if (s->self_type && ty->as.nominal.name.len == 4u &&
+                sv_eq_cstr(ty->as.nominal.name, "Self")) {
                 return s->self_type;
             }
             /* Compositions carry their generic arguments on the individual bounds. */
@@ -744,11 +755,21 @@ TcType *tc_subst(TcContext *ctx, TcType *ty, const TcSubst *s, uint32_t depth) {
                 }
                 return same ? ty : tc_compose_types(ctx, bounds, n, ty->exist);
             }
-            if (ty->as.nominal.type_arg_count == 0) return ty;
-            TcType *few[8], **args = ty->as.nominal.type_arg_count <= 8u ? few
-                : ARENA_ALLOC_N(&ctx->arena, TcType *, ty->as.nominal.type_arg_count);
-            for (uint32_t i = 0; i < ty->as.nominal.type_arg_count; i++)
-                args[i] = tc_subst(ctx, ty->as.nominal.type_args[i], s, depth + 1u);
+            const uint32_t n = ty->as.nominal.type_arg_count;
+            if (n == 0) return ty;
+            TcType *few[8], **args = n <= 8u ? few : TC_SCRATCH_N(ctx, TcType *, n);
+            bool same = true;
+            for (uint32_t i = 0; i < n; i++) {
+                TcType *orig = ty->as.nominal.type_args[i];
+                args[i] = tc_subst(ctx, orig, s, depth + 1u);
+                same &= args[i] == orig;
+            }
+            if (same) return ty;
+            if (n > 8u) {
+                TcType **kept = ARENA_ALLOC_N(&ctx->arena, TcType *, n);
+                memcpy(kept, args, n * sizeof(*kept));
+                args = kept;
+            }
             TcType changed = *ty;
             changed.as.nominal.type_args = args;
             return tc_intern(ctx, &changed);
@@ -1078,14 +1099,15 @@ static bool is_seen(const TcContext *ctx, const TcSymbol *sym) {
 
 /* `out_is_global`: it stands outside of the type, so a member of that name comes first. */
 TcSymbol *tc_lookup_var_with_scope(TcContext *ctx, StrView name, bool *out_is_global) {
-    bool outside = false;
+    bool outside = false, inside_memo = ctx->memo_scope != NULL;
     if (out_is_global) *out_is_global = false;
     for (TcScope *sc = ctx->cur_scope; sc; sc = sc->parent) {
+        if (sc == ctx->memo_scope) inside_memo = false;
         outside |= sc == ctx->type_scope || !sc->parent;
         for (TcSymbol *sym = tc_first_symbol_named(ctx, sc, name); sym; sym = tc_next_symbol_named(ctx, sc, sym)) {
             if (sym->kind == TC_SYM_VAR && (sc->parent || is_seen(ctx, sym))) {
                 if (out_is_global) *out_is_global = outside;
-                tc_note_read(ctx, sym);
+                if (!inside_memo) tc_note_read(ctx, sym, sc->parent != NULL);
                 return sym;
             }
         }
@@ -1511,68 +1533,131 @@ bool tc_check_files(TcContext *ctx, const SourceFile *const *files, size_t count
         }
     }
 
-    /* Pass 2b: Check top-level function bodies across all files (matched to hoisted TcSymbol) */
-    for (size_t fi = 0; fi < count; fi++) {
-        const SourceFile *sf = files[fi];
-        if (!sf) continue;
-        ctx->cur_file = (uint32_t)fi;
-        for (uint32_t i = 0; i < sf->decl_count; i++) {
-            const AstDecl *d = sf->decls[i];
-            if (!d || d->kind != DECL_FUNC) continue;
-            TcSymbol *fs[TC_MAX_OVERLOAD_CANDS];
-            uint32_t nf = tc_lookup_funcs(ctx, d->as.func_decl.name.name, fs, TC_MAX_OVERLOAD_CANDS);
-            TcSymbol *match = NULL;
-            for (uint32_t k = 0; k < nf; k++) {
-                if (fs[k]->ast_decl == d) { match = fs[k]; break; }
+    /* Non-chosen macro alternatives are discarded by mx_choose along with their diagnostics. */
+    size_t skip_cap = 0, skip_count = 0;
+    for (size_t fi = 0; fi < count; ++fi) {
+        for (uint32_t i = 0; files[fi] && i < files[fi]->decl_count; ++i) {
+            const AstDecl *d = files[fi]->decls[i];
+            if (!d || d->kind != DECL_POUND_EXPR || d->as.pound_decl.expr->kind != EXPR_POUND_EXPR) continue;
+            const AstExpr *use = d->as.pound_decl.expr;
+            if (!use->as.pound.macro || use->as.pound.choice_count <= 1u) continue;
+            for (uint32_t c = 0; c < use->as.pound.choice_count; ++c) {
+                if (use->as.pound.choices[c].macro != use->as.pound.macro)
+                    skip_cap += use->as.pound.choices[c].decl_count;
             }
-            if (match) {
-                tc_check_func_body(ctx, d, match->ret_type, match->params, match->param_count,
-                                   match->gen_params, match->gen_param_count, NULL, TC_NO_INDEX, false, false);
+        }
+    }
+    uint32_t skip_ht_cap = 16u;
+    while (skip_ht_cap < skip_cap * 2u) skip_ht_cap *= 2u;
+    const AstDecl **skip_ht = skip_cap ? ARENA_ALLOC_N(&ctx->arena, const AstDecl *, skip_ht_cap) : NULL;
+    for (size_t fi = 0; skip_ht && fi < count; ++fi) {
+        for (uint32_t i = 0; files[fi] && i < files[fi]->decl_count; ++i) {
+            const AstDecl *d = files[fi]->decls[i];
+            if (!d || d->kind != DECL_POUND_EXPR || d->as.pound_decl.expr->kind != EXPR_POUND_EXPR) continue;
+            const AstExpr *use = d->as.pound_decl.expr;
+            if (!use->as.pound.macro || use->as.pound.choice_count <= 1u) continue;
+            for (uint32_t c = 0; c < use->as.pound.choice_count; ++c) {
+                const AstMacroChoice *ch = &use->as.pound.choices[c];
+                if (ch->macro == use->as.pound.macro) continue;
+                for (uint32_t k = 0; k < ch->decl_count; ++k) {
+                    const AstDecl *cd = ch->decls[k];
+                    if (!cd) continue;
+                    uint32_t slot = (uint32_t)(((uintptr_t)cd >> 4) * 2654435761u) & (skip_ht_cap - 1u);
+                    while (skip_ht[slot] && skip_ht[slot] != cd) slot = (slot + 1u) & (skip_ht_cap - 1u);
+                    if (!skip_ht[slot]) { skip_ht[slot] = cd; skip_count++; }
+                }
+            }
+        }
+    }
+    const uint32_t skip_mask = skip_ht_cap - 1u;
+    (void)skip_count;
+
+    /* Pass 2b: Check top-level function bodies across all files (matched to hoisted TcSymbol) */
+    if (!ctx->opts.lazy_bodies) {
+        for (size_t fi = 0; fi < count; fi++) {
+            const SourceFile *sf = files[fi];
+            if (!sf) continue;
+            ctx->cur_file = (uint32_t)fi;
+            for (uint32_t i = 0; i < sf->decl_count; i++) {
+                const AstDecl *d = sf->decls[i];
+                if (!d || d->kind != DECL_FUNC) continue;
+                if (skip_ht) {
+                    uint32_t slot = (uint32_t)(((uintptr_t)d >> 4) * 2654435761u) & skip_mask;
+                    bool skip = false;
+                    for (; skip_ht[slot]; slot = (slot + 1u) & skip_mask)
+                        if (skip_ht[slot] == d) { skip = true; break; }
+                    if (skip) continue;
+                }
+                TcSymbol *fs[TC_MAX_OVERLOAD_CANDS];
+                uint32_t nf = tc_lookup_funcs(ctx, d->as.func_decl.name.name, fs, TC_MAX_OVERLOAD_CANDS);
+                TcSymbol *match = NULL;
+                for (uint32_t k = 0; k < nf; k++) {
+                    if (fs[k]->ast_decl == d) { match = fs[k]; break; }
+                }
+                if (match) {
+                    tc_check_func_body(ctx, d, match->ret_type, match->params, match->param_count,
+                                       match->gen_params, match->gen_param_count, NULL, TC_NO_INDEX, false, false);
+                }
             }
         }
     }
 
-    /* Pass 1g: Infer/check stored property initializers before bodies (realloc-safe via index) */
+    /* Pass 1g: Infer/check stored property initializers before bodies (realloc-safe via index).
+     * When lazy_bodies is set, commit every initializer that dcl_infer_all/tq_infer_binding can
+     * query before fork() — unannotated, partial-type, lazy, and source extensions on SDK types —
+     * through the exact same tc_check_member_init helper used by Pass 2c. */
     for (uint32_t i = 0; i < ctx->typedef_count; i++) {
-        if (ctx->typedefs[i].is_builtin || ctx->typedefs[i].is_from_sdk || tc_in_local_type(ctx, i)) continue;
+        if ((!ctx->opts.lazy_bodies && (ctx->typedefs[i].is_builtin || ctx->typedefs[i].is_from_sdk)) || tc_in_local_type(ctx, i)) continue;
+        if (ctx->opts.lazy_bodies && !ctx->typedefs[i].has_source_members && (ctx->typedefs[i].is_builtin || ctx->typedefs[i].is_from_sdk)) continue;
         TcType *self_ty = tc_build_owner_self_type(ctx, &ctx->typedefs[i], i);
         uint32_t sg = tc_push_gen_params(ctx, ctx->typedefs[i].gen_params, ctx->typedefs[i].gen_param_count);
         uint32_t mcount = ctx->typedefs[i].member_count;
         for (uint32_t m = 0; m < mcount; m++) {
             TcMemberDef md = ctx->typedefs[i].members[m];
-            if ((md.kind != TC_MEM_VAR && md.kind != TC_MEM_LET) || md.is_computed || !md.has_init_expr || !md.ast_decl ||
-                md.wrapping) continue;
-            if (md.type && tc_resolve(ctx, md.type)->kind != TC_TY_VAR) continue;
-            if (tc_is_imported(md.file)) continue;
+            if (md.is_from_sdk || md.is_from_rmod || tc_is_imported(md.file) || !md.ast_decl || md.wrapping) continue;
+            if (md.kind != TC_MEM_VAR && md.kind != TC_MEM_LET) continue;
             const AstDecl *ad = md.ast_decl;
-            ctx->cur_file = md.file;
-            for (uint32_t b = 0; b < ad->as.var_decl.binding_count; b++) {
-                const AstPatternBinding *pb = &ad->as.var_decl.bindings[b];
-                if (!pb->init || !pb->pattern || pb->pattern->kind != PAT_IDENT) continue;
-                if (!sv_eq(pb->pattern->as.ident.name, md.name)) continue;
-                TcType *saved_self = ctx->cur_self_type;
-                uint32_t saved_owner = ctx->cur_owner_idx;
-                ctx->cur_self_type = md.is_static ? tc_mk_meta(ctx, self_ty) : self_ty;
-                ctx->cur_owner_idx = i;
-                ctx->in_extension = md.extension_where != NULL;
-                bool mutating = ctx->in_mutating;
-                ctx->in_mutating = (ad->mods & MOD_LAZY) != 0; /* it runs inside a mutating getter */
-                TcType *it = tc_check_property_value(ctx, &md, pb, NULL);
-                ctx->in_mutating = mutating;
-                ctx->cur_self_type = saved_self;
-                ctx->cur_owner_idx = saved_owner;
-                ctx->in_extension = false;
-                int32_t c = 0;
-                (void)tc_unify(ctx, md.type, it, &c);
-                ctx->typedefs[i].members[m].init_checked = true;
+            if (ad->kind != DECL_VAR && ad->kind != DECL_LET) continue;
+            const bool lazy_prop = ctx->opts.lazy_bodies && md.kind == TC_MEM_VAR && md.is_computed &&
+                                   ad->as.var_decl.binding_count > 0 && ad->as.var_decl.bindings[0].typed_by_getter;
+            if (!ctx->opts.lazy_bodies) {
+                if (md.is_computed || !md.has_init_expr) continue;
+                if (md.type && tc_resolve(ctx, md.type)->kind != TC_TY_VAR) continue;
+            } else {
+                if (!md.has_init_expr && !lazy_prop) continue;
+                bool needs_commit = !md.type || tc_type_has_variable(ctx, md.type, 0);
+                for (uint32_t b = 0; !needs_commit && b < ad->as.var_decl.binding_count; b++) {
+                    const AstPatternBinding *pb = &ad->as.var_decl.bindings[b];
+                    if (pb->init && !pb->type) needs_commit = true;
+                    if (lazy_prop && !pb->type && ast_lazy_value(pb)) needs_commit = true;
+                }
+                if (!needs_commit) continue;
             }
+            tc_check_member_init(ctx, i, m, self_ty, lazy_prop);
         }
         tc_pop_gen_params(ctx, sg);
     }
 
     /* Pass 2c: Check nominal type and extension member bodies */
-    for (uint32_t i = 0; i < ctx->typedef_count; i++) {
-        if (!tc_in_local_type(ctx, i)) tc_check_member_bodies(ctx, i);
+    if (ctx->opts.lazy_bodies) {
+        ctx->skip_ht = skip_ht;
+        ctx->skip_mask = skip_mask;
+        ctx->file_bodies_checked = count ? ARENA_ALLOC_N(&ctx->arena, bool, count) : NULL;
+        ctx->flow_iso_map = tc_isolation_map(ctx, files, count);
+        ctx->flow_iso_tds = ctx->typedef_count;
+    } else {
+        for (uint32_t i = 0; i < ctx->typedef_count; i++) {
+            if (tc_in_local_type(ctx, i)) continue;
+            if (skip_ht && ctx->typedefs[i].ast_decl) {
+                const AstDecl *td = ctx->typedefs[i].ast_decl;
+                uint32_t slot = (uint32_t)(((uintptr_t)td >> 4) * 2654435761u) & skip_mask;
+                bool skip = false;
+                for (; skip_ht[slot]; slot = (slot + 1u) & skip_mask)
+                    if (skip_ht[slot] == td) { skip = true; break; }
+                if (skip) continue;
+            }
+            tc_check_member_bodies(ctx, i);
+        }
     }
 
     /* Pass 2d: Check recursive value types & synthesized conformances */
@@ -1584,7 +1669,7 @@ bool tc_check_files(TcContext *ctx, const SourceFile *const *files, size_t count
     tc_finish_literals(ctx, 0);
     tc_check_left_rules(ctx, true);
     finish_solutions(ctx);
-    tc_check_flow(ctx, files, count);
+    if (!ctx->opts.lazy_bodies) tc_check_flow(ctx, files, count);
 
     double elapsed = now_ms() - t0;
     if (out_result) {
@@ -1598,11 +1683,59 @@ bool tc_check_files(TcContext *ctx, const SourceFile *const *files, size_t count
         out_result->dot_resolutions = ctx->dot_resolutions;
         out_result->elapsed_ms = elapsed;
     }
-    if (!ctx->module_count) {
+    if (!ctx->module_count && !ctx->opts.lazy_bodies) {
         ctx->own_files = NULL;
         ctx->own_file_count = 0;
     }
     return ctx->error_count == 0;
+}
+
+void tc_check_file_bodies(TcContext *ctx, uint32_t file_idx) {
+    if (!ctx || !ctx->opts.lazy_bodies || !ctx->own_files || file_idx >= ctx->own_file_count) return;
+    if (!ctx->file_bodies_checked || ctx->file_bodies_checked[file_idx]) return;
+    ctx->file_bodies_checked[file_idx] = true;
+    const SourceFile *sf = ctx->own_files[file_idx];
+    if (!sf) return;
+    uint32_t lit_from = ctx->deferred_count;
+    ctx->cur_file = file_idx;
+    for (uint32_t i = 0; i < sf->decl_count; i++) {
+        const AstDecl *d = sf->decls[i];
+        if (!d || d->kind != DECL_FUNC) continue;
+        if (ctx->skip_ht) {
+            uint32_t slot = (uint32_t)(((uintptr_t)d >> 4) * 2654435761u) & ctx->skip_mask;
+            bool skip = false;
+            for (; ctx->skip_ht[slot]; slot = (slot + 1u) & ctx->skip_mask)
+                if (ctx->skip_ht[slot] == d) { skip = true; break; }
+            if (skip) continue;
+        }
+        TcSymbol *fs[TC_MAX_OVERLOAD_CANDS];
+        uint32_t nf = tc_lookup_funcs(ctx, d->as.func_decl.name.name, fs, TC_MAX_OVERLOAD_CANDS);
+        TcSymbol *match = NULL;
+        for (uint32_t k = 0; k < nf; k++) {
+            if (fs[k]->ast_decl == d) { match = fs[k]; break; }
+        }
+        if (match) {
+            tc_check_func_body(ctx, d, match->ret_type, match->params, match->param_count,
+                               match->gen_params, match->gen_param_count, NULL, TC_NO_INDEX, false, false);
+        }
+    }
+    uint32_t td_count = ctx->typedef_count;
+    for (uint32_t i = 0; i < td_count; i++) {
+        if (tc_in_local_type(ctx, i)) continue;
+        if (ctx->skip_ht && ctx->typedefs[i].ast_decl) {
+            const AstDecl *td = ctx->typedefs[i].ast_decl;
+            uint32_t slot = (uint32_t)(((uintptr_t)td >> 4) * 2654435761u) & ctx->skip_mask;
+            bool skip = false;
+            for (; ctx->skip_ht[slot]; slot = (slot + 1u) & ctx->skip_mask)
+                if (ctx->skip_ht[slot] == td) { skip = true; break; }
+            if (skip) continue;
+        }
+        tc_check_member_bodies_for_file(ctx, i, file_idx);
+    }
+    tc_finish_literals(ctx, lit_from);
+    tc_check_left_rules(ctx, true);
+    finish_solutions(ctx);
+    tc_check_flow_file(ctx, file_idx);
 }
 
 bool tc_check_file(TcContext *ctx, const SourceFile *sf, TcResult *out_result) {

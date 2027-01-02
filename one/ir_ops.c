@@ -5,6 +5,7 @@
 #include "ir_priv.h"
 
 #include <pthread.h>
+#include <stdatomic.h>
 
 const IrOpInfo ir_op_info[IR_OP_COUNT] = {
     {"none", "", "", "", 0},
@@ -244,11 +245,13 @@ _Static_assert(IR_OP_COUNT * 2 < NAME_SLOTS && IR_BI_COUNT * 2 < NAME_SLOTS, "NA
 
 static struct {
     uint16_t ops[NAME_SLOTS], exact[NAME_SLOTS], stems[NAME_SLOTS];
+    uint16_t bi_len[IR_BI_COUNT];
     bool is_stem_length[256];
     uint32_t longest_stem;
     IrOpNeed need[IR_OP_COUNT];
 } derived;
 static pthread_once_t derived_once = PTHREAD_ONCE_INIT;
+static _Atomic bool derived_ready = false;
 
 static uint32_t name_hash(uint32_t h, char c) { return (h ^ (unsigned char)c) * 16777619u; }
 static uint32_t name_slot(uint32_t h) { return (h ^ (h >> 15)) & (NAME_SLOTS - 1); }
@@ -310,23 +313,31 @@ static void derive(void) {
         const char *name = ir_builtins[b].name;
         uint32_t len = (uint32_t)strlen(name);
         if (name[len - 1] != '*') {
+            derived.bi_len[b] = (uint16_t)len;
             put_name(derived.exact, name, len, b);
             continue;
         }
         len--;
+        derived.bi_len[b] = (uint16_t)len;
         put_name(derived.stems, name, len, b);
         if (len < 256) derived.is_stem_length[len] = true;
         if (len > derived.longest_stem) derived.longest_stem = len;
     }
+    atomic_store_explicit(&derived_ready, true, memory_order_release);
+}
+
+static inline void ensure_derived(void) {
+    if (!atomic_load_explicit(&derived_ready, memory_order_acquire))
+        pthread_once(&derived_once, derive);
 }
 
 const IrOpNeed *ir_op_need(IrOp op) {
-    pthread_once(&derived_once, derive);
+    ensure_derived();
     return &derived.need[op];
 }
 
 IrOp ir_find_op(StrView name) {
-    pthread_once(&derived_once, derive);
+    ensure_derived();
     for (uint32_t at = name_slot(hash_of(name.ptr, name.len)); derived.ops[at]; at = (at + 1) & (NAME_SLOTS - 1)) {
         if (sv_eq_cstr(name, ir_op_info[derived.ops[at]].name)) return (IrOp)derived.ops[at];
     }
@@ -336,16 +347,15 @@ IrOp ir_find_op(StrView name) {
 /* The row whose name without a final `*` is exactly `name`. */
 static IrBuiltin builtin_row(const uint16_t *table, StrView name, uint32_t hash) {
     for (uint32_t at = name_slot(hash); table[at]; at = (at + 1) & (NAME_SLOTS - 1)) {
-        const char *row = ir_builtins[table[at]].name;
-        size_t len = strlen(row);
-        if (row[len - 1] == '*') len--;
-        if (len == name.len && memcmp(row, name.ptr, len) == 0) return (IrBuiltin)table[at];
+        uint16_t id = table[at];
+        if (derived.bi_len[id] == name.len && memcmp(ir_builtins[id].name, name.ptr, name.len) == 0)
+            return (IrBuiltin)id;
     }
     return IR_BI_NONE;
 }
 
 IrBuiltin ir_find_builtin(StrView name) {
-    pthread_once(&derived_once, derive);
+    ensure_derived();
     IrBuiltin exact = builtin_row(derived.exact, name, hash_of(name.ptr, name.len));
     if (exact) return exact;
     /* Longer stems win, so the last hit counts. */

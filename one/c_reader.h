@@ -196,6 +196,7 @@ struct CrDecl {
 typedef struct CrReader CrReader;
 /* `platform`: as `availability` names it, "ios" or "macos". */
 CrReader *cr_open(Arena *arena, const ClangText *text, const char *platform);
+void cr_set_arena(CrReader *r, Arena *arena);
 uint32_t cr_count(const CrReader *r);
 const CrDecl *cr_at(CrReader *r, uint32_t i);                  /* read */
 uint32_t cr_in_file(const CrReader *r, uint32_t i);            /* without reading it */
