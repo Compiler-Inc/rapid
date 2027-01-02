@@ -70,8 +70,8 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
     echo "[4/6] Running full Swift feature corpus ..."
     SDK_IMG="${RAPID_MACOS_SDK_IMAGE:-$HOME/.cache/rapid/sdk-macos-format6.img}"
     if [ ! -f "$SDK_IMG" ]; then
-        echo "  SDK image missing ($SDK_IMG) — generating via ./rapid sdk init --platform macos"
-        ./rapid sdk init --platform macos
+        echo "  SDK image missing ($SDK_IMG) — generating via ./rapid sdk init --platform macos --allow-missing --jobs $JOBS"
+        ./rapid sdk init --platform macos --allow-missing --jobs "$JOBS"
     fi
     RUNNER="/tmp/rapid-gate-full-programs-$$"
     CORPUS_LOG="/tmp/rapid-gate-corpus-$$.log"

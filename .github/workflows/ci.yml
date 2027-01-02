@@ -21,7 +21,16 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Show toolchain versions
-        run: xcodebuild -version && swiftc --version
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Cache macOS SDK image
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
 
       - name: Run CI gate
         run: ./scripts/ci-gate.sh
