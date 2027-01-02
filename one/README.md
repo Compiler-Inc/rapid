@@ -16,6 +16,7 @@ the reason, rather than guessing or falling back to a legacy path.
 | `tt.h`, `tt_nodes.def` | the typed tree: all decisions of the language are made |
 | `tl.h` | how a type is held, and the signature of every function |
 | `ir.h`, `ir_ops.def`, `builtins.def` | the IR, its builder, its ownership rules |
+| `ir_opt*.c` | SSA optimization passes (`-O` / `-Osize`) and supporting analyses |
 | `lw.h` | from typed tree to IR: one handler for each node |
 | `one_abi.h` | registers and stack |
 | `sym.h`, `sym_rt.h` | names, linkage, the records of the runtime |
@@ -56,9 +57,9 @@ Two strong definitions of one function do not link. A new function in a header g
 
     make -j8                          the compiler; new files here are found without editing the Makefile
     make -j8 SAN=1 one_test           the runner and the tests, with the address and undefined behaviour sanitizers
-                                      (also builds and runs the three pure-C23 formal proof checkers:
-                                      tests/one/proof_ownership/, tests/one/proof_build_cache/, and
-                                      tests/one/proof_machine/)
+                                      (also builds and runs the four pure-C23 formal proof checkers:
+                                      tests/one/proof_ownership/, tests/one/proof_ir_opt/,
+                                      tests/one/proof_build_cache/, and tests/one/proof_machine/)
     build/san/one_test unit P01       the unit tests of a package; without a name, all
     build/san/one_test tt f.tt        read, verify, print; the same for ir
     build/san/one_test tt-to-ir f.tt  lower and print

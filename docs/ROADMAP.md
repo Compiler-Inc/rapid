@@ -1,6 +1,6 @@
 # Roadmap
 
-What has to finish before **1.0.0**, and where `rapid` goes next.
+What shipped in **1.0.0**, and where `rapid` goes next.
 
 ---
 
@@ -8,7 +8,8 @@ What has to finish before **1.0.0**, and where `rapid` goes next.
 
 - **100% open-source suite coverage (`129 / 129`).** Every Swift 6.4.4-passing repository in the Swift source compatibility suite builds cleanly with zero crashes and zero fallbacks to `swiftc`.
 - **Core `-O` performance baseline (`~2×` target).** `0.85×` on tight loops, `0.81×`–`1.05×` on `swift-collections`, `1.58×` geomean on general idiomatic Swift, and `2.00×` geomean (`1.69×` median; `1.59×` on the original 497 baseline) on the official Swift benchmark suite.
-- **Release hardening.** Differential fuzzing, ownership/optimizer/machine-code/build-cache verifiers, and clean release packaging.
+- **Whole-build caching & dynamic dependency iteration.** Content-verified incremental builds (`rapid build`) and `--dynamic-deps` support for fast edit-compile-link loops.
+- **Release hardening & CI gate.** Automated `scripts/ci-gate.sh` verification, differential fuzzing, ownership/optimizer/machine-code/build-cache verifiers, and clean release packaging.
 
 ---
 

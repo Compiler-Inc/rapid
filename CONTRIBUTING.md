@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking an interest in `rapidc`.
+Thanks for taking an interest in `rapid`.
 
 This is a small, semi-serious compiler project built to explore how fast a zero-LLVM Swift toolchain in C23 can be while staying correct. I'm one maintainer, and I genuinely cannot review 10,000-line AI-generated pull requests — so contributions work a little differently here.
 
@@ -28,8 +28,8 @@ Writing the idea purely in prose forces both of us to reason about the *actual* 
 ## High-Value Areas Right Now
 
 - **Correctness:** Swift 6/5 language edge cases, Objective-C/Clang header importing, concurrency/isolation, ownership/move semantics, mixed-object ABI parity.
-- **Compile speed:** Parallelizing import fan-in during declaration loading (`decls`), speeding up SwiftUI `@ViewBuilder` lowering, reducing allocation or quadratic scans.
-- **Generalized binary-size reduction:** Tighter instruction lowering, better register allocation, dead-code/ARC cleanup, and smaller runtime metadata — aiming to match or beat stock binary size.
+- **Compile speed:** Cutting declaration loading, type checking, SwiftUI `@ViewBuilder` lowering, and linking latency, plus reducing allocation or quadratic scans.
+- **Generalized binary-size reduction:** Tighter instruction lowering, better register allocation, dead-code/ARC cleanup, and smaller runtime metadata for both debug and release builds.
 - **Runtime performance:** Sound `-O`/`-Osize` optimization passes that preserve traps, deinit ordering, exclusivity, and concurrency semantics.
 
 ## What Makes a Great Proposal Issue

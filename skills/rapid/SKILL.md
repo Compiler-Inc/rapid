@@ -79,6 +79,8 @@ Add `-O` to `rapid compile` for optimized builds.
 ## Troubleshooting & Fallback Rules
 
 - **`--native-only`** turns any unsupported file into a hard error instead of falling back to `swiftc`. Drop `--native-only` only when you explicitly want `rapid build` to fall back to `swiftc` for an unsupported file (for example, a third-party macro plugin).
+- **`--dynamic-deps`** links third-party dependencies into a reusable dynamic library for faster incremental relinking on large apps.
+- **`--cold`** bypasses cached build products when measuring or verifying a clean build.
 - **Missing SDK image:** Run `rapid sdk init --platform <macos|ios-simulator|ios>`.
 - **App Store / TestFlight:** Always archive and upload with stock Xcode.
 - **Inspect flags:** Run `rapid --help`, `rapid build --help`, or `rapid sdk init --help`.

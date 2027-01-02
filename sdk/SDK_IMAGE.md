@@ -1,7 +1,13 @@
 # The SDK image
 
 `sdk/sdk_image.h` is the only interface readers use. One file per target, built on a machine
-that has the SDK, never committed.
+that has the SDK, never committed. Users generate local images under `~/.cache/rapid/` with:
+
+    rapid sdk init --platform macos           # ~/.cache/rapid/sdk-macos-format6.img
+    rapid sdk init --platform ios-simulator   # ~/.cache/rapid/sdk-ios-format6.img
+    rapid sdk init --platform ios             # ~/.cache/rapid/sdk-iphoneos-format6.img
+
+Under the hood, `rapid sdk init` drives:
 
     tools/sdk_extract.c  (one process per module, in parallel, cached)
         sdk/extract_swift.c    <M>.swiftinterface, <M>.decls.tsv
