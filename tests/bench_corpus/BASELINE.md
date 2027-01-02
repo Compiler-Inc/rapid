@@ -1,5 +1,7 @@
 # Corpus baseline
 
+> **Historical baseline (pre-1.0.0):** The table below records diagnostic measurements taken at `b0e7b94bd` (`4.342×` geomean, `4.253×` median). By `rapid 1.0.0`, this suite improved to **`1.58×` geomean (`1.53×` median)** — see the top-level [`README.md`](../../README.md) for current numbers.
+
 The compiler under test was built from `main` at `b0e7b94bd` with SDK image
 format 6. The reference was `swiftc 6.4.4 -O` on the same host.
 

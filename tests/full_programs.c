@@ -47,6 +47,7 @@ typedef struct {
 
 static Result *results;
 static bool show_files;
+static bool write_cache;
 
 /* Every visible Swift source must appear exactly once in the manifest. A
  * missing modules declaration would otherwise hide an entire nested folder. */
@@ -106,18 +107,25 @@ static bool reference_errors(Case *c, int k, const char *out) {
 
 /* Only reference inputs may be read from the cache. A cold build stays under
  * the case directory, including the header produced for foreign sources. */
-static bool reference_inputs(Case *c, Result *result) {
+static bool reference_inputs(Case *c, Result *result, const char **cache_dir, const char **cache_entry) {
     Arena *a = &c->arena;
+    *cache_dir = NULL;
+    *cache_entry = NULL;
     if (opt.cache && !c->options.rejected) {
         const char *entry = cache_key(c);
+        *cache_entry = entry;
         use_reference(c, entry);
         bool found = regular(text(a, "%s/status", entry));
         for (int i = 0; found && i < c->files; i++) found = object_file(c->theirs[ONONE][i]);
         for (size_t i = 0; found && i < c->foreign_count; i++) found = object_file(c->foreign_object[i]);
         if (found) return result->cached = true;
     }
-    const char *dir = text(a, "%s/reference", c->work), *out = text(a, "%s/Onone", dir);
+    const char *dir = write_cache && *cache_entry
+        ? text(a, "%s.%d.%p", *cache_entry, (int)getpid(), (void *)c)
+        : text(a, "%s/reference", c->work);
+    const char *out = text(a, "%s/Onone", dir);
     if (mkdir(dir, 0700) || mkdir(out, 0700)) die("cannot prepare %s", out);
+    if (write_cache && *cache_entry) *cache_dir = dir;
     use_reference(c, dir);
     for (int k = 0; k < c->modules; k++) {
         if (c->options.rejected && k + 1 == c->modules) return reference_errors(c, k, out);
@@ -137,23 +145,48 @@ static bool reference(Case *c, Result *result) {
     if (!load_case(c) || !inventory(c, c->path, seen)) return false;
     for (int i = 0; i < c->files; i++)
         if (!seen[i]) return c->broken = text(&c->arena, "duplicate or missing source %s", c->source[i]), false;
-    if (!reference_inputs(c, result)) return false;
+    const char *cache_dir = NULL, *cache_entry = NULL;
+    if (!reference_inputs(c, result, &cache_dir, &cache_entry)) {
+        if (cache_dir) remove_tree(cache_dir);
+        return false;
+    }
     Kind kind = REJECTION;
     if (!c->options.rejected) {
         bool program = driver_index(c) >= 0 || c->script;
         for (int i = 0; i < c->files && !program; i++) {
             Symbols s = read_symbols(&c->arena, c->theirs[ONONE][i]);
-            if (!s.ok) return c->broken = "invalid reference object", false;
+            if (!s.ok) {
+                if (cache_dir) remove_tree(cache_dir);
+                return c->broken = "invalid reference object", false;
+            }
             program = s.has_main;
         }
         Outcome o = link_and_run(c, "program", c->theirs[ONONE], program, false, ONONE);
-        if (o.log) return c->broken = o.log, false;
-        if (program && !launched(&o.run)) return c->broken = o.run.out, false;
+        if (o.log) {
+            if (cache_dir) remove_tree(cache_dir);
+            return c->broken = o.log, false;
+        }
+        if (program && !launched(&o.run)) {
+            if (cache_dir) remove_tree(cache_dir);
+            return c->broken = o.run.out, false;
+        }
         if (opt.keep && unlink(text(&c->arena, "%s/program", c->work))) die("cannot remove reference executable");
         c->expected = o.run;
         kind = !program ? LIBRARY : o.run.status ? EXPECTED_EXIT : POSITIVE;
     }
     check_recorded(c);
+    if (cache_dir) {
+        if (!c->broken) {
+            char *status = text(&c->arena, "%d\n", c->expected.status);
+            if (write_file(text(&c->arena, "%s/output", cache_dir), c->expected.out, c->expected.out_len) &&
+                write_file(text(&c->arena, "%s/status", cache_dir), status, strlen(status))) {
+                if (rename(cache_dir, cache_entry) == 0 || is_dir(cache_entry)) {
+                    use_reference(c, cache_entry);
+                }
+            }
+        }
+        if (is_dir(cache_dir)) remove_tree(cache_dir);
+    }
     if (c->broken) return false;
     result->kind = kind;
     return true;
@@ -381,6 +414,7 @@ int main(int argc, char **argv) {
         if (*arg != '-') argv[names++] = argv[i];
         else if (!strcmp(arg, "--files")) show_files = true;
         else if (!strcmp(arg, "--keep")) opt.keep = true;
+        else if (!strcmp(arg, "--write-cache")) write_cache = true;
         else if (++i == argc) die("%s needs a value", arg);
         else if (!strcmp(arg, "--jobs")) opt.jobs = ordinal(argv[i], INT_MAX);
         else {
@@ -396,7 +430,14 @@ int main(int argc, char **argv) {
     opt.rapidc = absolute(opt.rapidc);
     opt.sdk_image = absolute(opt.sdk_image);
     if (opt.sdk_table) opt.sdk_table = absolute(opt.sdk_table);
-    if (opt.cache) opt.cache = absolute(opt.cache);
+    if (opt.cache) {
+        if (write_cache) {
+            for (char *p = strchr(opt.cache + 1, '/'); p; p = strchr(p + 1, '/'))
+                mkdir(text_n(&forever, opt.cache, (size_t)(p - opt.cache)), 0755);
+            mkdir(opt.cache, 0755);
+        }
+        opt.cache = absolute(opt.cache);
+    }
     if (!mkdtemp(work_root)) die("%s: %s", work_root, strerror(errno));
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);

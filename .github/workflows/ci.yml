@@ -12,16 +12,220 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci-gate:
-    name: ci-gate
+  build-rapid:
+    name: build-rapid
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Show toolchain versions
-        run: xcodebuild -version && swiftc --version
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
 
-      - name: Run CI gate
-        run: ./scripts/ci-gate.sh
+      - name: Install ccache
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Build rapid
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --zero-stats
+          make -j3 rapid
+          ccache --show-stats
+
+      - name: Save ccache
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+
+      - name: Upload rapid binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapid-bin
+          path: rapid
+          retention-days: 1
+
+  sdk-cache:
+    name: sdk-cache
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Restore macOS SDK image cache
+        id: sdk-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+          restore-keys: |
+            rapid-sdk-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Install ccache (cache miss)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache (cache miss)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Build macOS SDK image
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          rm -rf ~/.cache/rapid/.sdk-work-* ~/.cache/rapid/sdk-macos-format6.img*
+          make -j3 rapid
+          ./rapid sdk init --platform macos --allow-missing --jobs 3
+          rm -rf ~/.cache/rapid/.sdk-work-*
+
+      - name: Save macOS SDK image cache
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+
+  unit-and-proofs:
+    name: unit-and-proofs
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Install ccache
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Run unit, proof, and driver suites
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --zero-stats
+          ./scripts/ci-gate.sh --skip-corpus
+          ccache --show-stats
+
+      - name: Save ccache
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-unit-${{ github.sha }}
+
+  corpus:
+    name: corpus (${{ matrix.shard }}/4)
+    needs: [build-rapid, sdk-cache]
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Download rapid binary
+        uses: actions/download-artifact@v8
+        with:
+          name: rapid-bin
+          path: .
+
+      - name: Prepare rapid binary
+        run: |
+          chmod +x ./rapid
+          ln -sf ../rapid compiler/rapidc_v6
+
+      - name: Restore macOS SDK image cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid
+          key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+          fail-on-cache-miss: true
+
+      - name: Restore corpus reference cache
+        id: ref-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid-corpus-ref
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-4-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
+
+      - name: Run corpus shard ${{ matrix.shard }}/4
+        env:
+          RAPID_CORPUS_CACHE_WRITE: "1"
+        run: |
+          export RAPID_CORPUS_CACHE="$HOME/.cache/rapid-corpus-ref"
+          ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/4
+
+      - name: Save corpus reference cache
+        if: always() && steps.ref-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid-corpus-ref
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-4-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    needs: [unit-and-proofs, corpus]
+    if: always()
+    steps:
+      - name: Check required jobs
+        run: |
+          echo "unit-and-proofs=${{ needs.unit-and-proofs.result }}"
+          echo "corpus=${{ needs.corpus.result }}"
+          test "${{ needs.unit-and-proofs.result }}" = "success"
+          test "${{ needs.corpus.result }}" = "success"

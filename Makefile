@@ -1,4 +1,4 @@
-CC := clang
+CC ?= clang
 CFLAGS := -std=c23 -O2 -Wall -Wextra -Werror
 ifeq ($(shell uname -s),Darwin)
 CS_LDFLAGS := -framework CoreFoundation -framework Security

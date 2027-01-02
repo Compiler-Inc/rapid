@@ -183,11 +183,16 @@ static DclIso iso_for_conforming(OneCx *cx, const Dcl *protocol, uint32_t depth)
     const Ty *superclass;
     if (decides(own) || !refines_freely(cx, protocol)) return own;
     if (depth > 64 || !dcl_heritage(cx, protocol, &refined, &superclass)) return not_known;
+    DclIso found = nothing;
+    bool conflict = false;
     for (uint32_t i = 0; i < refined->count; i++) {
         const DclIso iso = iso_for_conforming(cx, refined->items[i], depth + 1);
-        if (decides(iso)) return iso;
+        if (iso.kind == DCL_ISO_UNKNOWN) return not_known;
+        if (!decides(iso)) continue;
+        if (decides(found) && found.actor != iso.actor) conflict = true;
+        else if (!decides(found)) found = iso;
     }
-    return own;
+    return conflict ? nothing : found;
 }
 
 static DclIso type_iso(OneCx *cx, const Dcl *d) {
@@ -201,13 +206,15 @@ static DclIso type_iso(OneCx *cx, const Dcl *d) {
         if (decides(iso)) return iso;
     }
     DclIso found = nothing;
+    bool conflict = false;
     for (uint32_t i = 0; i < protocols->count && !starts_free; i++) {
         const DclIso iso = iso_for_conforming(cx, protocols->items[i], 0);
         if (iso.kind == DCL_ISO_UNKNOWN) return unknown_iso(cx, d, "the isolation of a protocol is not known");
         if (!decides(iso)) continue;
-        if (decides(found) && found.actor != iso.actor) return unknown_iso(cx, d, "protocols of two actors");
-        if (!decides(found)) found = iso;
+        if (decides(found) && found.actor != iso.actor) conflict = true;
+        else if (!decides(found)) found = iso;
     }
+    if (conflict) found = nothing;
     if (decides(found)) return found;
     bool known = true;
     if (d->kind == DCL_PROTOCOL && demands_actor(cx, d, &known)) return nothing;

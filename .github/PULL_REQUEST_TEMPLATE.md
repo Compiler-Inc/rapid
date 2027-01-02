@@ -1,4 +1,4 @@
-Thanks for wanting to contribute to `rapidc`!
+Thanks for wanting to contribute to `rapid`!
 
 Because this project is maintained by one person, I can't review large AI-generated code PRs. **Please close this PR and open a GitHub issue instead** using the **Design Proposal / Bug Fix Idea (Words Only)** template:
 
