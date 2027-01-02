@@ -2886,6 +2886,33 @@ static bool try_candidate(TcContext *ctx, TcSpecCand *cand,
                     continue;
                 }
             }
+            /* An overloaded method reference (e.g. Type.show) has lower pass priority than
+             * a sibling closure that can bind a shared generic parameter; defer it until
+             * closures have run so the overload is chosen with the bound type. */
+            if (waiting && !late && total > 1u && raw_arg && round < AFTER_CLOSURES &&
+                (raw_arg->kind == EXPR_MEMBER || raw_arg->kind == EXPR_IDENT) &&
+                p->type && p->type->kind == TC_TY_FUNC &&
+                tc_type_has_variable(ctx, tc_subst(ctx, p->type, &sub, 0), 0) &&
+                is_overloaded_method_ref(ctx, raw_arg, NULL)) {
+                bool sib_closure = false;
+                for (uint32_t j = 0; j < total && !sib_closure; ++j) {
+                    if (j == i) continue;
+                    const AstExpr *other = tc_unwrap_parens(j < n ? args[j].value : trailing[j - n].closure);
+                    TcType *op = cand->params[map[j]].type;
+                    if (!other || other->kind != EXPR_CLOSURE || !op || cand->params[map[j]].facts.autoclosure ||
+                        tc_closure_lacks_types(other) || !tc_type_has_variable(ctx, tc_subst(ctx, op, &sub, 0), 0)) continue;
+                    for (uint32_t gi = 0; gi < sub.count && !sib_closure; ++gi) {
+                        uint32_t id = sub.pairs[gi].gen_id;
+                        if (tc_resolve(ctx, sub.pairs[gi].replacement)->kind == TC_TY_VAR &&
+                            tc_names_param(ctx, p->type, id, 0) && tc_names_param(ctx, op, id, 0))
+                            sib_closure = true;
+                    }
+                }
+                if (sib_closure) {
+                    waiting[i] = AFTER_CLOSURES;
+                    continue;
+                }
+            }
             if (waiting && raw_arg && raw_arg->kind == EXPR_BOOL && round < AFTER_CLOSURES &&
                 closure_decides(ctx, cand, args, n, trailing, nt, map, i)) {
                 waiting[i] = AFTER_CLOSURES;

@@ -5696,6 +5696,62 @@ static bool literal_collection_receiver(const AstExpr *e) {
     return true;
 }
 
+static bool expr_uses_non_optional_member(OneCx *cx, const AstExpr *e, StrView name) {
+    if (!e) return false;
+    e = tq_strip(e);
+    switch (e->kind) {
+        case EXPR_MEMBER: {
+            const AstExpr *base = e->as.member.base ? tq_strip(e->as.member.base) : NULL;
+            if (base && base->kind == EXPR_IDENT && sv_eq(base->as.ident.name, name)) {
+                const Dcl *opt = dcl_known(cx, DCL_K_OPTIONAL);
+                const Dcl *queue[32];
+                uint32_t head = 0, tail = 0;
+                if (!opt) return false;
+                queue[tail++] = opt;
+                while (head < tail) {
+                    const Dcl *cur = queue[head++];
+                    DclList found = {0};
+                    if (!dcl_lookup(cx, cur, e->as.member.member.name, &found) || found.count) return false;
+                    const DclConf *const *confs = NULL;
+                    uint32_t count = 0;
+                    if (!dcl_conformances(cx, cur, &confs, &count)) return false;
+                    for (uint32_t i = 0; i < count; ++i) {
+                        const Dcl *p = confs[i] ? confs[i]->proto : NULL;
+                        if (!p) return false;
+                        bool seen = false;
+                        for (uint32_t j = 0; j < tail && !seen; ++j) seen = queue[j] == p;
+                        if (!seen) {
+                            if (tail == 32u) return false;
+                            queue[tail++] = p;
+                        }
+                    }
+                }
+                return true;
+            }
+            return expr_uses_non_optional_member(cx, base, name);
+        }
+        case EXPR_PREFIX: case EXPR_POSTFIX: case EXPR_BINARY:
+            return expr_uses_non_optional_member(cx, e->as.op_expr.lhs, name) ||
+                   expr_uses_non_optional_member(cx, e->as.op_expr.rhs, name);
+        case EXPR_TRY: return expr_uses_non_optional_member(cx, e->as.try_expr.expr, name);
+        case EXPR_AWAIT: return expr_uses_non_optional_member(cx, e->as.unary.inner, name);
+        case EXPR_TERNARY:
+            return expr_uses_non_optional_member(cx, e->as.ternary.cond, name) ||
+                   expr_uses_non_optional_member(cx, e->as.ternary.then_expr, name) ||
+                   expr_uses_non_optional_member(cx, e->as.ternary.else_expr, name);
+        case EXPR_CALL:
+            if (expr_uses_non_optional_member(cx, e->as.call.callee, name)) return true;
+            for (uint32_t i = 0; i < e->as.call.arg_count; ++i)
+                if (expr_uses_non_optional_member(cx, e->as.call.args[i].value, name)) return true;
+            return false;
+        case EXPR_TUPLE:
+            for (uint32_t i = 0; i < e->as.tuple.elem_count; ++i)
+                if (expr_uses_non_optional_member(cx, e->as.tuple.elems[i].value, name)) return true;
+            return false;
+        default: return false;
+    }
+}
+
 static bool place_decides_for(TqFile *f, TqNode *n, const Ty *want) {
     const AstExpr *e = n->expr;
     if (e->kind != EXPR_MEMBER && e->kind != EXPR_CALL && e->kind != EXPR_SUBSCRIPT && e->kind != EXPR_BINARY) return false;
@@ -5761,6 +5817,38 @@ static bool place_decides_for(TqFile *f, TqNode *n, const Ty *want) {
     if (t && is_func && ((firm && arguments_fix(f, call, t)) ||
                          ((firm || literal_collection_receiver(front)) && place_agrees_on_params(f, call, t, have, want, true))))
         return false;
+    /* When a non-generic-result method like `_ArrayProtocol.filter` returns `[Self.Element]`
+     * from a non-firm receiver and the outer type only wraps the element in Optional, a closure
+     * parameter that accesses a member absent on Optional proves Element cannot widen. */
+    if (t && is_func && !firm && !result_uses_own_params(f, call->callee.decl, t) &&
+        place_agrees_on_params(f, call, t, have, want, true) &&
+        t->kind == TY_NOMINAL && have->kind == TY_NOMINAL && want->kind == TY_NOMINAL &&
+        ty_decl(t) == ty_decl(have) && ty_decl(have) == ty_decl(want) &&
+        is_covariant_container(f->cx, ty_decl(have)) &&
+        t->as.nominal.arg_count == 1 && have->as.nominal.arg_count == 1 && want->as.nominal.arg_count == 1 &&
+        !ty_wrapped(f->cx, have->as.nominal.args[0]) &&
+        want->as.nominal.args[0] == ty_optional(f->cx, have->as.nominal.args[0])) {
+        const Ty *declared = dcl_type(f->cx, call->callee.decl);
+        const Ty *decl_el = t->as.nominal.args[0];
+        const Ty *have_el = have->as.nominal.args[0];
+        for (uint32_t p = 0; ty_is(declared, TY_FUNC) && p < declared->as.func.param_count && p < call->arg_count; ++p) {
+            if (call->args[p].count != 1) continue;
+            const AstExpr *arg = tq_strip(call->args[p].exprs[0]);
+            const Ty *dp = param_value(&declared->as.func.params[p]);
+            const Ty *fp = param_value(&call->func_type->as.func.params[p]);
+            if (!arg || arg->kind != EXPR_CLOSURE || dp->kind != TY_FUNC || fp->kind != TY_FUNC ||
+                dp->as.func.param_count != 1 || fp->as.func.param_count != 1 ||
+                dp->as.func.params[0].type != decl_el || fp->as.func.params[0].type != have_el) continue;
+            const StrView pname = arg->as.closure.param_count == 1
+                ? (arg->as.closure.params[0].second_name.name.len
+                    ? arg->as.closure.params[0].second_name.name
+                    : arg->as.closure.params[0].first_name.name)
+                : arg->as.closure.param_count == 0 ? sv_from_cstr("$0") : (StrView){0};
+            if (pname.len && !sv_eq_cstr(pname, "_") &&
+                expr_uses_non_optional_member(f->cx, only_value(arg), pname))
+                return false;
+        }
+    }
     if (t && t->kind == TY_TUPLE && is_func && firm) {
         const Ty *declared = dcl_type(f->cx, call->callee.decl);
         bool tuple_takes = false;

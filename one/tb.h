@@ -271,6 +271,7 @@ TtExpr *tb_hop_call(TbFn *f, const AstExpr *use, TtExpr *call);
 /* ---- P13, among its own files ---- */
 
 void tb_declare_func(TbFn *f, const Dcl *func);
+void tb_escape_local(TbFn *f, const Dcl *d);
 void tb_declare_computed(TbFn *f, const Dcl *var, TbVarKind kind, const Ty *type, bool has_memory,
                          const Dcl *const *accessors, uint32_t count);
 void tb_declare_ref(TbFn *f, const Dcl *var, TbVarKind kind, const Ty *type, TyRefKind ref);

@@ -93,12 +93,36 @@ static void find_places(TcContext *ctx, Found *f) {
         if (init && hides_designated(ctx, tid)) break;
         chain[classes++] = (Owner){.tid = tid, .type = super};
     }
-    f->places = ARENA_ALLOC_N(&ctx->arena, Owner, classes + count);
+    /* Public extension members on a same-module @usableFromInline/internal protocol
+     * (e.g. `_ArrayProtocol.filter -> [Element]`) are visible on conforming types. */
+    SdkDeclId owner_id = !is_protocol(ctx, f->tid) ? tc_image_id(ctx, f->tid) : SDK_NONE;
+    SdkDecl owner_decl;
+    SdkIds raw_protos = owner_id != SDK_NONE && sdk_decl(ctx->opts.image, owner_id, &owner_decl)
+                      ? sdk_all_protocols(ctx->opts.image, owner_id) : (SdkIds){0};
+    Owner extra[32];
+    uint32_t extra_count = 0;
+    for (uint32_t i = 0; i < raw_protos.count && extra_count < 32u; ++i) {
+        SdkDecl pd;
+        SdkConformance c;
+        if (!sdk_decl(ctx->opts.image, raw_protos.ids[i], &pd) || pd.module != owner_decl.module ||
+            (pd.flags & (SDK_DECL_UNAVAILABLE | SDK_DECL_SPI)) ||
+            (!(pd.flags & SDK_DECL_USABLE_FROM_INLINE) && !(pd.mods & (MOD_PACKAGE | MOD_INTERNAL)))) continue;
+        if (!sdk_find_conformance(ctx->opts.image, owner_id, raw_protos.ids[i], &c) || c.is_unavailable) continue;
+        uint32_t ptid = tc_image_typedef(ctx, raw_protos.ids[i]);
+        if (ptid == TC_NO_INDEX || ptid == f->tid) continue;
+        bool seen = false;
+        for (uint32_t j = 0; j < count && !seen; ++j) seen = protocols[j] == ptid;
+        for (uint32_t j = 0; j < extra_count && !seen; ++j) seen = extra[j].tid == ptid;
+        if (!seen) extra[extra_count++] = (Owner){ptid, chain[0].type, tc_image_stated_where(ctx, f->tid, ptid)};
+    }
+    f->places = ARENA_ALLOC_N(&ctx->arena, Owner, classes + count + extra_count);
     memcpy(f->places, chain, classes * sizeof(Owner));
     f->place_count = classes;
     for (uint32_t i = 0; i < count; ++i)
         if (protocols[i] != f->tid)
             f->places[f->place_count++] = (Owner){protocols[i], chain[0].type, tc_image_stated_where(ctx, f->tid, protocols[i])};
+    for (uint32_t i = 0; i < extra_count; ++i)
+        f->places[f->place_count++] = extra[i];
 }
 
 static uint64_t program_members(const TcContext *ctx, const Found *f) {
