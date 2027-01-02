@@ -11,7 +11,7 @@ void lw_go_on(LwFn *f, const LwJump *at) { irb_at(&f->b, at->used ? at->block : 
 
 static bool is_closure_expr(const TtExpr *e) {
     while (e && e->kind == TT_E_CONVERT) e = e->as.convert.expr;
-    return e && e->kind == TT_E_CLOSURE;
+    return e && (e->kind == TT_E_CLOSURE || e->kind == TT_E_FUNC);
 }
 
 static void join_begin(LwFn *f, LwJoin *j, const Ty *formal, LwWant want, bool heap_closures) {

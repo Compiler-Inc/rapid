@@ -1906,7 +1906,13 @@ static TcType *made_for_trailing_context(TcContext *ctx, const ListCall *c, cons
     const AstStmt *stmt = cl->as.closure.body[0];
     if (!stmt || (stmt->kind != STMT_EXPR && stmt->kind != STMT_RETURN) || !stmt->as.expr) return NULL;
     const AstExpr *body = tc_unwrap_parens(stmt->as.expr);
-    if (!body || !tc_awaits_context(body, 0)) return NULL;
+    if (!body) return NULL;
+    bool awaits = tc_awaits_context(body, 0);
+    if (!awaits && body->kind == EXPR_CALL) {
+        for (uint32_t i = 0; !awaits && i < body->as.call.arg_count; ++i)
+            awaits = tc_awaits_context(body->as.call.args[i].value, 0);
+    }
+    if (!awaits) return NULL;
 
     bool silent = ctx->silent, failed = ctx->spec_had_error;
     int32_t cost = ctx->spec_cost;
@@ -2002,6 +2008,8 @@ static TcType *member_result_on(TcContext *ctx, const TcMemberDef *m, TcType *re
     if (!ret) return NULL;
     TcSubst sub;
     tc_receiver_subst(ctx, &sub, recv, tid, m);
+    for (uint32_t i = 0; i < m->gen_param_count; ++i)
+        tc_subst_add(&sub, m->gen_params[i].id, tc_mk_tvar(ctx, TC_LIT_NONE, false));
     return tc_unwrap_alias(ctx, tc_resolve(ctx, tc_subst(ctx, ret, &sub, 0)));
 }
 
@@ -2120,15 +2128,15 @@ static TcType *made_for_overload(TcContext *ctx, const ListCall *c, const AstExp
     tc_trail_rollback(ctx, mark);
     bool alt_has_var = false;
     for (uint32_t i = 0; i < nalt; ++i) alt_has_var |= tc_type_has_variable(ctx, alts[i], 0);
-    if (!alt_has_var || !c->is_called) tc_drop_tvars(ctx, vars);
+    if (!alt_has_var) tc_drop_tvars(ctx, vars);
     ctx->in_made_for = saved_made_for;
     ctx->silent = silent;
     ctx->spec_had_error = failed;
     ctx->spec_cost = cost;
     ctx->dot_resolutions = dots;
     ctx->overload_resolutions = overloads;
-    /* A partial search or a type that depends on a discarded trial cannot establish uniqueness. */
-    if (!c->is_called && (alt_has_var || truncated || nalt == limit || nalt < 2u)) return NULL;
+    /* A partial search cannot establish uniqueness. */
+    if (!c->is_called && (truncated || nalt == limit || nalt < 2u)) return NULL;
     if (ncands < 2u || !nalt) return NULL;
     if (sync_alt && !tc_type_has_variable(ctx, sync_alt, 0)) {
         const AstExpr *receiver = ctx->receiver;
@@ -2931,10 +2939,10 @@ static TcType *check_member_access_step(TcContext *ctx, const AstExpr *expr, TcT
             if (asked) base_expected = asked;
         }
     }
-    if (!is_called && expected && !given && base->kind == EXPR_CALL && ctx->opts.image && !is_imp_chain) {
+    if (!is_called && !given && base->kind == EXPR_CALL && ctx->opts.image && !is_imp_chain) {
         if (ctx->receiver == base) base_expected = ctx->receiver_type;
-        else if (!ctx->in_made_for && !tc_type_has_variable(ctx, expected, 0) && !tc_type_has_unknown(ctx, expected, 0)) {
-            const ListCall call = {expr, expected, false, args, arg_count, trailers, trailer_count, continuing, true};
+        else if (!ctx->in_made_for && (!expected || (!tc_type_has_variable(ctx, expected, 0) && !tc_type_has_unknown(ctx, expected, 0)))) {
+            const ListCall call = {expr, expected, false, args, arg_count, trailers, trailer_count, continuing, expected != NULL};
             base_expected = made_for_overload(ctx, &call, base, NULL);
         }
     }
@@ -3350,7 +3358,7 @@ static TcType *check_member_access_step(TcContext *ctx, const AstExpr *expr, TcT
         } else if (ctx->tvars[bty->as.var.id].open) {
             return tc_mk_unknown(ctx);
         } else {
-            if (!ctx->silent) {
+            if (!ctx->silent || ctx->in_made_for) {
                 tc_diag_emit(ctx, TC_DIAG_ERROR, expr->loc,
                              "cannot infer type for member access '.%s'", nbuf);
             }
@@ -3889,6 +3897,10 @@ static OwnType own_type_of(TcContext *ctx, const AstExpr *e) {
         case EXPR_CALL:
             if (ref && ref->kind == TC_REF_INIT) return names_plain_type(ctx, e) ? OWN_TYPE : NOT_MEASURED;
             /* `gen(x)` takes the type of the place, but `x.map { .. }` has one of its own. */
+            if (!ref && ctx->silent) {
+                TcType *alone = type_alone(ctx, e);
+                return alone && !tc_type_has_variable(ctx, alone, 0) && !tc_type_has_unknown(ctx, alone, 0) ? OWN_TYPE : NOT_MEASURED;
+            }
             return ref && (ref->kind == TC_REF_FUNC || ref->kind == TC_REF_METHOD || ref->kind == TC_REF_VAR ||
                            ref->kind == TC_REF_PROPERTY) && !ref->generic_count ? OWN_TYPE : NOT_MEASURED;
         default: return NOT_MEASURED;
@@ -6010,9 +6022,13 @@ static TcType *check_expr_inner(TcContext *ctx, const AstExpr *expr, TcType *exp
                 TcSymbol *outside = NULL;
                 if (at.level == NAME_OTHER_MEMBER && (vs || tc_lookup_funcs(ctx, name, &outside, 1)))
                     return other_member(ctx, callee, name);
-                if (at.level == NAME_AROUND && (at.members[0].kind == TC_MEM_VAR || at.members[0].kind == TC_MEM_LET))
-                    return tc_call_value(ctx, nbuf, expr, tc_check_expr(ctx, callee, NULL, false),
-                                         tc_member_ref(ctx, &at.members[0]), expected);
+                if (at.level == NAME_AROUND) {
+                    TcType *owner = tc_build_owner_self_type(ctx, &ctx->typedefs[at.tid], at.tid);
+                    uint32_t nm = keep_callable(ctx, at.members, at.member_count, owner, at.tid, args, ac, trailers, tc, expected);
+                    if (nm && (at.members[0].kind == TC_MEM_VAR || at.members[0].kind == TC_MEM_LET))
+                        return tc_call_value(ctx, nbuf, expr, tc_check_expr(ctx, callee, NULL, false),
+                                             tc_member_ref(ctx, &at.members[0]), expected);
+                }
                 bool nearer = at.level != NAME_OUTSIDE && at.level != NAME_OTHER_MEMBER;
                 if (vs && global && !ctx->opts.image && owner_can_call(ctx, name)) vs = NULL;
                 if (vs && global && !tc_lookup_type(ctx, name, &(TcNameRef){0})) {

@@ -666,6 +666,11 @@ bool lw_conv_func(LwFn *f, const TtExpr *e, LwWant want, LwVal *out) {
     if (same_values(from, to)) first.pattern = want.pattern;
     if (!lw_expr(f, inner, first, out)) return false;
     const Ty *lowered = tl_lower(f->cx, e->ty, lw_pattern_here(f, want.pattern));
+    if (f->heap_closure && ty_is(lowered, TY_LFUNC) && lowered->as.lfunc->noescape && lowered->as.lfunc->rep == IR_REP_THICK) {
+        IrSig esc = *lowered->as.lfunc;
+        esc.noescape = false;
+        lowered = ty_lfunc(f->cx, ir_sig(f->cx, &esc));
+    }
     const bool has_actor = needs_actor(from, to) && out->v && ty_is(out->v->ty, TY_LFUNC) && ty_is(lowered, TY_LFUNC);
     *out = has_actor ? convert_function(f, *out, from, lowered) : lw_to_lowered(f, *out, lowered);
     return out->v != NULL;
