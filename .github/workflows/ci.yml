@@ -160,14 +160,14 @@ jobs:
           key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-unit-${{ github.sha }}
 
   corpus:
-    name: corpus (${{ matrix.shard }}/8)
+    name: corpus (${{ matrix.shard }}/4)
     needs: [build-rapid, sdk-cache]
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -201,21 +201,21 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.cache/rapid-corpus-ref
-          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-8-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-4-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
 
-      - name: Run corpus shard ${{ matrix.shard }}/8
+      - name: Run corpus shard ${{ matrix.shard }}/4
         env:
           RAPID_CORPUS_CACHE_WRITE: "1"
         run: |
           export RAPID_CORPUS_CACHE="$HOME/.cache/rapid-corpus-ref"
-          ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/8
+          ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/4
 
       - name: Save corpus reference cache
         if: always() && steps.ref-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: ~/.cache/rapid-corpus-ref
-          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-8-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-4-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
 
   ci-gate:
     name: ci-gate
