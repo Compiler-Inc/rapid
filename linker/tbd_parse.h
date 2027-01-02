@@ -56,6 +56,7 @@ typedef struct TbdDirective {
 /* One target per index. A deployment version of zero records directives
  * without applying them. Use TBD_VERSION for packed versions. */
 TbdIndex *tbd_create(const char *target, uint32_t deployment_version);
+void tbd_set_skip_index(TbdIndex *index, bool skip);
 void tbd_free(TbdIndex *index);
 const char *tbd_status_string(TbdStatus status);
 

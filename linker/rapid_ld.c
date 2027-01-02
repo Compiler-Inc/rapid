@@ -802,7 +802,10 @@ static bool dylib_weak(const DylibEntry *d) {
 }
 
 
-/* ---------- Local Input Dylib Export Table ---------- */
+/* ---------- Sharded Local Input Dylib Export Table (64 shards, L2-hot) ---------- */
+#define LDSYM_SHARDS 64
+#define LDSYM_SHARD_SHIFT 58
+
 typedef struct {
     const char *name;
     uint64_t hash;
@@ -810,50 +813,293 @@ typedef struct {
     int dylib_table_idx;
 } LocalDylibSym;
 
-static LocalDylibSym *g_ldsym_ht = NULL;
-static size_t g_ldsym_cap = 0, g_ldsym_count = 0;
+typedef struct {
+    LocalDylibSym *slots;
+    size_t cap, count;
+} LdsymShard;
 
-static void ldsym_insert(const char *name, size_t len, uint64_t h, int didx) {
-    if (!g_ldsym_cap || (g_ldsym_count + 1) * 2 > g_ldsym_cap) {
-        size_t ncap = g_ldsym_cap ? g_ldsym_cap * 2 : 1024;
-        LocalDylibSym *nht = ld_need(calloc(ncap, sizeof(LocalDylibSym)));
-        size_t nmask = ncap - 1;
-        for (size_t i = 0; i < g_ldsym_cap; i++) {
-            if (!g_ldsym_ht[i].name) continue;
-            size_t s = (size_t)g_ldsym_ht[i].hash & nmask;
-            while (nht[s].name) s = (s + 1) & nmask;
-            nht[s] = g_ldsym_ht[i];
-        }
-        free(g_ldsym_ht);
-        g_ldsym_ht = nht;
-        g_ldsym_cap = ncap;
+static LdsymShard g_ldsym_shards[LDSYM_SHARDS];
+
+static inline void ldsym_shard_reserve(LdsymShard *sh, size_t extra) {
+    size_t need = (sh->count + extra) * 2;
+    if (need <= sh->cap) return;
+    size_t ncap = sh->cap ? sh->cap : 256;
+    while (ncap < need) ncap *= 2;
+    LocalDylibSym *nht = ld_need(calloc(ncap, sizeof(LocalDylibSym)));
+    size_t nmask = ncap - 1;
+    for (size_t i = 0; i < sh->cap; i++) {
+        if (!sh->slots[i].name) continue;
+        size_t s = (size_t)sh->slots[i].hash & nmask;
+        while (nht[s].name) s = (s + 1) & nmask;
+        nht[s] = sh->slots[i];
     }
-    size_t mask = g_ldsym_cap - 1;
-    size_t s = (size_t)h & mask;
-    while (g_ldsym_ht[s].name) {
-        if (g_ldsym_ht[s].hash == h && g_ldsym_ht[s].len == len &&
-            memcmp(g_ldsym_ht[s].name, name, len) == 0) return;
-        s = (s + 1) & mask;
-    }
-    g_ldsym_ht[s].name = arena_strdup_len(name, len);
-    g_ldsym_ht[s].hash = h;
-    g_ldsym_ht[s].len = (uint32_t)len;
-    g_ldsym_ht[s].dylib_table_idx = didx;
-    g_ldsym_count++;
+    free(sh->slots);
+    sh->slots = nht;
+    sh->cap = ncap;
 }
 
-static int ldsym_lookup_hl(const char *name, size_t len, uint64_t h) {
-    if (!g_ldsym_cap) return -1;
-    size_t mask = g_ldsym_cap - 1;
+static inline bool ldsym_shard_insert(LdsymShard *sh, const char *name, size_t len,
+                                      uint64_t h, int didx, bool borrow) {
+    if (!sh->cap || (sh->count + 1) * 2 > sh->cap) ldsym_shard_reserve(sh, 1);
+    size_t mask = sh->cap - 1;
     size_t s = (size_t)h & mask;
-    while (g_ldsym_ht[s].name) {
-        if (g_ldsym_ht[s].hash == h && g_ldsym_ht[s].len == len &&
-            memcmp(g_ldsym_ht[s].name, name, len) == 0) {
-            return g_ldsym_ht[s].dylib_table_idx;
+    while (sh->slots[s].name) {
+        if (sh->slots[s].hash == h && sh->slots[s].len == len &&
+            memcmp(sh->slots[s].name, name, len) == 0) return false;
+        s = (s + 1) & mask;
+    }
+    sh->slots[s].name = borrow ? name : arena_strdup_len(name, len);
+    sh->slots[s].hash = h;
+    sh->slots[s].len = (uint32_t)len;
+    sh->slots[s].dylib_table_idx = didx;
+    sh->count++;
+    return true;
+}
+
+static void ldsym_insert(const char *name, size_t len, uint64_t h, int didx) {
+    ldsym_shard_insert(&g_ldsym_shards[h >> LDSYM_SHARD_SHIFT], name, len, h, didx, false);
+}
+
+static inline int ldsym_lookup_hl(const char *name, size_t len, uint64_t h) {
+    const LdsymShard *sh = &g_ldsym_shards[h >> LDSYM_SHARD_SHIFT];
+    if (!sh->cap) return -1;
+    size_t mask = sh->cap - 1;
+    size_t s = (size_t)h & mask;
+    while (sh->slots[s].name) {
+        if (sh->slots[s].hash == h && sh->slots[s].len == len &&
+            memcmp(sh->slots[s].name, name, len) == 0) {
+            return sh->slots[s].dylib_table_idx;
         }
         s = (s + 1) & mask;
     }
     return -1;
+}
+
+typedef struct TbdKeepNode {
+    struct TbdKeepNode *next;
+    TbdIndex *tbd;
+} TbdKeepNode;
+static TbdKeepNode *g_tbd_keep = NULL;
+
+typedef struct {
+    char *path;
+    uint64_t hash;
+    const uint8_t *buf;
+    size_t len;
+    TbdIndex *tbd;
+    TbdStatus status;
+    bool is_tbd;
+    bool tried;
+    bool taken;
+} ReexpEntry;
+
+static ReexpEntry *g_reexp_ht = NULL;
+static size_t g_reexp_cap = 0, g_reexp_count = 0;
+
+static void reexp_cache_free(void) {
+    if (g_reexp_ht) {
+        for (size_t i = 0; i < g_reexp_cap; i++) {
+            ReexpEntry *e = &g_reexp_ht[i];
+            if (!e->path) continue;
+            free(e->path);
+            if (e->tbd && !e->taken) tbd_free(e->tbd);
+        }
+        free(g_reexp_ht);
+        g_reexp_ht = NULL;
+        g_reexp_cap = g_reexp_count = 0;
+    }
+}
+
+static ReexpEntry *reexp_cache_find(const char *path, uint64_t h) {
+    if (!g_reexp_cap) return NULL;
+    size_t pos = (size_t)h & (g_reexp_cap - 1);
+    while (g_reexp_ht[pos].path) {
+        if (g_reexp_ht[pos].hash == h && strcmp(g_reexp_ht[pos].path, path) == 0)
+            return &g_reexp_ht[pos];
+        pos = (pos + 1) & (g_reexp_cap - 1);
+    }
+    return NULL;
+}
+
+static size_t reexp_cache_insert(char *owned_path, uint64_t h, bool *is_new) {
+    if (g_reexp_count * 2 >= g_reexp_cap) {
+        size_t ncap = g_reexp_cap ? g_reexp_cap * 2 : 256;
+        ReexpEntry *nt = ld_need(calloc(ncap, sizeof(*nt)));
+        for (size_t i = 0; i < g_reexp_cap; i++) {
+            if (!g_reexp_ht[i].path) continue;
+            size_t pos = (size_t)g_reexp_ht[i].hash & (ncap - 1);
+            while (nt[pos].path) pos = (pos + 1) & (ncap - 1);
+            nt[pos] = g_reexp_ht[i];
+        }
+        free(g_reexp_ht);
+        g_reexp_ht = nt;
+        g_reexp_cap = ncap;
+    }
+    size_t pos = (size_t)h & (g_reexp_cap - 1);
+    while (g_reexp_ht[pos].path) {
+        if (g_reexp_ht[pos].hash == h && strcmp(g_reexp_ht[pos].path, owned_path) == 0) {
+            free(owned_path);
+            *is_new = false;
+            return pos;
+        }
+        pos = (pos + 1) & (g_reexp_cap - 1);
+    }
+    g_reexp_ht[pos].path = owned_path;
+    g_reexp_ht[pos].hash = h;
+    g_reexp_count++;
+    *is_new = true;
+    return pos;
+}
+
+typedef struct {
+    TbdIndex *tbd;
+    const char *doc_iname;
+    uint32_t first_sym, count;
+    int doc_didx;
+    int override_didx;
+    int order;
+    unsigned use;
+} TbdDocWork;
+
+static TbdDocWork *g_tbd_work = NULL;
+static size_t g_tbd_work_n = 0, g_tbd_work_cap = 0;
+
+typedef struct {
+    LocalDylibSym *data;
+    size_t n, cap;
+} LdsymVec;
+
+typedef struct {
+    const char *install_name;
+    unsigned use;
+    int order;
+    uint32_t shard;
+    uint32_t idx;
+} LdsymOverride;
+
+typedef struct {
+    LdsymVec shards[LDSYM_SHARDS];
+    LdsymOverride *overrides;
+    size_t nov, cap_ov;
+} LdsymWorkerOut;
+
+typedef struct {
+    const TbdDocWork *items;
+    size_t count;
+    LdsymWorkerOut *workers;
+    int nworkers;
+    int next_shard;
+} LdsymFlushCtx;
+
+static void ldsym_hash_worker(int tid, int nthreads, void *ctx) {
+    LdsymFlushCtx *fc = (LdsymFlushCtx *)ctx;
+    LdsymWorkerOut *wo = &fc->workers[tid];
+    /* Partition by contiguous item range so shard insertion order matches serial order. */
+    size_t lo = fc->count * (size_t)tid / (size_t)nthreads;
+    size_t hi = fc->count * (size_t)(tid + 1) / (size_t)nthreads;
+    for (size_t wi = lo; wi < hi; wi++) {
+        const TbdDocWork *w = &fc->items[wi];
+        for (uint32_t si = 0; si < w->count; si++) {
+            TbdSymbol sym;
+            if (!tbd_symbol_at(w->tbd, (size_t)w->first_sym + si, &sym)) continue;
+            if (sym.flags & (TBD_HIDDEN | TBD_UNDEFINED)) continue;
+            if (!sym.name || !sym.name[0]) continue;
+            size_t slen = 0;
+            uint64_t h = hash_str_len(sym.name, &slen);
+            uint32_t sh_i = (uint32_t)(h >> LDSYM_SHARD_SHIFT);
+            LdsymVec *v = &wo->shards[sh_i];
+            if (v->n == v->cap) {
+                v->cap = v->cap ? v->cap * 2 : 64;
+                v->data = ld_need(realloc(v->data, v->cap * sizeof(*v->data)));
+            }
+            int didx = w->doc_didx;
+            if (w->override_didx < 0 && sym.install_name && sym.install_name[0] &&
+                strcmp(sym.install_name, w->doc_iname) != 0) {
+                didx = -1;
+                if (wo->nov == wo->cap_ov) {
+                    wo->cap_ov = wo->cap_ov ? wo->cap_ov * 2 : 16;
+                    wo->overrides = ld_need(realloc(wo->overrides, wo->cap_ov * sizeof(*wo->overrides)));
+                }
+                wo->overrides[wo->nov++] = (LdsymOverride){ sym.install_name, w->use, w->order, sh_i, (uint32_t)v->n };
+            }
+            v->data[v->n++] = (LocalDylibSym){ sym.name, h, (uint32_t)slen, didx };
+        }
+    }
+}
+
+static LdsymVec *g_al_cap_shards = NULL;
+
+static void ldsym_merge_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    LdsymFlushCtx *fc = (LdsymFlushCtx *)ctx;
+    for (;;) {
+        int s = __atomic_fetch_add(&fc->next_shard, 1, __ATOMIC_RELAXED);
+        if (s >= LDSYM_SHARDS) break;
+        size_t total = 0;
+        for (int t = 0; t < fc->nworkers; t++) total += fc->workers[t].shards[s].n;
+        if (!total) continue;
+        LdsymShard *sh = &g_ldsym_shards[s];
+        ldsym_shard_reserve(sh, total);
+        LdsymVec *cap = g_al_cap_shards ? &g_al_cap_shards[s] : NULL;
+        for (int t = 0; t < fc->nworkers; t++) {
+            const LdsymVec *v = &fc->workers[t].shards[s];
+            for (size_t i = 0; i < v->n; i++) {
+                const LocalDylibSym *r = &v->data[i];
+                if (r->dylib_table_idx < 0) continue;
+                if (ldsym_shard_insert(sh, r->name, r->len, r->hash, r->dylib_table_idx, true) && cap) {
+                    if (cap->n == cap->cap) {
+                        cap->cap = cap->cap ? cap->cap * 2 : 64;
+                        cap->data = ld_need(realloc(cap->data, cap->cap * sizeof(*cap->data)));
+                    }
+                    cap->data[cap->n++] = *r;
+                }
+            }
+        }
+    }
+}
+
+static void ldsym_flush(int threads) {
+    if (!g_tbd_work_n) return;
+    size_t total_syms = 0;
+    for (size_t i = 0; i < g_tbd_work_n; i++) total_syms += g_tbd_work[i].count;
+    int nt = (total_syms >= 2048 && threads > 1) ? threads : 1;
+    if ((size_t)nt > g_tbd_work_n) nt = (int)g_tbd_work_n;
+    if (nt < 1) nt = 1;
+    LdsymWorkerOut *workers = ld_need(calloc((size_t)nt, sizeof(*workers)));
+    LdsymFlushCtx ctx = { g_tbd_work, g_tbd_work_n, workers, nt, 0 };
+    pool_run(nt, ldsym_hash_worker, &ctx);
+    /* Resolve rare per-symbol install_name overrides serially before parallel merge. */
+    int saved_order = g_input_order;
+    for (int t = 0; t < nt; t++) {
+        for (size_t i = 0; i < workers[t].nov; i++) {
+            const LdsymOverride *ov = &workers[t].overrides[i];
+            g_input_order = ov->order;
+            int sym_didx = get_or_add_dylib(ov->install_name, 0, 0);
+            dylib_used_as(sym_didx, (ov->use & LD_USE_WEAK) | LD_USE_REQUESTED);
+            workers[t].shards[ov->shard].data[ov->idx].dylib_table_idx = sym_didx;
+        }
+        free(workers[t].overrides);
+    }
+    g_input_order = saved_order;
+    pool_run(threads > 1 ? (threads < LDSYM_SHARDS ? threads : LDSYM_SHARDS) : 1,
+             ldsym_merge_worker, &ctx);
+    for (int t = 0; t < nt; t++) {
+        for (int s = 0; s < LDSYM_SHARDS; s++) free(workers[t].shards[s].data);
+    }
+    free(workers);
+    g_tbd_work_n = 0;
+}
+
+static size_t ldsym_total_count(void) {
+    size_t n = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) n += g_ldsym_shards[s].count;
+    return n;
+}
+
+static size_t ldsym_total_cap(void) {
+    size_t n = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) n += g_ldsym_shards[s].cap;
+    return n;
 }
 
 typedef struct {
@@ -1035,18 +1281,9 @@ static char *dylib_parent(const char *path) {
 static bool load_reexport(const char *name, const char *base_dir, int didx, unsigned use,
                           TbdVisList *vis, int depth);
 
-static bool load_tbd_exports_into(const uint8_t *buf, size_t len, const char *path,
-                                  int override_didx, unsigned use,
-                                  TbdVisList *vis, int depth) {
-    if (!is_tbd_mem(buf, len) || depth > 32) return false;
-    TbdIndex *tbd = tbd_create(options.platform->tbd, options.minimum_os);
-    if (!tbd) return false;
-    size_t err_off = 0;
-    TbdStatus st = tbd_parse(tbd, buf, len, &err_off);
-    if (st != TBD_OK) {
-        tbd_free(tbd);
-        return depth > 0 && st == TBD_NO_TARGET;
-    }
+static bool load_tbd_exports_into_parsed(TbdIndex *tbd, const char *path,
+                                         int override_didx, unsigned use,
+                                         TbdVisList *vis, int depth) {
     size_t ndocs = tbd_document_count(tbd);
     if (ndocs == 0) {
         tbd_free(tbd);
@@ -1109,23 +1346,16 @@ static bool load_tbd_exports_into(const uint8_t *buf, size_t len, const char *pa
 
     for (size_t di = 0; di < ndocs; di++) {
         const TbdDocument *doc = &docs[di];
+        if (!doc->symbol_count) continue;
         const char *doc_iname = (doc->install_name && doc->install_name[0]) ? doc->install_name : path;
-        int didx = doc_didx[di];
-        for (uint32_t si = 0; si < doc->symbol_count; si++) {
-            TbdSymbol sym;
-            if (!tbd_symbol_at(tbd, (size_t)doc->first_symbol + si, &sym)) continue;
-            if (sym.flags & (TBD_HIDDEN | TBD_UNDEFINED)) continue;
-            if (!sym.name || !sym.name[0]) continue;
-            int sym_didx = didx;
-            if (override_didx < 0 && sym.install_name && sym.install_name[0] &&
-                strcmp(sym.install_name, doc_iname) != 0) {
-                sym_didx = get_or_add_dylib(sym.install_name, 0, 0);
-                dylib_used_as(sym_didx, (use & LD_USE_WEAK) | LD_USE_REQUESTED);
-            }
-            size_t slen = 0;
-            uint64_t h = hash_str_len(sym.name, &slen);
-            ldsym_insert(sym.name, slen, h, sym_didx);
+        if (g_tbd_work_n == g_tbd_work_cap) {
+            g_tbd_work_cap = g_tbd_work_cap ? g_tbd_work_cap * 2 : 128;
+            g_tbd_work = ld_need(realloc(g_tbd_work, g_tbd_work_cap * sizeof(*g_tbd_work)));
         }
+        g_tbd_work[g_tbd_work_n++] = (TbdDocWork){
+            tbd, doc_iname, doc->first_symbol, doc->symbol_count,
+            doc_didx[di], override_didx, g_input_order, use
+        };
     }
 
     for (size_t di = 0; di < ndocs; di++) {
@@ -1140,14 +1370,37 @@ done:
     free(parent_doc);
     free(docs);
     free(base_dir);
-    tbd_free(tbd);
+    /* Keep parsed TBD alive until ld_cleanup so borrowed symbol names stay valid. */
+    TbdKeepNode *kn = ld_need(malloc(sizeof(*kn)));
+    kn->tbd = tbd;
+    kn->next = g_tbd_keep;
+    g_tbd_keep = kn;
     return ok;
 }
 
-static bool load_input_tbd_mem(const uint8_t *buf, size_t len, const char *path, unsigned use) {
+static bool load_tbd_exports_into(const uint8_t *buf, size_t len, const char *path,
+                                  int override_didx, unsigned use,
+                                  TbdVisList *vis, int depth) {
+    if (!is_tbd_mem(buf, len) || depth > 32) return false;
+    TbdIndex *tbd = tbd_create(options.platform->tbd, options.minimum_os);
+    if (!tbd) return false;
+    tbd_set_skip_index(tbd, true);
+    size_t err_off = 0;
+    TbdStatus st = tbd_parse(tbd, buf, len, &err_off);
+    if (st != TBD_OK) {
+        tbd_free(tbd);
+        return depth > 0 && st == TBD_NO_TARGET;
+    }
+    return load_tbd_exports_into_parsed(tbd, path, override_didx, use, vis, depth);
+}
+
+static bool load_input_tbd_mem(const uint8_t *buf, size_t len, const char *path, unsigned use,
+                               TbdIndex *preparsed) {
     TbdVisList vis = {0};
     bool ok = tbd_vis_add(&vis, path, NULL) &&
-              load_tbd_exports_into(buf, len, path, -1, use, &vis, 0);
+              (preparsed ? load_tbd_exports_into_parsed(preparsed, path, -1, use, &vis, 0)
+                         : load_tbd_exports_into(buf, len, path, -1, use, &vis, 0));
+    if (!ok && preparsed && !vis.count) tbd_free(preparsed);
     tbd_vis_free(&vis);
     return ok;
 }
@@ -1304,7 +1557,23 @@ static bool load_reexport(const char *name, const char *base_dir, int didx, unsi
     }
     if (!tbd_vis_add(vis, name, path)) return false;
     size_t len = 0;
-    const uint8_t *buf = mmap_file_ro(path, &len);
+    const uint8_t *buf = NULL;
+    uint64_t ph = fnv1a_bytes(path, strlen(path));
+    ReexpEntry *ce = reexp_cache_find(path, ph);
+    if (ce && ce->tried) {
+        if (ce->is_tbd) {
+            if (ce->status == TBD_OK && ce->tbd && !ce->taken) {
+                ce->taken = true;
+                return load_tbd_exports_into_parsed(ce->tbd, path, didx, use, vis, depth + 1);
+            }
+            if (ce->status != TBD_OK) {
+                return depth + 1 > 0 && ce->status == TBD_NO_TARGET;
+            }
+        }
+        buf = ce->buf;
+        len = ce->len;
+    }
+    if (!buf) buf = mmap_file_ro(path, &len);
     if (!buf) return false;
     if (is_tbd_mem(buf, len))
         return load_tbd_exports_into(buf, len, path, didx, use, vis, depth + 1);
@@ -1984,6 +2253,7 @@ typedef struct {
     int obj_idx;
     ExtSymRec *esyms;
     uint32_t nesyms;
+    TbdIndex *tbd;
 } ParsedInput;
 
 typedef struct {
@@ -2004,6 +2274,10 @@ static void release_parsed_object(ParsedInput *pi) {
     release_parsed_symbols(pi);
     if (pi->secs != &pi->small.section) free(pi->secs);
     pi->secs = NULL;
+    if (pi->tbd) {
+        tbd_free(pi->tbd);
+        pi->tbd = NULL;
+    }
 }
 
 static bool object_span(size_t floor, size_t length, uint64_t off, uint64_t n, size_t width) {
@@ -2283,6 +2557,13 @@ static void parse_one_input(ParsedInput *pi, const char *path, InputSlab *slab,
     }
     if (is_tbd_mem(buf, len)) {
         pi->kind = IN_KIND_TBD;
+        TbdIndex *tbd = tbd_create(options.platform->tbd, options.minimum_os);
+        if (tbd) {
+            tbd_set_skip_index(tbd, true);
+            size_t err_off = 0;
+            if (tbd_parse(tbd, buf, len, &err_off) == TBD_OK) pi->tbd = tbd;
+            else tbd_free(tbd);
+        }
         return;
     }
     if (len >= sizeof(struct mach_header_64)) {
@@ -3308,7 +3589,7 @@ static void force_load_archive(ArInput *a, bool objc_load, int threads) {
             ++count;
         }
         ArBatch batch = {a, items, first, (int)count, 0};
-        int workers = threads > 8 ? 8 : threads;
+        int workers = threads > MAX_THREADS ? MAX_THREADS : threads;
         if (workers > (int)count) workers = (int)count;
         pool_run(workers, ar_parse_worker, &batch);
         for (size_t i = 0; i < count; ++i)
@@ -3540,17 +3821,205 @@ static int cmp_export_key(const void *a, const void *b) {
     return strcmp(ka->name, kb->name);
 }
 
+static void msd_sort_range(ExportKey *keys, int n, uint32_t depth, ExportKey *scratch, uint8_t *bcache) {
+    while (n > 1) {
+        if (n <= 48 || depth >= 128) {
+            /* Insertion sort for tiny runs, qsort fallback for huge deep runs. */
+            if (n <= 48) {
+                for (int i = 1; i < n; i++) {
+                    ExportKey v = keys[i];
+                    int j = i - 1;
+                    while (j >= 0) {
+                        const char *a = keys[j].name + depth;
+                        const char *b = v.name + depth;
+                        uint32_t la = keys[j].len > depth ? keys[j].len - depth : 0;
+                        uint32_t lb = v.len > depth ? v.len - depth : 0;
+                        if (la == 0) break;
+                        int c = lb == 0 ? 1 : strcmp(a, b);
+                        if (c <= 0) break;
+                        keys[j + 1] = keys[j];
+                        j--;
+                    }
+                    keys[j + 1] = v;
+                }
+            } else {
+                qsort(keys, (size_t)n, sizeof(ExportKey), cmp_export_key);
+            }
+            return;
+        }
+        /* Skip uniform prefix bytes without clearing or filling a 256-bin histogram. */
+        while (depth < 128) {
+            uint8_t b0 = depth < keys[0].len ? (uint8_t)keys[0].name[depth] : 0;
+            bool same = true;
+            for (int i = 1; i < n; i++) {
+                uint8_t b = depth < keys[i].len ? (uint8_t)keys[i].name[depth] : 0;
+                if (b != b0) { same = false; break; }
+            }
+            if (!same) break;
+            if (b0 == 0) return;
+            depth++;
+        }
+        if (depth >= 128) {
+            qsort(keys, (size_t)n, sizeof(ExportKey), cmp_export_key);
+            return;
+        }
+        uint32_t cnt[256] = {0};
+        for (int i = 0; i < n; i++) {
+            uint8_t b = depth < keys[i].len ? (uint8_t)keys[i].name[depth] : 0;
+            bcache[i] = b;
+            cnt[b]++;
+        }
+        uint32_t pos[256], cur[256];
+        uint32_t acc = 0;
+        for (int b = 0; b < 256; b++) {
+            pos[b] = cur[b] = acc;
+            acc += cnt[b];
+        }
+        for (int i = 0; i < n; i++) {
+            scratch[cur[bcache[i]]++] = keys[i];
+        }
+        memcpy(keys, scratch, (size_t)n * sizeof(ExportKey));
+        /* Recurse on buckets 1..255 (bucket 0 strings already ended). */
+        int largest = -1;
+        uint32_t largest_sz = 0;
+        for (int b = 1; b < 256; b++) {
+            if (cnt[b] > largest_sz) { largest_sz = cnt[b]; largest = b; }
+        }
+        for (int b = 1; b < 256; b++) {
+            if (b == largest || cnt[b] <= 1) continue;
+            msd_sort_range(keys + pos[b], (int)cnt[b], depth + 1, scratch + pos[b], bcache + pos[b]);
+        }
+        if (largest < 0 || largest_sz <= 1) return;
+        keys += pos[largest];
+        scratch += pos[largest];
+        bcache += pos[largest];
+        n = (int)largest_sz;
+        depth++;
+    }
+}
+
+typedef struct {
+    int lo, n;
+    uint32_t depth;
+} RadixTask;
+
 typedef struct {
     ExportKey *keys;
-    int count;
-    int *lo, *hi;
-} ExportSortCtx;
+    ExportKey *scratch;
+    uint8_t *bcache;
+    RadixTask *tasks;
+    int ntasks;
+    int next_task;
+} RadixSortCtx;
 
-static void export_sort_worker(int tid, int nthreads, void *ctx) {
-    (void)nthreads;
-    ExportSortCtx *sc = ctx;
-    int lo = sc->lo[tid], hi = sc->hi[tid];
-    if (hi > lo + 1) qsort(sc->keys + lo, (size_t)(hi - lo), sizeof(ExportKey), cmp_export_key);
+static void radix_sort_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    RadixSortCtx *rc = (RadixSortCtx *)ctx;
+    for (;;) {
+        int i = __atomic_fetch_add(&rc->next_task, 1, __ATOMIC_RELAXED);
+        if (i >= rc->ntasks) break;
+        RadixTask t = rc->tasks[i];
+        msd_sort_range(rc->keys + t.lo, t.n, t.depth, rc->scratch + t.lo, rc->bcache + t.lo);
+    }
+}
+
+static void sort_export_keys(ExportKey *keys, int count, int threads) {
+    if (count <= 1) return;
+    ExportKey *scratch = ld_need(malloc((size_t)count * sizeof(ExportKey)));
+    uint8_t *bcache = ld_need(malloc((size_t)count));
+    if (count < 4096 || threads <= 1) {
+        msd_sort_range(keys, count, 0, scratch, bcache);
+        free(bcache);
+        free(scratch);
+        return;
+    }
+    /* Split into enough MSB buckets to saturate all worker threads with zero merge step. */
+    RadixTask *tasks = ld_need(malloc((size_t)1024 * sizeof(RadixTask)));
+    int ntasks = 1;
+    tasks[0] = (RadixTask){ 0, count, 0 };
+    int target_tasks = threads * 8;
+    int cap_tasks = 1024;
+    while (ntasks < target_tasks) {
+        int best = -1;
+        int best_n = 1024;
+        for (int i = 0; i < ntasks; i++) {
+            if (tasks[i].n > best_n && tasks[i].depth < 64) {
+                best_n = tasks[i].n;
+                best = i;
+            }
+        }
+        if (best < 0) break;
+        RadixTask cur_t = tasks[best];
+        uint32_t depth = cur_t.depth;
+        bool all_end = false;
+        while (depth < 64) {
+            uint8_t b0 = depth < keys[cur_t.lo].len ? (uint8_t)keys[cur_t.lo].name[depth] : 0;
+            bool same = true;
+            for (int i = cur_t.lo + 1; i < cur_t.lo + cur_t.n; i++) {
+                uint8_t b = depth < keys[i].len ? (uint8_t)keys[i].name[depth] : 0;
+                if (b != b0) { same = false; break; }
+            }
+            if (!same) break;
+            if (b0 == 0) { all_end = true; break; }
+            depth++;
+        }
+        if (all_end || depth >= 64) {
+            tasks[best] = tasks[--ntasks];
+            continue;
+        }
+        uint32_t cnt[256] = {0};
+        for (int i = cur_t.lo; i < cur_t.lo + cur_t.n; i++) {
+            uint8_t b = depth < keys[i].len ? (uint8_t)keys[i].name[depth] : 0;
+            bcache[i] = b;
+            cnt[b]++;
+        }
+        uint32_t pos[256], cur[256];
+        uint32_t acc = (uint32_t)cur_t.lo;
+        for (int b = 0; b < 256; b++) { pos[b] = cur[b] = acc; acc += cnt[b]; }
+        for (int i = cur_t.lo; i < cur_t.lo + cur_t.n; i++) {
+            scratch[cur[bcache[i]]++] = keys[i];
+        }
+        memcpy(keys + cur_t.lo, scratch + cur_t.lo, (size_t)cur_t.n * sizeof(ExportKey));
+        /* Replace tasks[best] with the sub-buckets that still need sorting. */
+        int added = 0;
+        for (int b = 1; b < 256; b++) {
+            if (cnt[b] <= 1) continue;
+            if (added == 0) {
+                tasks[best] = (RadixTask){ (int)pos[b], (int)cnt[b], depth + 1 };
+                added = 1;
+            } else {
+                if (ntasks == cap_tasks) {
+                    cap_tasks *= 2;
+                    tasks = ld_need(realloc(tasks, (size_t)cap_tasks * sizeof(RadixTask)));
+                }
+                tasks[ntasks++] = (RadixTask){ (int)pos[b], (int)cnt[b], depth + 1 };
+                added++;
+            }
+        }
+        if (added == 0) tasks[best] = tasks[--ntasks];
+    }
+    if (ntasks > 0) {
+        RadixSortCtx ctx = { keys, scratch, bcache, tasks, ntasks, 0 };
+        int nt = ntasks < threads ? ntasks : threads;
+        pool_run(nt, radix_sort_worker, &ctx);
+    }
+    free(tasks);
+    free(bcache);
+    free(scratch);
+}
+
+static inline uint32_t fast_lcp(const char *a, const char *b, uint32_t max_l) {
+    uint32_t i = 0;
+    while (i + 8 <= max_l) {
+        uint64_t wa, wb;
+        memcpy(&wa, a + i, 8);
+        memcpy(&wb, b + i, 8);
+        uint64_t diff = wa ^ wb;
+        if (diff) return i + (uint32_t)(__builtin_ctzll(diff) >> 3);
+        i += 8;
+    }
+    while (i < max_l && a[i] == b[i]) i++;
+    return i;
 }
 
 static size_t trie_fixed_size(const TrieNode *n) {
@@ -3585,15 +4054,117 @@ static inline size_t fast_uleb_size(size_t v) {
     return uleb128_size(v);
 }
 
-static uint8_t *build_export_trie(TrieNode *root, size_t *out_size, int hint_nodes) {
+typedef struct {
+    TrieNode **nodes;
+    size_t *sizes;
+    int n;
+    size_t chunk_sum[MAX_THREADS];
+    size_t chunk_base[MAX_THREADS];
+    int changed;
+    uint8_t *buf;
+} TrieBuildCtx;
+
+static void trie_size_phase_a(int tid, int nthreads, void *ctx) {
+    TrieBuildCtx *tc = (TrieBuildCtx *)ctx;
+    int lo = (int)((int64_t)tc->n * tid / nthreads);
+    int hi = (int)((int64_t)tc->n * (tid + 1) / nthreads);
+    size_t sum = 0;
+    for (int i = lo; i < hi; i++) {
+        TrieNode *n = tc->nodes[i];
+        size_t sz = n->size;
+        for (int e = 0; e < n->nedges; e++) sz += fast_uleb_size(n->edges[e].child->offset);
+        tc->sizes[i] = sz;
+        sum += sz;
+    }
+    tc->chunk_sum[tid] = sum;
+}
+
+static void trie_size_phase_b(int tid, int nthreads, void *ctx) {
+    TrieBuildCtx *tc = (TrieBuildCtx *)ctx;
+    int lo = (int)((int64_t)tc->n * tid / nthreads);
+    int hi = (int)((int64_t)tc->n * (tid + 1) / nthreads);
+    size_t off = tc->chunk_base[tid];
+    int chg = 0;
+    for (int i = lo; i < hi; i++) {
+        TrieNode *n = tc->nodes[i];
+        if (n->offset != off) { n->offset = off; chg = 1; }
+        off += tc->sizes[i];
+    }
+    if (chg) __atomic_store_n(&tc->changed, 1, __ATOMIC_RELAXED);
+}
+
+static void trie_emit_worker(int tid, int nthreads, void *ctx) {
+    TrieBuildCtx *tc = (TrieBuildCtx *)ctx;
+    int lo = (int)((int64_t)tc->n * tid / nthreads);
+    int hi = (int)((int64_t)tc->n * (tid + 1) / nthreads);
+    uint8_t *buf = tc->buf;
+    for (int i = lo; i < hi; i++) {
+        TrieNode *n = tc->nodes[i];
+        uint8_t *p = buf + n->offset;
+        if (n->is_export) {
+            size_t ti = uleb128_size(n->flags) + uleb128_size(n->vm_offset);
+            write_uleb128(&p, ti);
+            write_uleb128(&p, n->flags);
+            write_uleb128(&p, n->vm_offset);
+        } else {
+            *p++ = 0;
+        }
+        *p++ = (uint8_t)n->nedges;
+        for (int e = 0; e < n->nedges; e++) {
+            uint32_t el = n->edges[e].label_len;
+            memcpy(p, n->edges[e].label, el);
+            p[el] = 0;
+            p += el + 1;
+            write_uleb128(&p, n->edges[e].child->offset);
+        }
+    }
+}
+
+static uint8_t *build_export_trie(TrieNode *root, size_t *out_size, int hint_nodes, int threads) {
     NodeList nl = {0};
     if (hint_nodes > 0) {
         nl.cap = hint_nodes;
         nl.nodes = ld_need(malloc((size_t)nl.cap * sizeof(TrieNode *)));
     }
     trie_collect(root, &nl);
-    bool changed = true;
+    /* Seed offsets assuming 3-byte edge uleb128s so sizing converges in ~2 passes instead of 5. */
+    size_t est = 0;
+    for (int i = 0; i < nl.n; i++) {
+        TrieNode *n = nl.nodes[i];
+        n->offset = est;
+        est += n->size + (size_t)n->nedges * 3;
+    }
     size_t total = 0;
+    int nt = (nl.n >= 4096 && threads > 1) ? threads : 1;
+    if (nt > MAX_THREADS) nt = MAX_THREADS;
+    if (nt > 1) {
+        size_t *sizes = ld_need(malloc((size_t)nl.n * sizeof(size_t)));
+        TrieBuildCtx ctx = {0};
+        ctx.nodes = nl.nodes;
+        ctx.sizes = sizes;
+        ctx.n = nl.n;
+        do {
+            ctx.changed = 0;
+            pool_run(nt, trie_size_phase_a, &ctx);
+            size_t acc = 0;
+            for (int t = 0; t < nt; t++) {
+                ctx.chunk_base[t] = acc;
+                acc += ctx.chunk_sum[t];
+            }
+            total = acc;
+            pool_run(nt, trie_size_phase_b, &ctx);
+        } while (ctx.changed);
+        free(sizes);
+        size_t padded = align_up(total ? total : 8, 8);
+        uint8_t *buf = ld_need(malloc(padded));
+        if (padded > total) memset(buf + total, 0, padded - total);
+        ctx.buf = buf;
+        pool_run(nt, trie_emit_worker, &ctx);
+        free(nl.nodes);
+        *out_size = padded;
+        return buf;
+    }
+    bool changed = true;
     while (changed) {
         changed = false;
         size_t off = 0;
@@ -3631,6 +4202,102 @@ static uint8_t *build_export_trie(TrieNode *root, size_t *out_size, int hint_nod
     free(nl.nodes);
     *out_size = padded;
     return buf;
+}
+
+typedef struct {
+    TrieNode *node;
+    int lo, hi;
+    uint32_t depth;
+} TrieSubTask;
+
+typedef struct {
+    const ExportKey *keys;
+    const TrieSubTask *tasks;
+    int ntasks;
+    int next_task;
+    TrieArena *arenas;
+} TrieInsertCtx;
+
+static void trie_insert_range(TrieArena *a, TrieNode *root, const ExportKey *keys, int lo, int hi, uint32_t base_depth) {
+    typedef struct { TrieNode *node; uint32_t depth; } TrieFrame;
+    TrieFrame tstk[256];
+    int top = 0;
+    tstk[0] = (TrieFrame){ root, 0 };
+    const char *prev = NULL;
+    uint32_t prev_len = 0;
+    for (int k = lo; k < hi; k++) {
+        const ExportKey *ek = &keys[k];
+        const GSym *g = &g_gsyms[ek->gi];
+        uint32_t eflags = g->is_abs ? EXPORT_SYMBOL_FLAGS_KIND_ABSOLUTE : EXPORT_SYMBOL_FLAGS_KIND_REGULAR;
+        if (g->in_sec_idx >= 0 &&
+            (g_objs[g->obj_idx].secs[g->in_sec_idx].flags & SECTION_TYPE) == S_THREAD_LOCAL_VARIABLES)
+            eflags = EXPORT_SYMBOL_FLAGS_KIND_THREAD_LOCAL;
+        if (g->is_weak_def) eflags |= EXPORT_SYMBOL_FLAGS_WEAK_DEFINITION;
+        uint64_t eval = g->is_abs ? g->vmaddr : (g->vmaddr - g_base_vm);
+        const char *name = ek->name + base_depth;
+        uint32_t len = ek->len - base_depth;
+
+        uint32_t lcp = 0;
+        if (prev) {
+            uint32_t max_l = prev_len < len ? prev_len : len;
+            lcp = fast_lcp(prev, name, max_l);
+        }
+        while (top > 0 && tstk[top].depth > lcp) top--;
+        TrieNode *cur = tstk[top].node;
+        uint32_t cdepth = tstk[top].depth;
+        if (cdepth < lcp && cur->nedges > 0 && top + 2 < 256) {
+            TrieEdge *e = &cur->edges[cur->nedges - 1];
+            uint32_t split = lcp - cdepth;
+            if (split < e->label_len && e->label[0] == name[cdepth]) {
+                TrieNode *mid = trie_new_a(a);
+                TrieEdge *me = trie_arena_alloc(a, 2 * sizeof(TrieEdge), _Alignof(TrieEdge));
+                me[0] = (TrieEdge){ e->label + split, e->label_len - split, e->child };
+                mid->edges = me;
+                mid->cap_edges = 2;
+                mid->nedges = 1;
+                e->label_len = split;
+                e->child = mid;
+                tstk[++top] = (TrieFrame){ mid, lcp };
+                cur = mid;
+                cdepth = lcp;
+            } else if (split == e->label_len && e->label[0] == name[cdepth]) {
+                tstk[++top] = (TrieFrame){ e->child, lcp };
+                cur = e->child;
+                cdepth = lcp;
+            }
+        }
+        if (cdepth == lcp && len > lcp && top + 1 < 256) {
+            if (cur->nedges == cur->cap_edges) {
+                int ncap = cur->cap_edges ? cur->cap_edges * 2 : 4;
+                TrieEdge *ne = trie_arena_alloc(a, (size_t)ncap * sizeof(TrieEdge), _Alignof(TrieEdge));
+                if (cur->nedges) memcpy(ne, cur->edges, (size_t)cur->nedges * sizeof(TrieEdge));
+                cur->edges = ne;
+                cur->cap_edges = ncap;
+            }
+            TrieNode *ch = trie_new_a(a);
+            ch->is_export = true;
+            ch->vm_offset = eval;
+            ch->flags = eflags;
+            cur->edges[cur->nedges++] = (TrieEdge){ name + lcp, len - lcp, ch };
+        } else {
+            trie_insert_len(a, root, name, len, eval, eflags);
+            top = 0;
+        }
+        prev = name;
+        prev_len = len;
+    }
+}
+
+static void trie_insert_worker(int tid, int nthreads, void *ctx) {
+    (void)nthreads;
+    TrieInsertCtx *ic = (TrieInsertCtx *)ctx;
+    TrieArena *a = &ic->arenas[tid];
+    for (;;) {
+        int i = __atomic_fetch_add(&ic->next_task, 1, __ATOMIC_RELAXED);
+        if (i >= ic->ntasks) break;
+        const TrieSubTask *t = &ic->tasks[i];
+        trie_insert_range(a, t->node, ic->keys, t->lo, t->hi, t->depth);
+    }
 }
 
 /* ---------- Relocation Helpers ---------- */
@@ -4448,6 +5115,36 @@ static void uuid_hash_worker(int tid, int nthreads, void *ctx) {
     }
 }
 
+typedef struct {
+    int fd;
+    const uint8_t *buf;
+    size_t size;
+    size_t chunk;
+    size_t next_off;
+    int err;
+} PwriteCtx;
+
+static void pwrite_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    PwriteCtx *wc = (PwriteCtx *)ctx;
+    while (!__atomic_load_n(&wc->err, __ATOMIC_RELAXED)) {
+        size_t off = __atomic_fetch_add(&wc->next_off, wc->chunk, __ATOMIC_RELAXED);
+        if (off >= wc->size) break;
+        size_t rem = wc->size - off;
+        if (rem > wc->chunk) rem = wc->chunk;
+        size_t done = 0;
+        while (done < rem) {
+            ssize_t w = pwrite(wc->fd, wc->buf + off + done, rem - done, (off_t)(off + done));
+            if (w < 0 && errno == EINTR) continue;
+            if (w <= 0) {
+                __atomic_store_n(&wc->err, 1, __ATOMIC_RELAXED);
+                return;
+            }
+            done += (size_t)w;
+        }
+    }
+}
+
 static int cmp_gsym_idx_by_name(const void *a, const void *b) {
     int ia = *(const int *)a, ib = *(const int *)b;
     return strcmp(g_gsyms[ia].name, g_gsyms[ib].name);
@@ -5125,13 +5822,38 @@ typedef struct {
     uint64_t off;
 } UnwSymLoc;
 
+typedef struct {
+    CuEntry *cu;
+    size_t ncu, cap_cu;
+    EhCie *cies;
+    size_t ncies, cap_cies;
+    EhFde *fdes;
+    size_t nfdes, cap_fdes;
+} UnwVecs;
+
+static int cmp_unw_sym_loc(const void *a, const void *b) {
+    const UnwSymLoc *x = a, *y = b;
+    if (x->si != y->si) return x->si < y->si ? -1 : 1;
+    return x->off < y->off ? -1 : (x->off > y->off ? 1 : 0);
+}
+
 static bool unw_loc_in(const UnwSymLoc *arr, size_t n, int si, uint64_t off) {
-    for (size_t i = 0; i < n; ++i)
-        if (arr[i].si == si && arr[i].off == off) return true;
+    if (n <= 16) {
+        for (size_t i = 0; i < n; ++i)
+            if (arr[i].si == si && arr[i].off == off) return true;
+        return false;
+    }
+    size_t lo = 0, hi = n;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (arr[mid].si < si || (arr[mid].si == si && arr[mid].off < off)) lo = mid + 1;
+        else if (arr[mid].si > si || arr[mid].off > off) hi = mid;
+        else return true;
+    }
     return false;
 }
 
-static void unw_collect_obj_cu(int oi) {
+static void unw_collect_obj_cu(int oi, UnwVecs *uv) {
     InObj *obj = &g_objs[oi];
     if (obj->cu_sec_idx < 0) return;
     const InSec *sec = &obj->secs[obj->cu_sec_idx];
@@ -5166,6 +5888,7 @@ static void unw_collect_obj_cu(int oi) {
         }
     }
     if (nlost > 0) {
+        if (nlost > 16) qsort(lost, nlost, sizeof(*lost), cmp_unw_sym_loc);
         /* Second pass only when a losing symbol exists, to catch winners seen before it. */
         nwon = 0;
         for (uint32_t k = 0; k < obj->nsyms; ++k) {
@@ -5185,11 +5908,12 @@ static void unw_collect_obj_cu(int oi) {
             }
             won[nwon++] = (UnwSymLoc){ si, off };
         }
+        if (nwon > 16) qsort(won, nwon, sizeof(*won), cmp_unw_sym_loc);
     }
     size_t nrels = 0;
     UnwRelSlot *rels = unw_index_relocs(sec, &nrels);
     const uint8_t *base = sec->base + sec->fileoff;
-    obj->cu_first = (int)g_ncu;
+    obj->cu_first = (int)uv->ncu;
     int added = 0;
     for (size_t i = 0; i < n; ++i) {
         uint32_t eoff = (uint32_t)(i * 32);
@@ -5254,11 +5978,11 @@ static void unw_collect_obj_cu(int oi) {
         if (ce.has_lsda) ce.encoding |= UNWIND_HAS_LSDA;
         else ce.encoding &= ~UNWIND_HAS_LSDA;
 
-        if (g_ncu == g_cap_cu) {
-            g_cap_cu = g_cap_cu ? g_cap_cu * 2 : 256;
-            g_cu = ld_need(realloc(g_cu, g_cap_cu * sizeof(*g_cu)));
+        if (uv->ncu == uv->cap_cu) {
+            uv->cap_cu = uv->cap_cu ? uv->cap_cu * 2 : 256;
+            uv->cu = ld_need(realloc(uv->cu, uv->cap_cu * sizeof(*uv->cu)));
         }
-        g_cu[g_ncu++] = ce;
+        uv->cu[uv->ncu++] = ce;
         added++;
     }
     obj->cu_count = added;
@@ -5267,15 +5991,15 @@ static void unw_collect_obj_cu(int oi) {
     free(won);
 }
 
-static int find_eh_cie(int oi, uint32_t cie_off) {
-    for (int i = (int)g_neh_cies - 1; i >= 0; --i) {
-        if (g_eh_cies[i].oi != oi) break;
-        if (g_eh_cies[i].cie_off == cie_off) return i;
+static int find_eh_cie(const UnwVecs *uv, int oi, uint32_t cie_off) {
+    for (int i = (int)uv->ncies - 1; i >= 0; --i) {
+        if (uv->cies[i].oi != oi) break;
+        if (uv->cies[i].cie_off == cie_off) return i;
     }
     return -1;
 }
 
-static void unw_collect_obj_eh(int oi) {
+static void unw_collect_obj_eh(int oi, UnwVecs *uv) {
     InObj *obj = &g_objs[oi];
     if (obj->eh_sec_idx < 0) return;
     const InSec *sec = &obj->secs[obj->eh_sec_idx];
@@ -5284,7 +6008,7 @@ static void unw_collect_obj_eh(int oi) {
     UnwRelSlot *rels = unw_index_relocs(sec, &nrels);
     const uint8_t *base = sec->base + sec->fileoff;
     size_t sz = (size_t)sec->size;
-    obj->eh_first = (int)g_neh_fdes;
+    obj->eh_first = (int)uv->nfdes;
     int added = 0;
 
     size_t pos = 0;
@@ -5375,11 +6099,11 @@ static void unw_collect_obj_eh(int oi) {
                     }
                 }
             }
-            if (g_neh_cies == g_cap_eh_cies) {
-                g_cap_eh_cies = g_cap_eh_cies ? g_cap_eh_cies * 2 : 64;
-                g_eh_cies = ld_need(realloc(g_eh_cies, g_cap_eh_cies * sizeof(*g_eh_cies)));
+            if (uv->ncies == uv->cap_cies) {
+                uv->cap_cies = uv->cap_cies ? uv->cap_cies * 2 : 64;
+                uv->cies = ld_need(realloc(uv->cies, uv->cap_cies * sizeof(*uv->cies)));
             }
-            g_eh_cies[g_neh_cies++] = cie;
+            uv->cies[uv->ncies++] = cie;
         } else {
             /* FDE */
             uint32_t resolved_cie_id = cie_id;
@@ -5404,9 +6128,9 @@ static void unw_collect_obj_eh(int oi) {
                 resolved_cie_id = (uint32_t)diff;
             }
             if (resolved_cie_id > cie_ptr_pos) { pos += rec_len; continue; }
-            int cie_idx = find_eh_cie(oi, cie_ptr_pos - resolved_cie_id);
+            int cie_idx = find_eh_cie(uv, oi, cie_ptr_pos - resolved_cie_id);
             if (cie_idx < 0) { pos += rec_len; continue; }
-            const EhCie *cie = &g_eh_cies[cie_idx];
+            const EhCie *cie = &uv->cies[cie_idx];
             uint8_t fw = dw_enc_width(cie->fde_enc);
             if (!fw || rec_len < 8 + (uint32_t)fw * 2) { pos += rec_len; continue; }
 
@@ -5490,11 +6214,11 @@ static void unw_collect_obj_eh(int oi) {
                     }
                 }
             }
-            if (g_neh_fdes == g_cap_eh_fdes) {
-                g_cap_eh_fdes = g_cap_eh_fdes ? g_cap_eh_fdes * 2 : 128;
-                g_eh_fdes = ld_need(realloc(g_eh_fdes, g_cap_eh_fdes * sizeof(*g_eh_fdes)));
+            if (uv->nfdes == uv->cap_fdes) {
+                uv->cap_fdes = uv->cap_fdes ? uv->cap_fdes * 2 : 128;
+                uv->fdes = ld_need(realloc(uv->fdes, uv->cap_fdes * sizeof(*uv->fdes)));
             }
-            g_eh_fdes[g_neh_fdes++] = fde;
+            uv->fdes[uv->nfdes++] = fde;
             added++;
         }
         pos += rec_len;
@@ -5503,12 +6227,128 @@ static void unw_collect_obj_eh(int oi) {
     free(rels);
 }
 
-static void unw_collect_all(void) {
-    if (options.no_unwind) return;
-    for (int oi = 0; oi < g_nobjs; ++oi) {
-        if (g_objs[oi].cu_sec_idx >= 0) unw_collect_obj_cu(oi);
-        if (g_objs[oi].eh_sec_idx >= 0) unw_collect_obj_eh(oi);
+typedef struct {
+    UnwVecs *workers;
+    int next_oi;
+    int **worker_objs;
+    size_t *worker_nobjs;
+    size_t *cie_base;
+    int *dst_cu;
+    int *dst_eh;
+} UnwCollectCtx;
+
+static void unw_collect_worker(int tid, int nthreads, void *ctx) {
+    (void)nthreads;
+    UnwCollectCtx *uc = (UnwCollectCtx *)ctx;
+    UnwVecs *uv = &uc->workers[tid];
+    const int batch = 32;
+    size_t cap_o = 64, no = 0;
+    int *objs = ld_need(malloc(cap_o * sizeof(int)));
+    for (;;) {
+        int lo = __atomic_fetch_add(&uc->next_oi, batch, __ATOMIC_RELAXED);
+        if (lo >= g_nobjs) break;
+        int hi = lo + batch;
+        if (hi > g_nobjs) hi = g_nobjs;
+        for (int oi = lo; oi < hi; ++oi) {
+            if (g_objs[oi].cu_sec_idx >= 0) unw_collect_obj_cu(oi, uv);
+            if (g_objs[oi].eh_sec_idx >= 0) unw_collect_obj_eh(oi, uv);
+            if (g_objs[oi].cu_count > 0 || g_objs[oi].eh_count > 0) {
+                if (no == cap_o) { cap_o *= 2; objs = ld_need(realloc(objs, cap_o * sizeof(int))); }
+                objs[no++] = oi;
+            }
+        }
     }
+    uc->worker_objs[tid] = objs;
+    uc->worker_nobjs[tid] = no;
+}
+
+static void unw_merge_worker(int tid, int nthreads, void *ctx) {
+    (void)nthreads;
+    UnwCollectCtx *uc = (UnwCollectCtx *)ctx;
+    UnwVecs *uv = &uc->workers[tid];
+    int cie_base = (int)uc->cie_base[tid];
+    if (uv->ncies) memcpy(g_eh_cies + uc->cie_base[tid], uv->cies, uv->ncies * sizeof(*g_eh_cies));
+    for (size_t k = 0; k < uc->worker_nobjs[tid]; ++k) {
+        int oi = uc->worker_objs[tid][k];
+        InObj *obj = &g_objs[oi];
+        if (obj->cu_count > 0) {
+            int dst = uc->dst_cu[oi];
+            memcpy(g_cu + dst, uv->cu + obj->cu_first, (size_t)obj->cu_count * sizeof(*g_cu));
+            obj->cu_first = dst;
+        }
+        if (obj->eh_count > 0) {
+            int dst = uc->dst_eh[oi];
+            EhFde *src = uv->fdes + obj->eh_first;
+            for (int e = 0; e < obj->eh_count; ++e) {
+                src[e].cie_idx += cie_base;
+                g_eh_fdes[dst + e] = src[e];
+            }
+            obj->eh_first = dst;
+        }
+    }
+}
+
+static void unw_collect_all(int threads) {
+    if (options.no_unwind || g_nobjs == 0) return;
+    int nt = (g_nobjs >= 64 && threads > 1) ? threads : 1;
+    if (nt > g_nobjs) nt = g_nobjs;
+    if (nt <= 1) {
+        UnwVecs uv = { g_cu, g_ncu, g_cap_cu, g_eh_cies, g_neh_cies, g_cap_eh_cies,
+                        g_eh_fdes, g_neh_fdes, g_cap_eh_fdes };
+        for (int oi = 0; oi < g_nobjs; ++oi) {
+            if (g_objs[oi].cu_sec_idx >= 0) unw_collect_obj_cu(oi, &uv);
+            if (g_objs[oi].eh_sec_idx >= 0) unw_collect_obj_eh(oi, &uv);
+        }
+        g_cu = uv.cu; g_ncu = uv.ncu; g_cap_cu = uv.cap_cu;
+        g_eh_cies = uv.cies; g_neh_cies = uv.ncies; g_cap_eh_cies = uv.cap_cies;
+        g_eh_fdes = uv.fdes; g_neh_fdes = uv.nfdes; g_cap_eh_fdes = uv.cap_fdes;
+        return;
+    }
+    UnwVecs *workers = ld_need(calloc((size_t)nt, sizeof(*workers)));
+    int **wobjs = ld_need(calloc((size_t)nt, sizeof(*wobjs)));
+    size_t *wnobjs = ld_need(calloc((size_t)nt, sizeof(*wnobjs)));
+    size_t *cie_base = ld_need(calloc((size_t)nt, sizeof(*cie_base)));
+    int *dst_cu = ld_need(malloc((size_t)g_nobjs * sizeof(int)));
+    int *dst_eh = ld_need(malloc((size_t)g_nobjs * sizeof(int)));
+    UnwCollectCtx ctx = { workers, 0, wobjs, wnobjs, cie_base, dst_cu, dst_eh };
+    pool_run(nt, unw_collect_worker, &ctx);
+    size_t add_cu = 0, add_cie = 0, add_fde = 0;
+    for (int t = 0; t < nt; ++t) {
+        cie_base[t] = g_neh_cies + add_cie;
+        add_cie += workers[t].ncies;
+    }
+    /* Scatter into canonical object order so __eh_frame/__unwind_info are byte-exact across -j. */
+    for (int oi = 0; oi < g_nobjs; ++oi) {
+        dst_cu[oi] = (int)(g_ncu + add_cu);
+        add_cu += (size_t)g_objs[oi].cu_count;
+        dst_eh[oi] = (int)(g_neh_fdes + add_fde);
+        add_fde += (size_t)g_objs[oi].eh_count;
+    }
+    if (add_cu > 0) {
+        g_cu = ld_need(realloc(g_cu, (g_ncu + add_cu) * sizeof(*g_cu)));
+        g_cap_cu = g_ncu + add_cu;
+    }
+    if (add_cie > 0) {
+        g_eh_cies = ld_need(realloc(g_eh_cies, (g_neh_cies + add_cie) * sizeof(*g_eh_cies)));
+        g_cap_eh_cies = g_neh_cies + add_cie;
+    }
+    if (add_fde > 0) {
+        g_eh_fdes = ld_need(realloc(g_eh_fdes, (g_neh_fdes + add_fde) * sizeof(*g_eh_fdes)));
+        g_cap_eh_fdes = g_neh_fdes + add_fde;
+    }
+    pool_run(nt, unw_merge_worker, &ctx);
+    g_ncu += add_cu;
+    g_neh_cies += add_cie;
+    g_neh_fdes += add_fde;
+    for (int t = 0; t < nt; ++t) {
+        free(wobjs[t]);
+        free(workers[t].cu);
+        free(workers[t].cies);
+        free(workers[t].fdes);
+    }
+    free(dst_cu); free(dst_eh); free(cie_base);
+    free(wobjs); free(wnobjs);
+    free(workers);
 }
 
 static void unw_mark_personalities(uint8_t *flags) {
@@ -5767,7 +6607,105 @@ typedef struct {
     uint16_t local_enc_count;
 } UnwPage;
 
-static bool unw_build_outputs(void) {
+typedef struct { uint32_t enc; uint8_t idx; bool used; } UnwCommonSlot;
+typedef struct { uint32_t enc; uint8_t idx; bool used; } UnwLocalEncSlot;
+
+typedef struct {
+    const UnwPage *pages;
+    size_t n_pages;
+    const UnwOutEntry *outs;
+    const UnwCommonSlot *common_ht;
+    uint32_t common_count;
+} UnwPageEmitCtx;
+
+static void unw_emit_pages_worker(int tid, int nthreads, void *ctx) {
+    UnwPageEmitCtx *pc = (UnwPageEmitCtx *)ctx;
+    size_t lo = pc->n_pages * (size_t)tid / (size_t)nthreads;
+    size_t hi = pc->n_pages * (size_t)(tid + 1) / (size_t)nthreads;
+    UnwLocalEncSlot local_ht[512];
+    uint32_t local_encs[256];
+    for (size_t p = lo; p < hi; ++p) {
+        const UnwPage *pg = &pc->pages[p];
+        uint8_t *dst = g_unw_buf + pg->page_off;
+        if (pg->compressed) {
+            uint16_t entry_off = (uint16_t)sizeof(struct unwind_info_compressed_second_level_page_header);
+            uint16_t enc_off = (uint16_t)(entry_off + pg->count * 4);
+            memset(local_ht, 0, sizeof(local_ht));
+            uint16_t local_count = 0;
+            for (uint16_t k = 0; k < pg->count; ++k) {
+                const UnwOutEntry *e = &pc->outs[pg->start + k];
+                uint32_t delta = e->func_vm_off - pg->first_func_off;
+                uint32_t enc = e->encoding;
+                uint32_t eidx = 0;
+                size_t cp = (size_t)mix_key(enc) & 255u;
+                bool found = false;
+                while (pc->common_ht[cp].used) {
+                    if (pc->common_ht[cp].enc == enc) { eidx = pc->common_ht[cp].idx; found = true; break; }
+                    cp = (cp + 1) & 255u;
+                }
+                if (!found) {
+                    size_t lp = (size_t)mix_key(enc) & 511u;
+                    while (local_ht[lp].used && local_ht[lp].enc != enc) lp = (lp + 1) & 511u;
+                    if (!local_ht[lp].used) {
+                        local_encs[local_count] = enc;
+                        local_ht[lp] = (UnwLocalEncSlot){ enc, (uint8_t)local_count, true };
+                        eidx = pc->common_count + local_count;
+                        local_count++;
+                    } else {
+                        eidx = pc->common_count + local_ht[lp].idx;
+                    }
+                }
+                uint32_t word = (delta & 0x00FFFFFFu) | ((eidx & 0xFFu) << 24);
+                memcpy(dst + entry_off + (size_t)k * 4, &word, 4);
+            }
+            struct unwind_info_compressed_second_level_page_header ch = {
+                .kind = UNWIND_SECOND_LEVEL_COMPRESSED,
+                .entryPageOffset = entry_off,
+                .entryCount = pg->count,
+                .encodingsPageOffset = enc_off,
+                .encodingsCount = local_count,
+            };
+            memcpy(dst, &ch, sizeof(ch));
+            if (local_count) memcpy(dst + enc_off, local_encs, (size_t)local_count * 4);
+        } else {
+            uint16_t entry_off = (uint16_t)sizeof(struct unwind_info_regular_second_level_page_header);
+            struct unwind_info_regular_second_level_page_header rh = {
+                .kind = UNWIND_SECOND_LEVEL_REGULAR,
+                .entryPageOffset = entry_off,
+                .entryCount = pg->count,
+            };
+            memcpy(dst, &rh, sizeof(rh));
+            for (uint16_t k = 0; k < pg->count; ++k) {
+                const UnwOutEntry *e = &pc->outs[pg->start + k];
+                struct unwind_info_regular_second_level_entry re = {
+                    .functionOffset = e->func_vm_off,
+                    .encoding = e->encoding,
+                };
+                memcpy(dst + entry_off + (size_t)k * sizeof(re), &re, sizeof(re));
+            }
+        }
+    }
+}
+
+typedef struct {
+    UnwOutEntry *outs;
+    const size_t *bpos;
+    const size_t *bcnt;
+    int nb;
+    int next_b;
+} UnwSortCtx;
+
+static void unw_sort_buckets_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    UnwSortCtx *sc = (UnwSortCtx *)ctx;
+    for (;;) {
+        int b = __atomic_fetch_add(&sc->next_b, 1, __ATOMIC_RELAXED);
+        if (b >= sc->nb) break;
+        if (sc->bcnt[b] > 1) qsort(sc->outs + sc->bpos[b], sc->bcnt[b], sizeof(UnwOutEntry), cmp_unw_out);
+    }
+}
+
+static bool unw_build_outputs(int threads) {
     free(g_unw_buf); g_unw_buf = NULL; g_unw_size = 0; g_unw_npers = 0; g_unw_pers_arr_off = 0;
     free(g_eh_buf); g_eh_buf = NULL; g_eh_size = 0;
     g_neh_patches = 0;
@@ -5980,7 +6918,35 @@ static bool unw_build_outputs(void) {
         return true;
     }
 
-    qsort(outs, nouts, sizeof(*outs), cmp_unw_out);
+    if (nouts >= 8192 && threads > 1) {
+        enum { UNW_BUCKETS = 128 };
+        uint32_t min_off = outs[0].func_vm_off, max_off = outs[0].func_vm_off;
+        for (size_t i = 1; i < nouts; ++i) {
+            uint32_t v = outs[i].func_vm_off;
+            if (v < min_off) min_off = v;
+            if (v > max_off) max_off = v;
+        }
+        uint64_t span = (uint64_t)(max_off - min_off) + 1;
+        size_t bcnt[UNW_BUCKETS] = {0}, bpos[UNW_BUCKETS], bcur[UNW_BUCKETS];
+        uint8_t *bidx = ld_need(malloc(nouts));
+        for (size_t i = 0; i < nouts; ++i) {
+            uint32_t b = (uint32_t)(((uint64_t)(outs[i].func_vm_off - min_off) * UNW_BUCKETS) / span);
+            if (b >= UNW_BUCKETS) b = UNW_BUCKETS - 1;
+            bidx[i] = (uint8_t)b;
+            bcnt[b]++;
+        }
+        size_t acc = 0;
+        for (int b = 0; b < UNW_BUCKETS; ++b) { bpos[b] = bcur[b] = acc; acc += bcnt[b]; }
+        UnwOutEntry *tmp = ld_need(malloc(nouts * sizeof(*tmp)));
+        for (size_t i = 0; i < nouts; ++i) tmp[bcur[bidx[i]]++] = outs[i];
+        free(bidx);
+        free(outs);
+        outs = tmp;
+        UnwSortCtx sctx = { outs, bpos, bcnt, UNW_BUCKETS, 0 };
+        pool_run(threads < UNW_BUCKETS ? threads : UNW_BUCKETS, unw_sort_buckets_worker, &sctx);
+    } else {
+        qsort(outs, nouts, sizeof(*outs), cmp_unw_out);
+    }
 
     /* Deduplicate identical start addresses and fold adjacent identical non-LSDA non-DWARF entries. */
     size_t w = 0;
@@ -6025,14 +6991,13 @@ static bool unw_build_outputs(void) {
     if (ne > 1) qsort(ecounts, ne, sizeof(*ecounts), cmp_enc_count);
     uint32_t common_count = (uint32_t)(ne < UNW_MAX_COMMON_ENCODINGS ? ne : UNW_MAX_COMMON_ENCODINGS);
     uint32_t common_encs[UNW_MAX_COMMON_ENCODINGS];
-    typedef struct { uint32_t enc; uint8_t idx; bool used; } CommonSlot;
-    CommonSlot common_ht[256];
+    UnwCommonSlot common_ht[256];
     memset(common_ht, 0, sizeof(common_ht));
     for (uint32_t k = 0; k < common_count; ++k) {
         common_encs[k] = ecounts[k].enc;
         size_t pos = (size_t)mix_key(ecounts[k].enc) & 255u;
         while (common_ht[pos].used) pos = (pos + 1) & 255u;
-        common_ht[pos] = (CommonSlot){ ecounts[k].enc, (uint8_t)k, true };
+        common_ht[pos] = (UnwCommonSlot){ ecounts[k].enc, (uint8_t)k, true };
     }
     free(ecounts);
 
@@ -6162,68 +7127,11 @@ static bool unw_build_outputs(void) {
     memcpy(g_unw_buf + index_off + n_pages * sizeof(sent), &sent, sizeof(sent));
     if (n_lsda) memcpy(g_unw_buf + lsda_arr_off, lsdas, (size_t)n_lsda * sizeof(*lsdas));
 
-    uint32_t local_encs[256];
-    for (size_t p = 0; p < n_pages; ++p) {
-        const UnwPage *pg = &pages[p];
-        uint8_t *dst = g_unw_buf + pg->page_off;
-        if (pg->compressed) {
-            uint16_t entry_off = (uint16_t)sizeof(struct unwind_info_compressed_second_level_page_header);
-            uint16_t enc_off = (uint16_t)(entry_off + pg->count * 4);
-            memset(local_ht, 0, sizeof(local_ht));
-            uint16_t local_count = 0;
-            for (uint16_t k = 0; k < pg->count; ++k) {
-                const UnwOutEntry *e = &outs[pg->start + k];
-                uint32_t delta = e->func_vm_off - pg->first_func_off;
-                uint32_t enc = e->encoding;
-                uint32_t eidx = 0;
-                size_t cp = (size_t)mix_key(enc) & 255u;
-                bool found = false;
-                while (common_ht[cp].used) {
-                    if (common_ht[cp].enc == enc) { eidx = common_ht[cp].idx; found = true; break; }
-                    cp = (cp + 1) & 255u;
-                }
-                if (!found) {
-                    size_t lp = (size_t)mix_key(enc) & 511u;
-                    while (local_ht[lp].used && local_ht[lp].enc != enc) lp = (lp + 1) & 511u;
-                    if (!local_ht[lp].used) {
-                        local_encs[local_count] = enc;
-                        local_ht[lp] = (LocalEncSlot){ enc, (uint8_t)local_count, true };
-                        eidx = common_count + local_count;
-                        local_count++;
-                    } else {
-                        eidx = common_count + local_ht[lp].idx;
-                    }
-                }
-                uint32_t word = (delta & 0x00FFFFFFu) | ((eidx & 0xFFu) << 24);
-                memcpy(dst + entry_off + (size_t)k * 4, &word, 4);
-            }
-            struct unwind_info_compressed_second_level_page_header ch = {
-                .kind = UNWIND_SECOND_LEVEL_COMPRESSED,
-                .entryPageOffset = entry_off,
-                .entryCount = pg->count,
-                .encodingsPageOffset = enc_off,
-                .encodingsCount = local_count,
-            };
-            memcpy(dst, &ch, sizeof(ch));
-            if (local_count) memcpy(dst + enc_off, local_encs, (size_t)local_count * 4);
-        } else {
-            uint16_t entry_off = (uint16_t)sizeof(struct unwind_info_regular_second_level_page_header);
-            struct unwind_info_regular_second_level_page_header rh = {
-                .kind = UNWIND_SECOND_LEVEL_REGULAR,
-                .entryPageOffset = entry_off,
-                .entryCount = pg->count,
-            };
-            memcpy(dst, &rh, sizeof(rh));
-            for (uint16_t k = 0; k < pg->count; ++k) {
-                const UnwOutEntry *e = &outs[pg->start + k];
-                struct unwind_info_regular_second_level_entry re = {
-                    .functionOffset = e->func_vm_off,
-                    .encoding = e->encoding,
-                };
-                memcpy(dst + entry_off + (size_t)k * sizeof(re), &re, sizeof(re));
-            }
-        }
-    }
+    UnwPageEmitCtx pctx = { pages, n_pages, outs, common_ht, common_count };
+    int pt = (n_pages >= 8 && threads > 1) ? threads : 1;
+    if ((size_t)pt > n_pages) pt = (int)n_pages;
+    if (pt > 1) pool_run(pt, unw_emit_pages_worker, &pctx);
+    else unw_emit_pages_worker(0, 1, &pctx);
 
     free(pages);
     free(lsdas);
@@ -7517,6 +8425,163 @@ typedef struct {
     StabWorkerOut *workers;
 } StabEmitCtx;
 
+typedef struct {
+    OutSymBuf *dst;
+    OutSymBuf *workers;
+    uint32_t *sym_base;
+    size_t *str_base;
+} OsbMergeCtx;
+
+static void osb_merge_copy_worker(int tid, int nthreads, void *ctx) {
+    (void)nthreads;
+    OsbMergeCtx *mc = (OsbMergeCtx *)ctx;
+    OutSymBuf *wo = &mc->workers[tid];
+    uint32_t sbase = mc->sym_base[tid];
+    size_t tbase = mc->str_base[tid];
+    uint32_t str_delta = (uint32_t)(tbase - 1);
+    if (wo->str_len > 1) {
+        memcpy(mc->dst->str + tbase, wo->str + 1, wo->str_len - 1);
+    }
+    struct nlist_64 *out = mc->dst->data + sbase;
+    for (uint32_t i = 0; i < wo->count; i++) {
+        struct nlist_64 nl = wo->data[i];
+        if (nl.n_un.n_strx) nl.n_un.n_strx += str_delta;
+        out[i] = nl;
+    }
+}
+
+static void osb_merge_workers(OutSymBuf *dst, OutSymBuf *workers, int count) {
+    size_t add_syms = 0, add_str = 0;
+    uint32_t sym_base[MAX_THREADS];
+    size_t str_base[MAX_THREADS];
+    for (int t = 0; t < count; t++) {
+        sym_base[t] = dst->count + (uint32_t)add_syms;
+        str_base[t] = dst->str_len + add_str;
+        add_syms += workers[t].count;
+        if (workers[t].str_len > 1) add_str += workers[t].str_len - 1;
+    }
+    if (add_syms > UINT32_MAX - dst->count || add_str > UINT32_MAX - dst->str_len)
+        ld_fatal(EXIT_UNSUPPORTED, "UNSUPPORTED: symbol table exceeds 32-bit limits");
+    if (dst->count + (uint32_t)add_syms > dst->cap) {
+        uint32_t ncap = dst->cap ? dst->cap : 256;
+        while (ncap < dst->count + (uint32_t)add_syms)
+            ncap = (ncap > UINT32_MAX / 2) ? (dst->count + (uint32_t)add_syms) : ncap * 2;
+        dst->data = ld_need(realloc(dst->data, (size_t)ncap * sizeof(*dst->data)));
+        dst->cap = ncap;
+    }
+    if (dst->str_len + add_str > dst->str_cap) {
+        size_t ncap = dst->str_cap ? dst->str_cap : 4096;
+        while (ncap < dst->str_len + add_str) ncap *= 2;
+        dst->str = ld_need(realloc(dst->str, ncap));
+        dst->str_cap = ncap;
+    }
+    if (count > 1 && (add_syms >= 4096 || add_str >= (256u << 10))) {
+        OsbMergeCtx mc = { dst, workers, sym_base, str_base };
+        pool_run(count, osb_merge_copy_worker, &mc);
+        dst->count += (uint32_t)add_syms;
+        dst->str_len += add_str;
+    } else {
+        for (int t = 0; t < count; t++) {
+            OutSymBuf *wo = &workers[t];
+            uint32_t str_delta = (uint32_t)(dst->str_len - 1);
+            if (wo->str_len > 1) {
+                memcpy(dst->str + dst->str_len, wo->str + 1, wo->str_len - 1);
+                dst->str_len += wo->str_len - 1;
+            }
+            for (uint32_t i = 0; i < wo->count; i++) {
+                struct nlist_64 nl = wo->data[i];
+                if (nl.n_un.n_strx) nl.n_un.n_strx += str_delta;
+                dst->data[dst->count++] = nl;
+            }
+        }
+    }
+    for (int t = 0; t < count; t++) {
+        free(workers[t].data);
+        free(workers[t].str);
+    }
+    free(workers);
+}
+
+typedef struct {
+    const ExportKey *keys;
+    int count;
+    bool is_pext;
+    OutSymBuf *workers;
+} GsymEmitCtx;
+
+static void gsym_emit_worker(int tid, int nthreads, void *ctx) {
+    GsymEmitCtx *gc = (GsymEmitCtx *)ctx;
+    OutSymBuf *wo = &gc->workers[tid];
+    int lo = (int)((int64_t)gc->count * tid / nthreads);
+    int hi = (int)((int64_t)gc->count * (tid + 1) / nthreads);
+    uint8_t base_type = gc->is_pext ? N_PEXT : N_EXT;
+    for (int k = lo; k < hi; k++) {
+        const GSym *g = &g_gsyms[gc->keys[k].gi];
+        uint8_t ntype = base_type;
+        uint8_t nsect = NO_SECT;
+        if (g->is_abs) {
+            ntype |= N_ABS;
+        } else {
+            ntype |= N_SECT;
+            if (g->is_linker_hdr) nsect = 1;
+            else if (g->is_common) nsect = g_osecs[g->common_out_sec].out_sect_1based;
+            else if (g->obj_idx >= 0 && g->in_sec_idx >= 0 &&
+                     g_objs[g->obj_idx].secs[g->in_sec_idx].out_sec_idx >= 0)
+                nsect = g_osecs[g_objs[g->obj_idx].secs[g->in_sec_idx].out_sec_idx].out_sect_1based;
+            else continue;
+        }
+        uint16_t ndesc = g->is_weak_def ? N_WEAK_DEF : 0;
+        osb_push_sym(wo, osb_add_str_len(wo, g->name, g->len), ntype, nsect, ndesc, g->vmaddr);
+    }
+}
+
+static void emit_gsym_keys(OutSymBuf *osb, const ExportKey *keys, int count,
+                           bool is_pext, int threads) {
+    if (count <= 0) return;
+    int nt = (count >= 4096 && threads > 1) ? threads : 1;
+    if (nt <= 1) {
+        GsymEmitCtx gc = { keys, count, is_pext, osb };
+        gsym_emit_worker(0, 1, &gc);
+        return;
+    }
+    OutSymBuf *workers = ld_need(calloc((size_t)nt, sizeof(*workers)));
+    for (int t = 0; t < nt; t++) {
+        size_t cap = (size_t)(count / nt) * 32 + 4096;
+        workers[t].str_cap = cap;
+        workers[t].str = ld_need(malloc(cap));
+        workers[t].str[0] = 0;
+        workers[t].str_len = 1;
+    }
+    GsymEmitCtx gc = { keys, count, is_pext, workers };
+    pool_run(nt, gsym_emit_worker, &gc);
+    osb_merge_workers(osb, workers, nt);
+}
+
+static void locals_emit_worker(int tid, int nthreads, void *ctx) {
+    OutSymBuf *workers = (OutSymBuf *)ctx;
+    OutSymBuf *wo = &workers[tid];
+    int lo = (int)((int64_t)g_nobjs * tid / nthreads);
+    int hi = (int)((int64_t)g_nobjs * (tid + 1) / nthreads);
+    for (int oi = lo; oi < hi; ++oi) {
+        const InObj *obj = &g_objs[oi];
+        for (uint32_t j = 0; j < obj->nsyms; j++) {
+            const struct nlist_64 *nl = &obj->syms[j];
+            if (nl->n_type & (N_EXT | N_STAB)) continue;
+            if ((nl->n_type & N_TYPE) != N_SECT || !nl->n_sect || nl->n_sect > obj->nsecs) continue;
+            const char *name = ld_map_name(obj, nl->n_un.n_strx);
+            if (!name || !*name || ld_map_temporary(name) || stab_is_linker_private(name)) continue;
+            const InSec *in = &obj->secs[nl->n_sect - 1];
+            if (in->out_sec_idx < 0) continue;
+            const OutSec *out = &g_osecs[in->out_sec_idx];
+            uint64_t delta = nl->n_value - in->orig_addr;
+            if (delta >= in->size || in->out_off > out->size || delta >= out->size - in->out_off)
+                continue;
+            osb_push_sym(wo, osb_add_str(wo, name), N_SECT, out->out_sect_1based, 0,
+                         out->vmaddr + in->out_off + delta);
+        }
+    }
+}
+
 static void stab_emit_worker(int tid, int nthreads, void *ctx) {
     StabEmitCtx *sc = (StabEmitCtx *)ctx;
     StabWorkerOut *wo = &sc->workers[tid];
@@ -7580,8 +8645,18 @@ static void ld_cleanup(void) {
     free(g_dead_symbols);
     unw_cleanup();
     for (int s = 0; s < GSYM_SHARDS; ++s) free(g_gsym_shards[s].slots);
-    free(g_ldsym_ht);
+    for (int s = 0; s < LDSYM_SHARDS; ++s) free(g_ldsym_shards[s].slots);
+    free(g_tbd_work);
+    g_tbd_work = NULL;
+    g_tbd_work_n = g_tbd_work_cap = 0;
     free(g_dylibs);
+    reexp_cache_free();
+    while (g_tbd_keep) {
+        TbdKeepNode *next = g_tbd_keep->next;
+        tbd_free(g_tbd_keep->tbd);
+        free(g_tbd_keep);
+        g_tbd_keep = next;
+    }
     while (g_str_arena) {
         StrChunk *next = g_str_arena->next;
         free(g_str_arena);
@@ -7847,7 +8922,7 @@ static int check_aliases(const LdOptions *o, const OutputFiles *out, const Objec
 }
 
 /* Libraries are entered in the order of the command line: the first one that has a symbol gives it. */
-static int enter_library(ParsedInput *pi, unsigned use, int order) {
+static int enter_library(ParsedInput *pi, unsigned use, int order, int threads) {
     if (pi->kind == IN_KIND_ARCHIVE) {
         if (use & (LD_USE_REEXPORT | LD_USE_UPWARD)) {
             fprintf(stderr, "UNSUPPORTED: %s is an archive, only a dynamic library can be re-exported or upward\n", pi->path);
@@ -7868,12 +8943,811 @@ static int enter_library(ParsedInput *pi, unsigned use, int order) {
     if (use & LD_USE_HIDDEN) ld_warn(&options, "symbols of the dynamic library %s cannot be hidden", pi->path);
     bool tbd = pi->kind == IN_KIND_TBD;
     g_input_order = order;
-    if (!(tbd ? load_input_tbd_mem(pi->buf, pi->len, pi->path, use)
+    if (!tbd && g_tbd_work_n) ldsym_flush(threads);
+    if (!(tbd ? load_input_tbd_mem(pi->buf, pi->len, pi->path, use, pi->tbd)
               : load_input_dylib_mem(pi->buf, pi->len, pi->path, use))) {
+        pi->tbd = NULL;
         fprintf(stderr, "rapid-ld: %s is no library for %s\n", pi->path, options.platform->name);
         return LD_EXIT_USAGE;
     }
+    pi->tbd = NULL;
     return 0;
+}
+
+typedef struct {
+    char **paths;
+    size_t n;
+    int next_idx;
+} ReexpParseCtx;
+
+static void reexp_parse_one_path(const char *path) {
+    uint64_t h = fnv1a_bytes(path, strlen(path));
+    ReexpEntry *e = reexp_cache_find(path, h);
+    if (!e || e->tried) return;
+    size_t len = 0;
+    const uint8_t *buf = mmap_file_ro(path, &len);
+    e->buf = buf;
+    e->len = len;
+    e->tried = true;
+    if (!buf) return;
+    if (is_tbd_mem(buf, len)) {
+        e->is_tbd = true;
+        TbdIndex *tbd = tbd_create(options.platform->tbd, options.minimum_os);
+        if (!tbd) { e->status = TBD_NO_MEMORY; return; }
+        tbd_set_skip_index(tbd, true);
+        size_t err_off = 0;
+        e->status = tbd_parse(tbd, buf, len, &err_off);
+        if (e->status == TBD_OK) e->tbd = tbd;
+        else tbd_free(tbd);
+    }
+}
+
+static void reexp_parse_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    ReexpParseCtx *rc = (ReexpParseCtx *)ctx;
+    for (;;) {
+        int i = __atomic_fetch_add(&rc->next_idx, 1, __ATOMIC_RELAXED);
+        if ((size_t)i >= rc->n) break;
+        reexp_parse_one_path(rc->paths[i]);
+    }
+}
+
+static void reexp_collect_one(TbdIndex *tbd, const char *dir, char ***batch, size_t *nb, size_t *cap_b) {
+    size_t ndocs = tbd_document_count(tbd);
+    for (size_t di = 0; di < ndocs; di++) {
+        TbdDocument doc;
+        tbd_document_at(tbd, di, &doc);
+        for (uint32_t ri = 0; ri < doc.reexport_count; ri++) {
+            const char *name = tbd_reexport_at(tbd, di, ri);
+            if (!name || !*name) continue;
+            if (dylib_public(name)) {
+                bool already = false;
+                for (int gi = 0; gi < g_ndylibs; gi++) {
+                    if (g_dylibs[gi].read && !strcmp(g_dylibs[gi].install_name, name)) {
+                        already = true;
+                        break;
+                    }
+                }
+                if (already) continue;
+            }
+            char *rp = tbd_resolve_path(name, dir);
+            if (!rp) continue;
+            uint64_t h = fnv1a_bytes(rp, strlen(rp));
+            bool is_new = false;
+            size_t pos = reexp_cache_insert(rp, h, &is_new);
+            if (is_new) {
+                if (*nb == *cap_b) {
+                    *cap_b = *cap_b ? *cap_b * 2 : 64;
+                    *batch = ld_need(realloc(*batch, *cap_b * sizeof(**batch)));
+                }
+                (*batch)[(*nb)++] = g_reexp_ht[pos].path;
+            }
+        }
+    }
+}
+
+static void reexp_preparse_batch(const ParsedInput *pis, size_t n, int threads) {
+    if (threads <= 1) return;
+    typedef struct { TbdIndex *tbd; char *dir; } FrontierItem;
+    FrontierItem *front = ld_need(malloc((n ? n : 1) * sizeof(*front)));
+    size_t nf = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (pis[i].err_code || pis[i].kind != IN_KIND_TBD || !pis[i].tbd) continue;
+        const char *p = pis[i].selected ? pis[i].selected : pis[i].path;
+        if (!p) continue;
+        front[nf++] = (FrontierItem){ pis[i].tbd, dylib_parent(p) };
+    }
+    for (int depth = 0; depth < 8 && nf > 0; depth++) {
+        char **batch = NULL;
+        size_t nb = 0, cap_b = 0;
+        for (size_t fi = 0; fi < nf; fi++) {
+            reexp_collect_one(front[fi].tbd, front[fi].dir, &batch, &nb, &cap_b);
+            free(front[fi].dir);
+        }
+        free(front);
+        front = NULL;
+        nf = 0;
+        if (!nb) { free(batch); break; }
+        ReexpParseCtx rc = { batch, nb, 0 };
+        int nt = nb < (size_t)threads ? (int)nb : threads;
+        pool_run(nt, reexp_parse_worker, &rc);
+        front = ld_need(malloc(nb * sizeof(*front)));
+        for (size_t i = 0; i < nb; i++) {
+            uint64_t h = fnv1a_bytes(batch[i], strlen(batch[i]));
+            ReexpEntry *e = reexp_cache_find(batch[i], h);
+            if (e && e->is_tbd && e->status == TBD_OK && e->tbd) {
+                front[nf++] = (FrontierItem){ e->tbd, dylib_parent(batch[i]) };
+            }
+        }
+        free(batch);
+    }
+    for (size_t fi = 0; fi < nf; fi++) free(front[fi].dir);
+    free(front);
+}
+
+typedef struct {
+    const LdFile *inputs;
+    const int *idxs;
+    int nidxs;
+    ParsedInput *parsed;
+    int next_idx;
+    const ObjectCache *cache;
+    char **reexp_paths;
+    size_t nreexp;
+    int next_reexp;
+    bool use_slab;
+} FusedParseCtx;
+
+static void fused_parse_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    FusedParseCtx *fc = (FusedParseCtx *)ctx;
+    InputSlab slab = {0};
+    for (;;) {
+        int ri = __atomic_fetch_add(&fc->next_reexp, 1, __ATOMIC_RELAXED);
+        if ((size_t)ri >= fc->nreexp) break;
+        reexp_parse_one_path(fc->reexp_paths[ri]);
+    }
+    int batch = fc->use_slab ? 8 : 1;
+    for (;;) {
+        int s = __atomic_fetch_add(&fc->next_idx, batch, __ATOMIC_RELAXED);
+        if (s >= fc->nidxs) break;
+        int e = s + batch;
+        if (e > fc->nidxs) e = fc->nidxs;
+        for (int k = s; k < e; k++) {
+            int i = fc->idxs[k];
+            const char *path = fc->inputs[i].path;
+            if (path_ends_in(path, ".xcframework"))
+                parse_xcframework(&fc->parsed[i], path);
+            else {
+                bool object = path_ends_in(path, ".o");
+                ObjectSource *source = object && fc->cache ? fc->cache->sources + i : NULL;
+                parse_one_input(&fc->parsed[i], path,
+                                object && fc->use_slab ? &slab : NULL,
+                                fc->cache, source);
+            }
+        }
+    }
+}
+
+typedef struct {
+    char magic[4];
+    uint32_t version;
+    uint64_t total_sz;
+    uint32_t n_files;
+    uint32_t n_dylibs;
+    uint32_t n_seen;
+    uint32_t n_syms;
+    uint64_t strtab_sz;
+    uint64_t shard_cap[LDSYM_SHARDS];
+    uint64_t shard_count[LDSYM_SHARDS];
+    uint64_t shard_off[LDSYM_SHARDS + 1];
+} RtbcHeader;
+
+typedef struct {
+    uint64_t path_off;
+    uint64_t dev;
+    uint64_t ino;
+    uint64_t size;
+    int64_t mtime_sec;
+    int64_t mtime_nsec;
+} RtbcFile;
+
+typedef struct {
+    uint64_t name_off;
+    uint32_t current_version;
+    uint32_t compat_version;
+    int32_t order;
+    uint32_t use;
+    uint8_t named;
+    uint8_t known;
+    uint8_t read;
+    uint8_t pad;
+} RtbcDylib;
+
+typedef struct {
+    uint64_t dev;
+    uint64_t ino;
+} RtbcSeen;
+
+typedef struct {
+    uint64_t name_off;
+    uint64_t hash;
+    uint32_t len;
+    int32_t dylib_table_idx;
+} RtbcSym;
+
+typedef struct RtbcStatCtx {
+    const RtbcFile *files;
+    const char *strtab;
+    uint32_t n_files;
+    int bad;
+    int next_idx;
+} RtbcStatCtx;
+
+static void rtbc_stat_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    RtbcStatCtx *sc = (RtbcStatCtx *)ctx;
+    for (;;) {
+        if (__atomic_load_n(&sc->bad, __ATOMIC_RELAXED)) return;
+        int i = __atomic_fetch_add(&sc->next_idx, 1, __ATOMIC_RELAXED);
+        if ((uint32_t)i >= sc->n_files) return;
+        const RtbcFile *f = &sc->files[i];
+        struct stat st;
+        if (stat(sc->strtab + f->path_off, &st) != 0 ||
+            (uint64_t)st.st_dev != f->dev ||
+            (uint64_t)st.st_ino != f->ino ||
+            (uint64_t)st.st_size != f->size ||
+            (int64_t)st.st_mtimespec.tv_sec != f->mtime_sec ||
+            (int64_t)st.st_mtimespec.tv_nsec != f->mtime_nsec) {
+            __atomic_store_n(&sc->bad, 1, __ATOMIC_RELAXED);
+            return;
+        }
+    }
+}
+
+typedef struct {
+    const RtbcHeader *hdr;
+    const RtbcSym *syms;
+    const char *strtab;
+    int next_shard;
+} RtbcLoadCtx;
+
+static void rtbc_load_shard_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    RtbcLoadCtx *lc = (RtbcLoadCtx *)ctx;
+    for (;;) {
+        int s = __atomic_fetch_add(&lc->next_shard, 1, __ATOMIC_RELAXED);
+        if (s >= LDSYM_SHARDS) break;
+        size_t cap = (size_t)lc->hdr->shard_cap[s];
+        size_t cnt = (size_t)lc->hdr->shard_count[s];
+        if (!cap || !cnt) continue;
+        LdsymShard *sh = &g_ldsym_shards[s];
+        free(sh->slots);
+        sh->slots = ld_need(calloc(cap, sizeof(LocalDylibSym)));
+        sh->cap = cap;
+        sh->count = cnt;
+        size_t mask = cap - 1;
+        size_t a = (size_t)lc->hdr->shard_off[s];
+        size_t b = (size_t)lc->hdr->shard_off[s + 1];
+        for (size_t i = a; i < b; i++) {
+            const RtbcSym *rs = &lc->syms[i];
+            size_t pos = (size_t)rs->hash & mask;
+            while (sh->slots[pos].name) pos = (pos + 1) & mask;
+            sh->slots[pos] = (LocalDylibSym){ lc->strtab + rs->name_off, rs->hash, rs->len, rs->dylib_table_idx };
+        }
+    }
+}
+
+static const char *rtbc_cache_dir(void) {
+    const char *d = getenv("RAPID_LD_TBD_CACHE");
+    return (d && d[0]) ? d : NULL;
+}
+
+static uint64_t rtbc_compute_key(const char *tag, const LdFile *list, const int *idxs, size_t n) {
+    uint64_t h = 14695981039346656037ULL;
+    const char *parts[4] = { tag, options.platform->tbd, options.syslibroot ? options.syslibroot : "", "RTBC1" };
+    for (int k = 0; k < 4; k++) {
+        size_t l = strlen(parts[k]) + 1;
+        for (size_t i = 0; i < l; i++) { h ^= (uint8_t)parts[k][i]; h *= 1099511628211ULL; }
+    }
+    uint32_t meta[3] = { options.minimum_os, options.no_implicit_dylibs ? 1u : 0u, (uint32_t)n };
+    const uint8_t *mp = (const uint8_t *)meta;
+    for (size_t i = 0; i < sizeof(meta); i++) { h ^= mp[i]; h *= 1099511628211ULL; }
+    for (size_t k = 0; k < n; k++) {
+        int idx = idxs ? idxs[k] : (int)k;
+        const char *p = list[idx].path;
+        size_t l = strlen(p) + 1;
+        for (size_t i = 0; i < l; i++) { h ^= (uint8_t)p[i]; h *= 1099511628211ULL; }
+        uint32_t uo[2] = { list[idx].use, (uint32_t)idx };
+        const uint8_t *up = (const uint8_t *)uo;
+        for (size_t i = 0; i < sizeof(uo); i++) { h ^= up[i]; h *= 1099511628211ULL; }
+    }
+    return h;
+}
+
+static bool rtbc_try_load(const char *path, int threads) {
+    size_t len = 0;
+    const uint8_t *buf = mmap_file_ro(path, &len);
+    if (!buf || len < sizeof(RtbcHeader)) return false;
+    const RtbcHeader *hdr = (const RtbcHeader *)buf;
+    if (memcmp(hdr->magic, "RTBC", 4) != 0 || hdr->version != 1 || hdr->total_sz != len) return false;
+    size_t off = sizeof(RtbcHeader);
+    size_t files_sz = (size_t)hdr->n_files * sizeof(RtbcFile);
+    size_t dylibs_sz = (size_t)hdr->n_dylibs * sizeof(RtbcDylib);
+    size_t seen_sz = (size_t)hdr->n_seen * sizeof(RtbcSeen);
+    size_t syms_sz = (size_t)hdr->n_syms * sizeof(RtbcSym);
+    if (off + files_sz + dylibs_sz + seen_sz + syms_sz + hdr->strtab_sz != len) return false;
+    const RtbcFile *rfiles = (const RtbcFile *)(buf + off); off += files_sz;
+    const RtbcDylib *rdylibs = (const RtbcDylib *)(buf + off); off += dylibs_sz;
+    const RtbcSeen *rseen = (const RtbcSeen *)(buf + off); off += seen_sz;
+    const RtbcSym *rsyms = (const RtbcSym *)(buf + off); off += syms_sz;
+    const char *strtab = (const char *)(buf + off);
+    if (hdr->n_files > 0) {
+        RtbcStatCtx sctx = { rfiles, strtab, hdr->n_files, 0, 0 };
+        int nt = (threads > 1 && hdr->n_files > 4) ? (hdr->n_files < (uint32_t)threads ? (int)hdr->n_files : threads) : 1;
+        pool_run(nt, rtbc_stat_worker, &sctx);
+        if (sctx.bad) return false;
+    }
+    if (hdr->n_dylibs > 0) {
+        g_cap_dylibs = (int)hdr->n_dylibs + 32;
+        g_dylibs = ld_need(realloc(g_dylibs, (size_t)g_cap_dylibs * sizeof(DylibEntry)));
+        g_ndylibs = (int)hdr->n_dylibs;
+        for (uint32_t i = 0; i < hdr->n_dylibs; i++) {
+            const RtbcDylib *rd = &rdylibs[i];
+            g_dylibs[i] = (DylibEntry){
+                .install_name = arena_strdup(strtab + rd->name_off),
+                .current_version = rd->current_version,
+                .compat_version = rd->compat_version,
+                .order = rd->order,
+                .use = rd->use,
+                .named = rd->named != 0,
+                .known = rd->known != 0,
+                .read = rd->read != 0,
+            };
+        }
+    }
+    for (uint32_t i = 0; i < hdr->n_seen; i++) {
+        record_seen_id((InputIdentity){ (dev_t)rseen[i].dev, (ino_t)rseen[i].ino });
+    }
+    if (hdr->n_syms > 0) {
+        RtbcLoadCtx lctx = { hdr, rsyms, strtab, 0 };
+        int nt = threads > 1 ? (threads < LDSYM_SHARDS ? threads : LDSYM_SHARDS) : 1;
+        pool_run(nt, rtbc_load_shard_worker, &lctx);
+    }
+    return true;
+}
+
+static void rtbc_save(const char *path, const char *const *paths, size_t n_paths) {
+    /* Collect unique stat'd files (top-level + reexports). */
+    RtbcFile *rfiles = ld_need(malloc((n_paths ? n_paths : 1) * sizeof(*rfiles)));
+    size_t nf = 0;
+    char *strtab = NULL;
+    size_t st_len = 0, st_cap = 0;
+    #define RTBC_ADD_STR(s_, out_off_) do { \
+        size_t sl__ = strlen(s_) + 1; \
+        if (st_len + sl__ > st_cap) { \
+            st_cap = st_cap ? st_cap * 2 : 65536; \
+            while (st_cap < st_len + sl__) st_cap *= 2; \
+            strtab = ld_need(realloc(strtab, st_cap)); \
+        } \
+        (out_off_) = st_len; \
+        memcpy(strtab + st_len, (s_), sl__); \
+        st_len += sl__; \
+    } while (0)
+    for (size_t i = 0; i < n_paths; i++) {
+        if (!paths[i] || !paths[i][0]) continue;
+        struct stat st;
+        if (stat(paths[i], &st) != 0) continue;
+        uint64_t po = 0;
+        RTBC_ADD_STR(paths[i], po);
+        rfiles[nf] = (RtbcFile){ po, (uint64_t)st.st_dev, (uint64_t)st.st_ino, (uint64_t)st.st_size,
+                                 (int64_t)st.st_mtimespec.tv_sec, (int64_t)st.st_mtimespec.tv_nsec };
+        nf++;
+    }
+    RtbcDylib *rdylibs = ld_need(malloc((g_ndylibs ? (size_t)g_ndylibs : 1) * sizeof(*rdylibs)));
+    for (int i = 0; i < g_ndylibs; i++) {
+        const DylibEntry *d = &g_dylibs[i];
+        uint64_t no = 0;
+        RTBC_ADD_STR(d->install_name, no);
+        rdylibs[i] = (RtbcDylib){ no, d->current_version, d->compat_version, d->order, d->use,
+                                  d->named ? 1 : 0, d->known ? 1 : 0, d->read ? 1 : 0, 0 };
+    }
+    size_t n_seen = 0;
+    for (size_t i = 0; i < g_seen_id_cap; i++)
+        if (g_seen_ids[i].inode || g_seen_ids[i].device) n_seen++;
+    RtbcSeen *rseen = ld_need(malloc((n_seen ? n_seen : 1) * sizeof(*rseen)));
+    size_t sp = 0;
+    for (size_t i = 0; i < g_seen_id_cap; i++) {
+        if (g_seen_ids[i].inode || g_seen_ids[i].device)
+            rseen[sp++] = (RtbcSeen){ (uint64_t)g_seen_ids[i].device, (uint64_t)g_seen_ids[i].inode };
+    }
+    RtbcHeader hdr = {0};
+    memcpy(hdr.magic, "RTBC", 4);
+    hdr.version = 1;
+    hdr.n_files = (uint32_t)nf;
+    hdr.n_dylibs = (uint32_t)g_ndylibs;
+    hdr.n_seen = (uint32_t)n_seen;
+    size_t total_syms = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) {
+        hdr.shard_cap[s] = (uint64_t)g_ldsym_shards[s].cap;
+        hdr.shard_count[s] = (uint64_t)g_ldsym_shards[s].count;
+        hdr.shard_off[s] = (uint64_t)total_syms;
+        total_syms += g_ldsym_shards[s].count;
+    }
+    hdr.shard_off[LDSYM_SHARDS] = (uint64_t)total_syms;
+    hdr.n_syms = (uint32_t)total_syms;
+    RtbcSym *rsyms = ld_need(malloc((total_syms ? total_syms : 1) * sizeof(*rsyms)));
+    size_t wp = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) {
+        const LdsymShard *sh = &g_ldsym_shards[s];
+        for (size_t i = 0; i < sh->cap; i++) {
+            const LocalDylibSym *e = &sh->slots[i];
+            if (!e->name) continue;
+            uint64_t no = 0;
+            size_t sl = (size_t)e->len + 1;
+            if (st_len + sl > st_cap) {
+                st_cap = st_cap ? st_cap * 2 : 65536;
+                while (st_cap < st_len + sl) st_cap *= 2;
+                strtab = ld_need(realloc(strtab, st_cap));
+            }
+            no = st_len;
+            memcpy(strtab + st_len, e->name, e->len);
+            strtab[st_len + e->len] = 0;
+            st_len += sl;
+            rsyms[wp++] = (RtbcSym){ no, e->hash, e->len, e->dylib_table_idx };
+        }
+    }
+    #undef RTBC_ADD_STR
+    hdr.strtab_sz = (uint64_t)st_len;
+    hdr.total_sz = sizeof(hdr) + nf * sizeof(RtbcFile) + (size_t)g_ndylibs * sizeof(RtbcDylib) +
+                   n_seen * sizeof(RtbcSeen) + total_syms * sizeof(RtbcSym) + st_len;
+    char tmp_path[4096];
+    int tn = snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%d", path, (int)getpid());
+    if (tn > 0 && (size_t)tn < sizeof(tmp_path)) {
+        int fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            bool ok = true;
+            const struct { const void *p; size_t n; } parts[] = {
+                { &hdr, sizeof(hdr) },
+                { rfiles, nf * sizeof(RtbcFile) },
+                { rdylibs, (size_t)g_ndylibs * sizeof(RtbcDylib) },
+                { rseen, n_seen * sizeof(RtbcSeen) },
+                { rsyms, total_syms * sizeof(RtbcSym) },
+                { strtab, st_len },
+            };
+            for (size_t k = 0; k < sizeof(parts) / sizeof(parts[0]) && ok; k++) {
+                const uint8_t *p = parts[k].p;
+                size_t rem = parts[k].n;
+                while (rem > 0) {
+                    ssize_t w = write(fd, p, rem > (1u << 26) ? (1u << 26) : rem);
+                    if (w <= 0) { ok = false; break; }
+                    p += (size_t)w;
+                    rem -= (size_t)w;
+                }
+            }
+            if (close(fd) != 0) ok = false;
+            if (ok) rename(tmp_path, path);
+            else unlink(tmp_path);
+        }
+    }
+    free(rfiles);
+    free(rdylibs);
+    free(rseen);
+    free(rsyms);
+    free(strtab);
+}
+
+typedef struct {
+    uint64_t name_off;
+    uint32_t current_version;
+    uint32_t compat_version;
+    int32_t order_delta;
+    uint32_t use;
+    uint8_t named;
+    uint8_t known;
+    uint8_t read;
+    uint8_t order_changed;
+} RtbaModDylib;
+
+typedef struct {
+    uint64_t name_off;
+} RtbaRefDylib;
+
+typedef struct {
+    RtbcHeader base;
+    uint32_t order_delta;
+    uint32_t n_mod_dylibs;
+    uint32_t n_ref_dylibs;
+    uint32_t pad;
+} RtbaHeader;
+
+typedef struct {
+    const RtbcHeader *hdr;
+    const RtbcSym *syms;
+    const char *strtab;
+    const int *ref_didx;
+    int n_ref;
+    int d_start;
+    int next_shard;
+} RtbaLoadCtx;
+
+static void rtba_load_shard_worker(int tid, int nthreads, void *ctx) {
+    (void)tid; (void)nthreads;
+    RtbaLoadCtx *lc = (RtbaLoadCtx *)ctx;
+    for (;;) {
+        int s = __atomic_fetch_add(&lc->next_shard, 1, __ATOMIC_RELAXED);
+        if (s >= LDSYM_SHARDS) break;
+        size_t a = (size_t)lc->hdr->shard_off[s];
+        size_t b = (size_t)lc->hdr->shard_off[s + 1];
+        if (a == b) continue;
+        LdsymShard *sh = &g_ldsym_shards[s];
+        ldsym_shard_reserve(sh, b - a);
+        for (size_t i = a; i < b; i++) {
+            const RtbcSym *rs = &lc->syms[i];
+            int didx = rs->dylib_table_idx >= 0
+                           ? lc->d_start + rs->dylib_table_idx
+                           : lc->ref_didx[-(rs->dylib_table_idx + 1)];
+            ldsym_shard_insert(sh, lc->strtab + rs->name_off, rs->len, rs->hash, didx, true);
+        }
+    }
+}
+
+static bool rtba_try_load(const char *path, int *next_order, int threads) {
+    size_t len = 0;
+    const uint8_t *buf = mmap_file_ro(path, &len);
+    if (!buf || len < sizeof(RtbaHeader)) return false;
+    const RtbaHeader *ah = (const RtbaHeader *)buf;
+    const RtbcHeader *hdr = &ah->base;
+    if (memcmp(hdr->magic, "RTBA", 4) != 0 || hdr->version != 2 || hdr->total_sz != len) return false;
+    size_t off = sizeof(RtbaHeader);
+    size_t files_sz = (size_t)hdr->n_files * sizeof(RtbcFile);
+    size_t dylibs_sz = (size_t)hdr->n_dylibs * sizeof(RtbcDylib);
+    size_t mods_sz = (size_t)ah->n_mod_dylibs * sizeof(RtbaModDylib);
+    size_t refs_sz = (size_t)ah->n_ref_dylibs * sizeof(RtbaRefDylib);
+    size_t seen_sz = (size_t)hdr->n_seen * sizeof(RtbcSeen);
+    size_t syms_sz = (size_t)hdr->n_syms * sizeof(RtbcSym);
+    if (off + files_sz + dylibs_sz + mods_sz + refs_sz + seen_sz + syms_sz + hdr->strtab_sz != len) return false;
+    const RtbcFile *rfiles = (const RtbcFile *)(buf + off); off += files_sz;
+    const RtbcDylib *rdylibs = (const RtbcDylib *)(buf + off); off += dylibs_sz;
+    const RtbaModDylib *rmods = (const RtbaModDylib *)(buf + off); off += mods_sz;
+    const RtbaRefDylib *rrefs = (const RtbaRefDylib *)(buf + off); off += refs_sz;
+    const RtbcSeen *rseen = (const RtbcSeen *)(buf + off); off += seen_sz;
+    const RtbcSym *rsyms = (const RtbcSym *)(buf + off); off += syms_sz;
+    const char *strtab = (const char *)(buf + off);
+    if (hdr->n_files > 0) {
+        RtbcStatCtx sctx = { rfiles, strtab, hdr->n_files, 0, 0 };
+        int nt = (threads > 1 && hdr->n_files > 4) ? (hdr->n_files < (uint32_t)threads ? (int)hdr->n_files : threads) : 1;
+        pool_run(nt, rtbc_stat_worker, &sctx);
+        if (sctx.bad) return false;
+    }
+    int d_start = g_ndylibs;
+    /* Ensure no new cached dylib collides with an already-loaded install_name. */
+    for (uint32_t i = 0; i < hdr->n_dylibs; i++) {
+        const char *iname = strtab + rdylibs[i].name_off;
+        for (int j = 0; j < d_start; j++) {
+            if (strcmp(g_dylibs[j].install_name, iname) == 0) return false;
+        }
+    }
+    /* Resolve modified and referenced existing dylibs before mutating state. */
+    int *mod_didx = ah->n_mod_dylibs ? ld_need(malloc((size_t)ah->n_mod_dylibs * sizeof(int))) : NULL;
+    for (uint32_t i = 0; i < ah->n_mod_dylibs; i++) {
+        const char *iname = strtab + rmods[i].name_off;
+        int found = -1;
+        for (int j = 0; j < d_start; j++) {
+            if (strcmp(g_dylibs[j].install_name, iname) == 0) { found = j; break; }
+        }
+        if (found < 0) { free(mod_didx); return false; }
+        mod_didx[i] = found;
+    }
+    int *ref_didx = ah->n_ref_dylibs ? ld_need(malloc((size_t)ah->n_ref_dylibs * sizeof(int))) : NULL;
+    for (uint32_t i = 0; i < ah->n_ref_dylibs; i++) {
+        const char *iname = strtab + rrefs[i].name_off;
+        int found = -1;
+        for (int j = 0; j < d_start; j++) {
+            if (strcmp(g_dylibs[j].install_name, iname) == 0) { found = j; break; }
+        }
+        if (found < 0) { free(mod_didx); free(ref_didx); return false; }
+        ref_didx[i] = found;
+    }
+    int base_order = *next_order;
+    for (uint32_t i = 0; i < ah->n_mod_dylibs; i++) {
+        const RtbaModDylib *rm = &rmods[i];
+        DylibEntry *d = &g_dylibs[mod_didx[i]];
+        d->current_version = rm->current_version;
+        d->compat_version = rm->compat_version;
+        if (rm->order_changed) d->order = base_order + rm->order_delta;
+        d->use = rm->use;
+        d->named = rm->named != 0;
+        d->known = rm->known != 0;
+        d->read = rm->read != 0;
+    }
+    free(mod_didx);
+    if (hdr->n_dylibs > 0) {
+        int need = d_start + (int)hdr->n_dylibs;
+        if (need > g_cap_dylibs) {
+            g_cap_dylibs = need + 32;
+            g_dylibs = ld_need(realloc(g_dylibs, (size_t)g_cap_dylibs * sizeof(DylibEntry)));
+        }
+        g_ndylibs = need;
+        for (uint32_t i = 0; i < hdr->n_dylibs; i++) {
+            const RtbcDylib *rd = &rdylibs[i];
+            g_dylibs[d_start + (int)i] = (DylibEntry){
+                .install_name = arena_strdup(strtab + rd->name_off),
+                .current_version = rd->current_version,
+                .compat_version = rd->compat_version,
+                .order = base_order + rd->order,
+                .use = rd->use,
+                .named = rd->named != 0,
+                .known = rd->known != 0,
+                .read = rd->read != 0,
+            };
+        }
+    }
+    for (uint32_t i = 0; i < hdr->n_seen; i++) {
+        record_seen_id((InputIdentity){ (dev_t)rseen[i].dev, (ino_t)rseen[i].ino });
+    }
+    if (hdr->n_syms > 0) {
+        RtbaLoadCtx lctx = { hdr, rsyms, strtab, ref_didx, (int)ah->n_ref_dylibs, d_start, 0 };
+        int nt = threads > 1 ? (threads < LDSYM_SHARDS ? threads : LDSYM_SHARDS) : 1;
+        pool_run(nt, rtba_load_shard_worker, &lctx);
+    }
+    free(ref_didx);
+    *next_order = base_order + (int)ah->order_delta;
+    return true;
+}
+
+static void rtba_save(const char *path, const char *const *paths, size_t n_paths,
+                      int d_start, const DylibEntry *d_before,
+                      int base_order, int order_delta,
+                      const InputIdentity *seen_delta, size_t n_seen,
+                      const LdsymVec *cap_shards) {
+    size_t total_syms = 0;
+    int *ref_map = d_start > 0 ? ld_need(malloc((size_t)d_start * sizeof(int))) : NULL;
+    for (int i = 0; i < d_start; i++) ref_map[i] = -1;
+    int *ref_orig = NULL;
+    size_t n_refs = 0, cap_refs = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) {
+        for (size_t i = 0; i < cap_shards[s].n; i++) {
+            int didx = cap_shards[s].data[i].dylib_table_idx;
+            if (didx < 0) { free(ref_map); free(ref_orig); return; }
+            if (didx < d_start && ref_map[didx] < 0) {
+                ref_map[didx] = (int)n_refs;
+                if (n_refs == cap_refs) {
+                    cap_refs = cap_refs ? cap_refs * 2 : 16;
+                    ref_orig = ld_need(realloc(ref_orig, cap_refs * sizeof(int)));
+                }
+                ref_orig[n_refs++] = didx;
+            }
+        }
+        total_syms += cap_shards[s].n;
+    }
+    RtbcFile *rfiles = ld_need(malloc((n_paths ? n_paths : 1) * sizeof(*rfiles)));
+    size_t nf = 0;
+    char *strtab = NULL;
+    size_t st_len = 0, st_cap = 0;
+    #define RTBA_ADD_STR(s_, out_off_) do { \
+        size_t sl__ = strlen(s_) + 1; \
+        if (st_len + sl__ > st_cap) { \
+            st_cap = st_cap ? st_cap * 2 : 65536; \
+            while (st_cap < st_len + sl__) st_cap *= 2; \
+            strtab = ld_need(realloc(strtab, st_cap)); \
+        } \
+        (out_off_) = st_len; \
+        memcpy(strtab + st_len, (s_), sl__); \
+        st_len += sl__; \
+    } while (0)
+    for (size_t i = 0; i < n_paths; i++) {
+        if (!paths[i] || !paths[i][0]) continue;
+        struct stat st;
+        if (stat(paths[i], &st) != 0) continue;
+        uint64_t po = 0;
+        RTBA_ADD_STR(paths[i], po);
+        rfiles[nf++] = (RtbcFile){ po, (uint64_t)st.st_dev, (uint64_t)st.st_ino, (uint64_t)st.st_size,
+                                   (int64_t)st.st_mtimespec.tv_sec, (int64_t)st.st_mtimespec.tv_nsec };
+    }
+    int n_nd = g_ndylibs - d_start;
+    RtbcDylib *rdylibs = ld_need(malloc((n_nd > 0 ? (size_t)n_nd : 1) * sizeof(*rdylibs)));
+    for (int i = 0; i < n_nd; i++) {
+        const DylibEntry *d = &g_dylibs[d_start + i];
+        uint64_t no = 0;
+        RTBA_ADD_STR(d->install_name, no);
+        rdylibs[i] = (RtbcDylib){ no, d->current_version, d->compat_version, d->order - base_order, d->use,
+                                  d->named ? 1 : 0, d->known ? 1 : 0, d->read ? 1 : 0, 0 };
+    }
+    RtbaModDylib *rmods = NULL;
+    size_t n_mods = 0, cap_mods = 0;
+    for (int i = 0; i < d_start; i++) {
+        const DylibEntry *a = &d_before[i], *b = &g_dylibs[i];
+        if (a->current_version == b->current_version &&
+            a->compat_version == b->compat_version &&
+            a->order == b->order &&
+            a->use == b->use &&
+            a->named == b->named &&
+            a->known == b->known &&
+            a->read == b->read) continue;
+        if (n_mods == cap_mods) {
+            cap_mods = cap_mods ? cap_mods * 2 : 16;
+            rmods = ld_need(realloc(rmods, cap_mods * sizeof(*rmods)));
+        }
+        uint64_t no = 0;
+        RTBA_ADD_STR(b->install_name, no);
+        rmods[n_mods++] = (RtbaModDylib){
+            no, b->current_version, b->compat_version,
+            b->order - base_order, b->use,
+            b->named ? 1 : 0, b->known ? 1 : 0, b->read ? 1 : 0,
+            a->order != b->order ? 1 : 0
+        };
+    }
+    RtbaRefDylib *rrefs = n_refs ? ld_need(malloc(n_refs * sizeof(*rrefs))) : NULL;
+    for (size_t i = 0; i < n_refs; i++) {
+        uint64_t no = 0;
+        RTBA_ADD_STR(g_dylibs[ref_orig[i]].install_name, no);
+        rrefs[i] = (RtbaRefDylib){ no };
+    }
+    free(ref_orig);
+    RtbcSeen *rseen = ld_need(malloc((n_seen ? n_seen : 1) * sizeof(*rseen)));
+    for (size_t i = 0; i < n_seen; i++)
+        rseen[i] = (RtbcSeen){ (uint64_t)seen_delta[i].device, (uint64_t)seen_delta[i].inode };
+    RtbaHeader ah = {0};
+    memcpy(ah.base.magic, "RTBA", 4);
+    ah.base.version = 2;
+    ah.base.n_files = (uint32_t)nf;
+    ah.base.n_dylibs = (uint32_t)(n_nd > 0 ? n_nd : 0);
+    ah.base.n_seen = (uint32_t)n_seen;
+    ah.base.n_syms = (uint32_t)total_syms;
+    ah.order_delta = (uint32_t)order_delta;
+    ah.n_mod_dylibs = (uint32_t)n_mods;
+    ah.n_ref_dylibs = (uint32_t)n_refs;
+    RtbcSym *rsyms = ld_need(malloc((total_syms ? total_syms : 1) * sizeof(*rsyms)));
+    size_t wp = 0;
+    for (int s = 0; s < LDSYM_SHARDS; s++) {
+        ah.base.shard_off[s] = (uint64_t)wp;
+        for (size_t i = 0; i < cap_shards[s].n; i++) {
+            const LocalDylibSym *e = &cap_shards[s].data[i];
+            size_t sl = (size_t)e->len + 1;
+            if (st_len + sl > st_cap) {
+                st_cap = st_cap ? st_cap * 2 : 65536;
+                while (st_cap < st_len + sl) st_cap *= 2;
+                strtab = ld_need(realloc(strtab, st_cap));
+            }
+            uint64_t no = st_len;
+            memcpy(strtab + st_len, e->name, e->len);
+            strtab[st_len + e->len] = 0;
+            st_len += sl;
+            int enc_didx = e->dylib_table_idx >= d_start
+                               ? e->dylib_table_idx - d_start
+                               : -(ref_map[e->dylib_table_idx] + 1);
+            rsyms[wp++] = (RtbcSym){ no, e->hash, e->len, enc_didx };
+        }
+    }
+    ah.base.shard_off[LDSYM_SHARDS] = (uint64_t)wp;
+    free(ref_map);
+    #undef RTBA_ADD_STR
+    ah.base.strtab_sz = (uint64_t)st_len;
+    ah.base.total_sz = sizeof(ah) + nf * sizeof(RtbcFile) +
+                       (size_t)(n_nd > 0 ? n_nd : 0) * sizeof(RtbcDylib) +
+                       n_mods * sizeof(RtbaModDylib) +
+                       n_refs * sizeof(RtbaRefDylib) +
+                       n_seen * sizeof(RtbcSeen) +
+                       total_syms * sizeof(RtbcSym) + st_len;
+    char tmp_path[4096];
+    int tn = snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%d", path, (int)getpid());
+    if (tn > 0 && (size_t)tn < sizeof(tmp_path)) {
+        int fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            bool ok = true;
+            const struct { const void *p; size_t n; } parts[] = {
+                { &ah, sizeof(ah) },
+                { rfiles, nf * sizeof(RtbcFile) },
+                { rdylibs, (size_t)(n_nd > 0 ? n_nd : 0) * sizeof(RtbcDylib) },
+                { rmods, n_mods * sizeof(RtbaModDylib) },
+                { rrefs, n_refs * sizeof(RtbaRefDylib) },
+                { rseen, n_seen * sizeof(RtbcSeen) },
+                { rsyms, total_syms * sizeof(RtbcSym) },
+                { strtab, st_len },
+            };
+            for (size_t k = 0; k < sizeof(parts) / sizeof(parts[0]) && ok; k++) {
+                const uint8_t *p = parts[k].p;
+                size_t rem = parts[k].n;
+                while (rem > 0) {
+                    ssize_t w = write(fd, p, rem > (1u << 26) ? (1u << 26) : rem);
+                    if (w <= 0) { ok = false; break; }
+                    p += (size_t)w;
+                    rem -= (size_t)w;
+                }
+            }
+            if (close(fd) != 0) ok = false;
+            if (ok) rename(tmp_path, path);
+            else unlink(tmp_path);
+        }
+    }
+    free(rfiles);
+    free(rdylibs);
+    free(rmods);
+    free(rrefs);
+    free(rseen);
+    free(rsyms);
+    free(strtab);
 }
 
 /* Reads every file of the command line, in parallel, and enters the libraries. */
@@ -7883,66 +9757,421 @@ static int read_inputs(const LdOptions *o, ObjectCache *cache, int threads, Load
     out.output_exists = input_identity(o->output, &out.output);
     out.map_exists = o->map && input_identity(o->map, &out.map);
     parsed = ld_need(calloc(files.count, sizeof(*parsed)));
-    ParseCtx context = {files.data, count, parsed, 0, cache->writable ? cache : NULL};
     double start = now_ms();
-    pool_run(count > SMALL_INPUT_THRESHOLD ? threads : 1, parse_inputs_worker, &context);
-    stats->parse = now_ms() - start;
-    for (int i = 0; i < count; ++i) {
-        ParsedInput *pi = &parsed[i];
-        int status = check_aliases(o, &out, cache, pi, files.data[i].path);
-        if (status) return status;
-        if (pi->selected) pi->path = arena_strdup(pi->selected);
-        if (pi->kind == IN_KIND_OBJECT) {
-            if (files.data[i].use) {
-                fprintf(stderr, "UNSUPPORTED: %s is an object, the option before it is for a library\n", pi->path);
-                return LD_EXIT_UNSUPPORTED;
+    const char *cdir = rtbc_cache_dir();
+    char rtbc_path[4096];
+    rtbc_path[0] = 0;
+    bool rtbc_hit = false;
+    int *non_objs = NULL, *objs = NULL, *lib_idxs = NULL, *ar_idxs = NULL;
+    int nnon = 0, nobj = 0, nlib = 0, nar = 0;
+    bool fused_ok = (threads > 1 && count > SMALL_INPUT_THRESHOLD) || (cdir != NULL);
+    if (fused_ok) {
+        non_objs = ld_need(malloc((size_t)count * sizeof(int)));
+        objs = ld_need(malloc((size_t)count * sizeof(int)));
+        lib_idxs = ld_need(malloc((size_t)count * sizeof(int)));
+        ar_idxs = ld_need(malloc((size_t)count * sizeof(int)));
+        for (int i = 0; i < count; i++) {
+            const char *p = files.data[i].path;
+            if (path_ends_in(p, ".o")) objs[nobj++] = i;
+            else {
+                non_objs[nnon++] = i;
+                if (!path_ends_in(p, ".tbd")) ar_idxs[nar++] = i;
+                else lib_idxs[nlib++] = i;
             }
-            stats->section_bytes += pi->total_sec_bytes;
-            stats->objects++;
-        } else if ((status = enter_library(pi, files.data[i].use, i))) return status;
-        record_seen_id(pi->identity);
+        }
     }
+    if (cdir && nlib > 0 && g_ndylibs == 0 && !g_seen_id_cap) {
+        uint64_t key = rtbc_compute_key("in", files.data, lib_idxs, (size_t)nlib);
+        int pn = snprintf(rtbc_path, sizeof(rtbc_path), "%s/rtbc-%016llx.bin", cdir, (unsigned long long)key);
+        if (pn > 0 && (size_t)pn < sizeof(rtbc_path)) {
+            rtbc_hit = rtbc_try_load(rtbc_path, threads);
+        }
+    }
+    if (rtbc_hit) {
+        /* Skip all cached TBDs/dylibs/reexports; parse only .o and .a inputs. */
+        int nrem = nobj + nar;
+        int *rem = ld_need(malloc((size_t)(nrem ? nrem : 1) * sizeof(int)));
+        if (nar) memcpy(rem, ar_idxs, (size_t)nar * sizeof(int));
+        if (nobj) memcpy(rem + nar, objs, (size_t)nobj * sizeof(int));
+        if (nrem > 0) {
+            FusedParseCtx ctx = { files.data, rem, nrem, parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, nobj >= 16 };
+            pool_run(nrem > SMALL_INPUT_THRESHOLD ? threads : 1, fused_parse_worker, &ctx);
+        }
+        free(rem);
+        free(non_objs); free(objs); free(lib_idxs); free(ar_idxs);
+        stats->parse = now_ms() - start;
+        for (int i = 0; i < count; ++i) {
+            ParsedInput *pi = &parsed[i];
+            if (pi->kind == IN_KIND_INVALID && !pi->err_code) continue; /* restored from RTBC */
+            int status = check_aliases(o, &out, cache, pi, files.data[i].path);
+            if (status) return status;
+            if (pi->selected) pi->path = arena_strdup(pi->selected);
+            if (pi->kind == IN_KIND_OBJECT) {
+                if (files.data[i].use) {
+                    fprintf(stderr, "UNSUPPORTED: %s is an object, the option before it is for a library\n", pi->path);
+                    return LD_EXIT_UNSUPPORTED;
+                }
+                stats->section_bytes += pi->total_sec_bytes;
+                stats->objects++;
+            } else if ((status = enter_library(pi, files.data[i].use, i, threads))) return status;
+            record_seen_id(pi->identity);
+        }
+        return 0;
+    }
+    if (threads > 1 && count > SMALL_INPUT_THRESHOLD && nnon > 0 && nobj >= 16) {
+        /* Wave 1: parse libraries/TBDs first (batch=1) so large TBDs start at t=0. */
+        FusedParseCtx w1 = { files.data, non_objs, nnon, parsed, 0, cache->writable ? cache : NULL, NULL, 0, 0, false };
+        pool_run(nnon < threads ? nnon : threads, fused_parse_worker, &w1);
+        /* Collect depth-1 re-exports and parse them alongside all .o files in Wave 2. */
+        char **reexp_batch = NULL;
+        size_t nb = 0, cap_b = 0;
+        for (int k = 0; k < nnon; k++) {
+            ParsedInput *pi = &parsed[non_objs[k]];
+            if (pi->err_code || pi->kind != IN_KIND_TBD || !pi->tbd) continue;
+            const char *p = pi->selected ? pi->selected : pi->path;
+            if (!p) continue;
+            char *dir = dylib_parent(p);
+            reexp_collect_one(pi->tbd, dir, &reexp_batch, &nb, &cap_b);
+            free(dir);
+        }
+        FusedParseCtx w2 = { files.data, objs, nobj, parsed, 0, cache->writable ? cache : NULL, reexp_batch, nb, 0, true };
+        pool_run(threads, fused_parse_worker, &w2);
+        /* Handle any depth >= 2 re-exports from newly parsed depth-1 TBDs. */
+        if (nb > 0) {
+            for (int depth = 1; depth < 8; depth++) {
+                char **next_b = NULL;
+                size_t nnext = 0, cap_n = 0;
+                for (size_t i = 0; i < nb; i++) {
+                    uint64_t h = fnv1a_bytes(reexp_batch[i], strlen(reexp_batch[i]));
+                    ReexpEntry *e = reexp_cache_find(reexp_batch[i], h);
+                    if (e && e->is_tbd && e->status == TBD_OK && e->tbd) {
+                        char *dir = dylib_parent(reexp_batch[i]);
+                        reexp_collect_one(e->tbd, dir, &next_b, &nnext, &cap_n);
+                        free(dir);
+                    }
+                }
+                free(reexp_batch);
+                reexp_batch = next_b;
+                nb = nnext;
+                if (!nb) break;
+                ReexpParseCtx rc = { reexp_batch, nb, 0 };
+                pool_run(nb < (size_t)threads ? (int)nb : threads, reexp_parse_worker, &rc);
+            }
+            free(reexp_batch);
+        }
+        stats->parse = now_ms() - start;
+    } else {
+        ParseCtx context = {files.data, count, parsed, 0, cache->writable ? cache : NULL};
+        pool_run(count > SMALL_INPUT_THRESHOLD ? threads : 1, parse_inputs_worker, &context);
+        stats->parse = now_ms() - start;
+        reexp_preparse_batch(parsed, (size_t)count, threads);
+    }
+    if (rtbc_path[0] && nlib > 0) {
+        /* Enter only .tbd inputs first so RTBC never captures binary dylibs. */
+        bool all_tbd = true;
+        for (int k = 0; k < nlib; k++) {
+            int i = lib_idxs[k];
+            ParsedInput *pi = &parsed[i];
+            int status = check_aliases(o, &out, cache, pi, files.data[i].path);
+            if (status) { free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status; }
+            if (pi->selected) pi->path = arena_strdup(pi->selected);
+            if (pi->kind != IN_KIND_TBD) all_tbd = false;
+            if ((status = enter_library(pi, files.data[i].use, i, threads))) {
+                free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status;
+            }
+            record_seen_id(pi->identity);
+        }
+        ldsym_flush(threads);
+        if (all_tbd) {
+            size_t max_p = (size_t)nlib + g_reexp_count;
+            const char **cpaths = ld_need(malloc((max_p ? max_p : 1) * sizeof(*cpaths)));
+            size_t np = 0;
+            for (int k = 0; k < nlib; k++) {
+                const ParsedInput *pi = &parsed[lib_idxs[k]];
+                const char *p = pi->selected ? pi->selected : files.data[lib_idxs[k]].path;
+                if (p) cpaths[np++] = p;
+            }
+            for (size_t i = 0; i < g_reexp_cap; i++) {
+                if (g_reexp_ht[i].path && g_reexp_ht[i].tried) cpaths[np++] = g_reexp_ht[i].path;
+            }
+            rtbc_save(rtbc_path, cpaths, np);
+            free(cpaths);
+        }
+        for (int i = 0; i < count; ++i) {
+            if (path_ends_in(files.data[i].path, ".tbd")) continue;
+            ParsedInput *pi = &parsed[i];
+            int status = check_aliases(o, &out, cache, pi, files.data[i].path);
+            if (status) { free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status; }
+            if (pi->selected) pi->path = arena_strdup(pi->selected);
+            if (pi->kind == IN_KIND_OBJECT) {
+                if (files.data[i].use) {
+                    fprintf(stderr, "UNSUPPORTED: %s is an object, the option before it is for a library\n", pi->path);
+                    free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free();
+                    return LD_EXIT_UNSUPPORTED;
+                }
+                stats->section_bytes += pi->total_sec_bytes;
+                stats->objects++;
+            } else if ((status = enter_library(pi, files.data[i].use, i, threads))) {
+                free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status;
+            }
+            record_seen_id(pi->identity);
+        }
+        ldsym_flush(threads);
+    } else {
+        for (int i = 0; i < count; ++i) {
+            ParsedInput *pi = &parsed[i];
+            int status = check_aliases(o, &out, cache, pi, files.data[i].path);
+            if (status) { free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status; }
+            if (pi->selected) pi->path = arena_strdup(pi->selected);
+            if (pi->kind == IN_KIND_OBJECT) {
+                if (files.data[i].use) {
+                    fprintf(stderr, "UNSUPPORTED: %s is an object, the option before it is for a library\n", pi->path);
+                    free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free();
+                    return LD_EXIT_UNSUPPORTED;
+                }
+                stats->section_bytes += pi->total_sec_bytes;
+                stats->objects++;
+            } else if ((status = enter_library(pi, files.data[i].use, i, threads))) {
+                free(non_objs); free(objs); free(lib_idxs); free(ar_idxs); reexp_cache_free(); return status;
+            }
+            record_seen_id(pi->identity);
+        }
+        ldsym_flush(threads);
+    }
+    free(non_objs); free(objs); free(lib_idxs); free(ar_idxs);
+    reexp_cache_free();
     return 0;
 }
 
-static bool load_pending_autolinks(const LdOptions *o, int *next_order, int *out_status) {
+static bool load_pending_autolinks(const LdOptions *o, int *next_order, int threads, int *out_status) {
     bool added_archive = false;
     while (g_autolink_qlen > 0) {
         size_t n = g_autolink_qlen;
         AutoLinkReq *batch = ld_need(malloc(n * sizeof(*batch)));
         memcpy(batch, g_autolink_queue, n * sizeof(*batch));
         g_autolink_qlen = 0;
+
+        /* Resolve paths and drop already-loaded (dev, ino) BEFORE opening/parsing TBDs. */
+        LdFile *new_files = ld_need(malloc(n * sizeof(*new_files)));
+        size_t nnew = 0;
         for (size_t i = 0; i < n; ++i) {
             LdInput in = {.form = batch[i].form, .use = batch[i].use, .name = batch[i].name};
             char *path = ld_find_one(o, &in);
             if (!path) continue;
-            ParsedInput pi = {0};
-            InputSlab slab = {0};
-            parse_one_input(&pi, path, &slab, NULL, NULL);
-            if (pi.err_code) {
+            struct stat st;
+            if (stat(path, &st) == 0 && (st.st_ino || st.st_dev) &&
+                has_seen_id((InputIdentity){st.st_dev, st.st_ino})) {
                 free(path);
                 continue;
             }
-            if (pi.identity.inode || pi.identity.device) {
-                if (has_seen_id(pi.identity)) {
+            new_files[nnew++] = (LdFile){ path, batch[i].use };
+        }
+        free(batch);
+        if (!nnew) {
+            free(new_files);
+            continue;
+        }
+
+        const char *cdir = rtbc_cache_dir();
+        bool cacheable = (cdir != NULL);
+        size_t n_tbd = 0, n_ar = 0;
+        if (cacheable) {
+            for (size_t i = 0; i < nnew; ++i) {
+                if (path_ends_in(new_files[i].path, ".tbd")) n_tbd++;
+                else if (path_ends_in(new_files[i].path, ".a")) n_ar++;
+                else { cacheable = false; break; }
+            }
+            if (!n_tbd) cacheable = false;
+        }
+        char rtba_path[4096];
+        rtba_path[0] = 0;
+        if (cacheable) {
+            LdFile *tbd_files = ld_need(malloc(n_tbd * sizeof(*tbd_files)));
+            LdFile *ar_files = n_ar ? ld_need(malloc(n_ar * sizeof(*ar_files))) : NULL;
+            size_t ti = 0, ai = 0;
+            for (size_t i = 0; i < nnew; ++i) {
+                if (path_ends_in(new_files[i].path, ".tbd")) tbd_files[ti++] = new_files[i];
+                else ar_files[ai++] = new_files[i];
+            }
+            uint64_t key = rtbc_compute_key("al", tbd_files, NULL, n_tbd);
+            int pn = snprintf(rtba_path, sizeof(rtba_path), "%s/rtba-%016llx.bin", cdir, (unsigned long long)key);
+            bool hit = (pn > 0 && (size_t)pn < sizeof(rtba_path) && rtba_try_load(rtba_path, next_order, threads));
+            if (hit) {
+                for (size_t i = 0; i < n_tbd; ++i) free((char *)tbd_files[i].path);
+                free(tbd_files);
+                if (n_ar > 0) {
+                    ParsedInput *apis = ld_need(calloc(n_ar, sizeof(*apis)));
+                    InputSlab slab = {0};
+                    for (size_t i = 0; i < n_ar; ++i)
+                        parse_one_input(&apis[i], ar_files[i].path, &slab, NULL, NULL);
+                    for (size_t i = 0; i < n_ar; ++i) {
+                        char *path = (char *)ar_files[i].path;
+                        ParsedInput *pi = &apis[i];
+                        if (pi->err_code) { release_parsed_object(pi); free(path); continue; }
+                        if (pi->identity.inode || pi->identity.device) {
+                            if (has_seen_id(pi->identity)) { release_parsed_object(pi); free(path); continue; }
+                            record_seen_id(pi->identity);
+                        }
+                        pi->path = pi->selected ? arena_strdup(pi->selected) : arena_strdup(path);
+                        free(path);
+                        if (pi->kind == IN_KIND_OBJECT) continue;
+                        if (pi->kind == IN_KIND_ARCHIVE) added_archive = true;
+                        int st = enter_library(pi, ar_files[i].use, (*next_order)++, threads);
+                        if (st) {
+                            for (size_t k = i + 1; k < n_ar; ++k) {
+                                release_parsed_object(&apis[k]);
+                                free((char *)ar_files[k].path);
+                            }
+                            free(apis); free(ar_files); free(new_files);
+                            *out_status = st;
+                            return false;
+                        }
+                    }
+                    free(apis);
+                    free(ar_files);
+                }
+                free(new_files);
+                continue;
+            }
+            /* Reorder so all .tbd inputs enter and save RTBA before any .a archives. */
+            for (size_t i = 0; i < n_tbd; ++i) new_files[i] = tbd_files[i];
+            for (size_t i = 0; i < n_ar; ++i) new_files[n_tbd + i] = ar_files[i];
+            free(tbd_files);
+            free(ar_files);
+        }
+
+        int d_start = g_ndylibs;
+        int base_order = *next_order;
+        DylibEntry *d_before = NULL;
+        InputIdentity *seen_delta = NULL;
+        size_t n_seen_delta = 0;
+        LdsymVec *cap_shards = NULL;
+        if (rtba_path[0]) {
+            if (d_start > 0) {
+                d_before = ld_need(malloc((size_t)d_start * sizeof(*d_before)));
+                memcpy(d_before, g_dylibs, (size_t)d_start * sizeof(*d_before));
+            }
+            seen_delta = ld_need(malloc(n_tbd * sizeof(*seen_delta)));
+            cap_shards = ld_need(calloc(LDSYM_SHARDS, sizeof(*cap_shards)));
+        }
+
+        ParsedInput *pis = ld_need(calloc(nnew, sizeof(*pis)));
+        if (nnew > 1 && threads > 1) {
+            ParseCtx pc = { new_files, (int)nnew, pis, 0, NULL };
+            int pt = (int)nnew < threads ? (int)nnew : threads;
+            pool_run(pt, parse_inputs_worker, &pc);
+        } else {
+            InputSlab slab = {0};
+            for (size_t i = 0; i < nnew; ++i) {
+                if (path_ends_in(new_files[i].path, ".xcframework"))
+                    parse_xcframework(&pis[i], new_files[i].path);
+                else
+                    parse_one_input(&pis[i], new_files[i].path, &slab, NULL, NULL);
+            }
+        }
+
+        reexp_preparse_batch(pis, nnew, threads);
+        const char **cpaths = NULL;
+        size_t np_cpaths = 0;
+        if (rtba_path[0]) {
+            size_t max_p = n_tbd + g_reexp_count;
+            cpaths = ld_need(malloc((max_p ? max_p : 1) * sizeof(*cpaths)));
+        }
+        bool save_ok = rtba_path[0] != 0;
+        size_t tbd_end = rtba_path[0] ? n_tbd : nnew;
+        for (size_t i = 0; i < tbd_end; ++i) {
+            char *path = (char *)new_files[i].path;
+            ParsedInput *pi = &pis[i];
+            if (pi->err_code) {
+                release_parsed_object(pi);
+                free(path);
+                continue;
+            }
+            if (pi->identity.inode || pi->identity.device) {
+                if (has_seen_id(pi->identity)) {
+                    release_parsed_object(pi);
                     free(path);
                     continue;
                 }
-                record_seen_id(pi.identity);
+                record_seen_id(pi->identity);
+                if (seen_delta) seen_delta[n_seen_delta++] = pi->identity;
             }
-            if (pi.selected) pi.path = arena_strdup(pi.selected);
-            else pi.path = arena_strdup(path);
+            if (pi->selected) pi->path = arena_strdup(pi->selected);
+            else pi->path = arena_strdup(path);
+            if (cpaths && pi->kind == IN_KIND_TBD && pi->path) cpaths[np_cpaths++] = pi->path;
+            if (pi->kind != IN_KIND_TBD) save_ok = false;
             free(path);
-            if (pi.kind == IN_KIND_OBJECT) continue;
-            if (pi.kind == IN_KIND_ARCHIVE) added_archive = true;
-            int st = enter_library(&pi, batch[i].use, (*next_order)++);
+            if (pi->kind == IN_KIND_OBJECT) continue;
+            if (pi->kind == IN_KIND_ARCHIVE) added_archive = true;
+            int st = enter_library(pi, new_files[i].use, (*next_order)++, threads);
             if (st) {
-                free(batch);
+                for (size_t k = i + 1; k < nnew; ++k) {
+                    release_parsed_object(&pis[k]);
+                    free((char *)new_files[k].path);
+                }
+                free(d_before); free(seen_delta); free(cpaths);
+                if (cap_shards) {
+                    for (int s = 0; s < LDSYM_SHARDS; s++) free(cap_shards[s].data);
+                    free(cap_shards);
+                }
+                reexp_cache_free();
+                free(pis);
+                free(new_files);
                 *out_status = st;
                 return false;
             }
         }
-        free(batch);
+        if (cap_shards) g_al_cap_shards = cap_shards;
+        ldsym_flush(threads);
+        g_al_cap_shards = NULL;
+        if (save_ok && g_ndylibs >= d_start) {
+            for (size_t i = 0; i < g_reexp_cap; i++) {
+                if (g_reexp_ht[i].path && g_reexp_ht[i].tried) cpaths[np_cpaths++] = g_reexp_ht[i].path;
+            }
+            rtba_save(rtba_path, cpaths, np_cpaths, d_start, d_before, base_order, *next_order - base_order,
+                      seen_delta, n_seen_delta, cap_shards);
+        }
+        free(d_before); free(seen_delta); free(cpaths);
+        if (cap_shards) {
+            for (int s = 0; s < LDSYM_SHARDS; s++) free(cap_shards[s].data);
+            free(cap_shards);
+        }
+        for (size_t i = tbd_end; i < nnew; ++i) {
+            char *path = (char *)new_files[i].path;
+            ParsedInput *pi = &pis[i];
+            if (pi->err_code) {
+                release_parsed_object(pi);
+                free(path);
+                continue;
+            }
+            if (pi->identity.inode || pi->identity.device) {
+                if (has_seen_id(pi->identity)) {
+                    release_parsed_object(pi);
+                    free(path);
+                    continue;
+                }
+                record_seen_id(pi->identity);
+            }
+            pi->path = pi->selected ? arena_strdup(pi->selected) : arena_strdup(path);
+            free(path);
+            if (pi->kind == IN_KIND_OBJECT) continue;
+            if (pi->kind == IN_KIND_ARCHIVE) added_archive = true;
+            int st = enter_library(pi, new_files[i].use, (*next_order)++, threads);
+            if (st) {
+                for (size_t k = i + 1; k < nnew; ++k) {
+                    release_parsed_object(&pis[k]);
+                    free((char *)new_files[k].path);
+                }
+                reexp_cache_free();
+                free(pis);
+                free(new_files);
+                *out_status = st;
+                return false;
+            }
+        }
+        reexp_cache_free();
+        free(pis);
+        free(new_files);
     }
     return added_archive;
 }
@@ -8152,6 +10381,7 @@ int main(int argc, char **argv) {
     t0 = now_ms();
     int autolink_order = ninputs;
     for (ArInput *a = g_archives; a; a = a->next) force_load_archive(a, options.objc_load, max_threads);
+    double t_fl = now_ms() - t0;
     if (g_ar_status) return g_ar_status;
     if (g_archives && !is_dylib) {
         int gi = get_or_add_gsym(entry_sym);
@@ -8161,16 +10391,23 @@ int main(int argc, char **argv) {
         int gi = get_or_add_gsym(required.data[k]);
         g_gsyms[gi].is_ext = g_gsyms[gi].is_strong_ref = true;
     }
+    double t_pa0 = now_ms();
     pull_archives(is_dylib ? NULL : entry_sym, &required, &symmap);
+    double t_pa = now_ms() - t_pa0;
     if (g_ar_status) return g_ar_status;
+    double t_al0 = now_ms();
     for (int iter = 0; iter < 8 && g_autolink_qlen > 0; ++iter) {
         int al_status = 0;
-        bool added_ar = load_pending_autolinks(&options, &autolink_order, &al_status);
+        bool added_ar = load_pending_autolinks(&options, &autolink_order, max_threads, &al_status);
         if (al_status) return al_status;
         if (!added_ar) break;
         pull_archives(is_dylib ? NULL : entry_sym, &required, &symmap);
         if (g_ar_status) return g_ar_status;
     }
+    double t_al = now_ms() - t_al0;
+    if (options.stats)
+        fprintf(stderr, "  extract_detail: force_load=%.2fms pull=%.2fms autolink=%.2fms ldsym=%zu/%zu\n",
+                t_fl, t_pa, t_al, ldsym_total_count(), ldsym_total_cap());
     for (int k = 0; k < nrequired; ++k) {
         int gi = find_gsym(required.data[k]);
         if (gi < 0 || !g_gsyms[gi].defined) {
@@ -8181,7 +10418,7 @@ int main(int argc, char **argv) {
     }
     double t_pull = now_ms() - t0;
     limit_exports(&options);
-    unw_collect_all();
+    unw_collect_all(work_threads);
     if (dead_strip && !ld_strip(is_dylib ? NULL : entry_sym, is_dylib || options.export_dynamic || options.exported,
                                 &required, map_path != NULL)) {
         fprintf(stderr, "rapid-ld: cannot compute live input atoms\n");
@@ -8522,7 +10759,7 @@ int main(int argc, char **argv) {
         cur += o->size;
     }
     if (need_unwind_info) {
-        if (!unw_build_outputs()) {
+        if (!unw_build_outputs(work_threads)) {
             pool_shutdown();
             return EXIT_UNSUPPORTED;
         }
@@ -8917,7 +11154,7 @@ int main(int argc, char **argv) {
                     tcur += o->size;
                 }
                 if (need_unwind_info) {
-                    if (!unw_build_outputs()) {
+                    if (!unw_build_outputs(work_threads)) {
                         free(tgt_ht);
                         free(bank_ht);
                         ld_free_island_refs(osec_refs, obj_sec_pos);
@@ -9006,7 +11243,9 @@ int main(int argc, char **argv) {
         ld_free_islands(&redir_ht, ibanks, n_ibanks, islands);
         return EXIT_UNSUPPORTED;
     }
-    size_t tail = body_size >= (1u << 20) ? ((body_size >> 1) + (16u << 20)) : 65536;
+    /* Reserve a generous lazy MAP_ANON tail so large __LINKEDIT + signature
+     * fit in place without realloc/memcpy (untouched pages cost zero RAM). */
+    size_t tail = body_size >= (1u << 20) ? ((size_t)body_size + (64u << 20)) : 65536;
     if (tail > UINT32_MAX - PAGE_SZ - (size_t)body_size) {
         tail = (size_t)(UINT32_MAX - PAGE_SZ) - (size_t)body_size;
     }
@@ -9476,134 +11715,161 @@ int main(int argc, char **argv) {
     t_le_tmp = now_ms();
 
     ExportKey *extdef_keys = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(*extdef_keys)));
-    int *extdef_gis = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(int)));
     int n_extdef = 0;
     for (int i = 0; i < g_ngsyms; i++) {
         const GSym *g = &g_gsyms[i];
         if (g->defined && g->is_ext && !g->is_pext)
             extdef_keys[n_extdef++] = (ExportKey){ g->name, g->len, i };
     }
-    if (n_extdef > 1) {
-        int st = (n_extdef >= 4096 && max_threads > 1) ? max_threads : 1;
-        if (st <= 1) {
-            qsort(extdef_keys, (size_t)n_extdef, sizeof(ExportKey), cmp_export_key);
-        } else {
-            int lo[MAX_THREADS], hi[MAX_THREADS];
-            for (int t = 0; t < st; t++) {
-                lo[t] = (int)((int64_t)n_extdef * t / st);
-                hi[t] = (int)((int64_t)n_extdef * (t + 1) / st);
-            }
-            ExportSortCtx esctx = { extdef_keys, n_extdef, lo, hi };
-            pool_run(st, export_sort_worker, &esctx);
-            ExportKey *tmp = ld_need(malloc((size_t)n_extdef * sizeof(*tmp)));
-            /* Pairwise bottom-up merge of the st sorted runs. */
-            int runs = st;
-            ExportKey *src = extdef_keys, *dst = tmp;
-            int run_end[MAX_THREADS + 1];
-            for (int t = 0; t < st; t++) run_end[t] = lo[t];
-            run_end[st] = n_extdef;
-            while (runs > 1) {
-                int out_runs = 0;
-                for (int r = 0; r < runs; r += 2) {
-                    if (r + 1 >= runs) {
-                        int a = run_end[r], b = run_end[r + 1];
-                        memcpy(dst + a, src + a, (size_t)(b - a) * sizeof(ExportKey));
-                        run_end[out_runs++] = a;
-                    } else {
-                        int a = run_end[r], mid = run_end[r + 1], b = run_end[r + 2];
-                        int i = a, j = mid, o = a;
-                        while (i < mid && j < b) {
-                            if (strcmp(src[i].name, src[j].name) <= 0) dst[o++] = src[i++];
-                            else dst[o++] = src[j++];
-                        }
-                        if (i < mid) memcpy(dst + o, src + i, (size_t)(mid - i) * sizeof(ExportKey));
-                        else if (j < b) memcpy(dst + o, src + j, (size_t)(b - j) * sizeof(ExportKey));
-                        run_end[out_runs++] = a;
-                    }
-                }
-                run_end[out_runs] = n_extdef;
-                runs = out_runs;
-                ExportKey *sw = src; src = dst; dst = sw;
-            }
-            if (src != extdef_keys) memcpy(extdef_keys, src, (size_t)n_extdef * sizeof(ExportKey));
-            free(tmp);
-        }
-    }
-    for (int k = 0; k < n_extdef; k++) extdef_gis[k] = extdef_keys[k].gi;
+    double t_ext_s0 = now_ms();
+    sort_export_keys(extdef_keys, n_extdef, max_threads);
+    double t_ext_sort = now_ms() - t_ext_s0;
+    double t_ext_ins0 = now_ms();
+    double t_ext_ins = 0, t_ext_bld = 0;
 
     size_t trie_sz = 8;
     uint8_t *trie_buf = NULL;
     if (n_extdef > 0) {
         TrieArena arena = {0};
         TrieNode *root = trie_new_a(&arena);
-        typedef struct { TrieNode *node; uint32_t depth; } TrieFrame;
-        TrieFrame tstk[256];
-        int top = 0;
-        tstk[0] = (TrieFrame){ root, 0 };
-        const char *prev = NULL;
-        uint32_t prev_len = 0;
-        for (int k = 0; k < n_extdef; k++) {
-            const ExportKey *ek = &extdef_keys[k];
-            const GSym *g = &g_gsyms[ek->gi];
-            uint32_t eflags = g->is_abs ? EXPORT_SYMBOL_FLAGS_KIND_ABSOLUTE : EXPORT_SYMBOL_FLAGS_KIND_REGULAR;
-            if (g->in_sec_idx >= 0 &&
-                (g_objs[g->obj_idx].secs[g->in_sec_idx].flags & SECTION_TYPE) == S_THREAD_LOCAL_VARIABLES)
-                eflags = EXPORT_SYMBOL_FLAGS_KIND_THREAD_LOCAL;
-            if (g->is_weak_def) eflags |= EXPORT_SYMBOL_FLAGS_WEAK_DEFINITION;
-            uint64_t eval = g->is_abs ? g->vmaddr : (g->vmaddr - g_base_vm);
-
-            uint32_t lcp = 0;
-            if (prev) {
-                uint32_t max_l = prev_len < ek->len ? prev_len : ek->len;
-                while (lcp < max_l && prev[lcp] == ek->name[lcp]) lcp++;
-            }
-            while (top > 0 && tstk[top].depth > lcp) top--;
-            TrieNode *cur = tstk[top].node;
-            uint32_t cdepth = tstk[top].depth;
-            if (cdepth < lcp && cur->nedges > 0 && top + 2 < 256) {
-                /* Split the last edge at offset (lcp - cdepth). */
-                TrieEdge *e = &cur->edges[cur->nedges - 1];
-                uint32_t split = lcp - cdepth;
-                if (split < e->label_len && e->label[0] == ek->name[cdepth]) {
+        if (n_extdef >= 8192 && max_threads > 1) {
+            int max_tasks = 256;
+            TrieSubTask *tasks = ld_need(malloc((size_t)max_tasks * sizeof(*tasks)));
+            int ntasks = 1;
+            tasks[0] = (TrieSubTask){ root, 0, n_extdef, 0 };
+            int target_tasks = max_threads * 4;
+            int min_chunk = n_extdef / (max_threads * 8);
+            if (min_chunk < 512) min_chunk = 512;
+            while (ntasks < target_tasks) {
+                int best = -1, best_n = min_chunk;
+                for (int i = 0; i < ntasks; i++) {
+                    int sz = tasks[i].hi - tasks[i].lo;
+                    if (sz > best_n && tasks[i].depth < 24) { best_n = sz; best = i; }
+                }
+                if (best < 0) break;
+                TrieSubTask t = tasks[best];
+                /* Advance while all keys share the same byte and none end here. */
+                uint32_t d = t.depth;
+                while (d < 24) {
+                    if (extdef_keys[t.lo].len <= d) break;
+                    uint8_t b0 = (uint8_t)extdef_keys[t.lo].name[d];
+                    bool same = true;
+                    for (int k = t.lo + 1; k < t.hi; k++) {
+                        if (extdef_keys[k].len <= d || (uint8_t)extdef_keys[k].name[d] != b0) {
+                            same = false;
+                            break;
+                        }
+                    }
+                    if (!same) break;
+                    d++;
+                }
+                TrieNode *parent = t.node;
+                if (d > t.depth) {
                     TrieNode *mid = trie_new_a(&arena);
-                    TrieEdge *me = trie_arena_alloc(&arena, 2 * sizeof(TrieEdge), _Alignof(TrieEdge));
-                    me[0] = (TrieEdge){ e->label + split, e->label_len - split, e->child };
-                    mid->edges = me;
-                    mid->cap_edges = 2;
-                    mid->nedges = 1;
-                    e->label_len = split;
-                    e->child = mid;
-                    tstk[++top] = (TrieFrame){ mid, lcp };
-                    cur = mid;
-                    cdepth = lcp;
+                    TrieEdge *pe = trie_arena_alloc(&arena, sizeof(TrieEdge), _Alignof(TrieEdge));
+                    pe[0] = (TrieEdge){ extdef_keys[t.lo].name + t.depth, d - t.depth, mid };
+                    parent->edges = pe;
+                    parent->cap_edges = 1;
+                    parent->nedges = 1;
+                    parent = mid;
+                }
+                int lo = t.lo;
+                while (lo < t.hi && extdef_keys[lo].len == d) {
+                    const ExportKey *ek = &extdef_keys[lo];
+                    const GSym *g = &g_gsyms[ek->gi];
+                    uint32_t eflags = g->is_abs ? EXPORT_SYMBOL_FLAGS_KIND_ABSOLUTE : EXPORT_SYMBOL_FLAGS_KIND_REGULAR;
+                    if (g->in_sec_idx >= 0 &&
+                        (g_objs[g->obj_idx].secs[g->in_sec_idx].flags & SECTION_TYPE) == S_THREAD_LOCAL_VARIABLES)
+                        eflags = EXPORT_SYMBOL_FLAGS_KIND_THREAD_LOCAL;
+                    if (g->is_weak_def) eflags |= EXPORT_SYMBOL_FLAGS_WEAK_DEFINITION;
+                    parent->is_export = true;
+                    parent->vm_offset = g->is_abs ? g->vmaddr : (g->vmaddr - g_base_vm);
+                    parent->flags = eflags;
+                    lo++;
+                }
+                /* Count distinct leading bytes at depth d (keys are sorted!). */
+                int nsub = 0;
+                for (int k = lo; k < t.hi; ) {
+                    uint8_t b = (uint8_t)extdef_keys[k].name[d];
+                    int j = k + 1;
+                    while (j < t.hi && (uint8_t)extdef_keys[j].name[d] == b) j++;
+                    nsub++;
+                    k = j;
+                }
+                if (nsub == 0 || ntasks - 1 + nsub > max_tasks) {
+                    /* Stop splitting this node; run it as one leaf task. */
+                    if (lo >= t.hi) {
+                        tasks[best] = tasks[--ntasks];
+                        continue;
+                    }
+                    tasks[best] = (TrieSubTask){ parent, lo, t.hi, d };
+                    break;
+                }
+                TrieEdge *edges = trie_arena_alloc(&arena, (size_t)nsub * sizeof(TrieEdge), _Alignof(TrieEdge));
+                parent->edges = edges;
+                parent->cap_edges = nsub;
+                parent->nedges = nsub;
+                int ei = 0, added = 0;
+                for (int k = lo; k < t.hi; ) {
+                    uint8_t b = (uint8_t)extdef_keys[k].name[d];
+                    int j = k + 1;
+                    while (j < t.hi && (uint8_t)extdef_keys[j].name[d] == b) j++;
+                    /* Compress the maximal common prefix into this edge so the trie matches serial construction. */
+                    uint32_t cd = d + 1;
+                    while (cd < extdef_keys[k].len) {
+                        uint8_t cb = (uint8_t)extdef_keys[k].name[cd];
+                        bool same = true;
+                        for (int m = k + 1; m < j; m++) {
+                            if (extdef_keys[m].len <= cd || (uint8_t)extdef_keys[m].name[cd] != cb) {
+                                same = false;
+                                break;
+                            }
+                        }
+                        if (!same) break;
+                        cd++;
+                    }
+                    TrieNode *ch = trie_new_a(&arena);
+                    edges[ei++] = (TrieEdge){ extdef_keys[k].name + d, cd - d, ch };
+                    if (added == 0) {
+                        tasks[best] = (TrieSubTask){ ch, k, j, cd };
+                        added = 1;
+                    } else {
+                        tasks[ntasks++] = (TrieSubTask){ ch, k, j, cd };
+                        added++;
+                    }
+                    k = j;
                 }
             }
-            if (cdepth == lcp && ek->len > lcp && top + 1 < 256) {
-                if (cur->nedges == cur->cap_edges) {
-                    int ncap = cur->cap_edges ? cur->cap_edges * 2 : 4;
-                    TrieEdge *ne = trie_arena_alloc(&arena, (size_t)ncap * sizeof(TrieEdge), _Alignof(TrieEdge));
-                    if (cur->nedges) memcpy(ne, cur->edges, (size_t)cur->nedges * sizeof(TrieEdge));
-                    cur->edges = ne;
-                    cur->cap_edges = ncap;
+            int nt = ntasks < max_threads ? ntasks : max_threads;
+            if (nt > 1) {
+                TrieArena *warenas = ld_need(calloc((size_t)nt, sizeof(*warenas)));
+                TrieInsertCtx ictx = { extdef_keys, tasks, ntasks, 0, warenas };
+                pool_run(nt, trie_insert_worker, &ictx);
+                for (int i = 0; i < nt; i++) {
+                    TrieChunk *c = warenas[i].head;
+                    if (c) {
+                        while (c->next) c = c->next;
+                        c->next = arena.head;
+                        arena.head = warenas[i].head;
+                    }
                 }
-                TrieNode *ch = trie_new_a(&arena);
-                ch->is_export = true;
-                ch->vm_offset = eval;
-                ch->flags = eflags;
-                cur->edges[cur->nedges++] = (TrieEdge){ ek->name + lcp, ek->len - lcp, ch };
-            } else {
-                trie_insert_len(&arena, root, ek->name, ek->len, eval, eflags);
-                top = 0;
+                free(warenas);
+            } else if (ntasks > 0) {
+                for (int i = 0; i < ntasks; i++)
+                    trie_insert_range(&arena, tasks[i].node, extdef_keys, tasks[i].lo, tasks[i].hi, tasks[i].depth);
             }
-            prev = ek->name;
-            prev_len = ek->len;
+            free(tasks);
+        } else {
+            trie_insert_range(&arena, root, extdef_keys, 0, n_extdef, 0);
         }
-        trie_buf = build_export_trie(root, &trie_sz, n_extdef * 2 + 16);
+        t_ext_ins = now_ms() - t_ext_ins0;
+        double t_ext_bld0 = now_ms();
+        trie_buf = build_export_trie(root, &trie_sz, n_extdef * 2 + 16, max_threads);
+        t_ext_bld = now_ms() - t_ext_bld0;
         trie_arena_free(&arena);
     } else {
         trie_buf = ld_need(calloc(1, 8));
     }
-    free(extdef_keys);
 
     uint64_t linkedit_off = body_size;
     uint64_t linkedit_vm = seg_vm[OSEG_COUNT - 1] + seg_vmsz[OSEG_COUNT - 1];
@@ -9628,55 +11894,58 @@ int main(int argc, char **argv) {
 
     /* 1. Local non-STAB symbols: N_PEXT (always needed for zero-valued N_GSYM)
      *    and non-temporary, non-linker-private locals when !-x. */
+    double t_pext_sort = 0, t_pext_emit = 0, t_loc_emit = 0;
     if (!options.no_locals || emit_debug_map) {
-        int *pext_gis = ld_need(calloc((size_t)(g_ngsyms + 1), sizeof(int)));
+        double tp0 = now_ms();
+        ExportKey *pext_keys = ld_need(malloc((size_t)(g_ngsyms + 1) * sizeof(*pext_keys)));
         int n_pext = 0;
         for (int i = 0; i < g_ngsyms; i++) {
             const GSym *g = &g_gsyms[i];
-            if (g->defined && g->is_ext && g->is_pext && g->name[0] &&
-                !g->is_objc_stub)
-                pext_gis[n_pext++] = i;
+            if (g->defined && g->is_ext && g->is_pext && g->name[0] && !g->is_objc_stub)
+                pext_keys[n_pext++] = (ExportKey){ g->name, g->len, i };
         }
-        if (n_pext > 1) qsort(pext_gis, (size_t)n_pext, sizeof(int), cmp_gsym_idx_by_name);
-        for (int k = 0; k < n_pext; k++) {
-            const GSym *g = &g_gsyms[pext_gis[k]];
-            uint8_t ntype = N_PEXT;
-            uint8_t nsect = NO_SECT;
-            if (g->is_abs) {
-                ntype |= N_ABS;
-            } else {
-                ntype |= N_SECT;
-                if (g->is_linker_hdr) nsect = 1;
-                else if (g->is_common) nsect = g_osecs[g->common_out_sec].out_sect_1based;
-                else if (g->obj_idx >= 0 && g->in_sec_idx >= 0 &&
-                         g_objs[g->obj_idx].secs[g->in_sec_idx].out_sec_idx >= 0)
-                    nsect = g_osecs[g_objs[g->obj_idx].secs[g->in_sec_idx].out_sec_idx].out_sect_1based;
-                else continue;
-            }
-            uint16_t ndesc = g->is_weak_def ? N_WEAK_DEF : 0;
-            osb_push_sym(&osb, osb_add_str_len(&osb, g->name, g->len), ntype, nsect, ndesc, g->vmaddr);
-        }
-        free(pext_gis);
+        sort_export_keys(pext_keys, n_pext, max_threads);
+        t_pext_sort = now_ms() - tp0;
+        tp0 = now_ms();
+        emit_gsym_keys(&osb, pext_keys, n_pext, true, max_threads);
+        t_pext_emit = now_ms() - tp0;
+        free(pext_keys);
     }
     if (!options.no_locals) {
-        for (int oi = 0; oi < g_nobjs; oi++) {
-            const InObj *obj = &g_objs[oi];
-            for (uint32_t j = 0; j < obj->nsyms; j++) {
-                const struct nlist_64 *nl = &obj->syms[j];
-                if (nl->n_type & (N_EXT | N_STAB)) continue;
-                if ((nl->n_type & N_TYPE) != N_SECT || !nl->n_sect || nl->n_sect > obj->nsecs) continue;
-                const char *name = ld_map_name(obj, nl->n_un.n_strx);
-                if (!name || !*name || ld_map_temporary(name) || stab_is_linker_private(name)) continue;
-                const InSec *in = &obj->secs[nl->n_sect - 1];
-                if (in->out_sec_idx < 0) continue;
-                const OutSec *out = &g_osecs[in->out_sec_idx];
-                uint64_t delta = nl->n_value - in->orig_addr;
-                if (delta >= in->size || in->out_off > out->size || delta >= out->size - in->out_off)
-                    continue;
-                osb_push_sym(&osb, osb_add_str(&osb, name), N_SECT, out->out_sect_1based, 0,
-                             out->vmaddr + in->out_off + delta);
+        double tl0 = now_ms();
+        int loc_threads = (g_nobjs >= 64 && max_threads > 1) ? max_threads : 1;
+        if (loc_threads > g_nobjs) loc_threads = g_nobjs;
+        if (loc_threads <= 1) {
+            for (int oi = 0; oi < g_nobjs; oi++) {
+                const InObj *obj = &g_objs[oi];
+                for (uint32_t j = 0; j < obj->nsyms; j++) {
+                    const struct nlist_64 *nl = &obj->syms[j];
+                    if (nl->n_type & (N_EXT | N_STAB)) continue;
+                    if ((nl->n_type & N_TYPE) != N_SECT || !nl->n_sect || nl->n_sect > obj->nsecs) continue;
+                    const char *name = ld_map_name(obj, nl->n_un.n_strx);
+                    if (!name || !*name || ld_map_temporary(name) || stab_is_linker_private(name)) continue;
+                    const InSec *in = &obj->secs[nl->n_sect - 1];
+                    if (in->out_sec_idx < 0) continue;
+                    const OutSec *out = &g_osecs[in->out_sec_idx];
+                    uint64_t delta = nl->n_value - in->orig_addr;
+                    if (delta >= in->size || in->out_off > out->size || delta >= out->size - in->out_off)
+                        continue;
+                    osb_push_sym(&osb, osb_add_str(&osb, name), N_SECT, out->out_sect_1based, 0,
+                                 out->vmaddr + in->out_off + delta);
+                }
             }
+        } else {
+            OutSymBuf *workers = ld_need(calloc((size_t)loc_threads, sizeof(*workers)));
+            for (int t = 0; t < loc_threads; t++) {
+                workers[t].str_cap = 4096;
+                workers[t].str = ld_need(malloc(4096));
+                workers[t].str[0] = 0;
+                workers[t].str_len = 1;
+            }
+            pool_run(loc_threads, locals_emit_worker, workers);
+            osb_merge_workers(&osb, workers, loc_threads);
         }
+        t_loc_emit = now_ms() - tl0;
     }
 
     /* 2. STABS debug map entries (N_SO / N_OSO / N_BNSYM / N_FUN / N_ENSYM / N_GSYM / N_STSYM). */
@@ -9702,44 +11971,13 @@ int main(int argc, char **argv) {
             }
             StabEmitCtx sctx = { &base_cache, workers };
             pool_run(stab_threads, stab_emit_worker, &sctx);
-            size_t add_syms = 0, add_str = 0;
+            OutSymBuf *wo_arr = ld_need(malloc((size_t)stab_threads * sizeof(*wo_arr)));
             for (int t = 0; t < stab_threads; t++) {
-                add_syms += workers[t].osb.count;
-                if (workers[t].osb.str_len > 1) add_str += workers[t].osb.str_len - 1;
+                wo_arr[t] = workers[t].osb;
                 if (workers[t].emitted_any) emitted_any = true;
             }
-            if (add_syms > UINT32_MAX - osb.count || add_str > UINT32_MAX - osb.str_len)
-                ld_fatal(EXIT_UNSUPPORTED, "UNSUPPORTED: symbol table exceeds 32-bit limits");
-            if (osb.count + (uint32_t)add_syms > osb.cap) {
-                uint32_t ncap = osb.cap ? osb.cap : 256;
-                while (ncap < osb.count + (uint32_t)add_syms) {
-                    ncap = (ncap > UINT32_MAX / 2) ? (osb.count + (uint32_t)add_syms) : ncap * 2;
-                }
-                osb.data = ld_need(realloc(osb.data, (size_t)ncap * sizeof(*osb.data)));
-                osb.cap = ncap;
-            }
-            if (osb.str_len + add_str > osb.str_cap) {
-                size_t ncap = osb.str_cap ? osb.str_cap : 4096;
-                while (ncap < osb.str_len + add_str) ncap *= 2;
-                osb.str = ld_need(realloc(osb.str, ncap));
-                osb.str_cap = ncap;
-            }
-            for (int t = 0; t < stab_threads; t++) {
-                OutSymBuf *wo = &workers[t].osb;
-                uint32_t str_delta = (uint32_t)(osb.str_len - 1);
-                if (wo->str_len > 1) {
-                    memcpy(osb.str + osb.str_len, wo->str + 1, wo->str_len - 1);
-                    osb.str_len += wo->str_len - 1;
-                }
-                for (uint32_t i = 0; i < wo->count; i++) {
-                    struct nlist_64 nl = wo->data[i];
-                    if (nl.n_un.n_strx) nl.n_un.n_strx += str_delta;
-                    osb.data[osb.count++] = nl;
-                }
-                free(wo->data);
-                free(wo->str);
-            }
             free(workers);
+            osb_merge_workers(&osb, wo_arr, stab_threads);
         }
         if (emitted_any) osb_push_sym(&osb, 0, N_SO, 1, 0, 0);
     }
@@ -9749,22 +11987,9 @@ int main(int argc, char **argv) {
     t_le_tmp = now_ms();
 
     /* 3. External defined symbols. */
-    for (int k = 0; k < n_extdef; k++) {
-        const GSym *g = &g_gsyms[extdef_gis[k]];
-        uint8_t ntype;
-        uint8_t nsect;
-        if (g->is_abs) {
-            ntype = N_EXT | N_ABS;
-            nsect = NO_SECT;
-        } else {
-            ntype = N_EXT | N_SECT;
-            if (g->is_linker_hdr) nsect = 1;
-            else if (g->is_common) nsect = g_osecs[g->common_out_sec].out_sect_1based;
-            else nsect = g_osecs[g_objs[g->obj_idx].secs[g->in_sec_idx].out_sec_idx].out_sect_1based;
-        }
-        uint16_t ndesc = g->is_weak_def ? N_WEAK_DEF : 0;
-        osb_push_sym(&osb, osb_add_str_len(&osb, g->name, g->len), ntype, nsect, ndesc, g->vmaddr);
-    }
+    emit_gsym_keys(&osb, extdef_keys, n_extdef, false, max_threads);
+    free(extdef_keys);
+    extdef_keys = NULL;
 
     /* 4. Undefined import symbols. */
     int *imp_to_outsym = ld_need(calloc((size_t)(nimports ? nimports : 1), sizeof(int)));
@@ -9817,7 +12042,7 @@ int main(int argc, char **argv) {
                        (uint64_t)n_ind * 4 + ostr_len;
     if (payload > UINT32_MAX - PAGE_SZ) {
         fprintf(stderr, "UNSUPPORTED: linkedit exceeds 32-bit file offsets\n");
-        free(extdef_gis);
+        free(extdef_keys);
         free(imp_to_outsym);
         free(trie_buf);
         free(ostr);
@@ -9837,9 +12062,12 @@ int main(int argc, char **argv) {
     uint32_t linkedit_sz = total_sz - (uint32_t)linkedit_off;
     uint32_t linkedit_vmsz = (uint32_t)align_up(linkedit_sz, PAGE_SZ);
 
-    if (!ld_reserve_image(&image, total_sz, body_size)) {
+    /* Ensure headroom for the ad-hoc signature so cs_sign_macho_inplace succeeds. */
+    size_t cs_headroom = (size_t)((total_sz >> 7) + 65536);
+    if (cs_headroom > (size_t)UINT32_MAX - total_sz) cs_headroom = 0;
+    if (!ld_reserve_image(&image, (size_t)total_sz + cs_headroom, body_size)) {
         fprintf(stderr, "rapid-ld: cannot allocate linkedit\n");
-        free(extdef_gis);
+        free(extdef_keys);
         free(imp_to_outsym);
         free(trie_buf);
         free(ostr);
@@ -9872,7 +12100,7 @@ int main(int argc, char **argv) {
     memcpy(linkedit_buf + (symtab_off - linkedit_off), out_syms, n_out_syms * sizeof(struct nlist_64));
     memcpy(linkedit_buf + (ind_off - linkedit_off), ind_syms, n_ind * 4);
     memcpy(linkedit_buf + (strtab_off - linkedit_off), ostr, ostr_padded);
-    free(extdef_gis);
+    /* extdef_keys already freed after emit_gsym_keys */
     free(imp_to_outsym);
     free(trie_buf);
     free(ostr);
@@ -10229,21 +12457,47 @@ int main(int argc, char **argv) {
     }
 
     {
-        size_t written = 0;
-        while (written < signed_sz) {
-            size_t chunk = signed_sz - written;
-            if (chunk > (1u << 26)) chunk = 1u << 26;
-            ssize_t w = write(out_fd, signed_img + written, chunk);
-            if (w < 0 && errno == EINTR) continue;
-            if (w <= 0) {
-                close(out_fd);
-                if (signed_inplace) ld_free_image(&image);
-                else free(signed_img);
-                fprintf(stderr, "rapid-ld: write failed\n");
-                pool_shutdown();
-                return 2;
+        bool write_failed = false;
+        const size_t chunk_sz = 4u << 20;
+        if (signed_sz >= (4u << 20) && max_threads > 1) {
+#ifdef F_PREALLOCATE
+            fstore_t fs = {
+                .fst_flags = F_ALLOCATECONTIG,
+                .fst_posmode = F_PEOFPOSMODE,
+                .fst_offset = 0,
+                .fst_length = (off_t)signed_sz,
+            };
+            if (fcntl(out_fd, F_PREALLOCATE, &fs) == -1) {
+                fs.fst_flags = F_ALLOCATEALL;
+                (void)fcntl(out_fd, F_PREALLOCATE, &fs);
             }
-            written += (size_t)w;
+#endif
+        }
+        if (signed_sz >= (4u << 20) && max_threads > 1 && ftruncate(out_fd, (off_t)signed_sz) == 0) {
+            size_t nchunks = (signed_sz + chunk_sz - 1) / chunk_sz;
+            int max_wt = max_threads < 8 ? max_threads : 8;
+            int wt = nchunks < (size_t)max_wt ? (int)nchunks : max_wt;
+            PwriteCtx wctx = { out_fd, signed_img, signed_sz, chunk_sz, 0, 0 };
+            pool_run(wt, pwrite_worker, &wctx);
+            write_failed = wctx.err != 0;
+        } else {
+            size_t written = 0;
+            while (written < signed_sz) {
+                size_t chunk = signed_sz - written;
+                if (chunk > (1u << 26)) chunk = 1u << 26;
+                ssize_t w = write(out_fd, signed_img + written, chunk);
+                if (w < 0 && errno == EINTR) continue;
+                if (w <= 0) { write_failed = true; break; }
+                written += (size_t)w;
+            }
+        }
+        if (write_failed) {
+            close(out_fd);
+            if (signed_inplace) ld_free_image(&image);
+            else free(signed_img);
+            fprintf(stderr, "rapid-ld: write failed\n");
+            pool_shutdown();
+            return 2;
         }
     }
     int close_status = close(out_fd);
@@ -10275,9 +12529,11 @@ int main(int argc, char **argv) {
         fprintf(stderr, "  input_detail: parse=%.2fms reserve=%.2fms scatter=%.2fms "
                         "shard_merge=%.2fms finalize=%.2fms extract=%.2fms strip_common=%.2fms\n",
                 t_in_parse, t_in_merge, t_in_scatter, t_in_shard, t_in_fin, t_pull, t_ar - t_pull);
-        fprintf(stderr, "  linkedit_detail: fixups=%.2fms trie=%.2fms locals=%.2fms "
+        fprintf(stderr, "  linkedit_detail: fixups=%.2fms trie=%.2fms(sort=%.2f,ins=%.2f,bld=%.2f) locals=%.2fms(ps=%.2f,pe=%.2f,lo=%.2f) "
                         "stab=%.2fms syms_copy=%.2fms uuid=%.2fms\n",
-                t_le_fixups, t_le_trie, t_le_locals, t_le_stab, t_le_syms, t_le_uuid);
+                t_le_fixups, t_le_trie, t_ext_sort, t_ext_ins, t_ext_bld,
+                t_le_locals, t_pext_sort, t_pext_emit, t_loc_emit,
+                t_le_stab, t_le_syms, t_le_uuid);
     }
 
     pool_shutdown();
