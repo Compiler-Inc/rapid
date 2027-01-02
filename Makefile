@@ -1,13 +1,13 @@
 CC ?= clang
 CFLAGS := -std=c23 -O2 -Wall -Wextra -Werror
 ifeq ($(shell uname -s),Darwin)
-CS_LDFLAGS := -framework CoreFoundation -framework Security
+CS_LDFLAGS := -framework CoreFoundation -framework Security -framework CoreGraphics -framework ImageIO -framework AppKit -lcompression -lobjc
 endif
 
 .PHONY: all rapid clean symmaps one_test sdk-image dist dist-check FORCE
 
 BUILD_SRCS := tools/rapidc_build.c tools/macro_build.c tools/pkg_graph.c tools/build_cache.c tools/dsym_emit.c \
-	tools/app_bundle.c tools/asset_compile.c tools/fs_gen.c linker/codesign.c compiler/debug_info.c \
+	tools/app_bundle.c tools/asset_compile.c tools/car_compile.c tools/fs_gen.c linker/codesign.c compiler/debug_info.c \
 	compiler/arena.c compiler/lexer.c compiler/text_literal.c compiler/text_cluster.c compiler/number_literal.c compiler/ast.c compiler/parser.c
 
 RAPIDC_NAMED := compiler/arena.c compiler/out_file.c compiler/crash.c compiler/lexer.c compiler/text_literal.c compiler/text_cluster.c compiler/number_literal.c compiler/ast.c compiler/parser.c \
@@ -58,7 +58,7 @@ $(OUT)/%.o: %.c Makefile
 	@$(CC) $(CFLAGS) $(STRICT) $(SANFLAGS) -Icompiler -Isdk -Ione -Itests/one/P01 -MMD -MP -c -o $@ $<
 
 RAPID_BUILD_ONLY_SRCS := tools/rapidc_build.c tools/macro_build.c tools/pkg_graph.c tools/dsym_emit.c \
-	tools/app_bundle.c tools/asset_compile.c tools/fs_gen.c linker/codesign.c
+	tools/app_bundle.c tools/asset_compile.c tools/car_compile.c tools/fs_gen.c linker/codesign.c
 
 RAPID_LD_ONLY_SRCS := linker/ld_options.c linker/ld_inputs.c linker/tbd_parse.c \
 	linker/macho_archive.c linker/macho_tools.c
@@ -103,7 +103,7 @@ $(OUT)/rapid_parts/sdk_tbd.o: sdk/tbd.c Makefile
 	@echo "cc $< (rapid)"
 	@$(CC) $(CFLAGS) $(SANFLAGS) -Wframe-larger-than=65536 -Dtbd_parse=sdk_tbd_parse -Icompiler -Isdk -MMD -MP -c -o $@ $<
 
-$(OUT)/tools/rapidc_build.o $(OUT)/tools/pkg_graph.o $(OUT)/tools/dsym_emit.o $(OUT)/tools/app_bundle.o $(OUT)/tools/asset_compile.o $(OUT)/tools/fs_gen.o: STRICT := -Wframe-larger-than=65536 -Itools -Ilinker
+$(OUT)/tools/rapidc_build.o $(OUT)/tools/pkg_graph.o $(OUT)/tools/dsym_emit.o $(OUT)/tools/app_bundle.o $(OUT)/tools/asset_compile.o $(OUT)/tools/car_compile.o $(OUT)/tools/fs_gen.o: STRICT := -Wframe-larger-than=65536 -Itools -Ilinker
 $(OUT)/tools/rapid_cli.o: STRICT := -Itools -Isdk
 $(OUT)/linker/%.o: STRICT := -Ilinker
 $(OUT)/sdk/%.o: STRICT := -Wframe-larger-than=65536

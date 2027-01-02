@@ -7,6 +7,7 @@
 #include "dsym_emit.h"
 #include "app_bundle.h"
 #include "asset_compile.h"
+#include "car_compile.h"
 #include "fs_gen.h"
 
 #include <ctype.h>
@@ -6343,6 +6344,56 @@ static void *rg_run_resource_track(void *arg) {
                     xc_grouped[j] = 1;
                     group[gcount++] = j;
                 }
+            }
+
+            const char *disable_env = getenv("RAPIDC_DISABLE_NATIVE_CAR");
+            bool use_native = !(disable_env && !strcmp(disable_env, "1"));
+            if (use_native) {
+                const char *out_dir = key[0] ? rg_fmt(g, "%s/%s", stage_dir, key) : stage_dir;
+                const char *out_car = out_dir ? rg_fmt(g, "%s/Assets.car", out_dir) : NULL;
+                const char **dirs = rg_alloc(g, gcount * sizeof(*dirs));
+                if (!out_dir || !out_car || !dirs || !rg_mkdir_p(out_dir)) {
+                    for (size_t k = 0; k < gcount; ++k) g->resources[group[k]].state = 3;
+                    g->res_failed = true;
+                    rg_set_error(g, "cannot prepare native CAR output for %s", r->src);
+                    if (!g->o.keep_going) atomic_store(&g->stop, 1);
+                    continue;
+                }
+                for (size_t k = 0; k < gcount; ++k) dirs[k] = g->resources[group[k]].src;
+                CarCompileOptions car_opts = {
+                    .platform = rg_actool_platform(g),
+                    .minimum_os = g->o.minimum_os ? g->o.minimum_os : "17.0",
+                    .compress_bitmaps = true,
+                };
+                CarCompileStats car_stats = {0};
+                char car_err[512] = {0};
+                double t_car = rb_now();
+                bool ok = car_compile_catalogs(dirs, gcount, out_car, &car_opts,
+                                               &car_stats, car_err, sizeof(car_err));
+                double elapsed = (rb_now() - t_car) / 1000.0;
+                if (ok) {
+                    total_files += 1;
+                    pthread_mutex_lock(&g->io_mu);
+                    for (size_t k = 0; k < gcount; ++k) {
+                        RgResource *rr = &g->resources[group[k]];
+                        rr->files_out = k == 0 ? 1 : 0;
+                        rr->state = 2;
+                        ok_res++;
+                        printf("  res %-14s %-26s method=%-13s files=%zu rc=0 %.2fs\n",
+                               rg_res_kind_name(rr->kind, rr->use_tool), rb_leaf(rr->src),
+                               "native-car", rr->files_out, elapsed);
+                    }
+                    fflush(stdout);
+                    pthread_mutex_unlock(&g->io_mu);
+                } else {
+                    for (size_t k = 0; k < gcount; ++k) g->resources[group[k]].state = 3;
+                    g->res_failed = true;
+                    rg_set_error(g, "resource %s failed (native-car): %s",
+                                 r->src, car_err[0] ? car_err :
+                                 (car_stats.fallback_reason[0] ? car_stats.fallback_reason : "unsupported asset"));
+                    if (!g->o.keep_going) atomic_store(&g->stop, 1);
+                }
+                continue;
             }
         }
 
