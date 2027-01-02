@@ -134,8 +134,60 @@ static uint32_t param_count(OneCx *cx, const Dcl *d) {
     return d->kind == DCL_VAR || !dcl_params(cx, d, &params, &n) ? 0 : n;
 }
 
+static bool same_own_generics(OneCx *cx, const Dcl *d, const Dcl *m, const Dcl *cls, const Dcl *owner, bool *known) {
+    if (d->kind != DCL_FUNC && d->kind != DCL_INIT && d->kind != DCL_SUBSCRIPT) return true;
+    const GenSig *ds = NULL, *ms = NULL, *cs = NULL, *os = NULL;
+    if (!dcl_sig(cx, d, &ds) || !dcl_sig(cx, m, &ms) || !dcl_sig(cx, cls, &cs) || !dcl_sig(cx, owner, &os)) {
+        *known = false;
+        return false;
+    }
+    const uint32_t cd = cs ? cs->depth_count : 0, od = os ? os->depth_count : 0;
+    const uint32_t dd = ds ? ds->depth_count : 0, md = ms ? ms->depth_count : 0;
+    if (dd < cd || md < od) return true;
+    if (dd - cd != md - od) return false;
+    if (dd == cd) return true;
+    if (ds->depth_counts[cd] != ms->depth_counts[od]) return false;
+    uint32_t db = 0, mb = 0;
+    for (uint32_t i = 0; i < cd; i++) db += ds->depth_counts[i];
+    for (uint32_t i = 0; i < od; i++) mb += ms->depth_counts[i];
+    for (uint32_t i = 0; i < ds->depth_counts[cd]; i++) {
+        const GenParam *a = &ds->params[db + i], *b = &ms->params[mb + i];
+        if (a->is_pack != b->is_pack || a->is_value != b->is_value ||
+            a->not_copyable != b->not_copyable || a->not_escapable != b->not_escapable) return false;
+    }
+    uint32_t da = 0, ma = 0;
+    for (uint32_t i = 0; i < ds->req_count; i++)
+        if (ds->reqs[i].subject && ds->reqs[i].subject->kind == TY_PARAM && ds->reqs[i].subject->as.param.depth >= cd) da++;
+    for (uint32_t i = 0; i < ms->req_count; i++)
+        if (ms->reqs[i].subject && ms->reqs[i].subject->kind == TY_PARAM && ms->reqs[i].subject->as.param.depth >= od) ma++;
+    if (da != ma) return false;
+    for (uint32_t i = 0; i < ds->req_count; i++) {
+        const GenReq *a = &ds->reqs[i];
+        if (!a->subject || a->subject->kind != TY_PARAM || a->subject->as.param.depth < cd) continue;
+        bool matched = false;
+        for (uint32_t j = 0; j < ms->req_count; j++) {
+            const GenReq *b = &ms->reqs[j];
+            if (!b->subject || b->subject->kind != TY_PARAM || b->subject->as.param.depth < od) continue;
+            if (a->kind != b->kind ||
+                a->subject->as.param.depth - cd != b->subject->as.param.depth - od ||
+                a->subject->as.param.index != b->subject->as.param.index ||
+                a->proto != b->proto) continue;
+            if (a->kind == GEN_CONFORMS || a->kind == GEN_INVERSE || a->kind == GEN_ANY_OBJECT || a->type == b->type ||
+                (a->type && b->type && a->type->kind == TY_PARAM && b->type->kind == TY_PARAM &&
+                 a->type->as.param.depth >= cd && b->type->as.param.depth >= od &&
+                 a->type->as.param.depth - cd == b->type->as.param.depth - od &&
+                 a->type->as.param.index == b->type->as.param.index)) {
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) return false;
+    }
+    return true;
+}
+
 /* Collect matching members from one superclass or an `@objc` protocol adopted by a foreign superclass. */
-static bool add_above_owner(OneCx *cx, const Dcl *d, const Ty *of_d, const GenSig *own, const Dcl *owner,
+static bool add_above_owner(OneCx *cx, const Dcl *d, const Ty *of_d, const GenSig *own, const Dcl *cls, const Dcl *owner,
                             const Ty *super_ty, bool only_convenience, AboveVec *out) {
     DclList found;
     if (!dcl_lookup(cx, owner, d->name, &found)) return false;
@@ -153,6 +205,10 @@ static bool add_above_owner(OneCx *cx, const Dcl *d, const Ty *of_d, const GenSi
         if (!known) return false;
         if (!a.labels && param_count(cx, d) != param_count(cx, m)) continue;
         a.fits = !a.type ? TY_CANNOT_TELL : d->kind == DCL_VAR ? stands_for(cx, of_d, a.type, own) : func_fits(cx, d, of_d, a.type, own);
+        if (a.fits == TY_YES && d->kind != DCL_VAR) {
+            bool sig_known = true;
+            if (!same_own_generics(cx, d, m, cls, owner, &sig_known)) a.fits = sig_known ? TY_NO : TY_CANNOT_TELL;
+        }
         if (d->kind == DCL_VAR && a.fits == TY_YES && of_d != a.type && (ty_is(of_d, TY_TUPLE) || ty_is(a.type, TY_TUPLE))) {
             bool can_known = true;
             if (!in_module(m) || can_set(cx, m, &can_known) || !can_known) a.fits = TY_CANNOT_TELL;
@@ -172,7 +228,7 @@ static bool find_above(OneCx *cx, const Dcl *d, const Dcl *cls, AboveVec *out, b
     bool only_convenience = false;
     for (t = ty_superclass(cx, t, sig); t; t = ty_superclass(cx, t, sig)) {
         const Dcl *c = ty_known(t) ? ty_decl(t) : NULL;
-        if (!c || !add_above_owner(cx, d, of_d, own, c, t, only_convenience, out)) return false;
+        if (!c || !add_above_owner(cx, d, of_d, own, cls, c, t, only_convenience, out)) return false;
         /* A source class already lists its inherited designated initializers. Looking past it would bring back
          * those it did not inherit. Required convenience initializers still live on the declaring class. */
         if (d->kind == DCL_INIT && in_module(c)) only_convenience = true;
@@ -182,7 +238,7 @@ static bool find_above(OneCx *cx, const Dcl *d, const Dcl *cls, AboveVec *out, b
             DclVec adopted = {0};
             if (!dcl_image_protocols(cx, c, &adopted)) return false;
             for (uint32_t i = 0; i < adopted.count; i++) {
-                if ((adopted.items[i]->flags & DCL_F_OBJC) && !add_above_owner(cx, d, of_d, own, adopted.items[i], t, false, out)) return false;
+                if ((adopted.items[i]->flags & DCL_F_OBJC) && !add_above_owner(cx, d, of_d, own, cls, adopted.items[i], t, false, out)) return false;
             }
         }
     }

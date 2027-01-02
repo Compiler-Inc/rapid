@@ -60,7 +60,7 @@ IrValue *lw_follow(LwFn *f, IrValue *memory) {
 /* The memory that an address belongs to, as far as a part of it may be moved on its own. */
 static const IrValue *whole_of(const IrValue *addr) {
     while (addr->def && (addr->def->op == IR_BEGIN_ACCESS_OP || addr->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
-                         addr->def->op == IR_TUPLE_ELEMENT_ADDR_OP)) {
+                         addr->def->op == IR_TUPLE_ELEMENT_ADDR_OP || addr->def->op == IR_DROP_DEINIT_OP)) {
         addr = addr->def->operands[0];
     }
     return addr;
@@ -203,18 +203,20 @@ bool lw_bind_param(LwFn *f, uint32_t index, const Ty *formal, LwVal value, bool 
     const bool is_borrowed = !value.cleanup.index && !lw_class(f, value.v->ty).trivial;
     const bool has_memory = is_consuming(f->body, index) || lw_is_movable(f, param, value.v->ty);
     if (!has_memory || (is_borrowed && !can_copy)) { lw_bind(f, param, value); return one_clean_since(f->cx, mark); }
-    if (is_deinit_of_value(f)) {
-        IrValue *self = lw_forward(f, value);
-        value = lw_own(f, irb_inst(&f->b, IR_DROP_DEINIT_OP, &self, 1, NULL, NULL, 0)->results[0]);
-    }
+    const bool drop_self = is_deinit_of_value(f);
     if (value.v->is_addr && value.cleanup.index && !lw_is_shared(f, param)) {
         /* A resilient parameter can arrive indirectly even when its type is
          * loadable here. Transfer the cleanup without loading the value. */
         lw_cleanup_off(f, value.cleanup);
         IrValue *memory = value.v;
         if (lw_is_movable(f, param, memory->ty)) memory = lw_follow(f, memory);
+        if (drop_self) memory = irb_inst(&f->b, IR_DROP_DEINIT_OP, &memory, 1, NULL, NULL, 0)->results[0];
         lw_bind(f, param, lw_own(f, memory));
         return one_clean_since(f->cx, mark);
+    }
+    if (drop_self) {
+        IrValue *self = lw_forward(f, value);
+        value = lw_own(f, irb_inst(&f->b, IR_DROP_DEINIT_OP, &self, 1, NULL, NULL, 0)->results[0]);
     }
     const LwVar *var = lw_declare(f, param, formal, false);
     if (var) lw_put(f, value, var->addr);

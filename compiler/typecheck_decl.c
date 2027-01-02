@@ -132,7 +132,7 @@ static int level_of(uint64_t mods) { return mods & MOD_PRIVATE ? 0 : mods & MOD_
  * leaves out any, a second one takes them all. `needed`: the levels of the properties that have to be given. */
 static void add_struct_inits(TcContext *ctx, uint32_t td_idx, TcType *self, const TcFuncParamInfo *all, const uint64_t *levels,
                              uint32_t count, uint64_t needed) {
-    TcFuncParamInfo seen[TC_MAX_ARGS];
+    TcFuncParamInfo *seen = count ? TC_SCRATCH_N(ctx, TcFuncParamInfo, count) : NULL;
     const int level = level_of(needed);
     uint32_t n = 0;
     int lowest = 2;
@@ -583,10 +583,12 @@ void tc_hoist_type_members(TcContext *ctx, uint32_t td_idx,
 
     /* Synthesize memberwise init for structs without explicit init (not for extensions) */
     if (gets_init && td->kind == TC_NOM_STRUCT && !td->has_explicit_init && !td->is_builtin && !td->is_from_sdk) {
-        TcFuncParamInfo tmp[TC_MAX_ARGS];
-        uint64_t levels[TC_MAX_ARGS], needed = 0;
+        uint32_t cap = td->member_count;
+        TcFuncParamInfo *tmp = cap ? TC_SCRATCH_N(ctx, TcFuncParamInfo, cap) : NULL;
+        uint64_t *levels = cap ? TC_SCRATCH_N(ctx, uint64_t, cap) : NULL;
+        uint64_t needed = 0;
         uint32_t np = 0;
-        for (uint32_t i = 0; i < td->member_count && np < TC_MAX_ARGS; i++) {
+        for (uint32_t i = 0; i < td->member_count; i++) {
             TcMemberDef *fm = &td->members[i];
             if (fm->is_static || (fm->is_computed && !init_accessor(fm))) continue;
             if (fm->kind != TC_MEM_VAR && fm->kind != TC_MEM_LET) continue;
