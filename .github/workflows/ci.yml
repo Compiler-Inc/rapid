@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
+  merge_group:
   schedule:
     - cron: '0 9 * * *'
   workflow_dispatch:
@@ -103,7 +104,7 @@ jobs:
           key: rapid-corpus-smoke-${{ env.XCODE_BUILD }}-${{ hashFiles('scripts/corpus-smoke-cases.txt', 'tests/link_diff.c', 'tests/full_programs.c') }}
 
       - name: Upload rapid binary
-        if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+        if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || contains(github.event.pull_request.labels.*.name, 'full-ci')
         uses: actions/upload-artifact@v7
         with:
           name: rapid-bin
@@ -113,7 +114,7 @@ jobs:
   p42:
     name: p42
     needs: [fast-gate]
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -156,7 +157,7 @@ jobs:
   corpus:
     name: corpus (${{ matrix.shard }}/4)
     needs: [fast-gate]
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
