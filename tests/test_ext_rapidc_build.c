@@ -2913,6 +2913,132 @@ static void test_macro_graph_and_cache(Fixture *f) {
     CHECK(res.macros_compiled == 1 && res.macros_restored == 0);
 }
 
+static void test_graph_pipelined_rmi(Fixture *f) {
+    char pkg_dir[128], out[128], mod_a_src[128], mod_b_src[128];
+    char mock_compiler[128], mock_linker[128], graph[128];
+    char trace[256], rmi_dir[256], stale_rmi[256], stale_ready[256];
+    if (!CHECK(join(pkg_dir, sizeof(pkg_dir), f->root, "gpipe")) || !CHECK(!mkdir(pkg_dir, 0700)) ||
+        !CHECK(join(out, sizeof(out), pkg_dir, "out")) ||
+        !CHECK(join(mod_a_src, sizeof(mod_a_src), pkg_dir, "ModA")) || !CHECK(!mkdir(mod_a_src, 0700)) ||
+        !CHECK(join(mod_b_src, sizeof(mod_b_src), pkg_dir, "ModB")) || !CHECK(!mkdir(mod_b_src, 0700)) ||
+        !CHECK(join(mock_compiler, sizeof(mock_compiler), pkg_dir, "mock-swiftc")) ||
+        !CHECK(join(mock_linker, sizeof(mock_linker), pkg_dir, "mock-ld")) ||
+        !CHECK(join(graph, sizeof(graph), pkg_dir, "pipe.rapidgraph")) ||
+        !CHECK(join(trace, sizeof(trace), pkg_dir, "trace.log")) ||
+        !CHECK(join(rmi_dir, sizeof(rmi_dir), out, "rmi")) ||
+        !CHECK(join(stale_rmi, sizeof(stale_rmi), rmi_dir, "ModA.rmi")) ||
+        !CHECK(join(stale_ready, sizeof(stale_ready), rmi_dir, "ModA.rmi.ready")))
+        return;
+
+    if (!CHECK(put(f, "gpipe/ModA/a.swift", "public func a() -> Int { 1 }\n")) ||
+        !CHECK(put(f, "gpipe/ModB/b.swift", "import ModA\npublic func b() -> Int { a() }\n")))
+        return;
+
+    /* Pre-seed stale .rmi and .rmi.ready to verify launch unlinks them before spawn. */
+    if (!CHECK(!mkdir(out, 0700)) || !CHECK(!mkdir(rmi_dir, 0700)) ||
+        !CHECK(put(f, "gpipe/out/rmi/ModA.rmi", "stale")) ||
+        !CHECK(put(f, "gpipe/out/rmi/ModA.rmi.ready", "stale")))
+        return;
+
+    /* Mock compiler: ModA sleeps 0.05s (stale marker must NOT let ModB start here),
+     * writes fresh .rmi + .rmi.ready, sleeps 0.30s, then writes .o.
+     * ModB verifies ModA.rmi is fresh ("rmi-a") and logs B_START; link waits for A_END. */
+    char sw_script[2048];
+    int sn = snprintf(sw_script, sizeof(sw_script),
+        "#!/bin/sh\n"
+        "batch=\"\"; rmi=\"\"; mod=\"\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    --batch) batch=\"$2\"; shift 2;;\n"
+        "    --emit-module-image) rmi=\"$2\"; shift 2;;\n"
+        "    --module-name) mod=\"$2\"; shift 2;;\n"
+        "    *) shift;;\n"
+        "  esac\n"
+        "done\n"
+        "if [ \"$mod\" = \"ModA\" ]; then\n"
+        "  echo A_START >> '%s'\n"
+        "  sleep 0.05\n"
+        "  echo rmi-a > \"$rmi.tmp\"\n"
+        "  mv -f \"$rmi.tmp\" \"$rmi\"\n"
+        "  echo ok > \"$rmi.ready.tmp\"\n"
+        "  mv -f \"$rmi.ready.tmp\" \"$rmi.ready\"\n"
+        "  sleep 0.30\n"
+        "  awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj-a > \"$o\"; done\n"
+        "  echo A_END >> '%s'\n"
+        "else\n"
+        "  echo \"B_START:$(cat '%s' 2>/dev/null)\" >> '%s'\n"
+        "  echo rmi-b > \"$rmi\"\n"
+        "  awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj-b > \"$o\"; done\n"
+        "  echo B_END >> '%s'\n"
+        "fi\n"
+        "exit 0\n",
+        trace, trace, stale_rmi, trace, trace);
+    if (!CHECK(sn > 0 && (size_t)sn < sizeof(sw_script)) ||
+        !CHECK(put(f, "gpipe/mock-swiftc", sw_script)) || !CHECK(!chmod(mock_compiler, 0700)))
+        return;
+
+    char ld_script[1024];
+    sn = snprintf(ld_script, sizeof(ld_script),
+        "#!/bin/sh\n"
+        "out=\"\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    -o) out=\"$2\"; shift 2;;\n"
+        "    *) shift;;\n"
+        "  esac\n"
+        "done\n"
+        "echo LINK_START >> '%s'\n"
+        "echo macho > \"$out\"\n"
+        "exit 0\n",
+        trace);
+    if (!CHECK(sn > 0 && (size_t)sn < sizeof(ld_script)) ||
+        !CHECK(put(f, "gpipe/mock-ld", ld_script)) || !CHECK(!chmod(mock_linker, 0700)))
+        return;
+
+    char tsv_buf[2048];
+    int tn = snprintf(tsv_buf, sizeof(tsv_buf),
+        "name\tPipeMock\n"
+        "sw_target\tModA\town\t6\n"
+        "sw_dir\tModA\t%s\n"
+        "sw_target\tModB\town\t6\n"
+        "sw_dir\tModB\t%s\n"
+        "sw_dep\tModB\tModA\n"
+        "link\tApp\tbin/App\torg.example.pipe\n"
+        "link_platform\tApp\tios-simulator\n"
+        "link_sign\tApp\t0\n"
+        "link_sw_dep\tApp\tModB\n",
+        mod_a_src, mod_b_src);
+    if (!CHECK(tn > 0 && (size_t)tn < sizeof(tsv_buf)) ||
+        !CHECK(put(f, "gpipe/pipe.rapidgraph", tsv_buf)))
+        return;
+
+    /* Use budget=1 to verify pipelined overlap runs even when ModA holds the entire budget. */
+    const char *args[] = {
+        "rapidc-build", "--graph", graph, "--output", out,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "16.0",
+        "--compiler", mock_compiler, "--linker", mock_linker, "--link",
+        "--max-procs", "2", "--budget", "1", "--verbose", NULL
+    };
+    if (!CHECK(rb_cli((int)(sizeof(args) / sizeof(args[0]) - 1), args) == 0)) return;
+
+    Blob log = {0};
+    if (!CHECK(read_blob(trace, &log))) return;
+    char *text = malloc(log.size + 1);
+    if (!CHECK(text != NULL)) { free(log.bytes); return; }
+    memcpy(text, log.bytes, log.size);
+    text[log.size] = '\0';
+    free(log.bytes);
+    const char *mod_b_start = strstr(text, "B_START:rmi-a");
+    const char *mod_a_end = strstr(text, "A_END");
+    const char *link_start = strstr(text, "LINK_START");
+    CHECK(mod_b_start != NULL && mod_a_end != NULL && link_start != NULL);
+    /* ModB must see fresh rmi-a (stale marker was unlinked) and start BEFORE ModA exits. */
+    CHECK(mod_b_start != NULL && mod_a_end != NULL && mod_b_start < mod_a_end);
+    /* Final link must wait until ModA finishes writing its .o files. */
+    CHECK(link_start != NULL && mod_a_end != NULL && link_start > mod_a_end);
+    free(text);
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -2947,6 +3073,7 @@ int main(int argc, char **argv) {
             test_cms_signing(&f);
             test_incremental_fast_hit_skeleton_and_dylib(&f);
             test_macro_graph_and_cache(&f);
+            test_graph_pipelined_rmi(&f);
         }
     }
     CHECK(cleanup(f.root));
