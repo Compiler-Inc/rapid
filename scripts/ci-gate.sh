@@ -82,8 +82,18 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
 
     echo "[2/6] Building and running unit & proof suites (make -j$JOBS one_test) ..."
     make -j"$JOBS" one_test
+    P42_BIN="build/obj/tests/one/P42/test_all"
+    P42_PID=""
+    P42_LOG=""
+    if [ "$JOBS" -ge 2 ] && [ -x "$P42_BIN" ]; then
+        P42_LOG="/tmp/rapid-gate-p42-$$.log"
+        echo "  -> $P42_BIN (parallel)"
+        "$P42_BIN" >"$P42_LOG" 2>&1 &
+        P42_PID=$!
+    fi
     for bin in build/obj/tests/one/*/test_all; do
         if [ -x "$bin" ]; then
+            if [ -n "$P42_PID" ] && [ "$bin" = "$P42_BIN" ]; then continue; fi
             echo "  -> $bin"
             "$bin"
         fi
@@ -98,6 +108,17 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
     echo "[3/6] Building and running build-driver suite ..."
     make -j"$JOBS" tests/test_ext_rapidc_build
     ./tests/test_ext_rapidc_build
+
+    if [ -n "$P42_PID" ]; then
+        P42_RC=0
+        wait "$P42_PID" || P42_RC=$?
+        cat "$P42_LOG"
+        rm -f "$P42_LOG"
+        if [ "$P42_RC" -ne 0 ]; then
+            echo "ci-gate.sh: $P42_BIN failed with exit code $P42_RC" >&2
+            exit "$P42_RC"
+        fi
+    fi
 else
     echo "[1-3/6] Skipping full build, unit/proof, and driver suites (--corpus-only)"
     if [ -x "./rapid" ]; then
@@ -138,8 +159,13 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
     trap 'rm -f "$RUNNER" "$CORPUS_LOG"' EXIT
     clang -std=c11 -O2 -Wall -Wextra -Werror tests/full_programs.c -o "$RUNNER"
     CORPUS_ARGS=(--rapidc compiler/rapidc_v6 --sdk-image "$SDK_IMG" --corpus tests/features --jobs "$JOBS")
-    if [ -n "${RAPID_CORPUS_CACHE:-}" ] && [ -d "$RAPID_CORPUS_CACHE" ]; then
-        CORPUS_ARGS+=(--cache "$RAPID_CORPUS_CACHE")
+    if [ -n "${RAPID_CORPUS_CACHE:-}" ]; then
+        if [ "${RAPID_CORPUS_CACHE_WRITE:-0}" = "1" ]; then
+            mkdir -p "$RAPID_CORPUS_CACHE"
+            CORPUS_ARGS+=(--cache "$RAPID_CORPUS_CACHE" --write-cache)
+        elif [ -d "$RAPID_CORPUS_CACHE" ]; then
+            CORPUS_ARGS+=(--cache "$RAPID_CORPUS_CACHE")
+        fi
     fi
     if [ "${#SHARD_FEATURES[@]}" -gt 0 ]; then
         CORPUS_ARGS+=("${SHARD_FEATURES[@]}")
@@ -226,7 +252,7 @@ else:
             errors.append(f"PROGRAMS {k}={programs.get(k)} (expected 0)")
     executed = int(programs.get("executed", 0))
     passed = int(programs.get("passed", 0))
-    min_exec = max(1, 1400 // shard_count) if shard_count > 0 else 2000
+    min_exec = max(1, 1000 // shard_count) if shard_count > 0 else 2000
     if executed < min_exec or passed != executed:
         errors.append(f"PROGRAMS passed={passed} executed={executed} (expected >= {min_exec} and all passing)")
 

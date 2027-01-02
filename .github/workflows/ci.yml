@@ -20,8 +20,39 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Install ccache
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
+
       - name: Build rapid
-        run: make -j3 rapid
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --zero-stats
+          make -j3 rapid
+          ccache --show-stats
+
+      - name: Save ccache
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
 
       - name: Upload rapid binary
         uses: actions/upload-artifact@v7
@@ -76,19 +107,45 @@ jobs:
         run: |
           xcodebuild -version
           swiftc --version
+          echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Install ccache
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
 
       - name: Run unit, proof, and driver suites
-        run: ./scripts/ci-gate.sh --skip-corpus
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --zero-stats
+          ./scripts/ci-gate.sh --skip-corpus
+          ccache --show-stats
+
+      - name: Save ccache
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-unit-${{ github.sha }}
 
   corpus:
-    name: corpus (${{ matrix.shard }}/4)
+    name: corpus (${{ matrix.shard }}/8)
     needs: [build-rapid, sdk-cache]
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -117,8 +174,26 @@ jobs:
           key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
           fail-on-cache-miss: true
 
-      - name: Run corpus shard ${{ matrix.shard }}/4
-        run: ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/4
+      - name: Restore corpus reference cache
+        id: ref-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/rapid-corpus-ref
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-8-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
+
+      - name: Run corpus shard ${{ matrix.shard }}/8
+        env:
+          RAPID_CORPUS_CACHE_WRITE: "1"
+        run: |
+          export RAPID_CORPUS_CACHE="$HOME/.cache/rapid-corpus-ref"
+          ./scripts/ci-gate.sh --corpus-only --shard ${{ matrix.shard }}/8
+
+      - name: Save corpus reference cache
+        if: always() && steps.ref-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/rapid-corpus-ref
+          key: rapid-corpus-ref-${{ env.XCODE_BUILD }}-s${{ matrix.shard }}-of-8-${{ hashFiles('tests/features/**', 'tests/link_diff.c', 'tests/full_programs.c') }}
 
   ci-gate:
     name: ci-gate
