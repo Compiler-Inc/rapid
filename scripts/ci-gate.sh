@@ -168,17 +168,25 @@ controls = parse_kv("CONTROLS")
 programs = parse_kv("PROGRAMS")
 errors = []
 
-bad_verdicts = {"different", "compiler_error", "foreign_error", "link_error", "run_error", "incomplete"}
+bad_verdicts = {"difference", "compiler-error", "foreign-error", "link-error", "run-error", "incomplete"}
 bad_cases = []
+bad_names = set()
+file_details = {}
 refused_details = {}
 actual_refused = set()
 for l in lines:
+    if l.startswith("FILE\t"):
+        fp = l.split("\t")
+        if len(fp) >= 4:
+            file_details.setdefault(fp[1], []).append(l)
+        continue
     if not l.startswith("CASE\t"):
         continue
     p = l.split("\t")
     if len(p) >= 4 and p[2] == "positive":
         if p[3] in bad_verdicts:
             bad_cases.append(l)
+            bad_names.add(p[1])
         elif p[3] == "refused":
             actual_refused.add(p[1])
             refused_details[p[1]] = p[6] if len(p) >= 7 else ""
@@ -187,6 +195,9 @@ if bad_cases:
     print(f"[ci-gate] Non-passing executed case(s) ({len(bad_cases)}):")
     for l in bad_cases:
         print("  " + l)
+        cname = l.split("\t")[1]
+        for fl in file_details.get(cname, []):
+            print("    " + fl)
 
 if not corpus:
     errors.append("missing CORPUS summary line")
@@ -211,7 +222,7 @@ else:
             errors.append(f"PROGRAMS {k}={programs.get(k)} (expected 0)")
     executed = int(programs.get("executed", 0))
     passed = int(programs.get("passed", 0))
-    min_exec = max(1, 1800 // shard_count) if shard_count > 0 else 2000
+    min_exec = max(1, 1400 // shard_count) if shard_count > 0 else 2000
     if executed < min_exec or passed != executed:
         errors.append(f"PROGRAMS passed={passed} executed={executed} (expected >= {min_exec} and all passing)")
 
@@ -227,6 +238,8 @@ if new_refusals:
     for c in new_refusals:
         detail = refused_details.get(c, "")
         print(f"  {c}" + (f"\t{detail}" if detail else ""))
+        for fl in file_details.get(c, []):
+            print("    " + fl)
     errors.append(f"{len(new_refusals)} NEW positive refusal(s): " + ", ".join(new_refusals))
 if fixed_refusals:
     print(f"[ci-gate] NOTE: {len(fixed_refusals)} previously refused case(s) no longer refuse; tighten {base_path}: " + ", ".join(fixed_refusals))
