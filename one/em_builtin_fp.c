@@ -933,8 +933,8 @@ static bool resize(EmFn *e, const IrInst *i, bool wider) {
     BiType from, to;
     if (!bi_operand(&b, 0, &from) || !bi_result(&b, 0, &to)) return false;
     if (!from.fp || !to.fp || from.lanes != to.lanes || wider != (to.bits > from.bits)) return bi_wrong(&b);
-    if (from.lanes == 1 && (from.bits == 32 || from.bits == 64) &&
-        (to.bits == 32 || to.bits == 64) &&
+    if (from.lanes == 1 && (from.bits == 16 || from.bits == 32 || from.bits == 64) &&
+        (to.bits == 16 || to.bits == 32 || to.bits == 64) &&
         (em_fp_reg_of(e, i->operands[0]) || em_fp_reg_of(e, i->results[0]))) {
         int r0 = em_fp_reg_of(e, i->operands[0]);
         if (!r0) { bi_get_fp(&b, 0, i->operands[0], from, 0); r0 = 0; }

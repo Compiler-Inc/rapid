@@ -1379,6 +1379,44 @@ static uint32_t root_slot_of(const IrValue *addr, const int32_t *slot_root, uint
     return r >= 0 ? (uint32_t)r : UINT32_MAX;
 }
 
+/* Keep register-homed bases and indices alive through folded address chains
+ * (e.g. tuple_element_addr/index_addr/begin_access skipped by em_addr_is_dead_after_fold). */
+static void mark_folded_addr_live(const IrValue *v, const int32_t *vid_to_cid,
+                                  const RaCand *cands, uint32_t vc, uint64_t *cur,
+                                  bool is_clobber, bool is_x20_clob, bool is_x21_clob,
+                                  bool *crosses_call, bool *crosses_x20, bool *crosses_x21,
+                                  unsigned depth) {
+    if (!v || depth > 8u) return;
+    if (v->id < vc && vid_to_cid[v->id] >= 0 && !cands[vid_to_cid[v->id]].is_slot) {
+        uint32_t cid = (uint32_t)vid_to_cid[v->id];
+        if (is_clobber && crosses_call) crosses_call[cid] = true;
+        if (is_x20_clob && crosses_x20) crosses_x20[cid] = true;
+        if (is_x21_clob && crosses_x21) crosses_x21[cid] = true;
+        bs_set(cur, cid);
+        return;
+    }
+    const IrInst *d = v->def;
+    if (!d || !d->operand_count) return;
+    if (d->op == IR_STRUCT_ELEMENT_ADDR_OP || d->op == IR_TUPLE_ELEMENT_ADDR_OP ||
+        d->op == IR_POINTER_TO_ADDRESS_OP || d->op == IR_BEGIN_BORROW_OP ||
+        d->op == IR_MOVE_VALUE_OP || d->op == IR_COPY_VALUE_OP ||
+        d->op == IR_UNCHECKED_OWNERSHIP_OP || d->op == IR_MARK_DEPENDENCE_OP ||
+        (d->op == IR_BEGIN_ACCESS_OP && !(d->at.flags & IR_F_DYNAMIC)) ||
+        (d->op == IR_BUILTIN_OP && ir_find_builtin(d->at.text) == IR_BI_SHL)) {
+        mark_folded_addr_live(d->operands[0], vid_to_cid, cands, vc, cur,
+                              is_clobber, is_x20_clob, is_x21_clob,
+                              crosses_call, crosses_x20, crosses_x21, depth + 1u);
+    } else if ((d->op == IR_INDEX_ADDR_OP || d->op == IR_INDEX_RAW_POINTER_OP) &&
+               d->operand_count >= 2) {
+        mark_folded_addr_live(d->operands[0], vid_to_cid, cands, vc, cur,
+                              is_clobber, is_x20_clob, is_x21_clob,
+                              crosses_call, crosses_x20, crosses_x21, depth + 1u);
+        mark_folded_addr_live(d->operands[1], vid_to_cid, cands, vc, cur,
+                              is_clobber, is_x20_clob, is_x21_clob,
+                              crosses_call, crosses_x20, crosses_x21, depth + 1u);
+    }
+}
+
 static uint8_t pick_copy_color(const RaCand *c, const uint8_t *assigned, uint32_t forbid,
                                uint32_t allowed_mask) {
     uint8_t pick = 0;
@@ -2879,10 +2917,9 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     uint32_t root = root_slot_of(i->operands[1], slot_root, vc);
                     if (root != UINT32_MAX && vid_to_cid[root] >= 0)
                         bs_clr(cur, (uint32_t)vid_to_cid[root]);
-                    else if (i->operands[1] && i->operands[1]->id < vc &&
-                             vid_to_cid[i->operands[1]->id] >= 0 &&
-                             !cands[vid_to_cid[i->operands[1]->id]].is_slot)
-                        bs_set(cur, (uint32_t)vid_to_cid[i->operands[1]->id]);
+                    else
+                        mark_folded_addr_live(i->operands[1], vid_to_cid, cands, vc, cur,
+                                              false, false, false, NULL, NULL, NULL, 0);
                     const IrValue *sv = i->operands[0];
                     if (sv && sv->id < vc && vid_to_cid[sv->id] >= 0)
                         bs_set(cur, (uint32_t)vid_to_cid[sv->id]);
@@ -2897,10 +2934,9 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     uint32_t root = root_slot_of(i->operands[0], slot_root, vc);
                     if (root != UINT32_MAX && vid_to_cid[root] >= 0)
                         bs_set(cur, (uint32_t)vid_to_cid[root]);
-                    else if (i->operands[0] && i->operands[0]->id < vc &&
-                             vid_to_cid[i->operands[0]->id] >= 0 &&
-                             !cands[vid_to_cid[i->operands[0]->id]].is_slot)
-                        bs_set(cur, (uint32_t)vid_to_cid[i->operands[0]->id]);
+                    else
+                        mark_folded_addr_live(i->operands[0], vid_to_cid, cands, vc, cur,
+                                              false, false, false, NULL, NULL, NULL, 0);
                     continue;
                 }
                 for (uint32_t j = 0; j < i->result_count; ++j) {
@@ -3029,13 +3065,10 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                         }
                     }
                 }
-                if (root == UINT32_MAX && i->operands[1] && i->operands[1]->id < vc &&
-                    vid_to_cid[i->operands[1]->id] >= 0 &&
-                    !cands[vid_to_cid[i->operands[1]->id]].is_slot) {
-                    if (is_clobber) crosses_call[vid_to_cid[i->operands[1]->id]] = true;
-                    if (is_x20_clob) crosses_x20[vid_to_cid[i->operands[1]->id]] = true;
-                    if (is_x21_clob) crosses_x21[vid_to_cid[i->operands[1]->id]] = true;
-                    bs_set(cur, (uint32_t)vid_to_cid[i->operands[1]->id]);
+                if (root == UINT32_MAX) {
+                    mark_folded_addr_live(i->operands[1], vid_to_cid, cands, vc, cur,
+                                          is_clobber, is_x20_clob, is_x21_clob,
+                                          crosses_call, crosses_x20, crosses_x21, 0);
                 }
                 const IrValue *sv = i->operands[0];
                 if (sv && sv->id < vc && vid_to_cid[sv->id] >= 0) {
@@ -3089,13 +3122,10 @@ static bool ra_gp(EmFn *e, EmPlan *plan, uint32_t max_holds, uint32_t *saves_io,
                     if (is_x20_clob) crosses_x20[vid_to_cid[root]] = true;
                     if (is_x21_clob) crosses_x21[vid_to_cid[root]] = true;
                     bs_set(cur, (uint32_t)vid_to_cid[root]);
-                } else if (i->operands[0] && i->operands[0]->id < vc &&
-                           vid_to_cid[i->operands[0]->id] >= 0 &&
-                           !cands[vid_to_cid[i->operands[0]->id]].is_slot) {
-                    if (is_clobber) crosses_call[vid_to_cid[i->operands[0]->id]] = true;
-                    if (is_x20_clob) crosses_x20[vid_to_cid[i->operands[0]->id]] = true;
-                    if (is_x21_clob) crosses_x21[vid_to_cid[i->operands[0]->id]] = true;
-                    bs_set(cur, (uint32_t)vid_to_cid[i->operands[0]->id]);
+                } else {
+                    mark_folded_addr_live(i->operands[0], vid_to_cid, cands, vc, cur,
+                                          is_clobber, is_x20_clob, is_x21_clob,
+                                          crosses_call, crosses_x20, crosses_x21, 0);
                 }
                 continue;
             }
