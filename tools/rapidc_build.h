@@ -46,13 +46,16 @@ typedef enum RbStatus {
 typedef struct RbOptions {
     const char *manifest, *target, *configuration;
     const char *output_dir, *cache_dir, *identifier;
-    const char *compiler, *linker, *sdk, *triple;
+    const char *compiler, *linker, *sdk, *triple, *sdk_image;
+    const char *host_sdk, *host_sdk_version, *host_sdk_image;
     const char *minimum_os, *sdk_version, *symbol_map;
     const char *info_plist, *entitlements;
     const char *const *compiler_args;
     size_t compiler_arg_count;
     const char *const *linker_args;
     size_t linker_arg_count;
+    const char *const *plugin_paths;
+    size_t plugin_path_count;
     uint64_t cache_limit;
     unsigned jobs;
     bool swiftc, native_only, verbose;
@@ -66,6 +69,7 @@ typedef struct RbOptions {
  * Signatures are ad hoc, with no distribution or installation step. */
 typedef struct RbResult {
     size_t targets, compiled, restored, resources;
+    size_t macros_compiled, macros_restored;
     double plan_ms, compile_ms, link_ms, debug_ms, package_ms, total_ms;
     bool product_hit, skeleton_hit, dylib_hit;
     char app[4096], dsym[4096], ipa[4096];
