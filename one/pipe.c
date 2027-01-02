@@ -1263,7 +1263,7 @@ static void wmo_load_siblings(PipeRun *r, Arena *wmo_arena,
         if (d->image_id || d->file == UINT32_MAX || d->file >= r->p->m.file_count ||
             d->file == cx->file || dcl_reach(cx, d) != DCL_SIBLING) continue;
         if (d->kind != DCL_INIT && d->kind != DCL_FUNC && d->kind != DCL_ACCESSOR) continue;
-        if (d->kind == DCL_ACCESSOR && d->acc == DCL_MODIFY && (d->flags & DCL_F_IMPLICIT))
+        if (d->kind == DCL_ACCESSOR && (d->flags & DCL_F_IMPLICIT))
             continue;
         TlEntry entry = TL_ENTRY_SELF;
         if (d->kind == DCL_INIT) {

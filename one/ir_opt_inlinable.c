@@ -160,7 +160,7 @@ static bool is_candidate(IrModule *m, SdkImage *img, IrFunc *f, InlStats *st, Tl
     OneCx *cx = m->cx;
     const Dcl *d = f->decl;
     if (d->kind != DCL_INIT && d->kind != DCL_FUNC && d->kind != DCL_ACCESSOR) return false;
-    if (d->kind == DCL_ACCESSOR && d->acc == DCL_MODIFY && (d->flags & DCL_F_IMPLICIT)) return false;
+    if (d->kind == DCL_ACCESSOR && (d->flags & DCL_F_IMPLICIT)) return false;
 
     const Dcl *written = d->kind == DCL_ACCESSOR ? d->parent : d;
     if (!written || !written->image_id) return false;

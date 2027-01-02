@@ -1005,6 +1005,12 @@ static void fill_type_name(Bridge *b, RtNode *user, const Dcl *d, RtDecl *r) {
     else if (up) r->superclass = type_of(b, user, up);
 }
 
+/* A property, method, or nested type that inlined code may use is seen like a public one. */
+static RtAccess seen_as(const Dcl *d) {
+    RtAccess access = kAccess[d->access];
+    return access == RT_ACCESS_INTERNAL && sym_exposes_member(d) ? RT_ACCESS_PUBLIC : access;
+}
+
 static void fill_name(Bridge *b, RtNode *n) {
     OneCx *cx = b->cx;
     const Dcl *d = n->dcl;
@@ -1015,7 +1021,7 @@ static void fill_name(Bridge *b, RtNode *n) {
     }
     r->kind = (RtDeclKind)(kKinds[d->kind] - 1);
     r->origin = origin_of(cx, d);
-    r->access = kAccess[d->access];
+    r->access = seen_as(d);
     r->name = sym_source_name(cx, d->name);
     r->order_module = order_module_of(b, d);
     r->discriminator = dcl_discriminator(cx, d);
@@ -1050,12 +1056,6 @@ static const RtType *as_field(Bridge *b, const RtType *t) {
     tuple->elems = only;
     tuple->nelems = 1;
     return tuple;
-}
-
-/* A property or method that inlined code may use is seen like a public one. */
-static RtAccess seen_as(const Dcl *d) {
-    RtAccess access = kAccess[d->access];
-    return access == RT_ACCESS_INTERNAL && sym_exposes_member(d) ? RT_ACCESS_PUBLIC : access;
 }
 
 static void fill_these(Bridge *b, RtNode *n, RtDecl *r, DclList fields) {

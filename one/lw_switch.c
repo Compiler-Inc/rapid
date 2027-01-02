@@ -1419,7 +1419,7 @@ bool lw_choose(LwFn *f, const LwChoice *choice, LwJump *end) {
     w.in_memory = c.address_only;
     w.bodies = ONE_NEW_N(f->cx->arena, Body, choice->clause_count + 1);
     pm_job_init(&w.job, f->cx->arena, &types, choice->error ? PM_FORM_CATCH : PM_FORM_SWITCH, choice->formal);
-    find_shared(&w);
+    if (!choice->error) find_shared(&w);
     if (!plan(&w)) return false;
     find_idle(&w);
     if (!choice->error) find_late(&w);
@@ -1427,11 +1427,11 @@ bool lw_choose(LwFn *f, const LwChoice *choice, LwJump *end) {
     prepare_shared(&w);
     LwScope outer = lw_scope(f);
     if (!hold_value(&w)) return false;
-    lw_push_target(f, &falls_from, &w.key, NULL);
+    if (!choice->error) lw_push_target(f, &falls_from, &w.key, NULL);
     if (irb_reachable(&f->b) && !make_nodes(&w)) return false;
     lw_end_scope(f, outer);
     for (uint32_t i = 0; i < choice->clause_count; i++) if (!make_shared(&w, i)) return false;
-    lw_pop_target(f);
+    if (!choice->error) lw_pop_target(f);
     lw_end_scope(f, whole);
     return true;
 }
