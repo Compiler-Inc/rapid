@@ -684,7 +684,11 @@ static IrBlock *split_exit_edge(IrFunc *f, IrInst *term, uint32_t succ_idx, Aren
 static bool is_single_field_trivial_struct(OneCx *cx, const Ty *ty, const Dcl **field_out) {
     if (!ty || !ty_is(ty, TY_NOMINAL)) return false;
     const Dcl *d = ty_decl(ty);
-    if (!d || d->kind != DCL_STRUCT) return false;
+    if (!d || d->kind != DCL_STRUCT || (d->flags & DCL_F_NONCOPYABLE)) return false;
+    if (!ty_is_dependent(ty)) {
+        TlClass tc = tl_class(cx, ty, NULL);
+        if (!tc.known || !tc.trivial || !tc.copyable) return false;
+    }
     DclList fl;
     if (!dcl_fields(cx, d, &fl) || fl.count != 1) return false;
     const Ty *ft = ty_of_member(cx, ty, fl.items[0], NULL);
@@ -11303,10 +11307,10 @@ static bool scalarize_readonly_load_borrow(IrModule *m, IrFunc *f, Arena *arena)
                                     /* Narrow remaining uses of se to a field-level load_borrow
                                      * so the parent 24-byte struct borrow can still be dropped! */
                                     IrValue *fa = ir_insert_before(
-                                        se, IR_STRUCT_ELEMENT_ADDR_OP, &p, 1,
+                                        lb, IR_STRUCT_ELEMENT_ADDR_OP, &p, 1,
                                         &(IrAttrs){.decl = se->at.decl}, NULL, 0)->results[0];
                                     IrValue *flb = ir_insert_before(
-                                        se, IR_LOAD_BORROW_OP, &fa, 1,
+                                        lb, IR_LOAD_BORROW_OP, &fa, 1,
                                         NULL, NULL, 0)->results[0];
                                     replace_single_value(f, arena, se->results[0], flb);
                                     for (uint32_t ei = 0; ei < ebs.count; ei++) {

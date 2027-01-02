@@ -225,7 +225,7 @@ static Slot *local_slot(Low *l, uint32_t index) {
 
 static IrValue *scratch(Low *l) {
     if (!l->scratch) {
-        Slot s = {.alloc = allocate(l, l->ints[3], NULL)};
+        Slot s = {.alloc = allocate(l, ty_builtin(l->cx, "Int128"), NULL)};
         l->scratch = s.alloc;
         l->scratch_raw = slot_raw(l, &s);
     }

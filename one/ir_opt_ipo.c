@@ -3293,6 +3293,12 @@ static bool ipo_specialize_closures(IrModule *m, IrFunc *caller, Arena *arena) {
             }
 
             /* Rewrite caller's apply/try_apply to call specialized function with non-const captures. */
+            IrValue *dropped_cl = call->operands[1u + target_arg];
+            if (dropped_cl && dropped_cl->own == IR_OWNED &&
+                orig->sig && ir_arg_slot(orig->sig, target_arg) &&
+                ir_arg_slot(orig->sig, target_arg)->conv == IR_IN_OWNED) {
+                (void)ir_insert_before(call, IR_DESTROY_VALUE_OP, &dropped_cl, 1, NULL, NULL, 0);
+            }
             uint32_t new_own = own - 1u + passed_caps;
             uint32_t extra = call->operand_count - own;
             IrInst *fref = ir_insert_before(call, IR_FUNCTION_REF_OP, NULL, 0,

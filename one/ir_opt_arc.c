@@ -525,6 +525,12 @@ static bool can_arc_inline_call(const IrModule *m, const IrFunc *caller, const I
     if (caller->blocks.count + cf->blocks.count > 400u) return false;
 
     const IrBlock *entry = cf->blocks.items[0];
+    if (cf->blocks.count == 1) {
+        if (!entry->last || entry->last->op != IR_RETURN_OP) return false;
+        if (call->result_count == 1 && entry->last->operand_count == 1 &&
+            entry->last->operands[0]->own != call->results[0]->own)
+            return false;
+    }
     if (own - 1u != entry->params.count) return false;
     bool interesting = false;
     for (uint32_t k = 0; k < entry->params.count; k++) {
@@ -2430,6 +2436,7 @@ static bool arc_slot_take_last(IrModule *m, IrFunc *f, Arena *arena) {
                     same_blk_destroy = it;
                     break;
                 }
+                if (it != bb->last && !is_safe_between_take_init(it, slot)) { ok = false; break; }
                 for (uint32_t k = 0; k < it->operand_count; k++) {
                     if (slot_root_of(it->operands[k]) == slot) { ok = false; break; }
                 }
@@ -2483,6 +2490,7 @@ static bool arc_slot_take_last(IrModule *m, IrFunc *f, Arena *arena) {
                         hit_kill = true;
                         break;
                     }
+                    if (it != cur->last && !is_safe_between_take_init(it, slot)) { ok = false; break; }
                     for (uint32_t k = 0; k < it->operand_count; k++) {
                         if (slot_root_of(it->operands[k]) == slot) { ok = false; break; }
                     }
@@ -3506,11 +3514,24 @@ static bool arc_copy_to_borrow(IrFunc *f, Arena *arena) {
                     }
                 }
                 if (!ok) break;
-                if (it->op == IR_END_BORROW_OP && it->operand_count == 1 &&
-                    it->operands[0]->def && it->operands[0]->def->op == IR_BEGIN_BORROW_OP &&
-                    it->operands[0]->def->operands[0] == x) {
-                    ok = false;
-                    break;
+                if (it->op == IR_END_BORROW_OP && it->operand_count == 1) {
+                    const IrValue *eb = it->operands[0];
+                    if (eb->def && eb->def->op == IR_BEGIN_BORROW_OP &&
+                        eb->def->operands[0] == x) {
+                        ok = false;
+                        break;
+                    }
+                    for (const IrValue *cur = x; cur && cur->def && cur->def->operand_count >= 1; ) {
+                        if (cur == eb) { ok = false; break; }
+                        IrOp dop = cur->def->op;
+                        if (dop == IR_STRUCT_EXTRACT_OP || dop == IR_TUPLE_EXTRACT_OP ||
+                            dop == IR_UPCAST_OP || dop == IR_UNCHECKED_REF_CAST_OP ||
+                            dop == IR_UNCHECKED_ENUM_DATA_OP || dop == IR_UNCHECKED_OWNERSHIP_OP ||
+                            dop == IR_MOVE_VALUE_OP || dop == IR_BEGIN_BORROW_OP)
+                            cur = cur->def->operands[0];
+                        else break;
+                    }
+                    if (!ok) break;
                 }
             }
             if (!ok || !dest || c->uses != use_count) { ci = ci_next; continue; }
@@ -9362,6 +9383,24 @@ static bool arc_borrow_readonly_traversal(IrModule *m, IrFunc *f, Arena *arena) 
         IrBlock *bb = f->blocks.items[b];
         for (IrInst *i = bb->first; i; ) {
             IrInst *nx = i->next;
+            if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 &&
+                i->operands[0]->id < vc && in_chain[i->operands[0]->id]) {
+                ir_remove(i);
+                changed = true;
+            } else if (i->op == IR_DESTROY_ADDR_OP && i->operand_count == 1) {
+                const IrValue *sr = slot_root_of(i->operands[0]);
+                if (sr && sr->id < vc && chain_slot[sr->id]) {
+                    ir_remove(i);
+                    changed = true;
+                }
+            }
+            i = nx;
+        }
+    }
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        IrBlock *bb = f->blocks.items[b];
+        for (IrInst *i = bb->first; i; ) {
+            IrInst *nx = i->next;
             if (i->op == IR_COPY_VALUE_OP && i->operand_count == 1 && i->result_count == 1 &&
                 i->operands[0]->id < vc && in_chain[i->operands[0]->id] &&
                 i->results[0]->id < vc && in_chain[i->results[0]->id]) {
@@ -9402,16 +9441,6 @@ static bool arc_borrow_readonly_traversal(IrModule *m, IrFunc *f, Arena *arena) 
                             changed = true;
                         }
                     }
-                }
-            } else if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 &&
-                       i->operands[0]->id < vc && in_chain[i->operands[0]->id]) {
-                ir_remove(i);
-                changed = true;
-            } else if (i->op == IR_DESTROY_ADDR_OP && i->operand_count == 1) {
-                const IrValue *sr = slot_root_of(i->operands[0]);
-                if (sr && sr->id < vc && chain_slot[sr->id]) {
-                    ir_remove(i);
-                    changed = true;
                 }
             }
             i = nx;

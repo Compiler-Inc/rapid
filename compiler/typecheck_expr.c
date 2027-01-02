@@ -3491,7 +3491,14 @@ static TcType *check_member_access_step(TcContext *ctx, const AstExpr *expr, TcT
         TcSpecCand *cands = TC_SCRATCH_N(ctx, TcSpecCand, nm);
         for (uint32_t i = 0; i < nm; i++) {
             if (ms[i].kind == TC_MEM_FUNC || (ms[i].kind == TC_MEM_INIT && (base->kind == EXPR_SUPER || base->kind == EXPR_SELF))) {
-                cands[nc++] = tc_member_to_cand(ctx, &ms[i], bty, td_idx, nbuf);
+                cands[nc] = tc_member_to_cand(ctx, &ms[i], bty, td_idx, nbuf);
+                if (base->kind == EXPR_SUPER && ms[i].kind == TC_MEM_FUNC && ctx->cur_self_type) {
+                    TcType *own = tc_resolve(ctx, ctx->cur_self_type);
+                    cands[nc].self_type = (ms[i].is_static && own->kind != TC_TY_METATYPE) ? tc_mk_meta(ctx, own)
+                                        : (!ms[i].is_static && own->kind == TC_TY_METATYPE) ? own->as.inner
+                                        : own;
+                }
+                nc++;
             }
         }
         tc_give_main_queue(ctx, base, cands, nc);
@@ -5481,7 +5488,7 @@ static TcType *check_expr_inner(TcContext *ctx, const AstExpr *expr, TcType *exp
                 return tc_flatten_opt(ctx, it->as.inner);
             }
             /* In `.init(x)!` or `[.a, .b].randomElement()!` the context says which type has the member. */
-            const AstExpr *lead = ctx->opts.image && expected ? tc_leading_implicit_member(expr->as.unary.inner) : NULL, *outer = ctx->forced_member;
+            const AstExpr *lead = expected ? tc_leading_implicit_member(expr->as.unary.inner) : NULL, *outer = ctx->forced_member;
             const bool list_ctx = !lead && expected && array_member_needs_context(expr->as.unary.inner);
             TcType *opt_want = NULL;
             /* A force unwrap separates a nested call from the receiver

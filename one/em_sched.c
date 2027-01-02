@@ -3285,7 +3285,8 @@ static void pass_peephole_and_fusion(uint32_t *code, uint32_t base_pc, uint32_t 
                 code[i] = (rd == rn) ? NOP_WORD : (0xaa0003e0u | (rn << 16) | rd);
         } else if ((w & 0xffe0ffe0u) == 0xaa0003e0u) {
             uint32_t rd = bits(w, 4, 0), rm = bits(w, 20, 16);
-            if (rd < 31u && rd == rm) code[i] = NOP_WORD;
+            /* Preserve `mov x29, x29`: ObjC autorelease-elision handshake marker. */
+            if (rd < 31u && rd == rm && w != 0xaa1d03fdu) code[i] = NOP_WORD;
         }
     }
     /* 1.0a Fold `add/sub xT, sp, #imm; ...; ldr/str [xT, #off2]` -> `ldr/str [sp, #imm+off2]`. */

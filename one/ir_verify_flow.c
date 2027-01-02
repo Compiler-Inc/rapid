@@ -34,7 +34,7 @@ typedef struct Undo { uint32_t value; Change what; int32_t by; } Undo;
 typedef struct Slot { uint32_t value, below, depth; uint64_t hash; } Slot;   /* the stack, as a list that shares tails */
 /* Memory on the stack and the tokens of running coroutines each have an order of their own. */
 enum { ON_STACK, ON_TOKENS, ORDERS };
-typedef struct State { uint64_t hash; uint32_t count, top[ORDERS]; bool yielded, waiting; } State;
+typedef struct State { uint64_t hash; uint32_t count, top[ORDERS], waiting; bool yielded; } State;
 typedef struct Frame { const IrBlock *block; uint32_t succ, undo; State state; } Frame;
 typedef struct Other { const IrValue *owner; uint32_t next; } Other;
 
@@ -190,7 +190,8 @@ static bool is_same_memory(const IrInst *i) {
 static const IrValue *address_base(const Fl *fl, const IrValue *a) {
     if (!a->def) return NULL;
     switch (a->def->op) {
-    case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP: case IR_ENUM_DATA_ADDR_OP:
+    case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
+    case IR_ENUM_DATA_ADDR_OP: case IR_INDEX_ADDR_OP:
         return a->def->operands[0]->is_addr ? fl->places[a->def->operands[0]->id] : NULL;
     default: return NULL;
     }
@@ -223,7 +224,7 @@ static bool writes(Vf *v, const IrInst *i, uint32_t n, const IrSig *call) {
     case IR_STORE_OP: case IR_ASSIGN_OP: case IR_STORE_REF_OP: case IR_STORE_BORROW_OP: return n == 1;
     case IR_COPY_ADDR_OP: return n == 1 || (i->at.flags & IR_F_TAKE);
     case IR_LOAD_OP: case IR_LOAD_REF_OP: return (i->at.flags & IR_F_TAKE) != 0;
-    case IR_DESTROY_ADDR_OP: case IR_INJECT_ENUM_ADDR_OP: case IR_INIT_ENUM_DATA_ADDR_OP: case IR_TAKE_ENUM_DATA_ADDR_OP:
+    case IR_DESTROY_ADDR_OP: case IR_DROP_DEINIT_OP: case IR_INJECT_ENUM_ADDR_OP: case IR_INIT_ENUM_DATA_ADDR_OP: case IR_TAKE_ENUM_DATA_ADDR_OP:
     case IR_INIT_EXISTENTIAL_ADDR_OP: case IR_DEINIT_EXISTENTIAL_ADDR_OP: case IR_DEALLOC_STACK_OP: case IR_UNCONDITIONAL_CAST_OP:
     case IR_ASSIGN_OR_INIT_OP: case IR_GET_CONTINUATION_OP: case IR_START_ASYNC_LET_OP:
         return true;
@@ -231,6 +232,17 @@ static bool writes(Vf *v, const IrInst *i, uint32_t n, const IrSig *call) {
     case IR_APPLY_OP: case IR_TRY_APPLY_OP: case IR_BEGIN_APPLY_OP: return n && changes_memory(ir_arg_slot(call, n - 1)->conv);
     case IR_YIELD_OP: return changes_memory(v->f->sig->yields[n].conv);
     case IR_PARTIAL_APPLY_OP: return ir_takes_capture(i, ir_capture_operand(v->cx, i, n, v->f->generics));
+    case IR_BUILTIN_OP: {
+        switch (ir_find_builtin(i->at.text)) {
+        case IR_BI_RESUME_VALUE: case IR_BI_RESUME_THROWING: case IR_BI_PUSH_LOCAL:
+            return n == 1;
+        case IR_BI_IS_UNIQUE: case IR_BI_IS_UNIQUE_N:
+        case IR_BI_BEGIN_COW: case IR_BI_BEGIN_COW_N:
+            return true;
+        default:
+            return false;
+        }
+    }
     default: return false;
     }
 }
@@ -383,9 +395,9 @@ static bool leave(Fl *fl, const IrInst *i) {
 
 /* A continuation may already be resumed on another thread: until the await the function has to stay on this one. */
 static bool continuation(Fl *fl, const IrInst *i) {
-    if (i->op == IR_AWAIT_CONTINUATION_OP) fl->now.waiting = false;
+    if (i->op == IR_AWAIT_CONTINUATION_OP && fl->now.waiting) fl->now.waiting--;
     else if (fl->now.waiting && ir_may_suspend(i)) return VF_BAD(fl->v, "the function suspends before it awaits its continuation");
-    if (i->op == IR_GET_CONTINUATION_OP) fl->now.waiting = true;
+    if (i->op == IR_GET_CONTINUATION_OP) fl->now.waiting++;
     return true;
 }
 
@@ -457,13 +469,14 @@ static bool same_state(Fl *fl, const State *a, const State *b) {
         const Slot *x = &fl->slots.items[a->top[n]], *y = &fl->slots.items[b->top[n]];
         if (x->depth != y->depth || x->hash != y->hash) return false;
     }
-    return a->hash == b->hash && a->count == b->count && a->yielded == b->yielded;
+    return a->hash == b->hash && a->count == b->count && a->yielded == b->yielded && a->waiting == b->waiting;
 }
 
 /* Called twice for the same edge: the second walk has the set of the other way in `snapshot`. */
 static bool tell_difference(Fl *fl, const IrBlock *to) {
     const State *first = &fl->entry[to->id];
     if (fl->now.yielded != first->yielded) return VF_BAD(fl->v, "bb%u is reached with and without a yield", to->id);
+    if (fl->now.waiting != first->waiting) return VF_BAD(fl->v, "bb%u is reached with and without a continuation", to->id);
     for (uint32_t id = 0; id < fl->v->f->value_count; id++)
         if (fl->life[id].alive != fl->snapshot[id])
             return VF_BAD(fl->v, "value %u is %s on this way to bb%u, but not on another", id, fl->life[id].alive ? "open" : "ended", to->id);
@@ -521,9 +534,8 @@ static void narrow(Fl *fl, Meet *m) {
         const Slot *x = &fl->slots.items[fl->now.top[n]], *y = &fl->slots.items[m->state.top[n]];
         if (!m->mixed[n] && (x->depth != y->depth || x->hash != y->hash)) m->mixed[n] = m->news = true;
     }
-    m->news |= (fl->now.yielded && !m->state.yielded) || (fl->now.waiting && !m->state.waiting);
-    m->state.yielded |= fl->now.yielded;
-    m->state.waiting |= fl->now.waiting;
+    if (fl->now.yielded && !m->state.yielded) { m->state.yielded = true; m->news = true; }
+    if (fl->now.waiting > m->state.waiting) { m->state.waiting = fl->now.waiting; m->news = true; }
 }
 
 /* Goes on with what all ways have in common. */
@@ -655,15 +667,29 @@ static bool lends_memory(IrBlock *const *order, uint32_t count) {
 /* A field is known by the memory that it is in and by its declaration or number. */
 typedef struct Field { const IrValue *in, *address; } Field;
 
-static bool is_field(const IrInst *i) { return i->op == IR_STRUCT_ELEMENT_ADDR_OP || i->op == IR_TUPLE_ELEMENT_ADDR_OP; }
+static bool is_field(const IrInst *i) {
+    return i->op == IR_STRUCT_ELEMENT_ADDR_OP || i->op == IR_TUPLE_ELEMENT_ADDR_OP ||
+           i->op == IR_ENUM_DATA_ADDR_OP || i->op == IR_REF_ELEMENT_ADDR_OP ||
+           i->op == IR_INDEX_ADDR_OP || i->op == IR_PROJECT_BOX_OP ||
+           i->op == IR_PROJECT_ERROR_BOX_OP || i->op == IR_OPEN_ERROR_BOX_OP ||
+           i->op == IR_POINTER_TO_ADDRESS_OP;
+}
 
 static const IrValue *first_like(Field *fields, uint32_t cap, const IrValue *in, const IrValue *a) {
     const IrInst *i = a->def;
-    const uint64_t key = i->op == IR_STRUCT_ELEMENT_ADDR_OP ? i->at.decl->id : i->at.index;
-    uint32_t at = (uint32_t)mix(key << 32 | in->id) & (cap - 1);
+    const uint64_t key = i->op == IR_TUPLE_ELEMENT_ADDR_OP ? i->at.index
+                       : i->op == IR_INDEX_ADDR_OP ? (i->operand_count > 1 ? i->operands[1]->id : 0)
+                       : (i->at.decl ? i->at.decl->id : 0);
+    uint32_t at = (uint32_t)mix((key << 32) ^ (uint64_t)i->op ^ in->id) & (cap - 1);
     for (; fields[at].in; at = (at + 1) & (cap - 1)) {
         const IrInst *other = fields[at].address->def;
-        if (fields[at].in == in && other->op == i->op && other->at.decl == i->at.decl && other->at.index == i->at.index) return fields[at].address;
+        if (fields[at].in != in || other->op != i->op) continue;
+        if (i->op == IR_INDEX_ADDR_OP) {
+            if (other->operand_count > 1 && i->operand_count > 1 && other->operands[1] == i->operands[1])
+                return fields[at].address;
+            continue;
+        }
+        if (other->at.decl == i->at.decl && other->at.index == i->at.index) return fields[at].address;
     }
     fields[at] = (Field){in, a};
     return a;

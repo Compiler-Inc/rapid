@@ -627,6 +627,10 @@ static bool driver_one_option(Driver *d, const char *a) {
         free(names);
         return ok;
     }
+    if (!strcmp(a, "--one-verify-each")) {
+        o->verify_each = true;
+        return true;
+    }
     if (!strcmp(a, "--one=only") || !strcmp(a, "--one=auto")) {
         o->mode = SEMA_ONE_ONLY;
         return true;
@@ -1578,6 +1582,7 @@ static void print_usage(FILE *out) {
         "  --one=only|auto           Select the unified compilation path (default)\n"
         "  --one-open=<name>[,...]   Restrict or open capabilities (default: all)\n"
         "  --one-report=<path>       Append its reasons and times, for tools/one_report\n"
+        "  --one-verify-each         Verify IR after every optimization pass\n"
         "  --sdk-image <path>        Declarations of the SDK (default: ~/.cache/rapid/sdk-<platform>-format%u.img or sdk/ beside binary)\n"
         "  --module-image <path>     Image of another module of the build\n"
         "  --emit-module-image <path>  Write the image of this module\n"

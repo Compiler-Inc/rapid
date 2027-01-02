@@ -1178,7 +1178,10 @@ static const Ty *type_through(TqFile *f, const TqNode *n, const TqRef *r) {
         if (t && dcl_may_lack(f->cx, d, r->base_type, in)) t = ty_optional(f->cx, t);
         return by_captures(f, n, r, t);
     }
-    t = with_isolation(f, is_called(n) && !r->unbound_method, d, result_through(f, d, t, r->base_type, in));
+    const Ty *place_self = tq_place_self(f, n->place);
+    const Ty *self_base = r->base == TQ_BASE_SUPER && d->kind != DCL_INIT && place_self
+                        ? ty_dynamic_self(f->cx, instance_of(place_self)) : r->base_type;
+    t = with_isolation(f, is_called(n) && !r->unbound_method, d, result_through(f, d, t, self_base, in));
     if (t && dcl_may_lack(f->cx, d, r->base_type, in)) t = ty_optional(f->cx, t);
     t = by_captures(f, n, r, t);
     if (!t || !r->unbound_method) return t;
@@ -3438,7 +3441,10 @@ static const Ty *call_type(TqFile *f, TqNode *n) {
     const TqCall *c = tq_expr_call(f, n);
     if (!c) return NULL;
     if (c->kind == TQ_CALL_CAST) return n->cast_to;
-    const Ty *t = type_of_self(f, n, c, result_through(f, c->callee.decl, c->func_type->as.func.result, c->callee.base_type,
+    const Ty *place_self = tq_place_self(f, n->place);
+    const Ty *self_base = c->callee.base == TQ_BASE_SUPER && c->callee.decl && c->callee.decl->kind != DCL_INIT &&
+                          place_self ? ty_dynamic_self(f->cx, instance_of(place_self)) : c->callee.base_type;
+    const Ty *t = type_of_self(f, n, c, result_through(f, c->callee.decl, c->func_type->as.func.result, self_base,
                                                        tq_place_sig(f, n->place)));
     /* A result that says its labels loses them only when it is taken apart. A type argument may be found without them,
      * except for Swift's `??` which never observes T's metadata labels, or when the labels are fixed by the declaration. */

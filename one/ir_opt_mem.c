@@ -375,7 +375,7 @@ static bool mem_can_zero_init_ty(IrModule *m, IrFunc *f, const Ty *ty, int depth
                sv_eq_cstr(name, "RawPointer");
     }
     const Dcl *decl = ty_decl(ty);
-    if (decl && decl->kind == DCL_STRUCT) {
+    if (decl && decl->kind == DCL_STRUCT && !dcl_foreign(m->cx, decl)) {
         DclList fields = {0};
         if (!dcl_fields(m->cx, decl, &fields) || fields.count == 0 || fields.count > 4)
             return false;
@@ -415,7 +415,7 @@ static IrValue *mem_emit_zero_val(IrModule *m, IrFunc *f, IrInst *before, const 
         return (z && z->result_count == 1) ? z->results[0] : NULL;
     }
     const Dcl *decl = ty_decl(ty);
-    if (decl && decl->kind == DCL_STRUCT) {
+    if (decl && decl->kind == DCL_STRUCT && !dcl_foreign(m->cx, decl)) {
         DclList fields = {0};
         if (!dcl_fields(m->cx, decl, &fields) || fields.count == 0 || fields.count > 4)
             return NULL;
@@ -1081,6 +1081,7 @@ static bool try_sroa_struct_or_tuple(IrModule *m, IrFunc *f, Arena *arena, IrIns
 
     const Dcl *decl = ty_decl(st);
     if (decl && decl->kind == DCL_STRUCT) {
+        if (dcl_foreign(m->cx, decl)) return false;
         if (!dcl_fields(m->cx, decl, &fields)) return false;
         if (fields.count < 1 || fields.count > MEM_SROA_MAX_FIELDS) return false;
         nf = fields.count;
