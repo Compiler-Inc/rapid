@@ -3039,6 +3039,89 @@ static void test_graph_pipelined_rmi(Fixture *f) {
     free(text);
 }
 
+static void test_graph_heavy_worker_floor(Fixture *f) {
+    char package_dir[128], output_dir[128], mock_compiler[128], graph_path[128], trace_path[256];
+    if (!CHECK(join(package_dir, sizeof(package_dir), f->root, "gheavy")) || !CHECK(!mkdir(package_dir, 0700)) ||
+        !CHECK(join(output_dir, sizeof(output_dir), package_dir, "out")) ||
+        !CHECK(join(mock_compiler, sizeof(mock_compiler), package_dir, "mock-swiftc")) ||
+        !CHECK(join(graph_path, sizeof(graph_path), package_dir, "heavy.rapidgraph")) ||
+        !CHECK(join(trace_path, sizeof(trace_path), package_dir, "jobs.log")))
+        return;
+
+    char compiler_script[1024];
+    int script_len = snprintf(compiler_script, sizeof(compiler_script),
+        "#!/bin/sh\n"
+        "batch=\"\"; rmi=\"\"; mod=\"\"; jobs=\"1\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    --batch) batch=\"$2\"; shift 2;;\n"
+        "    --emit-module-image) rmi=\"$2\"; shift 2;;\n"
+        "    --module-name) mod=\"$2\"; shift 2;;\n"
+        "    -j) jobs=\"$2\"; shift 2;;\n"
+        "    *) shift;;\n"
+        "  esac\n"
+        "done\n"
+        "echo \"$mod:$jobs\" >> '%s'\n"
+        "echo rmi > \"$rmi\"\n"
+        "awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj > \"$o\"; done\n"
+        "exit 0\n",
+        trace_path);
+    if (!CHECK(script_len > 0 && (size_t)script_len < sizeof(compiler_script)) ||
+        !CHECK(put(f, "gheavy/mock-swiftc", compiler_script)) || !CHECK(!chmod(mock_compiler, 0700)))
+        return;
+
+    char graph_tsv[8192];
+    size_t tsv_len = 0;
+    tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len, "name\tHeavyMock\n");
+
+    const struct { const char *name; int files; } modules[] = {
+        {"ChainBase", 40}, {"ChainMid", 60}, {"ChainTop", 60}, {"HeavyA", 100},
+        {"Leaf0", 1}, {"Leaf1", 1}, {"Leaf2", 1}, {"Leaf3", 1}, {"Leaf4", 1},
+        {"Leaf5", 1}, {"Leaf6", 1}, {"Leaf7", 1}, {"Leaf8", 1}, {"Leaf9", 1},
+    };
+    for (size_t mod_idx = 0; mod_idx < sizeof(modules) / sizeof(modules[0]); ++mod_idx) {
+        char dir[192];
+        if (!CHECK(join(dir, sizeof(dir), package_dir, modules[mod_idx].name)) || !CHECK(!mkdir(dir, 0700)))
+            return;
+        for (int i = 0; i < modules[mod_idx].files; ++i) {
+            char rel_path[192];
+            snprintf(rel_path, sizeof(rel_path), "gheavy/%s/f%d.swift", modules[mod_idx].name, i);
+            if (!CHECK(put(f, rel_path, "public func f() -> Int { 1 }\n"))) return;
+        }
+        tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len,
+                                    "sw_target\t%s\town\t6\nsw_dir\t%s\t%s\n",
+                                    modules[mod_idx].name, modules[mod_idx].name, dir);
+    }
+    tsv_len += (size_t)snprintf(graph_tsv + tsv_len, sizeof(graph_tsv) - tsv_len,
+                                "sw_dep\tChainMid\tChainBase\nsw_dep\tChainTop\tChainMid\n");
+    if (!CHECK(tsv_len < sizeof(graph_tsv)) || !CHECK(put(f, "gheavy/heavy.rapidgraph", graph_tsv))) return;
+
+    const char *args[] = {
+        "rapidc-build", "--graph", graph_path, "--output", output_dir,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "16.0",
+        "--compiler", mock_compiler, "--max-procs", "16", "--budget", "16", NULL
+    };
+    if (!CHECK(rb_cli((int)(sizeof(args) / sizeof(args[0]) - 1), args) == 0)) return;
+
+    Blob log = {0};
+    if (!CHECK(read_blob(trace_path, &log))) return;
+    char *text = malloc(log.size + 1);
+    if (!CHECK(text != NULL)) { free(log.bytes); return; }
+    memcpy(text, log.bytes, log.size);
+    text[log.size] = '\0';
+    free(log.bytes);
+
+    int heavy_target_workers = 0, chain_base_workers = 0;
+    const char *heavy_entry = strstr(text, "HeavyA:");
+    const char *base_entry = strstr(text, "ChainBase:");
+    if (heavy_entry) heavy_target_workers = atoi(heavy_entry + strlen("HeavyA:"));
+    if (base_entry) chain_base_workers = atoi(base_entry + strlen("ChainBase:"));
+    /* HeavyA (100 files, non-longest path) must keep >= 4 workers; ChainBase (40 files) >= 2. */
+    CHECK(heavy_target_workers >= 4);
+    CHECK(chain_base_workers >= 2);
+    free(text);
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -3074,6 +3157,7 @@ int main(int argc, char **argv) {
             test_incremental_fast_hit_skeleton_and_dylib(&f);
             test_macro_graph_and_cache(&f);
             test_graph_pipelined_rmi(&f);
+            test_graph_heavy_worker_floor(&f);
         }
     }
     CHECK(cleanup(f.root));
