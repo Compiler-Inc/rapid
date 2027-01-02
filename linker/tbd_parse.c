@@ -621,6 +621,7 @@ struct TbdIndex {
     uint32_t reexport_n, reexport_cap;
     uint32_t *buckets;
     uint32_t bucket_n;
+    bool skip_index;
 };
 
 /* Borrowed views of the compact records. */
@@ -1082,15 +1083,20 @@ static bool td_decode(TpSpan raw, TiDirective *d, TpSpan *install, TpSpan *name)
     return true;
 }
 
-static TbdStatus ti_directive(TbdIndex *idx, uint32_t document, TpSpan raw) {
+static TbdStatus ti_join_len_p(TbdIndex *idx, TpParse *p, const char *prefix, size_t n, uint32_t soff, uint32_t slen, uint32_t *offset);
+
+static TbdStatus ti_directive(TbdIndex *idx, TpParse *p, uint32_t document, TpSpan raw) {
     TiDirective d = {0};
     TpSpan install = {0}, name = {0};
     if (!td_decode(raw, &d, &install, &name)) d = (TiDirective){.kind = TBD_LD_OTHER};
     d.document = document;
-    TbdStatus status = ti_string(idx, raw, &d.raw);
-    if (status == TBD_OK && name.len) status = ti_string(idx, name, &d.name);
+    uint32_t raw_off = (uint32_t)(raw.data - p->text);
+    uint32_t name_off = name.len ? (uint32_t)(name.data - p->text) : 0;
+    uint32_t inst_off = install.len ? (uint32_t)(install.data - p->text) : 0;
+    TbdStatus status = ti_join_len_p(idx, p, NULL, 0, raw_off, raw.len, &d.raw);
+    if (status == TBD_OK && name.len) status = ti_join_len_p(idx, p, NULL, 0, name_off, name.len, &d.name);
     if (status == TBD_OK && d.kind != TBD_LD_OTHER && install.len)
-        status = ti_string(idx, install, &d.install);
+        status = ti_join_len_p(idx, p, NULL, 0, inst_off, install.len, &d.install);
     return status == TBD_OK ? ti_add_directive(idx, d) : status;
 }
 
@@ -1226,9 +1232,29 @@ static TbdStatus ti_add_directive(TbdIndex *idx, TiDirective dir) {
 
 /* Join the optional runtime spelling prefix and name in a single allocation.
  * Inputs come from the parser, never from the moving string pool. */
-static TbdStatus ti_join(TbdIndex *idx, const char *prefix, TpSpan s, uint32_t *offset) {
+static TbdStatus ti_join_len_p(TbdIndex *idx, TpParse *p, const char *prefix, size_t n, uint32_t soff, uint32_t slen, uint32_t *offset) {
+    if (!slen) return TBD_INVALID_FORMAT;
+    uint64_t need = (uint64_t)idx->pool_n + n + slen + 1;
+    if (need > UINT32_MAX) return TBD_OVERFLOW;
+    if (need > idx->pool_cap) {
+        TbdStatus status;
+        bool alias = p && idx->pool == p->text;
+        char *next = tp_grow(idx->pool, &idx->pool_cap, (uint32_t)need, 1, &status);
+        if (!next) return status;
+        idx->pool = next;
+        if (alias) p->text = next;
+    }
+    char *dst = idx->pool + idx->pool_n;
+    if (n) memcpy(dst, prefix, n);
+    memcpy(dst + n, p->text + soff, slen);
+    dst[n + slen] = 0;
+    *offset = idx->pool_n;
+    idx->pool_n = (uint32_t)need;
+    return TBD_OK;
+}
+
+static TbdStatus ti_join_len(TbdIndex *idx, const char *prefix, size_t n, TpSpan s, uint32_t *offset) {
     if (!s.len) return TBD_INVALID_FORMAT;
-    size_t n = prefix ? strlen(prefix) : 0;
     uint64_t need = (uint64_t)idx->pool_n + n + s.len + 1;
     if (need > UINT32_MAX) return TBD_OVERFLOW;
     if (need > idx->pool_cap) {
@@ -1244,6 +1270,10 @@ static TbdStatus ti_join(TbdIndex *idx, const char *prefix, TpSpan s, uint32_t *
     *offset = idx->pool_n;
     idx->pool_n = (uint32_t)need;
     return TBD_OK;
+}
+
+static TbdStatus ti_join(TbdIndex *idx, const char *prefix, TpSpan s, uint32_t *offset) {
+    return ti_join_len(idx, prefix, prefix ? strlen(prefix) : 0, s, offset);
 }
 
 static TbdStatus ti_string(TbdIndex *idx, TpSpan s, uint32_t *offset) {
@@ -1287,6 +1317,10 @@ TbdIndex *tbd_create(const char *target, uint32_t deployment_version) {
     return idx;
 }
 
+void tbd_set_skip_index(TbdIndex *idx, bool skip) {
+    if (idx) idx->skip_index = skip;
+}
+
 void tbd_free(TbdIndex *idx) {
     if (!idx) return;
     free(idx->pool);
@@ -1320,6 +1354,8 @@ typedef struct TiRead {
     uint32_t root, version, document;
     /* Points into parser storage, unaffected by string pool growth. */
     TpSpan selected;
+    uint32_t sel_off, sel_len;
+    bool zero_copy;
 } TiRead;
 
 static TbdStatus ti_bad(TiRead *r, uint32_t at) {
@@ -1380,7 +1416,7 @@ static TbdStatus ti_select(TiRead *r) {
             if (tp_eq(arch, "arm64e")) rank = 2;
             else if (tp_eq(arch, "arm64e.x1")) rank = 1;
         }
-        if (rank > best) { r->selected = value; best = rank; }
+        if (rank > best) { r->selected = value; r->sel_off = p->nodes[key].off; r->sel_len = p->nodes[key].len; best = rank; }
     }
     return best ? TBD_OK : TBD_NO_TARGET;
 }
@@ -1396,7 +1432,8 @@ static TbdStatus ti_group(TiRead *r, uint32_t group, bool *matches) {
     if (p->nodes[list].kind != TP_LIST) return ti_bad(r, list);
     TP_EACH(p, list, i) {
         if (p->nodes[i].kind != TP_SCALAR || !p->nodes[i].len) return ti_bad(r, i);
-        if (ti_same(tp_span(p, i), r->selected)) *matches = true;
+        TpSpan sel = r->zero_copy ? (TpSpan){p->text + r->sel_off, r->sel_len} : r->selected;
+        if (ti_same(tp_span(p, i), sel)) *matches = true;
     }
     return TBD_OK;
 }
@@ -1443,6 +1480,8 @@ static TbdStatus ti_flags(TiRead *r, uint32_t list, uint32_t *flags) {
     return TBD_OK;
 }
 
+static TbdStatus ti_string_r(TiRead *r, uint32_t node, uint32_t *offset);
+
 static TbdStatus ti_metadata(TiRead *r, TiDocument *d) {
     TpParse *p = r->p;
     TbdIndex *idx = r->idx;
@@ -1469,11 +1508,12 @@ static TbdStatus ti_metadata(TiRead *r, TiDocument *d) {
             if (status != TBD_OK) return status;
         }
     } else {
-        TI_TRY(ti_string(idx, r->selected, &d->target));
+        TpSpan sel = r->zero_copy ? (TpSpan){p->text + r->sel_off, r->sel_len} : r->selected;
+        TI_TRY(ti_join_len_p(idx, p, NULL, 0, (uint32_t)(sel.data - p->text), sel.len, &d->target));
     }
     TI_TRY(ti_field(r, json ? "install_names" : "install-name", json ? "name" : NULL, &value));
     if (!value) return ti_bad(r, r->root);
-    TI_TRY(ti_string(idx, tp_span(p, value), &d->install));
+    TI_TRY(ti_string_r(r, value, &d->install));
     TI_TRY(ti_field(r, json ? "current_versions" : "current-version", json ? "version" : NULL,
                     &value));
     if (value && !tp_version(tp_span(p, value), &d->current)) return ti_bad(r, value);
@@ -1484,7 +1524,7 @@ static TbdStatus ti_metadata(TiRead *r, TiDocument *d) {
     if (value && !tp_number(tp_span(p, value), UINT32_MAX, &d->swift_abi)) return ti_bad(r, value);
     TI_TRY(ti_field(r, json ? "parent_umbrellas" : "parent-umbrella",
                     r->version == 3 ? NULL : "umbrella", &value));
-    if (value) TI_TRY(ti_string(idx, tp_span(p, value), &d->umbrella));
+    if (value) TI_TRY(ti_string_r(r, value, &d->umbrella));
     uint32_t flags = tp_get(p, r->root, "flags");
     if (!flags) return TBD_OK;
     if (!json) return ti_flags(r, flags, &d->flags);
@@ -1504,15 +1544,33 @@ static TbdStatus ti_libraries(TiRead *r, uint32_t list) {
     TP_EACH(p, list, i) {
         if (p->nodes[i].kind != TP_SCALAR || !p->nodes[i].len) return ti_bad(r, i);
         uint32_t name;
-        TI_TRY(ti_string(idx, tp_span(p, i), &name));
+        TI_TRY(ti_string_r(r, i, &name));
         TI_APPEND(idx, reexports, reexport, name);
     }
     return TBD_OK;
 }
 
-static TbdStatus ti_emit(TiRead *r, TpSpan name, const char *prefix, uint32_t flags) {
+static TbdStatus ti_string_r(TiRead *r, uint32_t node, uint32_t *offset) {
+    const TpNode *nd = &r->p->nodes[node];
+    if (r->zero_copy) {
+        if (nd->off > 0 && nd->off < r->p->size) {
+            r->p->text[nd->off + nd->len] = 0;
+            *offset = nd->off;
+            return TBD_OK;
+        }
+    }
+    return ti_join_len_p(r->idx, r->p, NULL, 0, nd->off, nd->len, offset);
+}
+
+static TbdStatus ti_emit(TiRead *r, uint32_t node, const char *prefix, size_t prefix_len, uint32_t flags) {
     TiSymbol sym = {.document = r->document, .flags = flags};
-    TI_TRY(ti_join(r->idx, prefix, name, &sym.name));
+    const TpNode *nd = &r->p->nodes[node];
+    if (r->zero_copy && !prefix_len && nd->off > 0 && nd->off < r->p->size) {
+        r->p->text[nd->off + nd->len] = 0;
+        sym.name = nd->off;
+        return ti_add_symbol(r->idx, sym);
+    }
+    TI_TRY(ti_join_len_p(r->idx, r->p, prefix, prefix_len, nd->off, nd->len, &sym.name));
     return ti_add_symbol(r->idx, sym);
 }
 
@@ -1533,43 +1591,50 @@ static TbdStatus ti_symbols(TiRead *r, uint32_t map, uint32_t scope) {
         TpSpan kind = tp_span(p, key);
         uint32_t list = key + 1, flags = scope;
         const char *prefix = NULL;
-        if (tp_eq(kind, "re-exports")) {
+        size_t prefix_len = 0;
+        if (tp_eq(kind, "symbols") || tp_eq(kind, "global")) {
+            /* fast path: most symbol lists */
+        } else if (tp_eq(kind, "re-exports")) {
             TI_TRY(ti_libraries(r, list));
             continue;
-        }
-        if (tp_eq(kind, "weak-symbols") || tp_eq(kind, "weak"))
+        } else if (tp_eq(kind, "weak-symbols") || tp_eq(kind, "weak")) {
             flags |= (scope & TBD_UNDEFINED) ? TBD_WEAK_REF : TBD_WEAK_DEF;
-        else if (tp_eq(kind, "weak-def-symbols") || tp_eq(kind, "weak_def"))
+        } else if (tp_eq(kind, "weak-def-symbols") || tp_eq(kind, "weak_def")) {
             flags |= TBD_WEAK_DEF;
-        else if (tp_eq(kind, "weak-ref-symbols") || tp_eq(kind, "weak_ref"))
+        } else if (tp_eq(kind, "weak-ref-symbols") || tp_eq(kind, "weak_ref")) {
             flags |= TBD_WEAK_REF | TBD_UNDEFINED;
-        else if (tp_eq(kind, "thread-local-symbols") || tp_eq(kind, "thread_local"))
+        } else if (tp_eq(kind, "thread-local-symbols") || tp_eq(kind, "thread_local")) {
             flags |= TBD_THREAD_LOCAL;
-        else if (tp_eq(kind, "objc-classes") || tp_eq(kind, "objc_class")) {
+        } else if (tp_eq(kind, "objc-classes") || tp_eq(kind, "objc_class")) {
             flags |= TBD_OBJC_CLASS;
             prefix = "_OBJC_CLASS_$_";
+            prefix_len = 14;
         } else if (tp_eq(kind, "objc-ivars") || tp_eq(kind, "objc_ivar")) {
             flags |= TBD_OBJC_IVAR;
             prefix = "_OBJC_IVAR_$_";
+            prefix_len = 13;
         } else if (tp_eq(kind, "objc-eh-types") || tp_eq(kind, "objc_eh_type")) {
             flags |= TBD_OBJC_EH_TYPE;
             prefix = "_OBJC_EHTYPE_$_";
-        } else if (!tp_eq(kind, "symbols") && !tp_eq(kind, "global")) continue;
+            prefix_len = 15;
+        } else {
+            continue;
+        }
         if (p->nodes[list].kind != TP_LIST) return ti_bad(r, list);
         TP_EACH(p, list, i) {
             TpSpan name = tp_span(p, i);
             if (p->nodes[i].kind != TP_SCALAR || !name.len) return ti_bad(r, i);
             if (!prefix && name.len >= 4 && !memcmp(name.data, "$ld$", 4)) {
-                TI_TRY(ti_directive(r->idx, r->document, name));
+                TI_TRY(ti_directive(r->idx, r->p, r->document, name));
                 continue;
             }
-            TI_TRY(ti_emit(r, name, prefix, flags));
+            TI_TRY(ti_emit(r, i, prefix, prefix_len, flags));
             if (flags & TBD_OBJC_CLASS) {
-                TI_TRY(ti_emit(r, name, "_OBJC_METACLASS_$_", scope | TBD_OBJC_METACLASS));
-            } else if ((flags & TBD_OBJC_EH_TYPE) && !ti_class_declared(r, map, name)) {
+                TI_TRY(ti_emit(r, i, "_OBJC_METACLASS_$_", 18, scope | TBD_OBJC_METACLASS));
+            } else if ((flags & TBD_OBJC_EH_TYPE) && !ti_class_declared(r, map, tp_span(p, i))) {
                 /* An exception type also exports its class and metaclass. */
-                TI_TRY(ti_emit(r, name, "_OBJC_CLASS_$_", scope | TBD_OBJC_CLASS));
-                TI_TRY(ti_emit(r, name, "_OBJC_METACLASS_$_", scope | TBD_OBJC_METACLASS));
+                TI_TRY(ti_emit(r, i, "_OBJC_CLASS_$_", 14, scope | TBD_OBJC_CLASS));
+                TI_TRY(ti_emit(r, i, "_OBJC_METACLASS_$_", 18, scope | TBD_OBJC_METACLASS));
             }
         }
     }
@@ -1599,8 +1664,8 @@ static TbdStatus ti_groups(TiRead *r, const char *key, uint32_t scope, bool libr
     return TBD_OK;
 }
 
-static TbdStatus ti_document(TbdIndex *idx, TpParse *p, uint32_t root, uint32_t version) {
-    TiRead r = {.p = p, .idx = idx, .root = root, .version = version, .document = idx->doc_n};
+static TbdStatus ti_document(TbdIndex *idx, TpParse *p, uint32_t root, uint32_t version, bool zero_copy) {
+    TiRead r = {.p = p, .idx = idx, .root = root, .version = version, .document = idx->doc_n, .zero_copy = zero_copy};
     TbdStatus status = ti_select(&r);
     if (status == TBD_NO_TARGET) return TBD_OK;
     if (status != TBD_OK) return status;
@@ -1619,7 +1684,7 @@ static TbdStatus ti_document(TbdIndex *idx, TpParse *p, uint32_t root, uint32_t 
     return TBD_OK;
 }
 
-static TbdStatus ti_documents(TbdIndex *idx, TpParse *p) {
+static TbdStatus ti_documents(TbdIndex *idx, TpParse *p, bool zero_copy) {
     uint32_t previous = idx->doc_n;
     for (uint32_t root = 0; root < p->count; root = p->nodes[root].end) {
         uint32_t version = p->nodes[root].version;
@@ -1638,14 +1703,14 @@ static TbdStatus ti_documents(TbdIndex *idx, TpParse *p) {
         if (json) {
             uint32_t library = tp_get(p, root, "main_library");
             if (!library) return TBD_INVALID_FORMAT;
-            TI_TRY(ti_document(idx, p, library, 5));
+            TI_TRY(ti_document(idx, p, library, 5, zero_copy));
             uint32_t list = tp_get(p, root, "libraries");
             if (list) {
                 if (p->nodes[list].kind != TP_LIST) return TBD_INVALID_FORMAT;
-                TP_EACH(p, list, i) TI_TRY(ti_document(idx, p, i, 5));
+                TP_EACH(p, list, i) TI_TRY(ti_document(idx, p, i, 5, zero_copy));
             }
         } else {
-            TI_TRY(ti_document(idx, p, root, version));
+            TI_TRY(ti_document(idx, p, root, version, zero_copy));
         }
     }
     return previous == idx->doc_n ? TBD_NO_TARGET : TBD_OK;
@@ -1653,8 +1718,581 @@ static TbdStatus ti_documents(TbdIndex *idx, TpParse *p) {
 
 /* INPUT */
 
+/* Fast single-pass streaming parser for YAML v4 SDK stubs.
+ * Avoids allocating TpNode DOM trees for large symbol lists and NUL-terminates
+ * unprefixed symbols directly inside the adopted text buffer.
+ * Returns: 1 = parsed, 0 = fall back to full parser, -1 = no matching target. */
+static inline const char *ys_skip_ws(const char *p, const char *end) {
+    while (p < end && (*p == ' ' || *p == '\t')) p++;
+    return p;
+}
+
+static inline const char *ys_skip_flow(const char *p, const char *end) {
+    /* Fast skip for long 23-space YAML indentation runs. */
+    while ((size_t)(end - p) >= 8) {
+        uint64_t w;
+        memcpy(&w, p, 8);
+        if (w == UINT64_C(0x2020202020202020)) { p += 8; continue; }
+        break;
+    }
+    while (p < end) {
+        unsigned char c = (unsigned char)*p;
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') p++;
+        else break;
+    }
+    return p;
+}
+
+static inline bool ys_plain_stop(unsigned char c) {
+    return c == ',' || c == ']' || c == '}' || c == '\n' || c == '\r' ||
+           c == ' ' || c == '\t' || c == '#' || c == '[' || c == '{' ||
+           c == '"' || c == '\'' || c == 0;
+}
+
+static bool ys_read_scalar(char **pp, const char *end, uint32_t *out_off, uint32_t *out_len, char *base, bool flow) {
+    char *p = *pp;
+    if (p >= end) return false;
+    char c = *p;
+    if (c == '\'' || c == '"') {
+        char q = c;
+        char *start = ++p;
+        const uint64_t ones = UINT64_C(0x0101010101010101), high = ones << 7;
+        while ((size_t)(end - p) >= 8) {
+            uint64_t w;
+            memcpy(&w, p, 8);
+            uint64_t stop = ((w ^ (ones * (uint8_t)q)) - ones) | w | (w - ones * 32);
+            if (q == '"') stop |= (w ^ (ones * '\\')) - ones;
+            if (stop & high) break;
+            p += 8;
+        }
+        while (p < end && *p != q) {
+            if ((uint8_t)*p < 0x20 || (uint8_t)*p >= 0x7f) return false;
+            if (q == '"' && *p == '\\') return false;
+            p++;
+        }
+        if (p >= end || *p != q) return false;
+        if (q == '\'' && p + 1 < end && p[1] == '\'') return false;
+        *out_off = (uint32_t)(start - base);
+        *out_len = (uint32_t)(p - start);
+        *pp = p + 1;
+        return *out_len > 0;
+    }
+    char *start = p;
+    if (flow) {
+        while (p < end && !ys_plain_stop((unsigned char)*p)) p++;
+        if (p == start || *p == '#' || *p == '[' || *p == '{' || *p == '"' || *p == '\'') return false;
+    } else {
+        while (p < end && *p != '\n' && *p != '\r' && *p != '#') p++;
+        if (p < end && *p == '#') return false;
+        while (p > start && (p[-1] == ' ' || p[-1] == '\t')) p--;
+    }
+    *out_off = (uint32_t)(start - base);
+    *out_len = (uint32_t)(p - start);
+    *pp = p;
+    return *out_len > 0;
+}
+
+static bool ys_target_match_rank(TpSpan val, TpSpan want_arch, const char *want_suffix, int *out_rank) {
+    const char *sep = memchr(val.data, '-', val.len);
+    if (!sep || sep == val.data) return false;
+    TpSpan arch = {val.data, (uint32_t)(sep - val.data)};
+    if (!tp_eq((TpSpan){sep, val.len - arch.len}, want_suffix)) { *out_rank = 0; return true; }
+    int rank = (arch.len == want_arch.len && !memcmp(arch.data, want_arch.data, arch.len)) ? 3 : 0;
+    if (!rank && tp_eq(want_arch, "arm64")) {
+        if (tp_eq(arch, "arm64e")) rank = 2;
+        else if (tp_eq(arch, "arm64e.x1")) rank = 1;
+    }
+    *out_rank = rank;
+    return true;
+}
+
+static bool ys_skip_line_end(char **pp, const char *end) {
+    char *p = (char *)ys_skip_ws(*pp, end);
+    if (p < end && *p == '#') {
+        while (p < end && *p != '\n' && *p != '\r') p++;
+    }
+    if (p < end && *p != '\n' && *p != '\r') return false;
+    while (p < end && (*p == '\n' || *p == '\r')) p++;
+    *pp = p;
+    return true;
+}
+
+static bool ys_emit_flow_list(TbdIndex *idx, char **text_ptr, size_t *pos_ptr, size_t size,
+                              uint32_t doc_idx, uint32_t flags, const char *prefix, size_t prefix_len,
+                              bool is_reexport, bool emit) {
+    char *base = *text_ptr;
+    const char *end = base + size;
+    char *p = (char *)ys_skip_flow(base + *pos_ptr, end);
+    if (p >= end || *p != '[') return false;
+    p++;
+    p = (char *)ys_skip_flow(p, end);
+    if (p < end && *p == ']') { *pos_ptr = (size_t)(p + 1 - base); return true; }
+    for (;;) {
+        uint32_t off = 0, len = 0;
+        if (!ys_read_scalar(&p, end, &off, &len, base, true)) return false;
+        /* Check and step past ',' or ']' BEFORE NUL-terminating plain scalars in place. */
+        p = (char *)ys_skip_flow(p, end);
+        bool at_end = (p < end && *p == ']');
+        if (!at_end && (p >= end || *p != ',')) return false;
+        p = at_end ? p + 1 : (char *)ys_skip_flow(p + 1, end);
+        if (emit) {
+            size_t rel_p = (size_t)(p - base);
+            if (is_reexport) {
+                base[off + len] = 0;
+                if (idx->reexport_n == idx->reexport_cap) {
+                    TbdStatus st;
+                    uint32_t *nr = tp_grow(idx->reexports, &idx->reexport_cap, idx->reexport_n + 1, sizeof(uint32_t), &st);
+                    if (!nr) return false;
+                    idx->reexports = nr;
+                }
+                idx->reexports[idx->reexport_n++] = off;
+            } else if (!prefix_len && len >= 4 && !memcmp(base + off, "$ld$", 4)) {
+                TiDirective d = {0};
+                TpSpan raw = {base + off, len}, install = {0}, name = {0};
+                if (!td_decode(raw, &d, &install, &name)) d = (TiDirective){.kind = TBD_LD_OTHER};
+                d.document = doc_idx;
+                uint32_t name_off = name.len ? (uint32_t)(name.data - base) : 0;
+                uint32_t inst_off = install.len ? (uint32_t)(install.data - base) : 0;
+                /* Use a tiny TpParse shim so realloc keeps base synced. */
+                TpParse shim = {.text = base, .size = (uint32_t)size};
+                if (ti_join_len_p(idx, &shim, NULL, 0, off, len, &d.raw) != TBD_OK) return false;
+                if (name.len && ti_join_len_p(idx, &shim, NULL, 0, name_off, name.len, &d.name) != TBD_OK) { *text_ptr = shim.text; return false; }
+                if (d.kind != TBD_LD_OTHER && install.len &&
+                    ti_join_len_p(idx, &shim, NULL, 0, inst_off, install.len, &d.install) != TBD_OK) { *text_ptr = shim.text; return false; }
+                base = shim.text;
+                *text_ptr = base;
+                end = base + size;
+                p = base + rel_p;
+                if (ti_add_directive(idx, d) != TBD_OK) return false;
+            } else if (!prefix_len) {
+                base[off + len] = 0;
+                if (idx->sym_n == idx->sym_cap) {
+                    TbdStatus st;
+                    TiSymbol *ns = tp_grow(idx->syms, &idx->sym_cap, idx->sym_n + 1, sizeof(TiSymbol), &st);
+                    if (!ns) return false;
+                    idx->syms = ns;
+                }
+                idx->syms[idx->sym_n++] = (TiSymbol){.name = off, .document = doc_idx, .flags = flags};
+            } else {
+                TpParse shim = {.text = base, .size = (uint32_t)size};
+                uint32_t soff = 0;
+                if (ti_join_len_p(idx, &shim, prefix, prefix_len, off, len, &soff) != TBD_OK) { *text_ptr = shim.text; return false; }
+                base = shim.text;
+                *text_ptr = base;
+                end = base + size;
+                p = base + rel_p;
+                if (idx->sym_n == idx->sym_cap) {
+                    TbdStatus st;
+                    TiSymbol *ns = tp_grow(idx->syms, &idx->sym_cap, idx->sym_n + 1, sizeof(TiSymbol), &st);
+                    if (!ns) return false;
+                    idx->syms = ns;
+                }
+                idx->syms[idx->sym_n++] = (TiSymbol){.name = soff, .document = doc_idx, .flags = flags};
+                if (flags & TBD_OBJC_CLASS) {
+                    uint32_t moff = 0;
+                    if (ti_join_len_p(idx, &shim, "_OBJC_METACLASS_$_", 18, off, len, &moff) != TBD_OK) { *text_ptr = shim.text; return false; }
+                    base = shim.text;
+                    *text_ptr = base;
+                    end = base + size;
+                    p = base + rel_p;
+                    if (idx->sym_n == idx->sym_cap) {
+                        TbdStatus st;
+                        TiSymbol *ns = tp_grow(idx->syms, &idx->sym_cap, idx->sym_n + 1, sizeof(TiSymbol), &st);
+                        if (!ns) return false;
+                        idx->syms = ns;
+                    }
+                    idx->syms[idx->sym_n++] = (TiSymbol){.name = moff, .document = doc_idx, .flags = (flags & (TBD_UNDEFINED | TBD_REEXPORTED)) | TBD_OBJC_METACLASS};
+                }
+            }
+        }
+        if (at_end) { *pos_ptr = (size_t)(p - base); return true; }
+    }
+}
+
+static bool ys_read_targets_list(char **text_ptr, size_t *pos_ptr, size_t size,
+                                 TpSpan want_arch, const char *want_suffix,
+                                 const char *sel_match, size_t sel_len,
+                                 bool doc_mode, char *out_sel, size_t *out_sel_len,
+                                 int *out_best_rank, bool *out_matched) {
+    char *base = *text_ptr;
+    const char *end = base + size;
+    char *p = (char *)ys_skip_flow(base + *pos_ptr, end);
+    if (p >= end || *p != '[') return false;
+    p++;
+    p = (char *)ys_skip_flow(p, end);
+    if (p >= end || *p == ']') return false;
+    bool matched = false;
+    int best = 0;
+    for (;;) {
+        uint32_t off = 0, len = 0;
+        if (!ys_read_scalar(&p, end, &off, &len, base, true)) return false;
+        TpSpan sp = {base + off, len};
+        if (doc_mode) {
+            int rank = 0;
+            if (!ys_target_match_rank(sp, want_arch, want_suffix, &rank)) return false;
+            if (rank > best) {
+                if (len >= 64) return false;
+                memcpy(out_sel, sp.data, len);
+                out_sel[len] = 0;
+                *out_sel_len = len;
+                best = rank;
+            }
+        } else if (len == sel_len && !memcmp(sp.data, sel_match, len)) {
+            matched = true;
+        }
+        p = (char *)ys_skip_flow(p, end);
+        if (p < end && *p == ']') {
+            *pos_ptr = (size_t)(p + 1 - base);
+            if (doc_mode) *out_best_rank = best;
+            else *out_matched = matched;
+            return true;
+        }
+        if (p >= end || *p != ',') return false;
+        p = (char *)ys_skip_flow(p + 1, end);
+    }
+}
+
+/* Returns: 1 = success, 0 = fall back to full TpNode parser. */
+static int tbd_stream_yaml4(TbdIndex *idx, char **text_ptr, const void *orig_data, size_t size) {
+    char *base = *text_ptr;
+    if (size < 32 || memcmp(base, "--- !tapi-tbd", 13) != 0) return 0;
+
+    const char *wanted = idx->pool + idx->target;
+    const char *dash = strchr(wanted, '-');
+    if (!dash || dash == wanted || !dash[1]) return 0;
+    TpSpan want_arch = {wanted, (uint32_t)(dash - wanted)};
+
+    /* Adopt text buffer into idx->pool up front (restored on fallback!). */
+    char *saved_pool = idx->pool;
+    uint32_t saved_pool_cap = idx->pool_cap, saved_target = idx->target, saved_pool_n = idx->pool_n;
+    size_t tail_cap = size + 4 + idx->pool_n + size / 8u + 4096u;
+    if (tail_cap >= UINT32_MAX) return 0;
+    char *adopted = realloc(base, tail_cap);
+    if (!adopted) return 0;
+    base = adopted;
+    *text_ptr = base;
+    uint32_t tbase = (uint32_t)(size + 4);
+    memcpy(base + tbase, saved_pool, saved_pool_n);
+    idx->pool = base;
+    idx->pool_cap = (uint32_t)tail_cap;
+    idx->target = tbase + saved_target;
+    idx->pool_n = tbase + saved_pool_n;
+
+    /* Pre-size syms array from byte length to avoid realloc churn. */
+    uint64_t est_syms = size / 48u + 64u;
+    if (est_syms > idx->sym_cap && est_syms < UINT32_MAX / 2) {
+        TiSymbol *ns = realloc(idx->syms, (size_t)est_syms * sizeof(TiSymbol));
+        if (ns) { idx->syms = ns; idx->sym_cap = (uint32_t)est_syms; }
+    }
+
+    size_t pos = 0;
+    uint32_t doc_idx = 0;
+    uint32_t first_dir = 0;
+    bool doc_added = false;
+    bool got_ver = false, got_targets = false, got_install = false;
+    TiDocument doc = {.version = 4, .current = TBD_VERSION(1, 0, 0), .compatibility = TBD_VERSION(1, 0, 0)};
+    char sel[64] = {0};
+    size_t sel_len = 0;
+    int best_rank = 0;
+    enum { SEC_NONE, SEC_REEXP, SEC_EXP, SEC_REEXPSYM, SEC_UNDEF, SEC_SKIP } sec = SEC_NONE;
+    bool grp_active = false, grp_has_targets = false;
+    uint32_t grp_scope = 0;
+    char cur_key[64];
+
+    for (;;) {
+        const char *end = base + size;
+        char *line = base + pos;
+        while (line < end && (*line == '\n' || *line == '\r')) line++;
+        if (line >= end) break;
+        char *ws = (char *)ys_skip_ws(line, end);
+        if (ws >= end) break;
+        if (*ws == '\n' || *ws == '\r' || *ws == '#') {
+            while (ws < end && *ws != '\n' && *ws != '\r') ws++;
+            pos = (size_t)(ws - base);
+            continue;
+        }
+        uint32_t indent = (uint32_t)(ws - line);
+        if (indent == 0 && (size_t)(end - ws) >= 3 &&
+            (!memcmp(ws, "...", 3) && (ws + 3 == end || ws[3] == '\n' || ws[3] == '\r' || ws[3] == ' ' || ws[3] == '\t'))) {
+            pos = (size_t)(ws + 3 - base);
+            char *ep = base + pos;
+            if (!ys_skip_line_end(&ep, end)) goto fallback;
+            pos = (size_t)(ep - base);
+            continue;
+        }
+        if (indent == 0 && (size_t)(end - ws) >= 3 && !memcmp(ws, "---", 3)) {
+            /* Finalize previous document if one is open. */
+            if (got_ver || got_targets || got_install) {
+                if (!got_ver || !got_targets || !got_install) goto fallback;
+                if (!doc_added) {
+                    if (ti_join_len(idx, NULL, 0, (TpSpan){sel, (uint32_t)sel_len}, &doc.target) != TBD_OK) goto fallback;
+                    base = idx->pool; *text_ptr = base; end = base + size;
+                    doc.first_symbol = idx->sym_n;
+                    doc.first_reexport = idx->reexport_n;
+                    if (idx->doc_n == idx->doc_cap) {
+                        TbdStatus st;
+                        TiDocument *nd = tp_grow(idx->docs, &idx->doc_cap, idx->doc_n + 1, sizeof(TiDocument), &st);
+                        if (!nd) goto fallback;
+                        idx->docs = nd;
+                    }
+                    idx->docs[idx->doc_n++] = doc;
+                }
+                if (ti_apply_directives(idx, doc_idx, first_dir) != TBD_OK) goto fallback;
+                idx->docs[doc_idx].symbol_count = idx->sym_n - idx->docs[doc_idx].first_symbol;
+                idx->docs[doc_idx].reexport_count = idx->reexport_n - idx->docs[doc_idx].first_reexport;
+                doc_idx = idx->doc_n;
+            }
+            /* Re-read ws after potential realloc */
+            pos = (size_t)(ws - line) + (size_t)(line - base);
+            ws = base + pos;
+            if ((size_t)(end - ws) < 13 || memcmp(ws, "--- !tapi-tbd", 13) != 0) goto fallback;
+            pos += 13;
+            if (pos + 3 <= size && !memcmp(base + pos, "-v4", 3)) pos += 3;
+            if (pos >= size || (base[pos] != ' ' && base[pos] != '\t' && base[pos] != '\n' && base[pos] != '\r')) goto fallback;
+            char *lp = base + pos;
+            if (!ys_skip_line_end(&lp, end)) goto fallback;
+            pos = (size_t)(lp - base);
+            first_dir = idx->dir_n;
+            doc_added = false;
+            got_ver = got_targets = got_install = false;
+            doc = (TiDocument){.version = 4, .current = TBD_VERSION(1, 0, 0), .compatibility = TBD_VERSION(1, 0, 0)};
+            sel_len = 0; best_rank = 0;
+            sec = SEC_NONE; grp_active = grp_has_targets = false; grp_scope = 0;
+            continue;
+        }
+
+        bool is_dash = (ws[0] == '-' && ws + 1 < end && (ws[1] == ' ' || ws[1] == '\t'));
+        if (indent == 0 && !is_dash) {
+            sec = SEC_NONE;
+            grp_active = false;
+            char *kp = ws;
+            while (kp < end && *kp != ':' && *kp != '\n' && *kp != '\r') kp++;
+            if (kp >= end || *kp != ':') goto fallback;
+            size_t klen = (size_t)(kp - ws);
+            while (klen && (ws[klen - 1] == ' ' || ws[klen - 1] == '\t')) klen--;
+            if (klen == 0 || klen >= sizeof(cur_key)) goto fallback;
+            memcpy(cur_key, ws, klen);
+            cur_key[klen] = 0;
+            char *vp = (char *)ys_skip_ws(kp + 1, end);
+
+            if (!strcmp(cur_key, "tbd-version")) {
+                uint32_t off = 0, len = 0;
+                if (!ys_read_scalar(&vp, end, &off, &len, base, false)) goto fallback;
+                uint32_t v = 0;
+                if (!tp_number((TpSpan){base + off, len}, UINT32_MAX, &v) || v != 4) goto fallback;
+                got_ver = true;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "targets")) {
+                size_t vpos = (size_t)(vp - base);
+                if (!ys_read_targets_list(&base, &vpos, size, want_arch, dash, NULL, 0, true, sel, &sel_len, &best_rank, NULL)) goto fallback;
+                *text_ptr = base; end = base + size;
+                if (best_rank == 0) goto fallback; /* let full parser return TBD_NO_TARGET cleanly */
+                got_targets = true;
+                vp = base + vpos;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "install-name")) {
+                uint32_t off = 0, len = 0;
+                if (!ys_read_scalar(&vp, end, &off, &len, base, false)) goto fallback;
+                base[off + len] = 0;
+                doc.install = off;
+                got_install = true;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "current-version")) {
+                uint32_t off = 0, len = 0;
+                if (!ys_read_scalar(&vp, end, &off, &len, base, false)) goto fallback;
+                if (!tp_version((TpSpan){base + off, len}, &doc.current)) goto fallback;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "compatibility-version")) {
+                uint32_t off = 0, len = 0;
+                if (!ys_read_scalar(&vp, end, &off, &len, base, false)) goto fallback;
+                if (!tp_version((TpSpan){base + off, len}, &doc.compatibility)) goto fallback;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "swift-abi-version")) {
+                uint32_t off = 0, len = 0;
+                if (!ys_read_scalar(&vp, end, &off, &len, base, false)) goto fallback;
+                if (!tp_number((TpSpan){base + off, len}, UINT32_MAX, &doc.swift_abi)) goto fallback;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "parent-umbrella")) {
+                goto fallback;
+            } else if (!strcmp(cur_key, "flags")) {
+                if (vp >= end || *vp != '[') goto fallback;
+                vp++;
+                vp = (char *)ys_skip_flow(vp, end);
+                while (vp < end && *vp != ']') {
+                    uint32_t off = 0, len = 0;
+                    if (!ys_read_scalar(&vp, end, &off, &len, base, true)) goto fallback;
+                    TpSpan fl = {base + off, len};
+                    if (tp_eq(fl, "flat_namespace")) doc.flags |= TBD_FLAT_NAMESPACE;
+                    else if (tp_eq(fl, "not_app_extension_safe")) doc.flags |= TBD_NOT_APP_EXTENSION_SAFE;
+                    else if (tp_eq(fl, "installapi")) doc.flags |= TBD_INSTALLAPI;
+                    else if (tp_eq(fl, "not_for_dyld_shared_cache") || tp_eq(fl, "not_for_shared_cache")) doc.flags |= TBD_NOT_FOR_SHARED_CACHE;
+                    else if (tp_eq(fl, "sim_support") || tp_eq(fl, "simulator_support")) doc.flags |= TBD_SIMULATOR_SUPPORT;
+                    vp = (char *)ys_skip_flow(vp, end);
+                    if (vp < end && *vp == ',') vp = (char *)ys_skip_flow(vp + 1, end);
+                    else if (vp < end && *vp != ']') goto fallback;
+                }
+                if (vp >= end || *vp != ']') goto fallback;
+                vp++;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "reexported-libraries")) {
+                sec = SEC_REEXP;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "exports")) {
+                sec = SEC_EXP; grp_scope = 0;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "reexports")) {
+                sec = SEC_REEXPSYM; grp_scope = TBD_REEXPORTED;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "undefineds")) {
+                sec = SEC_UNDEF; grp_scope = TBD_UNDEFINED;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else if (!strcmp(cur_key, "allowable-clients") || !strcmp(cur_key, "uuids")) {
+                sec = SEC_SKIP;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else {
+                goto fallback;
+            }
+            continue;
+        }
+
+        if (sec == SEC_SKIP) {
+            char *nl = memchr(ws, '\n', (size_t)(end - ws));
+            pos = nl ? (size_t)(nl + 1 - base) : size;
+            continue;
+        }
+        if (sec == SEC_NONE) goto fallback;
+        if (!got_ver || !got_targets || !got_install) goto fallback;
+        if (!doc_added) {
+            size_t ws_rel = (size_t)(ws - base);
+            if (ti_join_len(idx, NULL, 0, (TpSpan){sel, (uint32_t)sel_len}, &doc.target) != TBD_OK) goto fallback;
+            base = idx->pool; *text_ptr = base; end = base + size;
+            ws = base + ws_rel;
+            doc.first_symbol = idx->sym_n;
+            doc.first_reexport = idx->reexport_n;
+            if (idx->doc_n == idx->doc_cap) {
+                TbdStatus st;
+                TiDocument *nd = tp_grow(idx->docs, &idx->doc_cap, idx->doc_n + 1, sizeof(TiDocument), &st);
+                if (!nd) goto fallback;
+                idx->docs = nd;
+            }
+            idx->docs[idx->doc_n++] = doc;
+            doc_added = true;
+        }
+        if (is_dash) {
+            grp_active = false;
+            grp_has_targets = false;
+            ws = (char *)ys_skip_ws(ws + 1, end);
+        }
+        char *kp = ws;
+        while (kp < end && *kp != ':' && *kp != '\n' && *kp != '\r') kp++;
+        if (kp >= end || *kp != ':') goto fallback;
+        size_t klen = (size_t)(kp - ws);
+        while (klen && (ws[klen - 1] == ' ' || ws[klen - 1] == '\t')) klen--;
+        if (klen == 0 || klen >= sizeof(cur_key)) goto fallback;
+        memcpy(cur_key, ws, klen);
+        cur_key[klen] = 0;
+        char *vp = (char *)ys_skip_ws(kp + 1, end);
+        size_t vpos = (size_t)(vp - base);
+
+        if (!strcmp(cur_key, "targets")) {
+            if (!ys_read_targets_list(&base, &vpos, size, want_arch, dash, sel, sel_len, false, NULL, NULL, NULL, &grp_active)) goto fallback;
+            *text_ptr = base; end = base + size;
+            grp_has_targets = true;
+            vp = base + vpos;
+            if (!ys_skip_line_end(&vp, end)) goto fallback;
+            pos = (size_t)(vp - base);
+        } else if (sec == SEC_REEXP) {
+            if (!strcmp(cur_key, "libraries")) {
+                if (!grp_has_targets) goto fallback;
+                if (!ys_emit_flow_list(idx, &base, &vpos, size, doc_idx, 0, NULL, 0, true, grp_active)) goto fallback;
+                *text_ptr = base; end = base + size;
+                vp = base + vpos;
+                if (!ys_skip_line_end(&vp, end)) goto fallback;
+                pos = (size_t)(vp - base);
+            } else {
+                goto fallback;
+            }
+        } else {
+            if (!grp_has_targets) goto fallback;
+            uint32_t fl = grp_scope;
+            const char *pfx = NULL;
+            size_t pfx_len = 0;
+            bool is_reexp = false;
+            if (!strcmp(cur_key, "symbols")) {
+            } else if (!strcmp(cur_key, "weak-symbols")) {
+                fl |= (grp_scope & TBD_UNDEFINED) ? TBD_WEAK_REF : TBD_WEAK_DEF;
+            } else if (!strcmp(cur_key, "weak-def-symbols")) {
+                fl |= TBD_WEAK_DEF;
+            } else if (!strcmp(cur_key, "weak-ref-symbols")) {
+                fl |= TBD_WEAK_REF | TBD_UNDEFINED;
+            } else if (!strcmp(cur_key, "thread-local-symbols")) {
+                fl |= TBD_THREAD_LOCAL;
+            } else if (!strcmp(cur_key, "objc-classes")) {
+                fl |= TBD_OBJC_CLASS; pfx = "_OBJC_CLASS_$_"; pfx_len = 14;
+            } else if (!strcmp(cur_key, "objc-ivars")) {
+                fl |= TBD_OBJC_IVAR; pfx = "_OBJC_IVAR_$_"; pfx_len = 13;
+            } else if (!strcmp(cur_key, "re-exports")) {
+                is_reexp = true;
+            } else {
+                goto fallback; /* objc-eh-types or unknown key */
+            }
+            if (!ys_emit_flow_list(idx, &base, &vpos, size, doc_idx, fl, pfx, pfx_len, is_reexp, grp_active)) goto fallback;
+            *text_ptr = base; end = base + size;
+            vp = base + vpos;
+            if (!ys_skip_line_end(&vp, end)) goto fallback;
+            pos = (size_t)(vp - base);
+        }
+    }
+    if (!got_ver || !got_targets || !got_install) goto fallback;
+    if (!doc_added) {
+        if (ti_join_len(idx, NULL, 0, (TpSpan){sel, (uint32_t)sel_len}, &doc.target) != TBD_OK) goto fallback;
+        base = idx->pool; *text_ptr = base;
+        doc.first_symbol = idx->sym_n;
+        doc.first_reexport = idx->reexport_n;
+        if (idx->doc_n == idx->doc_cap) {
+            TbdStatus st;
+            TiDocument *nd = tp_grow(idx->docs, &idx->doc_cap, idx->doc_n + 1, sizeof(TiDocument), &st);
+            if (!nd) goto fallback;
+            idx->docs = nd;
+        }
+        idx->docs[idx->doc_n++] = doc;
+    }
+    if (ti_apply_directives(idx, doc_idx, first_dir) != TBD_OK) goto fallback;
+    idx->docs[doc_idx].symbol_count = idx->sym_n - idx->docs[doc_idx].first_symbol;
+    idx->docs[doc_idx].reexport_count = idx->reexport_n - idx->docs[doc_idx].first_reexport;
+    free(saved_pool);
+    *text_ptr = NULL;
+    return 1;
+
+fallback:
+    if (orig_data) memcpy(base, orig_data, size);
+    idx->pool = saved_pool;
+    idx->pool_cap = saved_pool_cap;
+    idx->target = saved_target;
+    idx->pool_n = saved_pool_n;
+    idx->doc_n = 0;
+    idx->sym_n = 0;
+    idx->dir_n = 0;
+    idx->reexport_n = 0;
+    *text_ptr = base;
+    return 0;
+}
+
 /* The parsers decode strings in place and keep offsets into this buffer. */
-static TbdStatus tf_parse(TbdIndex *idx, char *text, size_t size, size_t *error_offset) {
+static TbdStatus tf_parse(TbdIndex *idx, char **text_ptr, const void *orig_data, size_t size, size_t *error_offset, bool can_adopt) {
+    char *text = *text_ptr;
     memset(text + size, 0, 4);
     const char *nul = memchr(text, 0, size);
     if (nul) {
@@ -1662,7 +2300,21 @@ static TbdStatus tf_parse(TbdIndex *idx, char *text, size_t size, size_t *error_
         return TBD_INVALID_FORMAT;
     }
 
+    if (can_adopt && orig_data && idx->skip_index && !idx->doc_n && !idx->sym_n &&
+        !idx->dir_n && !idx->reexport_n && size >= 512 &&
+        tbd_stream_yaml4(idx, text_ptr, orig_data, size) == 1) {
+        return TBD_OK;
+    }
+    text = *text_ptr;
     TpParse p = {.text = text, .size = (uint32_t)size};
+    if (size >= 1024) {
+        size_t est_nodes = size / 24;
+        if (est_nodes < 64) est_nodes = 64;
+        if (est_nodes < UINT32_MAX / 2) {
+            p.nodes = malloc(est_nodes * sizeof(TpNode));
+            if (p.nodes) p.cap = (uint32_t)est_nodes;
+        }
+    }
     uint32_t first = size >= 3 && !memcmp(text, "\xef\xbb\xbf", 3) ? 3 : 0;
     tj_skip(&p, &first);
     bool parsed = text[first] == '{' ? tp_json(&p) : tp_yaml(&p);
@@ -1672,15 +2324,61 @@ static TbdStatus tf_parse(TbdIndex *idx, char *text, size_t size, size_t *error_
          * Publish new symbols to the hash table after all documents succeed. */
         uint32_t pool = idx->pool_n, docs = idx->doc_n, symbols = idx->sym_n;
         uint32_t dirs = idx->dir_n, reexports = idx->reexport_n;
-        status = ti_documents(idx, &p);
-        if (status == TBD_OK) status = ti_index_from(idx, symbols);
+        bool zero_copy = can_adopt && idx->skip_index && !idx->doc_n && !idx->sym_n &&
+                         !idx->dir_n && !idx->reexport_n && size >= 1024 &&
+                         (uint64_t)size + idx->pool_n + 64u < UINT32_MAX;
+        char *saved_pool = NULL;
+        uint32_t saved_pool_cap = 0, saved_target = idx->target;
+        if (zero_copy) {
+            size_t tail_cap = size + 4 + idx->pool_n + size / 8u + 4096u;
+            char *adopted = realloc(text, tail_cap);
+            if (!adopted) { zero_copy = false; }
+            else {
+                text = adopted;
+                *text_ptr = text;
+                p.text = text;
+                saved_pool = idx->pool;
+                saved_pool_cap = idx->pool_cap;
+                uint32_t base = (uint32_t)(size + 4);
+                memcpy(text + base, saved_pool, idx->pool_n);
+                idx->pool = text;
+                idx->pool_cap = (uint32_t)tail_cap;
+                idx->target = base + saved_target;
+                idx->pool_n = base + pool;
+            }
+        } else if (size >= 1024) {
+            uint64_t est_pool = (uint64_t)idx->pool_n + (size * 3u) / 4u + 64u;
+            if (est_pool > idx->pool_cap && est_pool < UINT32_MAX) {
+                char *np = realloc(idx->pool, (size_t)est_pool);
+                if (np) { idx->pool = np; idx->pool_cap = (uint32_t)est_pool; }
+            }
+        }
+        if (size >= 1024) {
+            uint64_t est_syms = (uint64_t)idx->sym_n + size / 64u + 64u;
+            if (est_syms > idx->sym_cap && est_syms < UINT32_MAX / 2) {
+                TiSymbol *ns = realloc(idx->syms, (size_t)est_syms * sizeof(TiSymbol));
+                if (ns) { idx->syms = ns; idx->sym_cap = (uint32_t)est_syms; }
+            }
+        }
+        status = ti_documents(idx, &p, zero_copy);
+        if (status == TBD_OK && !idx->skip_index) status = ti_index_from(idx, symbols);
         if (status != TBD_OK) {
+            if (zero_copy) {
+                idx->pool = saved_pool;
+                idx->pool_cap = saved_pool_cap;
+                idx->target = saved_target;
+            }
             idx->pool_n = pool;
             idx->doc_n = docs;
             idx->sym_n = symbols;
             idx->dir_n = dirs;
             idx->reexport_n = reexports;
+        } else if (zero_copy) {
+            free(saved_pool);
+            *text_ptr = NULL;
         }
+        /* Keep *text_ptr synced if ti_join_len_p reallocated while failing. */
+        if (zero_copy && status != TBD_OK) *text_ptr = p.text;
     } else if (status == TBD_OK) {
         status = TBD_INVALID_FORMAT;
     }
@@ -1697,7 +2395,7 @@ TbdStatus tbd_parse(TbdIndex *idx, const void *data, size_t size, size_t *error_
     char *text = malloc(size + 4);
     if (!text) return TBD_NO_MEMORY;
     memcpy(text, data, size);
-    TbdStatus status = tf_parse(idx, text, size, error_offset);
+    TbdStatus status = tf_parse(idx, &text, data, size, error_offset, true);
     free(text);
     return status;
 }
@@ -1725,7 +2423,7 @@ TbdStatus tbd_parse_file(TbdIndex *idx, const char *path, size_t *error_offset) 
     size_t size = 0;
     TbdStatus status = tf_read(file, &text, &size);
     if (fclose(file) && status == TBD_OK) status = TBD_IO_ERROR;
-    if (status == TBD_OK) status = tf_parse(idx, text, size, error_offset);
+    if (status == TBD_OK) status = tf_parse(idx, &text, NULL, size, error_offset, true);
     free(text);
     return status;
 }
