@@ -59,6 +59,7 @@ static void load_one(SdkBuild *b, SdkModuleId m, uint32_t kind, bool (*one)(SdkB
     const char *why = b->error[0] ? b->error : "no reason given";
     if (b->allow_missing) {
         b->modules[m].info.flags &= ~kind;
+        fprintf(stderr, "left out (%s): %s: %s\n", kind == SDK_MOD_SWIFT ? "swift" : "clang", name, why);
         sdk_build_report(b, m, kind == SDK_MOD_SWIFT ? "left out: swift" : "left out: clang", name, why);
         left_out++;
     } else {

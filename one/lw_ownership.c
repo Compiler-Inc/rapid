@@ -414,8 +414,29 @@ static void open_overwrite(Open *o, IrInst *i) {
     ir_remove(i);
 }
 
+static bool runs_client_deinit(Open *o, const Ty *t) {
+    if (!ty_is(t, TY_NOMINAL) || can_copy(o, t)) return false;
+    const Dcl *deinit = own_deinit(o, t);
+    if (deinit) return dcl_reach(o->m->cx, deinit) == DCL_CLIENT;
+    const Dcl *d = ty_decl(t);
+    if (!d || d->kind != DCL_STRUCT || (d->flags & (DCL_F_RESILIENT | DCL_F_RAW_LAYOUT))) return false;
+    OneCx *cx = o->m->cx;
+    DclList fields;
+    if (!dcl_fields(cx, d, &fields)) return false;
+    for (uint32_t i = 0; i < fields.count; i++) {
+        const Dcl *field = fields.items[i];
+        const Ty *held = ir_held_type(cx, t, field, o->f->generics);
+        if (ty_known(held)) held = tl_lower(cx, held, tl_of_decl(cx, field));
+        if (ty_known(held) && runs_client_deinit(o, held)) return true;
+    }
+    return false;
+}
+
+static void destroy_client_addr(Open *o, IrValue *v);
+
 /* Destroy every stored field of an address-only struct whose own deinit is already running. */
 static void destroy_fields_addr(Open *o, IrValue *v) {
+    if (ty_is(v->ty, TY_NOMINAL) && ty_decl(v->ty) && (ty_decl(v->ty)->flags & DCL_F_RAW_LAYOUT)) return;
     OneCx *cx = o->m->cx;
     DclList fields;
     if (!ty_is(v->ty, TY_NOMINAL) || !ty_decl(v->ty) || ty_decl(v->ty)->kind != DCL_STRUCT ||
@@ -434,10 +455,18 @@ static void destroy_fields_addr(Open *o, IrValue *v) {
         IrValue *addr = put(o, IR_STRUCT_ELEMENT_ADDR_OP, &v, 1, &(IrAttrs){.decl = d})->results[0];
         if (!is.copyable && !is.address_only && runs_deinit(o, held)) {
             destroy(o, put(o, IR_LOAD_OP, &addr, 1, &(IrAttrs){.flags = IR_F_TAKE})->results[0]);
+        } else if (is.address_only && runs_client_deinit(o, held)) {
+            destroy_client_addr(o, addr);
         } else if (o->ok) {
             put(o, IR_DESTROY_ADDR_OP, &addr, 1, NULL);
         }
     }
+}
+
+static void destroy_client_addr(Open *o, IrValue *v) {
+    const Dcl *deinit = own_deinit(o, v->ty);
+    if (deinit) { call_deinit(o, deinit, v); return; }
+    destroy_fields_addr(o, v);
 }
 
 /* A value behind an address goes the way of an object, if it may be one. */
@@ -454,6 +483,11 @@ static void open_one(Open *o, IrInst *i) {
     const bool in_deinit = v->def && v->def->op == IR_DROP_DEINIT_OP;
     if (in_deinit && v->is_addr) {
         destroy_fields_addr(o, v);
+        ir_remove(i);
+        return;
+    }
+    if (v->is_addr && tl_class(o->m->cx, v->ty, o->f->generics).address_only && runs_client_deinit(o, v->ty)) {
+        destroy_client_addr(o, v);
         ir_remove(i);
         return;
     }

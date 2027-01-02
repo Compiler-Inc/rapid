@@ -83,10 +83,10 @@ static bool has_flag(StrView flags, const char *flag, const char *value) {
 
 /* ---- Conditions of #if ---- */
 
-typedef struct Version { uint32_t part[3]; } Version;
+typedef struct Version { uint32_t part[6]; } Version;
 
 static int compare_versions(Version a, Version b) {
-    for (int i = 0; i < 3; i++) if (a.part[i] != b.part[i]) return a.part[i] < b.part[i] ? -1 : 1;
+    for (int i = 0; i < 6; i++) if (a.part[i] != b.part[i]) return a.part[i] < b.part[i] ? -1 : 1;
     return 0;
 }
 
@@ -95,7 +95,7 @@ static bool read_version(StrView s, Version *v) {
     uint32_t n = 0, digits = 0;
     for (uint32_t i = 0; i < s.len; i++) {
         if (s.ptr[i] == '.') {
-            if (!digits || ++n > 2) return false;
+            if (!digits || ++n > 5) return false;
             digits = 0;
         } else if (s.ptr[i] >= '0' && s.ptr[i] <= '9' && v->part[n] < 100000000u) {
             v->part[n] = v->part[n] * 10 + (uint32_t)(s.ptr[i] - '0');
@@ -105,6 +105,13 @@ static bool read_version(StrView s, Version *v) {
         }
     }
     return digits > 0;
+}
+
+static Version compiler_version(const Loader *l) {
+    StrView ver = flag_value(l->flags, "-interface-compiler-version");
+    Version v;
+    if (ver.len && read_version(ver, &v)) return v;
+    return (Version){{ COMPILER_MAJOR, COMPILER_MINOR, COMPILER_PATCH }};
 }
 
 /* `>=5.3` or `<6`, against what we are. */
@@ -125,7 +132,8 @@ static Version language_version(const Loader *l) {
     if (!mode.len) mode = flag_value(l->flags, "-swift-version");
     if (sv_eq_cstr(mode, "4") || sv_eq_cstr(mode, "4.2")) return (Version){{ 4, 2, 0 }};
     if (mode.len == 0 || mode.ptr[0] == '5') return (Version){{ 5, 10, 0 }};
-    return (Version){{ COMPILER_MAJOR, COMPILER_MINOR, 0 }};
+    Version cv = compiler_version(l);
+    return (Version){{ cv.part[0], cv.part[1], 0 }};
 }
 
 /* Features that are on without a flag, off unless a flag turns them on, and never on here. */
@@ -178,13 +186,44 @@ static bool call_condition(Loader *l, const AstExpr *e) {
     const AstExpr *callee = e->as.call.callee, *arg = e->as.call.arg_count ? e->as.call.args[0].value : NULL;
     if (callee->kind != EXPR_IDENT || !arg) { problem(l, e->loc.offset, "test in #if"); return false; }
     StrView fn = callee->as.ident.name;
-    if (sv_eq_cstr(fn, "compiler"))
-        return version_test(l, arg, (Version){{ COMPILER_MAJOR, COMPILER_MINOR, COMPILER_PATCH }});
+    if (sv_eq_cstr(fn, "compiler")) return version_test(l, arg, compiler_version(l));
     if (sv_eq_cstr(fn, "swift")) return version_test(l, arg, language_version(l));
     if (!sv_eq_cstr(fn, "canImport")) return platform_test(l, fn, arg);
-    if (e->as.call.arg_count != 1) { problem(l, e->loc.offset, "version in canImport"); return false; }
-    while (arg->kind == EXPR_MEMBER && arg->as.member.base) arg = arg->as.member.base;
-    return arg->kind == EXPR_IDENT && sdk_build_find_module(l->b, arg->as.ident.name) != SDK_NONE;
+    if (e->as.call.arg_count == 1) {
+        while (arg->kind == EXPR_MEMBER && arg->as.member.base) arg = arg->as.member.base;
+        return arg->kind == EXPR_IDENT && sdk_build_find_module(l->b, arg->as.ident.name) != SDK_NONE;
+    }
+    if (e->as.call.arg_count != 2) { problem(l, e->loc.offset, "version in canImport"); return false; }
+    StrView label = e->as.call.args[1].label;
+    bool underlying = sv_eq_cstr(label, "_underlyingVersion");
+    if (!underlying && !sv_eq_cstr(label, "_version")) { problem(l, e->loc.offset, "version in canImport"); return false; }
+    const AstExpr *vexpr = e->as.call.args[1].value;
+    Version want;
+    bool parsed = false;
+    if (vexpr && vexpr->kind == EXPR_STRING && vexpr->as.lit.len >= 2 &&
+        vexpr->as.lit.ptr[0] == '"' && vexpr->as.lit.ptr[vexpr->as.lit.len - 1] == '"') {
+        parsed = read_version(sv_make(vexpr->as.lit.ptr + 1, vexpr->as.lit.len - 2), &want);
+    } else if (vexpr) {
+        const AstExpr *first = vexpr;
+        while (first->kind == EXPR_MEMBER && first->as.member.base) first = first->as.member.base;
+        uint32_t start = first->loc.offset, end = start;
+        while (end < l->text.len && (l->text.ptr[end] == '.' || (l->text.ptr[end] >= '0' && l->text.ptr[end] <= '9'))) end++;
+        parsed = read_version(sv_make(l->text.ptr + start, end - start), &want);
+    }
+    if (!parsed) { problem(l, vexpr ? vexpr->loc.offset : e->loc.offset, "version in canImport"); return false; }
+    bool is_sub = arg->kind == EXPR_MEMBER;
+    const AstExpr *top = arg;
+    while (top->kind == EXPR_MEMBER && top->as.member.base) top = top->as.member.base;
+    if (top->kind != EXPR_IDENT) { problem(l, e->loc.offset, "version in canImport"); return false; }
+    SdkModuleId id = sdk_build_find_module(l->b, top->as.ident.name);
+    if (id == SDK_NONE) return false;
+    if (!underlying && !is_sub && l->b->modules[id].interface_flags) {
+        StrView ver = flag_value(sv_from_cstr(l->b->modules[id].interface_flags), "-user-module-version");
+        Version have;
+        if (ver.len && read_version(ver, &have)) return compare_versions(have, want) >= 0;
+    }
+    problem(l, e->loc.offset, "version in canImport");
+    return false;
 }
 
 static bool condition(Loader *l, const AstExpr *e) {
