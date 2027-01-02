@@ -91,6 +91,7 @@ typedef struct Solver {
     bool unknown;
     bool member_unknown;           /* true while s->unknown came only from absent implicit members */
     bool boxing;                   /* the type that is tried is a box and comes from the context */
+    bool retried;                  /* guarded single retry after committing a known operand binds a closure param */
 } Solver;
 
 /* ---- The operators of the image ---- */
@@ -2778,6 +2779,55 @@ static TcType *answer(Solver *s, Node *n, TcType *expected, const AstDecl **sele
         else n->side[0]->target = false;
     }
     if (unknown) {
+        /* When one operand of a binary operator is untyped only because it uses a shorthand
+         * closure parameter whose type the other operand determines (e.g.
+         * `AsyncSpec(token: $0) != nil || $0.text == "async"`), commit the known side first
+         * and re-solve once so the untyped side sees the inferred parameter type. */
+        if (!s->retried && n->arity == 2) {
+            bool u0 = n->side[0]->untyped || (n->side[0]->kind == NODE_OPERATOR && n->side[0]->count &&
+                      n->side[0]->choices[0].unknown);
+            bool u1 = n->side[1]->untyped || (n->side[1]->kind == NODE_OPERATOR && n->side[1]->count &&
+                      n->side[1]->choices[0].unknown);
+            if (!u0 && n->side[0]->kind == NODE_OPERATOR) {
+                for (uint32_t k = 0; k < n->side[0]->arity; ++k) u0 |= n->side[0]->side[k]->untyped;
+            }
+            if (!u1 && n->side[1]->kind == NODE_OPERATOR) {
+                for (uint32_t k = 0; k < n->side[1]->arity; ++k) u1 |= n->side[1]->side[k]->untyped;
+            }
+            if (u0 != u1) {
+                uint32_t known = u0 ? 1u : 0u;
+                Node *ks = n->side[known];
+                if (!ks->failed && (ks->kind == NODE_VALUE || (ks->kind == NODE_OPERATOR && c->pick[known] != NOWHERE))) {
+                    uint32_t mark = tc_trail_mark(ctx);
+                    bool sav_s = ctx->silent;
+                    if (ctx->silent) {
+                        /* Bind closure params via a lightweight silent check of the known operand. */
+                        (void)tc_check_expr(ctx, ks->expr, c->want[known], ks->target);
+                    } else {
+                        commit(s, ks, c->pick[known], c->want[known]);
+                    }
+                    Solver s2 = *s;
+                    s2.retried = true;
+                    s2.unknown = false;
+                    s2.member_unknown = false;
+                    Node *n2 = new_node(&s2, n->expr, n->depth);
+                    solve(&s2, n2);
+                    leave_out_lacking(&s2, n2);
+                    bool unk2 = false, amb2 = false;
+                    uint32_t pick2 = contextual ? choose(&s2, n2, want, &unk2, &amb2) : NOWHERE;
+                    if (pick2 == NOWHERE) {
+                        unk2 = amb2 = false;
+                        pick2 = choose(&s2, n2, NULL, &unk2, &amb2);
+                    }
+                    if (!n2->failed && pick2 != NOWHERE && !unk2 && !amb2) {
+                        ctx->silent = sav_s;
+                        return answer(&s2, n2, expected, selected);
+                    }
+                    tc_trail_rollback(ctx, mark);
+                    ctx->silent = sav_s;
+                }
+            }
+        }
         for (uint32_t i = 0; i < n->arity; ++i)
             if (n->side[i]->kind == NODE_VALUE) (void)tc_check_expr(ctx, n->side[i]->expr, NULL, n->side[i]->target);
         return tc_mk_unknown(ctx);
