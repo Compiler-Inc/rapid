@@ -4,6 +4,7 @@
 # Usage:
 #   scripts/ci-gate.sh [--jobs N] [--allow-dirty] [--skip-corpus]
 #                      [--corpus-only] [--shard K/N] [--baseline PATH]
+#                      [--fast] [--p42-only]
 #
 # Stages:
 #   1. Build all toolchain binaries (make all)
@@ -28,6 +29,8 @@ JOBS="$DEFAULT_JOBS"
 ALLOW_DIRTY=0
 SKIP_CORPUS=0
 CORPUS_ONLY=0
+FAST=0
+P42_ONLY=0
 SHARD=""
 BASELINE=""
 
@@ -37,6 +40,8 @@ while [ $# -gt 0 ]; do
         --allow-dirty) ALLOW_DIRTY=1; shift ;;
         --skip-corpus) SKIP_CORPUS=1; shift ;;
         --corpus-only) CORPUS_ONLY=1; shift ;;
+        --fast) FAST=1; shift ;;
+        --p42-only) P42_ONLY=1; shift ;;
         --shard) SHARD="${2:?missing value for --shard}"; shift 2 ;;
         --baseline) BASELINE="${2:?missing value for --baseline}"; shift 2 ;;
         -h|--help)
@@ -69,11 +74,22 @@ if [ -z "$BASELINE" ]; then
     BASELINE="scripts/corpus-known-refusals.txt"
 fi
 
-echo "[ci-gate] root=$REPO_ROOT jobs=$JOBS mem=${RAPIDC_MAX_MEM_MB}MB sec=${RAPIDC_MAX_SEC}s${SHARD:+ shard=$SHARD} baseline=$BASELINE"
+MODE_LABEL=""
+if [ "$FAST" -eq 1 ]; then MODE_LABEL=" mode=fast"; fi
+if [ "$P42_ONLY" -eq 1 ]; then MODE_LABEL=" mode=p42-only"; fi
+echo "[ci-gate] root=$REPO_ROOT jobs=$JOBS mem=${RAPIDC_MAX_MEM_MB}MB sec=${RAPIDC_MAX_SEC}s${SHARD:+ shard=$SHARD}${MODE_LABEL} baseline=$BASELINE"
 
 if [ "$ALLOW_DIRTY" -eq 0 ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "ci-gate.sh: working tree has uncommitted tracked changes (pass --allow-dirty to override)" >&2
     exit 1
+fi
+
+if [ "$P42_ONLY" -eq 1 ]; then
+    echo "[p42] Building and running build/obj/tests/one/P42/test_all ..."
+    make -j"$JOBS" build/obj/tests/one/P42/test_all
+    ./build/obj/tests/one/P42/test_all
+    echo "[ci-gate] PASS"
+    exit 0
 fi
 
 if [ "$CORPUS_ONLY" -eq 0 ]; then
@@ -85,7 +101,7 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
     P42_BIN="build/obj/tests/one/P42/test_all"
     P42_PID=""
     P42_LOG=""
-    if [ "$JOBS" -ge 2 ] && [ -x "$P42_BIN" ]; then
+    if [ "$FAST" -eq 0 ] && [ "$JOBS" -ge 2 ] && [ -x "$P42_BIN" ]; then
         P42_LOG="/tmp/rapid-gate-p42-$$.log"
         echo "  -> $P42_BIN (parallel)"
         "$P42_BIN" >"$P42_LOG" 2>&1 &
@@ -93,7 +109,7 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
     fi
     for bin in build/obj/tests/one/*/test_all; do
         if [ -x "$bin" ]; then
-            if [ -n "$P42_PID" ] && [ "$bin" = "$P42_BIN" ]; then continue; fi
+            if [ "$bin" = "$P42_BIN" ] && { [ "$FAST" -eq 1 ] || [ -n "$P42_PID" ]; }; then continue; fi
             echo "  -> $bin"
             "$bin"
         fi
@@ -138,6 +154,7 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
     fi
 
     SHARD_FEATURES=()
+    SMOKE_CASES=()
     if [ "$SHARD_COUNT" -gt 0 ]; then
         IDX=0
         while IFS= read -r dir; do
@@ -152,6 +169,18 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
             exit 2
         fi
         echo "  shard features (${#SHARD_FEATURES[@]}): ${SHARD_FEATURES[*]}"
+    elif [ "$FAST" -eq 1 ]; then
+        while IFS= read -r line; do
+            case "$line" in
+                ""|\#*) continue ;;
+                *) SMOKE_CASES+=("$line") ;;
+            esac
+        done < scripts/corpus-smoke-cases.txt
+        if [ "${#SMOKE_CASES[@]}" -eq 0 ]; then
+            echo "ci-gate.sh: smoke corpus list is empty" >&2
+            exit 2
+        fi
+        echo "  smoke cases (${#SMOKE_CASES[@]})"
     fi
 
     RUNNER="/tmp/rapid-gate-full-programs-$$"
@@ -169,6 +198,8 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
     fi
     if [ "${#SHARD_FEATURES[@]}" -gt 0 ]; then
         CORPUS_ARGS+=("${SHARD_FEATURES[@]}")
+    elif [ "${#SMOKE_CASES[@]}" -gt 0 ]; then
+        CORPUS_ARGS+=("${SMOKE_CASES[@]}")
     fi
     CORPUS_RC=0
     "$RUNNER" "${CORPUS_ARGS[@]}" >"$CORPUS_LOG" 2>&1 || CORPUS_RC=$?
@@ -177,13 +208,22 @@ if [ "$SKIP_CORPUS" -eq 0 ]; then
         echo "ci-gate.sh: full_programs aborted with exit code $CORPUS_RC" >&2
         exit "$CORPUS_RC"
     fi
-    python3 - "$CORPUS_LOG" "$BASELINE" "$SHARD_COUNT" "${SHARD_FEATURES[@]+"${SHARD_FEATURES[@]}"}" <<'PY'
+    if [ "${#SMOKE_CASES[@]}" -gt 0 ]; then
+        FILTER_MODE="smoke"
+        FILTER_ITEMS=("${SMOKE_CASES[@]}")
+    else
+        FILTER_MODE="shard"
+        FILTER_ITEMS=("${SHARD_FEATURES[@]+"${SHARD_FEATURES[@]}"}")
+    fi
+    python3 - "$CORPUS_LOG" "$BASELINE" "$SHARD_COUNT" "$FILTER_MODE" "${FILTER_ITEMS[@]+"${FILTER_ITEMS[@]}"}" <<'PY'
 import re, sys
 from pathlib import Path
 
 log_path, base_path = Path(sys.argv[1]), Path(sys.argv[2])
 shard_count = int(sys.argv[3])
-shard_features = set(sys.argv[4:])
+filter_mode = sys.argv[4]
+filter_items = set(sys.argv[5:])
+is_smoke = filter_mode == "smoke"
 text = log_path.read_text(errors="replace")
 lines = text.splitlines()
 
@@ -252,13 +292,15 @@ else:
             errors.append(f"PROGRAMS {k}={programs.get(k)} (expected 0)")
     executed = int(programs.get("executed", 0))
     passed = int(programs.get("passed", 0))
-    min_exec = max(1, 1000 // shard_count) if shard_count > 0 else 2000
+    min_exec = max(1, len(filter_items) - 5) if is_smoke else (max(1, 1000 // shard_count) if shard_count > 0 else 2000)
     if executed < min_exec or passed != executed:
         errors.append(f"PROGRAMS passed={passed} executed={executed} (expected >= {min_exec} and all passing)")
 
 known = {l.strip() for l in base_path.read_text().splitlines() if l.strip() and not l.strip().startswith("#")}
-if shard_features:
-    known = {c for c in known if c.split("/", 1)[0] in shard_features}
+if is_smoke:
+    known = {c for c in known if c in filter_items}
+elif filter_items:
+    known = {c for c in known if c.split("/", 1)[0] in filter_items}
 
 new_refusals = sorted(actual_refused - known)
 fixed_refusals = sorted(known - actual_refused)
