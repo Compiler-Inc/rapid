@@ -3621,6 +3621,14 @@ static bool rg_archive_c_target(RgGraph *g, RgCTarget *ct, const char *obj_dir, 
     return true;
 }
 
+static unsigned rg_host_cpus(void) {
+    long n = sysconf(_SC_NPROCESSORS_ONLN);
+    if (n <= 0) return 8;
+    if (n < 2) return 2;
+    if (n > 64) return 64;
+    return (unsigned)n;
+}
+
 static void *rg_run_c_track(void *arg) {
     RgGraph *g = arg;
     double t0 = rb_now();
@@ -3757,7 +3765,7 @@ static void *rg_run_c_track(void *arg) {
         }
     }
 
-    size_t max_c = g->o.c_jobs ? g->o.c_jobs : 12;
+    size_t max_c = g->o.c_jobs ? g->o.c_jobs : rg_host_cpus();
     RgCRun *runs = calloc(max_c, sizeof(*runs));
     if (!runs) { rg_set_error(g, "out of memory"); goto cleanup; }
     size_t nrun = 0, next = 0;
@@ -4142,8 +4150,8 @@ static void rg_run_swift_dag(RgGraph *g) {
     }
 
     size_t n = g->sw_count;
-    size_t max_procs = g->o.max_procs ? g->o.max_procs : 6;
-    unsigned budget = g->o.budget ? g->o.budget : 16;
+    size_t max_procs = g->o.max_procs ? g->o.max_procs : rg_host_cpus();
+    unsigned budget = g->o.budget ? g->o.budget : rg_host_cpus();
     RgSwRun *runs = calloc(max_procs, sizeof(*runs));
     size_t *ready = calloc(n, sizeof(*ready));
     if (!runs || !ready) {
@@ -4277,24 +4285,31 @@ static void rg_run_swift_dag(RgGraph *g) {
             unsigned active_j = 0;
             for (size_t i = 0; i < nrun; ++i) active_j += runs[i].j;
             int avail = (int)budget - (int)active_j;
-            if (nrun > 0 && avail < 2) break;
+            if (nrun > 0 && avail < 1) break;
             size_t slots = max_procs - nrun;
             size_t left = nready - rpos;
-            unsigned j = 2;
-            if (left == 1 && nrun == 0) {
-                j = budget < 12 ? budget : 12;
-                if (j < 1) j = 1;
-            } else if (nrun == 0) {
-                size_t div = left < slots ? left : slots;
-                unsigned q = (unsigned)(budget / div);
-                j = q < 2 ? 2 : (q > 8 ? 8 : q);
+            size_t win = left < slots ? left : slots;
+            size_t ti = ready[rpos];
+            const RgSwTarget *st_sel = &g->sw_targets[ti];
+            unsigned j = 1;
+            if (win == 1 && nrun == 0) {
+                j = budget;
             } else {
-                size_t div = left < slots ? left : slots;
-                int eff = avail < 2 ? 2 : avail;
-                unsigned q = (unsigned)((size_t)eff / div);
-                j = q < 2 ? 2 : (q > 6 ? 6 : q);
+                unsigned long long w_me = (unsigned long long)(st_sel->src_count > 0 ? st_sel->src_count : 1) * (st_sel->down_depth > 0 ? 2ULL : 1ULL);
+                unsigned long long w_sum = 0;
+                for (size_t k = 0; k < win; ++k) {
+                    const RgSwTarget *wk = &g->sw_targets[ready[rpos + k]];
+                    w_sum += (unsigned long long)(wk->src_count > 0 ? wk->src_count : 1) * (wk->down_depth > 0 ? 2ULL : 1ULL);
+                }
+                if (w_sum > 0) j = (unsigned)(((unsigned long long)avail * w_me + w_sum / 2ULL) / w_sum);
+                if (avail > (int)win && j > (unsigned)(avail - (int)(win - 1)))
+                    j = (unsigned)(avail - (int)(win - 1));
             }
-            size_t ti = ready[rpos++];
+            if (j < 1) j = 1;
+            if (j > (unsigned)avail) j = (unsigned)avail;
+            unsigned file_cap = (unsigned)(st_sel->src_count > 0 ? st_sel->src_count : 1);
+            if (j > file_cap) j = file_cap;
+            rpos++;
             /* Compute per-target Swift cache key using source stamps + transitive dep .rmi digests. */
             {
                 RgSwTarget *st = &g->sw_targets[ti];
@@ -7371,9 +7386,9 @@ static int rg_run_graph(const RgOptions *opts) {
     double t0 = rb_now();
     int rc = 1;
 
-    if (!g.o.max_procs) g.o.max_procs = 6;
-    if (!g.o.budget) g.o.budget = 16;
-    if (!g.o.c_jobs) g.o.c_jobs = 12;
+    if (!g.o.max_procs) g.o.max_procs = rg_host_cpus();
+    if (!g.o.budget) g.o.budget = rg_host_cpus();
+    if (!g.o.c_jobs) g.o.c_jobs = rg_host_cpus();
     if (!g.o.timeout_sec) g.o.timeout_sec = 600;
 
     if (!rg_parse_manifest(&g, g.o.graph_path)) goto fail;
