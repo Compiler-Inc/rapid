@@ -2779,6 +2779,140 @@ static void test_incremental_fast_hit_skeleton_and_dylib(Fixture *f) {
 #undef RUN_INC_CLI
 }
 
+static void test_macro_graph_and_cache(Fixture *f) {
+    char pkg[256], out[256], cache[256], log[256], cc[256], ld[256];
+    char manifest[256], host_sdk[256], pdir[256], pdylib[256];
+    if (!CHECK(join(pkg, sizeof(pkg), f->root, "macropkg")) ||
+        !CHECK(join(out, sizeof(out), f->root, "macroout")) ||
+        !CHECK(join(cache, sizeof(cache), f->root, "macrocache")) ||
+        !CHECK(join(log, sizeof(log), f->root, "macro_calls.log")) ||
+        !CHECK(join(cc, sizeof(cc), f->root, "mock_macro_cc")) ||
+        !CHECK(join(ld, sizeof(ld), f->root, "mock_macro_ld")) ||
+        !CHECK(join(manifest, sizeof(manifest), pkg, "Package.swift")) ||
+        !CHECK(join(host_sdk, sizeof(host_sdk), f->root, "host_sdk")) ||
+        !CHECK(join(pdir, sizeof(pdir), f->root, "plugins")) ||
+        !CHECK(join(pdylib, sizeof(pdylib), pdir, "libExtra.dylib"))) return;
+    CHECK(shell("mkdir -p '%s/Sources/MyMacros' '%s/Sources/MyLib' '%s/Sources/App' '%s' '%s'",
+                pkg, pkg, pkg, host_sdk, pdir));
+    CHECK(put(f, "plugins/libExtra.dylib", "stub\n"));
+    CHECK(put(f, "macropkg/Package.swift",
+              "// swift-tools-version: 5.9\n"
+              "import PackageDescription\n"
+              "let package = Package(\n"
+              "    name: \"MacroPkg\",\n"
+              "    platforms: [.iOS(.v17), .macOS(.v14)],\n"
+              "    products: [.executable(name: \"App\", targets: [\"App\"])],\n"
+              "    targets: [\n"
+              "        .macro(name: \"MyMacros\"),\n"
+              "        .target(name: \"MyLib\", dependencies: [\"MyMacros\"]),\n"
+              "        .executableTarget(name: \"App\", dependencies: [\"MyLib\"])\n"
+              "    ]\n"
+              ")\n"));
+    CHECK(put(f, "macropkg/Sources/MyMacros/main.swift", "// macro v1\n"));
+    CHECK(put(f, "macropkg/Sources/MyLib/Lib.swift", "public let libVal = 1\n"));
+    CHECK(put(f, "macropkg/Sources/App/main.swift", "let appVal = 2\n"));
+
+    char cc_body[2048], ld_body[2048];
+    snprintf(cc_body, sizeof(cc_body),
+             "#!/bin/sh\n"
+             "printf 'CC %%s\\n' \"$*\" >> '%s'\n"
+             "out=''\nmod=''\n"
+             "while [ $# -gt 0 ]; do\n"
+             "  case \"$1\" in\n"
+             "    -o) out=\"$2\"; shift 2 ;;\n"
+             "    --emit-module-image) mod=\"$2\"; shift 2 ;;\n"
+             "    *) shift ;;\n"
+             "  esac\n"
+             "done\n"
+             "[ -n \"$out\" ] && printf 'OBJ' > \"$out\"\n"
+             "[ -n \"$mod\" ] && printf 'RMI' > \"$mod\"\n"
+             "exit 0\n",
+             log);
+    char stub_exe[256];
+    if (!CHECK(join(stub_exe, sizeof(stub_exe), f->root, "mock_macro_stub"))) return;
+    CHECK(shell("printf 'int main(void){return 0;}\\n' | /usr/bin/clang -x c - -o '%s'", stub_exe));
+    snprintf(ld_body, sizeof(ld_body),
+             "#!/bin/sh\n"
+             "printf 'LD %%s\\n' \"$*\" >> '%s'\n"
+             "out=''\n"
+             "while [ $# -gt 0 ]; do\n"
+             "  case \"$1\" in\n"
+             "    -o) out=\"$2\"; shift 2 ;;\n"
+             "    *) shift ;;\n"
+             "  esac\n"
+             "done\n"
+             "[ -n \"$out\" ] && cp '%s' \"$out\" && chmod 755 \"$out\"\n"
+             "exit 0\n",
+             log, stub_exe);
+    CHECK(put(f, "mock_macro_cc", cc_body) && !chmod(cc, 0700));
+    CHECK(put(f, "mock_macro_ld", ld_body) && !chmod(ld, 0700));
+
+    const char *plugin_paths[] = {pdir, pdylib};
+    RbOptions opts = {
+        .manifest = manifest, .output_dir = out, .cache_dir = cache,
+        .target = "App", .identifier = "org.example.macroapp",
+        .configuration = "Debug", .compiler = cc, .linker = ld,
+        .sdk = f->root, .sdk_version = "18.0",
+        .host_sdk = host_sdk, .host_sdk_version = "15.0",
+        .triple = "macos", .minimum_os = "15.0",
+        .plugin_paths = plugin_paths, .plugin_path_count = 2,
+        .native_only = true, .jobs = 1,
+    };
+
+    /* 1. Cold build: macro built for host macOS, downstream targets receive plugin flags. */
+    unlink(log);
+    RbResult res = {0};
+    RbStatus st = rb_build(&opts, &res);
+    if (st != RB_OK) fprintf(stderr, "macro cold failed: %s\n", res.message);
+    CHECK(st == RB_OK);
+    CHECK(res.targets == 2 && res.compiled == 2 && res.restored == 0);
+    CHECK(res.macros_compiled == 1 && res.macros_restored == 0);
+    CHECK(file_contains(log, "-module-name MyMacros -target macos"));
+    CHECK(file_contains(log, "--platform macos"));
+    CHECK(file_contains(log, "-load-plugin-executable"));
+    CHECK(file_contains(log, "/macros/MyMacros#MyMacros"));
+    CHECK(file_contains(log, "-plugin-path "));
+    CHECK(file_contains(log, "-load-plugin-library "));
+    CHECK(file_contains(log, "libExtra.dylib"));
+    /* Ensure MyMacros object is NOT linked into the runtime App binary. */
+    {
+        char app_ld[4096] = {0};
+        FILE *fp = fopen(log, "r");
+        if (fp) {
+            char line[4096];
+            while (fgets(line, sizeof(line), fp)) {
+                if (!strncmp(line, "LD ", 3) && (strstr(line, "/App ") || strstr(line, "/image "))) {
+                    snprintf(app_ld, sizeof(app_ld), "%s", line);
+                }
+            }
+            fclose(fp);
+        }
+        CHECK(app_ld[0] != '\0');
+        CHECK(!strstr(app_ld, "MyMacros.o"));
+    }
+
+    /* 2. Warm build: macro and both runtime targets hit cache. */
+    unlink(log);
+    memset(&res, 0, sizeof(res));
+    CHECK(rb_build(&opts, &res) == RB_OK);
+    CHECK(res.targets == 2 && res.compiled == 0 && res.restored == 2);
+    CHECK(res.macros_compiled == 0 && res.macros_restored == 1);
+
+    /* 3. Edit client executable only: macro stays cached, MyLib stays cached, App recompiles. */
+    CHECK(put(f, "macropkg/Sources/App/main.swift", "let appVal = 3\n"));
+    memset(&res, 0, sizeof(res));
+    CHECK(rb_build(&opts, &res) == RB_OK);
+    CHECK(res.compiled == 1 && res.restored == 1);
+    CHECK(res.macros_compiled == 0 && res.macros_restored == 1);
+
+    /* 4. Edit macro source: macro rebuilds AND downstream MyLib + App rebuild. */
+    CHECK(put(f, "macropkg/Sources/MyMacros/main.swift", "// macro v2\n"));
+    memset(&res, 0, sizeof(res));
+    CHECK(rb_build(&opts, &res) == RB_OK);
+    CHECK(res.compiled == 2 && res.restored == 0);
+    CHECK(res.macros_compiled == 1 && res.macros_restored == 0);
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -2812,6 +2946,7 @@ int main(int argc, char **argv) {
             test_validate_app(&f);
             test_cms_signing(&f);
             test_incremental_fast_hit_skeleton_and_dylib(&f);
+            test_macro_graph_and_cache(&f);
         }
     }
     CHECK(cleanup(f.root));

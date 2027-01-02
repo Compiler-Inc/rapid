@@ -1,6 +1,7 @@
 #define _DARWIN_C_SOURCE 1
 #define _POSIX_C_SOURCE 200809L
 #include "rapidc_build.h"
+#include "macro_build.h"
 #include "pkg_graph.h"
 #include "build_cache.h"
 #include "dsym_emit.h"
@@ -34,9 +35,13 @@
 typedef struct RbUnit {
     const PgTarget *target;
     const char *name, *object, *module;
+    const char *host_object, *host_module, *macro_bin;
     PgStrings sources, objects;
-    BCDigest key;
-    bool selected;
+    PgStrings host_sources, host_objects;
+    size_t *macro_deps;
+    size_t macro_dep_count;
+    BCDigest key, host_key;
+    bool selected, host_selected, is_macro, host_needed;
 } RbUnit;
 
 typedef struct RbResource {
@@ -49,13 +54,17 @@ typedef struct RbCtx {
     RbResult *r;
     PgGraph *g;
     PgPlan plan;
+    size_t *host_plan;
+    size_t host_plan_count;
     RbUnit *units; /* indexed like g->targets */
     size_t entry;
-    const char *root, *stage, *modules, *name;
+    const char *root, *stage, *modules, *host_modules, *macro_dir, *name;
+    const char *host_sdk, *host_sdk_version, *host_sdk_image, *host_minos;
+    bool is_macos;
     BuildCache *cache;
     RbResource *resources;
     size_t resource_count;
-    BCDigest manifest, config, product_key; /* config includes the manifest and the tools */
+    BCDigest manifest, config, host_config, product_key; /* config includes the manifest and the tools */
     bool have_product_key;
     const char *dylib_path;
     BCBytes dylib_bytes;
@@ -218,6 +227,9 @@ static bool rb_read(RbCtx *c, const char *path, BCBytes *bytes);
 static bool rb_write(RbCtx *c, const char *path, BCBytes bytes);
 static bool rb_run(RbCtx *c, const PgStrings *args, RbStatus on_error);
 static bool rb_setting_active(const RbCtx *c, const PgSetting *setting);
+static void rb_mix(BCDigest *state, const char *text);
+static const char *rb_find_tool(RbCtx *c, const char *tool);
+static bool rb_link_settings(RbCtx *c, const PgTarget *t, PgStrings *args);
 
 static bool is_rapid_bin(const char *path) {
     if (!path || !*path) return false;
@@ -386,7 +398,7 @@ static bool rb_setting_active(const RbCtx *c, const PgSetting *setting) {
     if (setting->configuration && *setting->configuration &&
         strcasecmp(c->o.configuration, setting->configuration)) return false;
     if (setting->condition && strstr(setting->condition, "platforms:") &&
-        !strstr(setting->condition, ".iOS")) return false;
+        !strstr(setting->condition, c->is_macos ? ".macOS" : ".iOS")) return false;
     return true;
 }
 
@@ -424,7 +436,7 @@ static bool rb_run(RbCtx *c, const PgStrings *args, RbStatus on_error) {
     posix_spawnattr_destroy(&attr);
     posix_spawn_file_actions_destroy(&actions);
     if (rc) return rb_error(c, on_error, "cannot start %s: %s", argv[0], strerror(rc));
-    double deadline = rb_now() + 5000;
+    double deadline = rb_now() + 30000;
     int status = 0;
     struct timespec delay = {0, 100000};
     for (;;) {
@@ -435,7 +447,7 @@ static bool rb_run(RbCtx *c, const PgStrings *args, RbStatus on_error) {
         if (rb_now() >= deadline) {
             kill(-pid, SIGKILL);
             while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
-            return rb_error(c, RB_TIMEOUT, "%s exceeded five seconds", argv[0]);
+            return rb_error(c, RB_TIMEOUT, "%s exceeded 30 seconds", argv[0]);
         }
         nanosleep(&delay, NULL);
         if (delay.tv_nsec < 1600000) delay.tv_nsec *= 2;
@@ -526,6 +538,7 @@ typedef struct RdTable {
 typedef struct RdScan {
     RbCtx *c;
     RbUnit *unit;
+    PgStrings *sources_out;
     PgStrings omit;
     RdKind kind;
     const char *base, *language;
@@ -807,7 +820,8 @@ static bool rd_file(RdScan *scan, const char *path, bool explicit_file) {
     RbCtx *c = scan->c;
     if (scan->kind == RD_COPY || scan->kind == RD_PROCESS) return rd_resource(scan, path);
     const char *ext = strrchr(rb_leaf(path), '.');
-    if (ext && !strcmp(ext, ".swift")) return rb_add(c, &scan->unit->sources, path);
+    if (ext && !strcmp(ext, ".swift"))
+        return rb_add(c, scan->sources_out ? scan->sources_out : &scan->unit->sources, path);
     if (explicit_file || (ext && (!strcmp(ext, ".c") || !strcmp(ext, ".C") ||
         !strcmp(ext, ".m") || !strcmp(ext, ".mm") || !strcmp(ext, ".cc") ||
         !strcmp(ext, ".cpp") || !strcmp(ext, ".cxx") || !strcmp(ext, ".s") ||
@@ -890,14 +904,15 @@ static bool rd_walk(RdScan *scan, const char *path, unsigned depth) {
     return ok;
 }
 
-static bool rb_collect(RbCtx *c, RbUnit *u) {
+static bool rb_collect_mode(RbCtx *c, RbUnit *u, bool host_only) {
     const PgTarget *t = u->target;
     bool package = c->g->format == PG_SWIFT;
     const char *base = package ? rd_path(c, c->root, t->path) : c->root;
     if (!base) return false;
-    RdScan scan = {.c = c, .unit = u};
+    PgStrings *srcs = host_only ? &u->host_sources : &u->sources;
+    RdScan scan = {.c = c, .unit = u, .sources_out = srcs};
     const char *outputs[] = {c->o.output_dir, c->o.cache_dir, c->stage, c->modules,
-                             c->o.info_plist, c->o.entitlements};
+                             c->host_modules, c->macro_dir, c->o.info_plist, c->o.entitlements};
     for (size_t i = 0; i < sizeof(outputs) / sizeof(*outputs); ++i) {
         const char *path = outputs[i];
         if (path && rd_under(path, c->root) && strcmp(path, c->root) &&
@@ -912,21 +927,23 @@ static bool rb_collect(RbCtx *c, RbUnit *u) {
     /* Explicit resources take precedence over recursive source discovery
      * and synchronized groups, including source-looking files in a copy. */
     PgStrings resources = {0};
-    for (size_t i = 0; i < t->resource_count; ++i) {
-        const PgResource *r = t->resources + i;
-        if (!r->path || !*r->path)
-            return rb_error(c, RB_MANIFEST, "Empty resource path for %s", t->name);
-        if (r->rule && !strcmp(r->rule, "copy")) scan.kind = RD_COPY;
-        else if (r->rule && !strcmp(r->rule, "process")) scan.kind = RD_PROCESS;
-        else return rb_error(c, RB_UNSUPPORTED, "Unsupported resource rule for %s", r->path);
-        scan.base = rd_path(c, base, r->path);
-        scan.language = r->localization;
-        if (!scan.base || !rb_add(c, &resources, scan.base) || !rd_walk(&scan, scan.base, 0))
-            return false;
+    if (!host_only) {
+        for (size_t i = 0; i < t->resource_count; ++i) {
+            const PgResource *r = t->resources + i;
+            if (!r->path || !*r->path)
+                return rb_error(c, RB_MANIFEST, "Empty resource path for %s", t->name);
+            if (r->rule && !strcmp(r->rule, "copy")) scan.kind = RD_COPY;
+            else if (r->rule && !strcmp(r->rule, "process")) scan.kind = RD_PROCESS;
+            else return rb_error(c, RB_UNSUPPORTED, "Unsupported resource rule for %s", r->path);
+            scan.base = rd_path(c, base, r->path);
+            scan.language = r->localization;
+            if (!scan.base || !rb_add(c, &resources, scan.base) || !rd_walk(&scan, scan.base, 0))
+                return false;
+        }
+        for (size_t i = 0; i < resources.count; ++i)
+            if (!rb_add(c, &scan.omit, resources.items[i])) return false;
+        if (resources.count) rd_index(&scan.omit);
     }
-    for (size_t i = 0; i < resources.count; ++i)
-        if (!rb_add(c, &scan.omit, resources.items[i])) return false;
-    if (resources.count) rd_index(&scan.omit);
     scan.language = NULL;
 
     scan.kind = RD_SOURCES;
@@ -948,14 +965,18 @@ static bool rb_collect(RbCtx *c, RbUnit *u) {
     for (size_t i = 0; i < groups.count; ++i)
         if (!rd_walk(&scan, groups.items[i], 0)) return false;
 
-    if (!u->sources.count) return rb_error(c, RB_MANIFEST, "No Swift sources for %s", t->name);
-    qsort(u->sources.items, u->sources.count, sizeof(*u->sources.items), rd_order);
+    if (!srcs->count) return rb_error(c, RB_MANIFEST, "No Swift sources for %s", t->name);
+    qsort(srcs->items, srcs->count, sizeof(*srcs->items), rd_order);
     size_t n = 1;
-    for (size_t i = 1; i < u->sources.count; ++i)
-        if (strcmp(u->sources.items[i], u->sources.items[n - 1]))
-            u->sources.items[n++] = u->sources.items[i];
-    u->sources.count = n;
-    return rd_check_tables(&scan);
+    for (size_t i = 1; i < srcs->count; ++i)
+        if (strcmp(srcs->items[i], srcs->items[n - 1]))
+            srcs->items[n++] = srcs->items[i];
+    srcs->count = n;
+    return host_only || rd_check_tables(&scan);
+}
+
+static bool rb_collect(RbCtx *c, RbUnit *u) {
+    return rb_collect_mode(c, u, false);
 }
 
 /* MODULE COMPILATION */
@@ -1011,21 +1032,49 @@ static bool rb_cache_error(RbCtx *c, const RbUnit *u, const char *op, BCResult r
 
 static bool rb_module_key(RbCtx *c, RbUnit *u, BCDigest *deps, bool *library) {
     size_t n = u->sources.count, count = u->target->prerequisite_count;
+    size_t pcount = c->o.plugin_path_count;
     size_t capacity = n > count ? n : count;
+    if (pcount > capacity) capacity = pcount;
     if (!n) return rb_error(c, RB_COMPILE, "%s: no Swift sources", u->name);
     if (capacity > SIZE_MAX / sizeof(BCKeyInput))
         return rb_error(c, RB_MEMORY, "%s: too many build inputs", u->name);
     BCKeyInput *inputs = rb_alloc(c, capacity * sizeof(*inputs));
     if (!inputs) return false;
+    size_t dep_n = 0;
     for (size_t i = 0; i < count; i++) {
         RbUnit *dep = &c->units[u->target->prerequisites[i]];
-        inputs[i] = (BCKeyInput){dep->name, dep->key};
+        if (dep->is_macro) continue;
+        inputs[dep_n++] = (BCKeyInput){dep->name, dep->key};
     }
     *library = u != &c->units[c->entry];
     const char *kind = c->o.swiftc ? "rapidc.module.swiftc.v1" : "rapidc.module.native.v1";
     BCDigest role = bc_sha256(*library ? "L" : "E", 1), zero = {{0}};
-    BCResult result = bc_make_key(kind, role, zero, inputs, count, deps);
+    BCResult result = bc_make_key(kind, role, zero, inputs, dep_n, deps);
     if (result != BC_OK) return rb_cache_error(c, u, "dependency key", result);
+    if (u->macro_dep_count > 0 || pcount > 0) {
+        BCDigest mstate = *deps;
+        for (size_t i = 0; i < u->macro_dep_count; i++) {
+            const RbUnit *m = &c->units[u->macro_deps[i]];
+            rb_mix(&mstate, m->name);
+            BCDigest pair[2] = {mstate, m->host_key};
+            mstate = bc_sha256(pair, sizeof(pair));
+        }
+        for (size_t i = 0; i < pcount; i++) {
+            const char *pp = c->o.plugin_paths[i];
+            char stamp[192];
+            rb_mix(&mstate, pp);
+            if (rb_stat_stamp(pp, stamp)) rb_mix(&mstate, stamp);
+            else {
+                uint8_t gd[32];
+                if (fs_gen_source(pp, gd)) {
+                    BCDigest pair[2] = {mstate, {0}};
+                    memcpy(pair[1].bytes, gd, 32);
+                    mstate = bc_sha256(pair, sizeof(pair));
+                }
+            }
+        }
+        *deps = mstate;
+    }
 
     /* Debug locations depend on both the complete path and exact bytes.
      * Each prerequisite key already incorporates its own transitive inputs. */
@@ -1222,6 +1271,43 @@ static bool rb_compile_batch(RbCtx *c, const RbUnit *u, PgStrings *args) {
            rb_compile_option(c, args, "--batch", batch);
 }
 
+static bool rb_compile_plugins(RbCtx *c, const RbUnit *u, PgStrings *args) {
+    MbTarget *mtargets = rb_alloc(c, c->g->target_count * sizeof(*mtargets));
+    if (!mtargets) return false;
+    for (size_t i = 0; i < u->macro_dep_count; i++) {
+        size_t id = u->macro_deps[i];
+        mtargets[id].name = c->units[id].name;
+        mtargets[id].macro_bin = c->units[id].macro_bin;
+    }
+    return mb_append_plugin_flags(c, &c->o, u->macro_deps, u->macro_dep_count, mtargets, args,
+                                  (bool (*)(void *, PgStrings *, const char *))rb_add,
+                                  (char *(*)(void *, const char *, ...))rb_fmt);
+}
+
+static bool rb_add_transitive_module_images(RbCtx *c, const RbUnit *u, bool host, PgStrings *args) {
+    size_t n = c->g->target_count;
+    unsigned char *vis = rb_alloc(c, n ? n : 1);
+    size_t *stack = rb_alloc(c, (n ? n : 1) * sizeof(*stack));
+    if (!vis || !stack) return false;
+    size_t sp = 0;
+    for (size_t i = 0; i < u->target->prerequisite_count; i++) {
+        size_t id = u->target->prerequisites[i];
+        if (!vis[id]) { vis[id] = 1; stack[sp++] = id; }
+    }
+    while (sp > 0) {
+        size_t id = stack[--sp];
+        const RbUnit *dep = &c->units[id];
+        if (dep->is_macro) continue;
+        const char *mod = host ? dep->host_module : dep->module;
+        if (mod && !rb_compile_option(c, args, "--module-image", mod)) return false;
+        for (size_t i = 0; i < dep->target->prerequisite_count; i++) {
+            size_t nid = dep->target->prerequisites[i];
+            if (!vis[nid]) { vis[nid] = 1; stack[sp++] = nid; }
+        }
+    }
+    return true;
+}
+
 static bool rb_compile(RbCtx *c, RbUnit *u) {
     BCDigest deps;
     bool library;
@@ -1253,17 +1339,17 @@ static bool rb_compile(RbCtx *c, RbUnit *u) {
             !rb_add(c, &args, "-dwarf-version=5") ||
             !rb_compile_option(c, &args, "-emit-module-path", u->module)) return false;
     } else {
-        /* Targets hand each other .rapidmod files, which the older path alone writes and reads. */
-        if (!rb_add(c, &args, "--one=off") ||
-            !rb_compile_option(c, &args, "-emit-module-path", u->module) ||
+        if (!rb_add(c, &args, "--one=only") ||
+            !rb_add(c, &args, "--one-open=all") ||
+            !rb_compile_option(c, &args, "--emit-module-image", u->module) ||
             !rb_compile_option(c, &args, "--minos", c->o.minimum_os) ||
             !rb_compile_option(c, &args, "--sdk", c->o.sdk_version)) return false;
-        for (size_t i = 0; i < u->target->prerequisite_count; i++) {
-            const RbUnit *dep = &c->units[u->target->prerequisites[i]];
-            if (!rb_compile_option(c, &args, "--import-rapidmod", dep->module)) return false;
-        }
+        if (c->o.sdk_image && !rb_compile_option(c, &args, "--sdk-image", c->o.sdk_image))
+            return false;
+        if (!rb_add_transitive_module_images(c, u, false, &args)) return false;
     }
-    if (!rb_compile_settings(c, u, &args) ||
+    if (!rb_compile_plugins(c, u, &args) ||
+        !rb_compile_settings(c, u, &args) ||
         !rb_compile_option(c, &args, "-j", rb_fmt(c, "%u", jobs > 4 ? 4u : jobs))) return false;
     if (n > 1) {
         if (!rb_compile_batch(c, u, &args)) return false;
@@ -1291,6 +1377,88 @@ static bool rb_compile(RbCtx *c, RbUnit *u) {
     if (memcmp(&expected, &u->key, sizeof(expected)))
         return rb_error(c, RB_COMPILE, "sources changed during compilation of %s", u->name);
     return rb_store_module(c, u, deps, parts);
+}
+
+/* HOST MACRO PLUGIN COMPILATION & CACHING (delegated to tools/macro_build.c) */
+
+static bool rb_mb_compile_batch(void *ctx, const char *name, const PgStrings *sources,
+                                const PgStrings *objects, const char *base_object, PgStrings *args) {
+    RbUnit tmp = {.name = name, .sources = *sources, .objects = *objects, .object = base_object};
+    return rb_compile_batch(ctx, &tmp, args);
+}
+
+static const char *rb_mb_refusal(void *ctx, const char *name, size_t source_count) {
+    RbUnit tmp = {.name = name, .sources = {.count = source_count}};
+    return rb_refusal(ctx, &tmp);
+}
+
+static bool rb_mb_pack_objects(void *ctx, const char *name, size_t object_count,
+                               const BCBytes *parts, BCBytes *bundle) {
+    RbUnit tmp = {.name = name, .objects = {.count = object_count}};
+    return rb_pack_objects(ctx, &tmp, parts, bundle);
+}
+
+static bool rb_mb_unpack_objects(size_t object_count, BCBytes bundle, BCBytes *parts) {
+    RbUnit tmp = {.objects = {.count = object_count}};
+    return rb_unpack_objects(&tmp, bundle, parts);
+}
+
+static bool rb_build_host_macros(RbCtx *c) {
+    if (!c->host_plan_count) return true;
+    size_t n = c->g->target_count;
+    MbTarget *mt = rb_alloc(c, n * sizeof(*mt));
+    if (!mt) return false;
+    for (size_t i = 0; i < n; i++) {
+        const RbUnit *u = &c->units[i];
+        mt[i] = (MbTarget){
+            .target = u->target, .name = u->name,
+            .host_object = u->host_object, .host_module = u->host_module,
+            .macro_bin = u->macro_bin, .host_sources = u->host_sources,
+            .host_objects = u->host_objects, .host_key = u->host_key,
+            .is_macro = u->is_macro, .host_needed = u->host_needed,
+        };
+    }
+    MbEnv env = {
+        .opts = &c->o, .result = c->r, .graph = c->g, .targets = mt,
+        .host_plan = c->host_plan, .host_plan_count = c->host_plan_count,
+        .target_is_macos = c->is_macos, .root = c->root,
+        .host_modules = c->host_modules, .macro_dir = c->macro_dir,
+        .cache = c->cache, .manifest_digest = c->manifest,
+        .host_sdk = c->host_sdk, .host_sdk_version = c->host_sdk_version,
+        .host_sdk_image = c->host_sdk_image, .host_minos = c->host_minos,
+        .cb = {
+            .ctx = c,
+            .error = (bool (*)(void *, RbStatus, const char *, ...))rb_error,
+            .alloc = (void *(*)(void *, size_t))rb_alloc,
+            .fmt = (char *(*)(void *, const char *, ...))rb_fmt,
+            .add = (bool (*)(void *, PgStrings *, const char *))rb_add,
+            .read = (bool (*)(void *, const char *, BCBytes *))rb_read,
+            .write = (bool (*)(void *, const char *, BCBytes))rb_write,
+            .run = (bool (*)(void *, const PgStrings *, RbStatus))rb_run,
+            .directory = (bool (*)(void *, const char *))rb_directory,
+            .absolute = (const char *(*)(void *, const char *))rb_absolute,
+            .find_tool = (const char *(*)(void *, const char *))rb_find_tool,
+            .compile_settings = (bool (*)(void *, const PgTarget *, PgStrings *))rb_compile_settings,
+            .link_settings = (bool (*)(void *, const PgTarget *, PgStrings *))rb_link_settings,
+            .compile_batch = rb_mb_compile_batch,
+            .refusal = rb_mb_refusal,
+            .pack_objects = rb_mb_pack_objects,
+            .unpack_objects = rb_mb_unpack_objects,
+            .main_attribute = rb_main_attribute,
+        },
+    };
+    bool ok = mb_build_host_macros(&env);
+    c->host_sdk = env.host_sdk;
+    c->host_sdk_version = env.host_sdk_version;
+    c->host_sdk_image = env.host_sdk_image;
+    c->host_minos = env.host_minos;
+    c->host_config = env.host_config;
+    for (size_t i = 0; i < n; i++) {
+        c->units[i].host_key = mt[i].host_key;
+        c->units[i].host_objects = mt[i].host_objects;
+        c->units[i].host_needed = mt[i].host_needed;
+    }
+    return ok;
 }
 
 /* LINK AND PACKAGE */
@@ -1330,6 +1498,21 @@ static bool rb_manifest(RbCtx *c) {
     return c->root != NULL;
 }
 
+static bool rb_assign_module_name(RbCtx *c, RbUnit *u, const size_t *prev, size_t prev_count) {
+    const char *name = pg_setting(c->g, u->target, "PRODUCT_MODULE_NAME", c->o.configuration);
+    if (!name || !*name || strchr(name, '$')) name = u->target->name;
+    if (strlen(name) > 220) return rb_error(c, RB_INVALID, "module name too long");
+    char *module = rb_fmt(c, "%s%s", isdigit((unsigned char)*name) ? "_" : "", name);
+    if (!module) return false;
+    for (char *s = module; *s; ++s)
+        if (!isalnum((unsigned char)*s)) *s = '_';
+    for (size_t j = 0; j < prev_count; ++j)
+        if (!strcasecmp(module, c->units[prev[j]].name))
+            return rb_error(c, RB_MANIFEST, "ambiguous module name %s", module);
+    u->name = module;
+    return true;
+}
+
 static bool rb_select(RbCtx *c) {
     const PgGraph *g = c->g;
     const PgTarget *entry = NULL;
@@ -1356,44 +1539,87 @@ static bool rb_select(RbCtx *c) {
     c->units = rb_alloc(c, g->target_count * sizeof(*c->units));
     if (!c->units) return false;
     c->units[c->entry].selected = true;
-    /* Walk the order backwards to mark the requested dependency closure. */
+    /* Walk the order backwards to mark both runtime and host-macro closures. */
     for (size_t k = c->plan.count; k; --k) {
         size_t id = c->plan.order[k - 1];
         RbUnit *u = &c->units[id];
-        if (!u->selected) continue;
+        if (!u->selected && !u->host_selected) continue;
         const PgTarget *t = u->target = &g->targets[id];
-        if (t != entry && t->kind != PG_LIBRARY && t->kind != PG_FRAMEWORK)
+        if (t != entry && t->kind != PG_LIBRARY && t->kind != PG_FRAMEWORK && t->kind != PG_MACRO)
             return rb_error(c, RB_UNSUPPORTED, "unsupported dependency target %s", t->name);
+        u->is_macro = (t->kind == PG_MACRO);
         for (size_t j = 0; j < t->dependency_count; ++j) {
             const PgDependency *d = &t->dependencies[j];
             if (d->target == SIZE_MAX && (d->package || d->kind == PG_EXTERNAL || !pg_product(g, d->name)))
                 return rb_error(c, RB_UNSUPPORTED, "%s requires unavailable product %s", t->name, d->name);
         }
-        for (size_t j = 0; j < t->prerequisite_count; ++j)
-            c->units[t->prerequisites[j]].selected = true;
+        for (size_t j = 0; j < t->prerequisite_count; ++j) {
+            size_t dep_id = t->prerequisites[j];
+            const PgTarget *dep = &g->targets[dep_id];
+            if (dep->kind == PG_MACRO || u->host_selected) {
+                c->units[dep_id].host_selected = true;
+            }
+            if (u->selected && dep->kind != PG_MACRO) {
+                c->units[dep_id].selected = true;
+            }
+        }
     }
-    size_t used = 0;
+    size_t used = 0, hused = 0;
+    c->host_plan = rb_alloc(c, c->plan.count * sizeof(*c->host_plan));
+    if (!c->host_plan) return false;
     for (size_t k = 0; k < c->plan.count; ++k) {
         size_t id = c->plan.order[k];
         RbUnit *u = &c->units[id];
-        if (!u->selected) continue;
-        const char *name = pg_setting(g, u->target, "PRODUCT_MODULE_NAME", c->o.configuration);
-        if (!name || !*name || strchr(name, '$')) name = u->target->name;
-        if (strlen(name) > 220) return rb_error(c, RB_INVALID, "module name too long");
-        char *module = rb_fmt(c, "%s%s", isdigit((unsigned char)*name) ? "_" : "", name);
-        if (!module) return false;
-        for (char *s = module; *s; ++s)
-            if (!isalnum((unsigned char)*s)) *s = '_';
-        for (size_t j = 0; j < used; ++j)
-            if (!strcasecmp(module, c->units[c->plan.order[j]].name))
-                return rb_error(c, RB_MANIFEST, "ambiguous module name %s", module);
-        u->name = module;
-        c->plan.order[used++] = id;
+        if (!u->selected && !u->host_selected) continue;
+        if (u->selected) {
+            if (!rb_assign_module_name(c, u, c->plan.order, used)) return false;
+            c->plan.order[used++] = id;
+        }
+        if (u->host_selected) {
+            if (!u->name && !rb_assign_module_name(c, u, c->host_plan, hused)) return false;
+            c->host_plan[hused++] = id;
+        }
     }
     c->plan.count = c->r->targets = used;
+    c->host_plan_count = hused;
+
+    /* Record transitive PG_MACRO dependencies for every selected and host unit. */
+    unsigned char *vis = rb_alloc(c, g->target_count ? g->target_count : 1);
+    size_t *stack = rb_alloc(c, (g->target_count ? g->target_count : 1) * sizeof(*stack));
+    if (!vis || !stack) return false;
+    for (size_t pass = 0; pass < 2; ++pass) {
+        const size_t *order = pass ? c->host_plan : c->plan.order;
+        size_t ocount = pass ? c->host_plan_count : c->plan.count;
+        for (size_t i = 0; i < ocount; ++i) {
+            RbUnit *u = &c->units[order[i]];
+            if (pass && u->selected) continue;
+            memset(vis, 0, g->target_count);
+            size_t sp = 0, mcount = 0;
+            for (size_t j = 0; j < u->target->prerequisite_count; ++j) {
+                size_t nid = u->target->prerequisites[j];
+                if (!vis[nid]) { vis[nid] = 1; stack[sp++] = nid; }
+            }
+            size_t *mdeps = rb_alloc(c, g->target_count * sizeof(*mdeps));
+            if (!mdeps) return false;
+            while (sp > 0) {
+                size_t id = stack[--sp];
+                const RbUnit *dep = &c->units[id];
+                if (dep->is_macro) { mdeps[mcount++] = id; continue; }
+                for (size_t j = 0; j < dep->target->prerequisite_count; ++j) {
+                    size_t nid = dep->target->prerequisites[j];
+                    if (!vis[nid]) { vis[nid] = 1; stack[sp++] = nid; }
+                }
+            }
+            u->macro_deps = mdeps;
+            u->macro_dep_count = mcount;
+        }
+    }
+
     c->name = c->units[c->entry].name;
     if (!c->o.identifier)
         c->o.identifier = pg_setting(g, entry, "PRODUCT_BUNDLE_IDENTIFIER", c->o.configuration);
+    if ((!c->o.identifier || !*c->o.identifier || strchr(c->o.identifier, '$')) && c->is_macos)
+        c->o.identifier = rb_fmt(c, "org.rapid.%s", c->name);
     if (!c->o.identifier || !*c->o.identifier || strchr(c->o.identifier, '$'))
         return rb_error(c, RB_INVALID, "supply a concrete application identifier");
     return true;
@@ -1434,12 +1660,21 @@ static bool rb_project_input(RbCtx *c, const char *key, const char **path) {
 }
 
 static bool rb_module_paths(RbCtx *c) {
+    const char *ext = c->o.swiftc ? "swiftmodule" : "rmi";
     for (size_t i = 0; i < c->plan.count; ++i) {
         RbUnit *u = &c->units[c->plan.order[i]];
         u->object = rb_fmt(c, "%s/%s.o", c->modules, u->name);
-        u->module = rb_fmt(c, "%s/%s.%s", c->modules, u->name, c->o.swiftc ? "swiftmodule" : "rapidmod");
+        u->module = rb_fmt(c, "%s/%s.%s", c->modules, u->name, ext);
         if (!u->object || !u->module) return false;
         u->objects = (PgStrings){0};
+    }
+    for (size_t i = 0; i < c->host_plan_count; ++i) {
+        RbUnit *u = &c->units[c->host_plan[i]];
+        u->host_object = rb_fmt(c, "%s/%s.o", c->host_modules, u->name);
+        u->host_module = rb_fmt(c, "%s/%s.%s", c->host_modules, u->name, ext);
+        if (u->is_macro) u->macro_bin = rb_fmt(c, "%s/%s", c->macro_dir, u->name);
+        if (!u->host_object || !u->host_module || (u->is_macro && !u->macro_bin)) return false;
+        u->host_objects = (PgStrings){0};
     }
     return true;
 }
@@ -1448,12 +1683,15 @@ static bool rb_setup(RbCtx *c) {
     RbOptions *o = &c->o;
     if (!o->manifest || !*o->manifest || !o->output_dir || !*o->output_dir ||
         (o->compiler_arg_count && !o->compiler_args) || (o->linker_arg_count && !o->linker_args) ||
+        (o->plugin_path_count && !o->plugin_paths) ||
         !o->sdk || !*o->sdk || !rb_version(o->sdk_version) || o->jobs > 4)
         return rb_error(c, RB_INVALID, "expected manifest, output, SDK, version and at most four jobs");
     for (size_t i = 0; i < o->compiler_arg_count; ++i)
         if (!o->compiler_args[i]) return rb_error(c, RB_INVALID, "missing compiler argument");
     for (size_t i = 0; i < o->linker_arg_count; ++i)
         if (!o->linker_args[i]) return rb_error(c, RB_INVALID, "missing linker argument");
+    for (size_t i = 0; i < o->plugin_path_count; ++i)
+        if (!o->plugin_paths[i]) return rb_error(c, RB_INVALID, "missing plugin path");
     if (!o->jobs) o->jobs = 2;
     if (!o->configuration) o->configuration = "Debug";
     char self[PATH_MAX];
@@ -1461,29 +1699,55 @@ static bool rb_setup(RbCtx *c) {
     if (!o->compiler) o->compiler = o->swiftc ? "swiftc" : (self_is_rapid ? rb_fmt(c, "%s", self) : "compiler/rapidc_v6");
     if (!o->linker) o->linker = self_is_rapid ? rb_fmt(c, "%s", self) : "linker/rapid-ld";
     if (!o->cache_limit) o->cache_limit = UINT64_C(1) << 30;
+    if (!o->triple && !o->swiftc) o->triple = "ios-simulator";
+    bool is_macos = o->triple && (!strcmp(o->triple, "macos") ||
+        !strncmp(o->triple, "arm64-apple-macosx", 18) ||
+        !strncmp(o->triple, "arm64-apple-darwin", 18));
+    c->is_macos = is_macos;
     if (!rb_manifest(c) || !rb_select(c)) return false;
 
     const PgTarget *entry = c->units[c->entry].target;
-    if (!o->triple && !o->swiftc) o->triple = "ios-simulator";
-    if (!o->triple || (strcmp(o->triple, "ios-simulator") &&
-        (strncmp(o->triple, "arm64-", 6) || !strstr(o->triple, "-ios") ||
-         !rd_suffix(o->triple, "-simulator"))) ||
-        (o->swiftc && !strcmp(o->triple, "ios-simulator")))
-        return rb_error(c, RB_UNSUPPORTED, "expected arm64 iOS simulator target");
-    const char *ios = strstr(o->triple, "-ios");
-    if (ios && isdigit((unsigned char)ios[4])) {
-        const char *start = ios + 4;
-        size_t length = strspn(start, "0123456789.");
-        if (strcmp(start + length, "-simulator"))
-            return rb_error(c, RB_INVALID, "invalid simulator target");
-        if (!o->minimum_os) o->minimum_os = rb_fmt(c, "%.*s", (int)length, start);
+    if (is_macos) {
+        if (o->swiftc && !strcmp(o->triple, "macos"))
+            return rb_error(c, RB_UNSUPPORTED, "swiftc requires an explicit arm64 macOS triple");
+        const char *ver = strstr(o->triple, "-macosx");
+        if (ver && isdigit((unsigned char)ver[7]) && !o->minimum_os)
+            o->minimum_os = rb_fmt(c, "%s", ver + 7);
+        if (!o->minimum_os)
+            o->minimum_os = pg_setting(c->g, entry, "MACOSX_DEPLOYMENT_TARGET", o->configuration);
+        if (!o->minimum_os) o->minimum_os = "15.0";
+        if (!o->swiftc && strcmp(o->triple, "macos") != 0) o->triple = "macos";
+    } else {
+        if (!o->triple || (strcmp(o->triple, "ios-simulator") &&
+            (strncmp(o->triple, "arm64-", 6) || !strstr(o->triple, "-ios") ||
+             !rd_suffix(o->triple, "-simulator"))) ||
+            (o->swiftc && !strcmp(o->triple, "ios-simulator")))
+            return rb_error(c, RB_UNSUPPORTED, "expected arm64 iOS simulator target");
+        const char *ios = strstr(o->triple, "-ios");
+        if (ios && isdigit((unsigned char)ios[4])) {
+            const char *start = ios + 4;
+            size_t length = strspn(start, "0123456789.");
+            if (strcmp(start + length, "-simulator"))
+                return rb_error(c, RB_INVALID, "invalid simulator target");
+            if (!o->minimum_os) o->minimum_os = rb_fmt(c, "%.*s", (int)length, start);
+        }
+        if (!o->minimum_os)
+            o->minimum_os = pg_setting(c->g, entry, "IPHONEOS_DEPLOYMENT_TARGET", o->configuration);
+        if (!o->minimum_os) o->minimum_os = "17.0";
     }
-    if (!o->minimum_os)
-        o->minimum_os = pg_setting(c->g, entry, "IPHONEOS_DEPLOYMENT_TARGET", o->configuration);
-    if (!o->minimum_os) o->minimum_os = "17.0";
     if (!rb_version(o->minimum_os)) return rb_error(c, RB_INVALID, "invalid minimum OS version");
 
     o->sdk = rb_absolute(c, o->sdk);
+    if (o->sdk_image && !(o->sdk_image = rb_absolute(c, o->sdk_image))) return false;
+    if (o->plugin_path_count) {
+        const char **resolved = rb_alloc(c, o->plugin_path_count * sizeof(*resolved));
+        if (!resolved) return false;
+        for (size_t i = 0; i < o->plugin_path_count; ++i) {
+            resolved[i] = rb_absolute(c, o->plugin_paths[i]);
+            if (!resolved[i]) return false;
+        }
+        o->plugin_paths = resolved;
+    }
     if (!o->sdk || !rb_directory(c, o->output_dir)) return false;
     o->output_dir = rb_absolute(c, o->output_dir);
     if (!o->output_dir) return false;
@@ -1535,7 +1799,10 @@ static bool rb_configuration(RbCtx *c, bool open_cache) {
     for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); ++i) rb_mix(&c->config, fields[i]);
     const char *developer = getenv("DEVELOPER_DIR");
     rb_mix(&c->config, developer ? developer : "");
+    rb_mix(&c->config, o->sdk_image ? o->sdk_image : "");
+    if (o->sdk_image && rb_stat_stamp(o->sdk_image, stamp)) rb_mix(&c->config, stamp);
     for (size_t i = 0; i < o->compiler_arg_count; ++i) rb_mix(&c->config, o->compiler_args[i]);
+    for (size_t i = 0; i < o->plugin_path_count; ++i) rb_mix(&c->config, o->plugin_paths[i]);
     if (!open_cache) return true;
     BCResult result = bc_open(o->cache_dir, o->cache_limit, &c->cache);
     return result == BC_OK || rb_error(c, RB_CACHE, "cannot open cache %s (%d)", o->cache_dir, result);
@@ -1755,9 +2022,10 @@ static bool rb_link(RbCtx *c, BCBytes *image) {
     PgStrings args = {0};
     const RbOptions *o = &c->o;
     const char *output = rb_join(c, c->stage, "image");
-    const char *flags[] = {"--platform", "ios-simulator", "--minos", o->minimum_os,
-        "--sdk", o->sdk_version, "-syslibroot", o->sdk, "--identifier", o->identifier,
-        "-j", rb_fmt(c, "%u", o->jobs), "-uuid", "-export_dynamic", "-L/usr/lib/swift", "-lSystem", "-lswiftCore",
+    const char *flags[] = {"--platform", c->is_macos ? "macos" : "ios-simulator",
+        "--minos", o->minimum_os, "--sdk", o->sdk_version, "-syslibroot", o->sdk,
+        "--identifier", o->identifier, "-j", rb_fmt(c, "%u", o->jobs), "-uuid",
+        "-export_dynamic", "-L/usr/lib/swift", "-lSystem", "-lswiftCore",
         "-rpath", "/usr/lib/swift", "-rpath", "@executable_path/Frameworks",
         "-map", rb_join(c, c->stage, "link.map"), "-o", output};
     if (!rb_add(c, &args, o->linker)) return false;
@@ -2287,18 +2555,35 @@ static bool rb_fall_back(RbCtx *c) {
     c->o.compiler = "swiftc";
     if (!strcmp(c->o.triple, "ios-simulator"))
         c->o.triple = rb_fmt(c, "arm64-apple-ios%s-simulator", c->o.minimum_os);
+    else if (!strcmp(c->o.triple, "macos"))
+        c->o.triple = rb_fmt(c, "arm64-apple-macosx%s", c->o.minimum_os);
     c->r->compiled = c->r->restored = 0;
+    c->r->macros_compiled = c->r->macros_restored = 0;
     bc_close(c->cache);
     c->cache = NULL;
     c->modules = rb_join(c, c->stage, "swiftc"); /* native modules may be in the other one */
-    return c->o.triple && c->modules && rb_directory(c, c->modules) && rb_module_paths(c) && rb_configuration(c, false) && rb_compile_modules(c);
+    c->host_modules = rb_join(c, c->stage, "swiftc-host");
+    c->macro_dir = rb_join(c, c->stage, "swiftc-macros");
+    return c->o.triple && c->modules && rb_directory(c, c->modules) && rb_module_paths(c) &&
+           rb_configuration(c, false) && rb_build_host_macros(c) && rb_compile_modules(c);
+}
+
+static bool rb_publish_macos(RbCtx *c, BCBytes image) {
+    const char *out_path = rb_fmt(c, "%s/%s", c->o.output_dir, c->name);
+    const char *tmp = rb_join(c, c->stage, c->name);
+    if (!out_path || !tmp || !rb_write(c, tmp, image) || chmod(tmp, 0755) != 0)
+        return rb_error(c, RB_IO, "cannot stage executable %s", c->name);
+    if (rename(tmp, out_path) != 0)
+        return rb_error(c, RB_IO, "cannot publish %s: %s", out_path, strerror(errno));
+    snprintf(c->r->app, sizeof(c->r->app), "%s", out_path);
+    return true;
 }
 
 static bool rb_pipeline(RbCtx *c) {
     double start = rb_now();
     if (!rb_setup(c)) return false;
     const char *fast = rb_fmt(c, "%s/.%s.rapidc-fast", c->o.output_dir, c->name);
-    if (!c->o.no_fast_hit && fast && access(fast, F_OK) == 0) {
+    if (!c->is_macos && !c->o.no_fast_hit && fast && access(fast, F_OK) == 0) {
         if (rb_configuration(c, false) && rb_compute_product_key(c) && rb_try_fast_hit(c)) {
             c->r->plan_ms = rb_now() - start;
             return true;
@@ -2308,22 +2593,37 @@ static bool rb_pipeline(RbCtx *c) {
     if (!tmp || !mkdtemp(tmp)) return rb_error(c, RB_IO, "cannot stage build: %s", strerror(errno));
     c->stage = tmp;
     c->modules = rb_join(c, tmp, "modules");
-    if (!c->modules || !rb_directory(c, c->modules) || !rb_module_paths(c)) return false;
+    c->host_modules = rb_join(c, tmp, "host-modules");
+    c->macro_dir = rb_join(c, tmp, "macros");
+    if (!c->modules || !c->host_modules || !c->macro_dir ||
+        !rb_directory(c, c->modules) || !rb_module_paths(c)) return false;
     for (size_t i = 0; i < c->plan.count; ++i)
         if (!rb_collect(c, &c->units[c->plan.order[i]])) return false;
-    if (!rd_check_outputs(c)) return false;
-    c->r->resources = c->resource_count;
+    for (size_t i = 0; i < c->host_plan_count; ++i) {
+        RbUnit *u = &c->units[c->host_plan[i]];
+        if (u->selected) u->host_sources = u->sources;
+        else if (!rb_collect_mode(c, u, true)) return false;
+    }
+    if (!c->is_macos && !rd_check_outputs(c)) return false;
+    c->r->resources = c->is_macos ? 0 : c->resource_count;
     if (!rb_configuration(c, true)) return false;
-    rb_compute_product_key(c);
+    if (!c->is_macos) rb_compute_product_key(c);
     c->r->plan_ms = rb_now() - start;
     start = rb_now();
-    if (!rb_compile_modules(c) && (c->r->status != RB_OK || !*c->r->fallback || !rb_fall_back(c)))
+    bool compiled = rb_build_host_macros(c) && rb_compile_modules(c);
+    if (!compiled && (c->r->status != RB_OK || !*c->r->fallback || !rb_fall_back(c)))
         return false;
     c->r->compile_ms = rb_now() - start;
     start = rb_now();
     BCBytes image;
     if (!rb_link(c, &image)) return false;
     c->r->link_ms = rb_now() - start;
+    if (c->is_macos) {
+        start = rb_now();
+        if (!rb_publish_macos(c, image)) return false;
+        c->r->package_ms = rb_now() - start;
+        return true;
+    }
     start = rb_now();
     if (!rb_debug(c, image)) return false;
     c->r->debug_ms = rb_now() - start;
@@ -2415,6 +2715,9 @@ typedef struct RgSwTarget {
     RgStrs flags;
     RgModMaps modmaps;
     RgStrs fw_dirs;
+    RgStrs plugin_execs;
+    RgStrs plugin_libs;
+    RgStrs plugin_paths;
     /* Resolved transitive closure indices */
     size_t *all_sw_deps;
     size_t all_sw_count;
@@ -2517,6 +2820,7 @@ typedef struct RgOptions {
     const char *sdk_image;
     const char *one_mode;
     const char *one_open;
+    RgStrs plugin_paths;
     const char *provisioning_profile;
     const char *archive_path;
     const char *ipa_path;
@@ -3024,6 +3328,18 @@ static bool rg_parse_manifest(RgGraph *g, const char *path) {
             RgSwTarget *st = rg_find_sw(g, col[1]);
             if (!st) { rg_set_error(g, "line %zu: unknown sw_target %s", lineno, col[1]); return false; }
             if (!rg_push_str_uniq(g, &st->fw_dirs, col[2])) return false;
+        } else if (!strcmp(k, "plugin_exec") && ncol >= 3) {
+            RgSwTarget *st = rg_find_sw(g, col[1]);
+            if (!st) { rg_set_error(g, "line %zu: unknown sw_target %s", lineno, col[1]); return false; }
+            if (!rg_push_str_uniq(g, &st->plugin_execs, col[2])) return false;
+        } else if (!strcmp(k, "plugin_lib") && ncol >= 3) {
+            RgSwTarget *st = rg_find_sw(g, col[1]);
+            if (!st) { rg_set_error(g, "line %zu: unknown sw_target %s", lineno, col[1]); return false; }
+            if (!rg_push_str_uniq(g, &st->plugin_libs, col[2])) return false;
+        } else if (!strcmp(k, "plugin_path") && ncol >= 3) {
+            RgSwTarget *st = rg_find_sw(g, col[1]);
+            if (!st) { rg_set_error(g, "line %zu: unknown sw_target %s", lineno, col[1]); return false; }
+            if (!rg_push_str_uniq(g, &st->plugin_paths, col[2])) return false;
         } else if (!strcmp(k, "link") && ncol >= 3) {
             if (!rg_add_link(g, col[1], col[2], ncol >= 4 ? col[3] : NULL)) return false;
         } else if (!strcmp(k, "link_platform") && ncol >= 3) {
@@ -4090,6 +4406,22 @@ static bool rg_launch_swift(RgGraph *g, size_t idx, unsigned j, const char *rmi_
                  rg_push_str(g, &args, dir);
     }
 
+    /* External macro plugins (-load-plugin-executable / -load-plugin-library / -plugin-path). */
+    for (size_t i = 0; ok && i < t->plugin_execs.count; ++i)
+        ok = rg_push_str(g, &args, "-load-plugin-executable") &&
+             rg_push_str(g, &args, t->plugin_execs.items[i]);
+    for (size_t i = 0; ok && i < t->plugin_libs.count; ++i)
+        ok = rg_push_str(g, &args, "-load-plugin-library") &&
+             rg_push_str(g, &args, t->plugin_libs.items[i]);
+    for (size_t i = 0; ok && i < t->plugin_paths.count; ++i)
+        ok = rg_push_str(g, &args, "-plugin-path") &&
+             rg_push_str(g, &args, t->plugin_paths.items[i]);
+    for (size_t i = 0; ok && i < g->o.plugin_paths.count; ++i) {
+        const char *pp = g->o.plugin_paths.items[i];
+        ok = rg_push_str(g, &args, rd_suffix(pp, ".dylib") ? "-load-plugin-library" : "-plugin-path") &&
+             rg_push_str(g, &args, pp);
+    }
+
     /* Transitive Swift dependency module images (--module-image). */
     for (size_t i = 0; ok && i < t->all_sw_count; ++i) {
         const RgSwTarget *dep = &g->sw_targets[t->all_sw_deps[i]];
@@ -4336,6 +4668,10 @@ static void rg_run_swift_dag(RgGraph *g) {
                 rb_mix(&sk, st->has_resources ? "res1" : "res0");
                 rb_mix(&sk, st->bundle_name ? st->bundle_name : "");
                 for (size_t k = 0; k < st->flags.count; ++k) rb_mix(&sk, st->flags.items[k]);
+                for (size_t k = 0; k < st->plugin_execs.count; ++k) rb_mix(&sk, st->plugin_execs.items[k]);
+                for (size_t k = 0; k < st->plugin_libs.count; ++k) rb_mix(&sk, st->plugin_libs.items[k]);
+                for (size_t k = 0; k < st->plugin_paths.count; ++k) rb_mix(&sk, st->plugin_paths.items[k]);
+                for (size_t k = 0; k < g->o.plugin_paths.count; ++k) rb_mix(&sk, g->o.plugin_paths.items[k]);
                 uint8_t gd[32];
                 for (size_t k = 0; skey_ok && k < st->files.count; ++k) {
                     if (fs_gen_path(st->files.items[k], gd)) {
@@ -7613,6 +7949,7 @@ static int rb_usage(FILE *stream) {
           "       [--target NAME] [--identifier ID] [--configuration Debug|Release]\n"
           "       [--compiler PATH] [--linker PATH] [--cache DIR] [-j 1..4]\n"
           "       [--triple TRIPLE] [--minimum-os VERSION] [--symmap PATH]\n"
+          "       [--sdk-image PATH] [--host-sdk-image PATH] [--plugin-path DIR]\n"
           "       [--info-plist PATH] [--entitlements PATH] [-Xswiftc ARG] [-Xlinker ARG]\n"
           "       [--swiftc | --native-only] [--dynamic-deps] [--cold] [--verbose]\n"
           "   or: rapid build --graph GRAPH.tsv --output DIR [OPTIONS]\n"
@@ -7643,12 +7980,14 @@ int rb_cli(int argc, const char *const argv[]) {
     RgOptions gopts = {0};
     const char **cc = calloc((size_t)argc, sizeof(*cc));
     const char **ld = calloc((size_t)argc, sizeof(*ld));
+    const char **pp = calloc((size_t)argc, sizeof(*pp));
     int rc = 1;
-    if (!cc || !ld) { fputs("out of memory\n", stderr); goto done; }
+    if (!cc || !ld || !pp) { fputs("out of memory\n", stderr); goto done; }
     const char *validate_app_path = NULL;
     bool deep = false;
     opts.compiler_args = cc;
     opts.linker_args = ld;
+    opts.plugin_paths = pp;
     gopts.self_path = argv[0];
     for (int i = 1; i < argc; ++i) {
         const char *arg = argv[i];
@@ -7718,7 +8057,19 @@ int rb_cli(int argc, const char *const argv[]) {
         }
         else if (!strcmp(arg, "--app-bundle")) gopts.app_bundle_path = value;
         else if (!strcmp(arg, "--sdk-table")) gopts.sdk_table = value;
-        else if (!strcmp(arg, "--sdk-image")) gopts.sdk_image = value;
+        else if (!strcmp(arg, "--sdk-image")) opts.sdk_image = gopts.sdk_image = value;
+        else if (!strcmp(arg, "--host-sdk-image")) opts.host_sdk_image = value;
+        else if (!strcmp(arg, "--plugin-path")) {
+            pp[opts.plugin_path_count++] = value;
+            if (gopts.plugin_paths.count == gopts.plugin_paths.cap) {
+                size_t ncap = gopts.plugin_paths.cap ? gopts.plugin_paths.cap * 2 : 4;
+                const char **ni = realloc(gopts.plugin_paths.items, ncap * sizeof(*ni));
+                if (!ni) { fputs("out of memory\n", stderr); goto done; }
+                gopts.plugin_paths.items = ni;
+                gopts.plugin_paths.cap = ncap;
+            }
+            gopts.plugin_paths.items[gopts.plugin_paths.count++] = value;
+        }
         else if (!strcmp(arg, "--cc")) gopts.cc = value;
         else if (!strcmp(arg, "--cxx")) gopts.cxx = value;
         else if (!strcmp(arg, "--ar")) gopts.ar = value;
@@ -7769,10 +8120,12 @@ int rb_cli(int argc, const char *const argv[]) {
         goto done;
     }
     printf("app=%s\ndsym=%s\nipa=%s\n", result.app, result.dsym, result.ipa);
-    printf("targets=%zu compiled=%zu restored=%zu resources=%zu plan_ms=%.3f compile_ms=%.3f "
+    printf("targets=%zu compiled=%zu restored=%zu macros_compiled=%zu macros_restored=%zu "
+           "resources=%zu plan_ms=%.3f compile_ms=%.3f "
            "link_ms=%.3f debug_ms=%.3f package_ms=%.3f total_ms=%.3f "
            "product_hit=%d skeleton_hit=%d dylib_hit=%d\n",
-           result.targets, result.compiled, result.restored, result.resources, result.plan_ms,
+           result.targets, result.compiled, result.restored,
+           result.macros_compiled, result.macros_restored, result.resources, result.plan_ms,
            result.compile_ms, result.link_ms, result.debug_ms, result.package_ms, result.total_ms,
            result.product_hit ? 1 : 0, result.skeleton_hit ? 1 : 0, result.dylib_hit ? 1 : 0);
     rc = 0;
@@ -7780,7 +8133,9 @@ int rb_cli(int argc, const char *const argv[]) {
 usage:
     rc = rb_usage(stderr);
 done:
+    free(gopts.plugin_paths.items);
     free(gopts.sign_chains.items);
+    free(pp);
     free(cc);
     free(ld);
     return rc;
