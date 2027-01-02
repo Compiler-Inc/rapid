@@ -81,12 +81,15 @@ bool one_feature(const OneOptions *o, const char *feature) {
 /* ---- Texts ---- */
 
 static char *format(Arena *arena, const char *fmt, va_list args) {
+    char stack[256];
     va_list again;
     va_copy(again, args);
-    int length = vsnprintf(NULL, 0, fmt, args);
-    if (length < 0) length = 0;
-    char *text = one_alloc(arena, (size_t)length + 1u);
-    if (length) vsnprintf(text, (size_t)length + 1u, fmt, again);
+    int length = vsnprintf(stack, sizeof(stack), fmt, args);
+    if (length < 0) { length = 0; stack[0] = '\0'; }
+    char *text = arena_alloc(arena, (size_t)length + 1u, 1);
+    if (!text) out_of_memory();
+    if ((size_t)length < sizeof(stack)) memcpy(text, stack, (size_t)length + 1u);
+    else vsnprintf(text, (size_t)length + 1u, fmt, again);
     va_end(again);
     return text;
 }

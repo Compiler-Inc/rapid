@@ -39,6 +39,10 @@ typedef struct {
     size_t nwords;
     Sub *subs;
     size_t nsubs, subs_cap;
+    uint32_t *sub_ht;               /* 1-based indices for decl/name subs when nsubs >= 8 */
+    size_t sub_ht_cap;
+    uint32_t *type_subs;            /* indices of type subs in subs[] */
+    size_t ntype_subs, type_subs_cap;
     SymRef *refs;
     size_t nrefs, refs_cap;
     bool is_key;                    /* for rt_type_key */
@@ -80,7 +84,12 @@ static void put(Mangler *m, const char *s) { put_bytes(m, s, strlen(s)); }
 
 static void put_number(Mangler *m, size_t n) {
     char t[24];
-    put_bytes(m, t, (size_t)snprintf(t, sizeof(t), "%zu", n));
+    size_t i = sizeof(t);
+    do {
+        t[--i] = (char)('0' + (n % 10u));
+        n /= 10u;
+    } while (n);
+    put_bytes(m, t + i, sizeof(t) - i);
 }
 
 /* 0 is "_", 1 is "0_", 2 is "1_" */
@@ -163,7 +172,10 @@ static bool put_new_ident(Mangler *m, const char *s) {
     }
     if (n > 2 && s[0] == '`' && s[n - 1u] == '`') return put_punycode(m, s, n);     /* `two words`, `2nd` */
     if (!plain || is_digit(s[0])) return rt_refuse(m->e, "name '%s' that is no plain identifier", s);
-    struct Use { size_t at; int word; } *uses = ARENA_ALLOC_N(m->e->arena, struct Use, n / 2u + 2u);
+    struct Use { size_t at; int word; };
+    struct Use stack_uses[32];
+    const size_t need_uses = n / 2u + 2u;
+    struct Use *uses = need_uses <= 32u ? stack_uses : ARENA_ALLOC_N(m->e->arena, struct Use, need_uses);
     size_t nuses = 0, start = 0;
     bool inside = false;
     for (size_t i = 0; i <= n; i++) {
@@ -249,6 +261,43 @@ static void put_sub(Mangler *m, size_t i) {
     put_index(m, i - 26u);
 }
 
+static uint32_t sub_hash(const Sub *s) {
+    if (s->decl) {
+        uint64_t v = (uint64_t)(uintptr_t)s->decl;
+        return (uint32_t)((v >> 4) * 2654435761u) ^ 0x517cc1b7u;
+    }
+    uint32_t h = 2166136261u;
+    for (const unsigned char *p = (const unsigned char *)s->name; *p; p++) {
+        h ^= *p;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static void sub_ht_insert(Mangler *m, size_t idx) {
+    const Sub *s = &m->subs[idx];
+    if (!s->decl && !s->name) {
+        m->type_subs = grow(m, m->type_subs, m->ntype_subs, &m->type_subs_cap, sizeof(*m->type_subs));
+        m->type_subs[m->ntype_subs++] = (uint32_t)idx;
+        return;
+    }
+    if (!m->sub_ht_cap) return;
+    uint32_t mask = (uint32_t)m->sub_ht_cap - 1u;
+    uint32_t slot = sub_hash(s) & mask;
+    while (m->sub_ht[slot]) slot = (slot + 1u) & mask;
+    m->sub_ht[slot] = (uint32_t)(idx + 1u);
+}
+
+static void sub_ht_ensure(Mangler *m) {
+    if (m->nsubs < 8u || m->nsubs * 2u < m->sub_ht_cap) return;
+    size_t ncap = m->sub_ht_cap ? m->sub_ht_cap * 2u : 64u;
+    while (ncap < m->nsubs * 2u) ncap *= 2u;
+    m->sub_ht = ARENA_ALLOC_N(m->e->arena, uint32_t, ncap);
+    m->sub_ht_cap = ncap;
+    m->ntype_subs = 0;
+    for (size_t i = 0; i < m->nsubs; i++) sub_ht_insert(m, i);
+}
+
 static bool same_sub(const Sub *a, const Sub *b) {
     if (a->decl || b->decl) return a->decl == b->decl;
     if (a->name || b->name) return a->name && b->name && strcmp(a->name, b->name) == 0;
@@ -256,6 +305,22 @@ static bool same_sub(const Sub *a, const Sub *b) {
 }
 
 static bool try_sub(Mangler *m, Sub s) {
+    if (m->sub_ht_cap) {
+        if (s.decl || s.name) {
+            uint32_t mask = (uint32_t)m->sub_ht_cap - 1u;
+            uint32_t slot = sub_hash(&s) & mask;
+            for (; m->sub_ht[slot]; slot = (slot + 1u) & mask) {
+                size_t i = (size_t)(m->sub_ht[slot] - 1u);
+                if (same_sub(&m->subs[i], &s)) { put_sub(m, i); return true; }
+            }
+            return false;
+        }
+        for (size_t k = 0; k < m->ntype_subs; k++) {
+            size_t i = m->type_subs[k];
+            if (rt_type_equal(m->subs[i].type, s.type)) { put_sub(m, i); return true; }
+        }
+        return false;
+    }
     for (size_t i = 0; i < m->nsubs; i++)
         if (same_sub(&m->subs[i], &s)) {
             put_sub(m, i);
@@ -265,8 +330,15 @@ static bool try_sub(Mangler *m, Sub s) {
 }
 
 static void add_sub(Mangler *m, Sub s) {
+    size_t idx = m->nsubs;
     m->subs = grow(m, m->subs, m->nsubs, &m->subs_cap, sizeof(*m->subs));
     m->subs[m->nsubs++] = s;
+    if (m->sub_ht_cap) {
+        if (m->nsubs * 2u >= m->sub_ht_cap) sub_ht_ensure(m);
+        else sub_ht_insert(m, idx);
+    } else if (m->nsubs >= 8u) {
+        sub_ht_ensure(m);
+    }
 }
 
 /* Whole names count as substitutions too. */

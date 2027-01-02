@@ -3384,7 +3384,7 @@ static void *map_prefetch_worker(void *arg) {
 
 void dcl_prefetch_map_modules(OneCx *cx, const StrView *names, uint32_t count) {
     const OneOptions *o = cx->options;
-    if (!o->lazy_bodies || count < 2u || !(o->module_map_count + o->include_dir_count + o->framework_dir_count)) return;
+    if (count < 2u || !(o->module_map_count + o->include_dir_count + o->framework_dir_count)) return;
     HeaderMaps *maps = open_maps(cx);
     if (maps->trouble || maps->disobeyed) return;
     refresh_maps(cx, maps);
