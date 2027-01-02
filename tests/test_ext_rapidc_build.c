@@ -3039,6 +3039,89 @@ static void test_graph_pipelined_rmi(Fixture *f) {
     free(text);
 }
 
+static void test_graph_heavy_worker_floor(Fixture *f) {
+    char pkg_dir[128], out[128], mock_compiler[128], graph[128], trace[256];
+    if (!CHECK(join(pkg_dir, sizeof(pkg_dir), f->root, "gheavy")) || !CHECK(!mkdir(pkg_dir, 0700)) ||
+        !CHECK(join(out, sizeof(out), pkg_dir, "out")) ||
+        !CHECK(join(mock_compiler, sizeof(mock_compiler), pkg_dir, "mock-swiftc")) ||
+        !CHECK(join(graph, sizeof(graph), pkg_dir, "heavy.rapidgraph")) ||
+        !CHECK(join(trace, sizeof(trace), pkg_dir, "jobs.log")))
+        return;
+
+    char sw_script[1024];
+    int sn = snprintf(sw_script, sizeof(sw_script),
+        "#!/bin/sh\n"
+        "batch=\"\"; rmi=\"\"; mod=\"\"; jobs=\"1\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    --batch) batch=\"$2\"; shift 2;;\n"
+        "    --emit-module-image) rmi=\"$2\"; shift 2;;\n"
+        "    --module-name) mod=\"$2\"; shift 2;;\n"
+        "    -j) jobs=\"$2\"; shift 2;;\n"
+        "    *) shift;;\n"
+        "  esac\n"
+        "done\n"
+        "echo \"$mod:$jobs\" >> '%s'\n"
+        "echo rmi > \"$rmi\"\n"
+        "awk -F'\\t' '{print $2}' \"$batch\" | while read -r o; do echo obj > \"$o\"; done\n"
+        "exit 0\n",
+        trace);
+    if (!CHECK(sn > 0 && (size_t)sn < sizeof(sw_script)) ||
+        !CHECK(put(f, "gheavy/mock-swiftc", sw_script)) || !CHECK(!chmod(mock_compiler, 0700)))
+        return;
+
+    char tsv[8192];
+    size_t pos = 0;
+    pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos, "name\tHeavyMock\n");
+
+    const struct { const char *name; int files; } mods[] = {
+        {"ChainBase", 40}, {"ChainMid", 60}, {"ChainTop", 60}, {"HeavyA", 100},
+        {"Leaf0", 1}, {"Leaf1", 1}, {"Leaf2", 1}, {"Leaf3", 1}, {"Leaf4", 1},
+        {"Leaf5", 1}, {"Leaf6", 1}, {"Leaf7", 1}, {"Leaf8", 1}, {"Leaf9", 1},
+    };
+    for (size_t m = 0; m < sizeof(mods) / sizeof(mods[0]); ++m) {
+        char dir[192];
+        if (!CHECK(join(dir, sizeof(dir), pkg_dir, mods[m].name)) || !CHECK(!mkdir(dir, 0700)))
+            return;
+        for (int i = 0; i < mods[m].files; ++i) {
+            char rel[192];
+            snprintf(rel, sizeof(rel), "gheavy/%s/f%d.swift", mods[m].name, i);
+            if (!CHECK(put(f, rel, "public func f() -> Int { 1 }\n"))) return;
+        }
+        pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos,
+                                "sw_target\t%s\town\t6\nsw_dir\t%s\t%s\n",
+                                mods[m].name, mods[m].name, dir);
+    }
+    pos += (size_t)snprintf(tsv + pos, sizeof(tsv) - pos,
+                            "sw_dep\tChainMid\tChainBase\nsw_dep\tChainTop\tChainMid\n");
+    if (!CHECK(pos < sizeof(tsv)) || !CHECK(put(f, "gheavy/heavy.rapidgraph", tsv))) return;
+
+    const char *args[] = {
+        "rapidc-build", "--graph", graph, "--output", out,
+        "--sdk", f->root, "--sdk-version", "18.0", "--minimum-os", "16.0",
+        "--compiler", mock_compiler, "--max-procs", "16", "--budget", "16", NULL
+    };
+    if (!CHECK(rb_cli((int)(sizeof(args) / sizeof(args[0]) - 1), args) == 0)) return;
+
+    Blob log = {0};
+    if (!CHECK(read_blob(trace, &log))) return;
+    char *text = malloc(log.size + 1);
+    if (!CHECK(text != NULL)) { free(log.bytes); return; }
+    memcpy(text, log.bytes, log.size);
+    text[log.size] = '\0';
+    free(log.bytes);
+
+    int heavy_j = 0, base_j = 0;
+    const char *hp = strstr(text, "HeavyA:");
+    const char *bp = strstr(text, "ChainBase:");
+    if (hp) heavy_j = atoi(hp + strlen("HeavyA:"));
+    if (bp) base_j = atoi(bp + strlen("ChainBase:"));
+    /* HeavyA (100 files, non-longest path) must keep >= 4 workers; ChainBase (40 files) >= 2. */
+    CHECK(heavy_j >= 4);
+    CHECK(base_j >= 2);
+    free(text);
+}
+
 int main(int argc, char **argv) {
     bool e2e = (argc == 7 || argc == 8) && !strcmp(argv[1], "--e2e") &&
                (argc == 7 || !strcmp(argv[7], "--swiftc"));
@@ -3074,6 +3157,7 @@ int main(int argc, char **argv) {
             test_incremental_fast_hit_skeleton_and_dylib(&f);
             test_macro_graph_and_cache(&f);
             test_graph_pipelined_rmi(&f);
+            test_graph_heavy_worker_floor(&f);
         }
     }
     CHECK(cleanup(f.root));

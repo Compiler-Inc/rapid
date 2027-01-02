@@ -4553,7 +4553,7 @@ static void rg_run_swift_dag(RgGraph *g) {
     }
 
     size_t n = g->sw_count;
-    size_t max_procs = g->o.max_procs ? g->o.max_procs : rg_host_cpus();
+    size_t max_procs = g->o.max_procs ? g->o.max_procs : (rg_host_cpus() >= 4 ? rg_host_cpus() / 2 : 2);
     unsigned budget = g->o.budget ? g->o.budget : rg_host_cpus();
     RgSwRun *runs = calloc(max_procs, sizeof(*runs));
     size_t *ready = calloc(n, sizeof(*ready));
@@ -4725,8 +4725,16 @@ static void rg_run_swift_dag(RgGraph *g) {
             size_t ti = ready[rpos++];
             const RgSwTarget *target = &g->sw_targets[ti];
 
+            unsigned heavy_floor = 1;
+            if (budget >= 8 && target->src_count >= 32)
+                heavy_floor = (target->src_count >= 96 && budget >= 12) ? 4u : 2u;
             unsigned j = 1;
-            if (!allow_pipeline_overlap) {
+            if (allow_pipeline_overlap) {
+                /* Keep parallel workers on heavy targets even when launched via .rmi.ready overlap,
+                 * so they are not locked to j=1 for their entire lifetime (bound transient overshoot). */
+                if (heavy_floor > 1 && active_j + heavy_floor <= budget + budget / 2)
+                    j = heavy_floor;
+            } else {
                 j = budget;
                 if (window > 1 || nrun > 0) {
                     size_t my_weight = rg_target_weight(target);
@@ -4736,10 +4744,22 @@ static void rg_run_swift_dag(RgGraph *g) {
 
                     size_t avail_sz = (size_t)avail;
                     unsigned share = (unsigned)((avail_sz * my_weight + total_weight / 2) / total_weight);
-                    unsigned max_for_target = avail_sz > window ? (unsigned)(avail_sz - window + 1) : 1;
-                    j = share < max_for_target ? share : max_for_target;
+                    if (heavy_floor > 1) {
+                        /* Keep enough workers on heavy targets to use parallel decls and codegen,
+                         * instead of crushing them to j=1 when many small leaves become ready together. */
+                        j = share > heavy_floor ? share : heavy_floor;
+                        unsigned max_j = (unsigned)avail_sz;
+                        if (pipelined_running > 0 && max_j < heavy_floor &&
+                            active_j + heavy_floor <= budget + budget / 2)
+                            max_j = heavy_floor;
+                        if (j > max_j) j = max_j;
+                    } else {
+                        unsigned max_for_target = avail_sz > window ? (unsigned)(avail_sz - window + 1) : 1;
+                        j = share < max_for_target ? share : max_for_target;
+                    }
                 }
-                /* Cap non-critical targets when a longer critical-path target is still waiting on deps. */
+                /* Cap non-critical targets when a longer critical-path target is still waiting on deps,
+                 * without dropping heavy targets below their parallel-worker floor when budget allows. */
                 size_t longest_blocked_path = 0;
                 for (size_t k = 0; k < n; ++k) {
                     const RgSwTarget *blocked_target = &g->sw_targets[k];
@@ -4751,6 +4771,7 @@ static void rg_run_swift_dag(RgGraph *g) {
                     unsigned worker_cap = (nrun + window < max_procs)
                         ? (budget + (unsigned)max_procs - 1) / (unsigned)max_procs
                         : budget / 2;
+                    if (worker_cap < heavy_floor) worker_cap = heavy_floor;
                     if (worker_cap < 1) worker_cap = 1;
                     if (j > worker_cap) j = worker_cap;
                 }
@@ -5182,7 +5203,7 @@ static bool rg_launch_link(RgGraph *g, size_t idx, const char *link_root, RgLink
         return false;
     }
 
-    unsigned threads = lt->threads ? lt->threads : (g->o.budget ? (g->o.budget < 8 ? g->o.budget : 8) : 4);
+    unsigned threads = lt->threads ? lt->threads : (g->o.budget ? g->o.budget : rg_host_cpus());
     if (!rg_build_rapid_deps(g, lt, platform, minos, sdk_ver, syslibroot, threads, work))
         return false;
 
@@ -5428,7 +5449,7 @@ static void *rg_run_link_track(void *arg) {
     }
 
     size_t n = g->link_count;
-    size_t max_l = g->o.max_procs ? g->o.max_procs : 4;
+    size_t max_l = g->o.max_procs ? g->o.max_procs : rg_host_cpus();
     if (max_l > n) max_l = n;
     RgLinkRun *runs = calloc(max_l ? max_l : 1, sizeof(*runs));
     if (!runs) {
@@ -5439,7 +5460,7 @@ static void *rg_run_link_track(void *arg) {
     }
 
     size_t pending = n, nrun = 0, ok_links = 0;
-    double first_start = 0.0, last_end = 0.0;
+    double first_start = 0.0, last_end = 0.0, sum_ms = 0.0, max_ms = 0.0;
     while ((pending > 0 || nrun > 0) && !(atomic_load(&g->stop) && !g->o.keep_going)) {
         /* Reap finished linker processes. */
         double now = rb_now();
@@ -5462,6 +5483,8 @@ static void *rg_run_link_track(void *arg) {
             double t_end = rb_now();
             double dt_ms = t_end - runs[i].t_start;
             last_end = t_end;
+            sum_ms += dt_ms;
+            if (dt_ms > max_ms) max_ms = dt_ms;
             int rc = (r > 0 && status != -1 && WIFEXITED(status)) ? WEXITSTATUS(status) : -1;
             bool ok = (rc == 0 && rg_file_nonempty(lt->resolved_output));
             size_t out_sz = 0;
@@ -5567,8 +5590,12 @@ static void *rg_run_link_track(void *arg) {
     g->links_ok = ok_links;
     g->link_ms = (first_start > 0.0 && last_end >= first_start) ? (last_end - first_start) : 0.0;
     pthread_mutex_lock(&g->io_mu);
-    printf("TRACK3_LINK_DONE %zu/%zu targets, wall=%.2fs\n",
-           ok_links, n, g->link_ms / 1000.0);
+    if (n > 1)
+        printf("TRACK3_LINK_DONE %zu/%zu targets, wall=%.2fs sum=%.2fs max=%.2fs\n",
+               ok_links, n, g->link_ms / 1000.0, sum_ms / 1000.0, max_ms / 1000.0);
+    else
+        printf("TRACK3_LINK_DONE %zu/%zu targets, wall=%.2fs\n",
+               ok_links, n, g->link_ms / 1000.0);
     fflush(stdout);
     pthread_mutex_unlock(&g->io_mu);
     return NULL;
@@ -7887,7 +7914,11 @@ static int rg_run_graph(const RgOptions *opts) {
     double t0 = rb_now();
     int rc = 1;
 
-    if (!g.o.max_procs) g.o.max_procs = rg_host_cpus();
+    if (!g.o.max_procs) {
+        unsigned cpus = rg_host_cpus();
+        g.o.max_procs = cpus / 2;
+        if (g.o.max_procs < 2) g.o.max_procs = 2;
+    }
     if (!g.o.budget) g.o.budget = rg_host_cpus();
     if (!g.o.c_jobs) g.o.c_jobs = rg_host_cpus();
     if (!g.o.timeout_sec) g.o.timeout_sec = 600;
