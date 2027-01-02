@@ -1386,7 +1386,7 @@ static bool try_sroa_slot(IrModule *m, IrFunc *f, Arena *arena, IrInst *alloc,
 
     const Ty *st = sv->ty;
     const Dcl *decl = st ? ty_decl(st) : NULL;
-    if (!decl || decl->kind != DCL_STRUCT) return false;
+    if (!decl || decl->kind != DCL_STRUCT || dcl_foreign(m->cx, decl)) return false;
     TlClass scls = tl_class(m->cx, st, f->generics);
     if (!scls.known || !scls.trivial || scls.address_only) return false;
     DclList fields;
@@ -3774,6 +3774,10 @@ bool ir_opt_func_phase1(IrModule *m, IrFunc *f) {
         VERIFY_PASS("ipo-p1");
         order = ir_order(f, &arena, &block_count);
     }
+    if (f->refused) {
+        arena_free(&arena);
+        return false;
+    }
     if (const_fold_pass(m, f, &arena)) {
         opt_changed = true;
         VERIFY_PASS("const-fold-p1");
@@ -3799,7 +3803,7 @@ bool ir_opt_func_phase1(IrModule *m, IrFunc *f) {
     if (ir_sequence_scalarize_callback(m, f, &arena)) VERIFY_PASS("sequence-callback");
 
     arena_free(&arena);
-    return true;
+    return !f->refused;
 }
 
 /* Phase 2 (lowering & low-level): stdlib/array/UTF-8 lowering, ARC, loop-FP,
@@ -4016,7 +4020,7 @@ bool ir_opt_func_phase2(IrModule *m, IrFunc *f) {
     if (ir_opt_module_mode(m->cx) && ir_opt_arc_projections(f)) VERIFY_PASS("late-projections");
 
     arena_free(&arena);
-    return true;
+    return !f->refused;
 }
 
 bool ir_opt_func_with(IrModule *m, IrFunc *f, uint32_t pass_mask) {

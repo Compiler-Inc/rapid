@@ -781,6 +781,87 @@ static bool test_arc_fresh_alloc_access(bool neg_call_before, bool expect_stripp
     return ok;
 }
 
+static bool test_arc_slot_take_last_across_call(void) {
+    World *w = world_new();
+    tv_set_opt_level(w, ONE_LEVEL_SPEED);
+    const Ty *o = obj_ty(w);
+    const IrSig *sink_sig = make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(o, IR_IN_OWNED)},
+    });
+    IrFunc *sink = ir_func(w->m, "weak_store_sink", IR_EXTERNAL, sink_sig, NULL);
+    sink->is_declaration = true;
+    const IrSig *sig = make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(o, IR_IN_OWNED), slot(o, IR_IN_OWNED)},
+    });
+    IrB b = begin(w, "slot_take_last_across_call", sig, NULL);
+    IrFunc *f = b.f;
+    f->stage = IR_CANONICAL;
+    IrValue *s = irb_alloc_stack(&b, o, NULL);
+    irb_store(&b, param(&b, 0), s, IR_F_INIT);
+    IrValue *ld = irb_load(&b, s, IR_F_COPY);
+    IrValue *sr = irb_func_ref(&b, sink);
+    (void)irb_apply(&b, sr, NULL, &ld, 1, 0);
+    irb_store(&b, param(&b, 1), s, IR_F_ASSIGN);
+    irb_destroy_addr(&b, s);
+    irb_dealloc_stack(&b, s);
+    irb_return(&b, NULL);
+
+    if (!ir_verify_func(w->m, f)) { world_free(w); return false; }
+    Arena a; arena_init(&a, 64u * 1024u);
+    (void)ir_opt_arc_pass(w->m, f, &a);
+    arena_free(&a);
+    bool stayed_copy = (ld->def && ld->def->op == IR_LOAD_OP && (ld->def->at.flags & IR_F_COPY));
+    bool ok = ir_verify_func(w->m, f) && stayed_copy;
+    world_free(w);
+    return ok;
+}
+
+static bool test_arc_partial_apply_devirt_freed_addr_capture(void) {
+    World *w = world_new();
+    tv_set_opt_level(w, ONE_LEVEL_SPEED);
+    const Ty *o = obj_ty(w);
+    const Ty *i64 = ty_builtin(w->cx, "Int64");
+    const IrSig *csig = make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(o, IR_INDIRECT_IN_GUARANTEED)},
+        .results = {slot(i64, IR_OUT_TRIVIAL)},
+    });
+    IrFunc *cf = ir_func(w->m, "pa_addr_cap_callee", IR_EXTERNAL, csig, NULL);
+    cf->is_declaration = true;
+    const IrSig *psig = make_sig(w, &(SigText){
+        .rep = IR_REP_THICK,
+        .results = {slot(i64, IR_OUT_TRIVIAL)},
+    });
+    const IrSig *sig = make_sig(w, &(SigText){
+        .rep = IR_REP_THIN,
+        .params = {slot(o, IR_IN_OWNED)},
+        .results = {slot(i64, IR_OUT_TRIVIAL)},
+    });
+    IrB b = begin(w, "pa_devirt_freed_addr_cap", sig, NULL);
+    IrFunc *f = b.f;
+    f->stage = IR_CANONICAL;
+    IrValue *s = irb_alloc_stack(&b, o, NULL);
+    irb_store(&b, param(&b, 0), s, IR_F_INIT);
+    IrValue *fr = irb_func_ref(&b, cf);
+    IrValue *pa = irb_partial_apply(&b, fr, NULL, NULL, &s, 1, psig, false);
+    irb_destroy_addr(&b, s);
+    irb_dealloc_stack(&b, s);
+    IrValue *res = irb_apply(&b, pa, NULL, NULL, 0, 0);
+    irb_destroy(&b, pa);
+    irb_return(&b, res);
+
+    if (!ir_verify_func(w->m, f)) { world_free(w); return false; }
+    Arena a; arena_init(&a, 64u * 1024u);
+    (void)ir_opt_arc_pass(w->m, f, &a);
+    arena_free(&a);
+    bool not_devirt = (res->def && res->def->op == IR_APPLY_OP && res->def->operands[0] == pa);
+    bool ok = ir_verify_func(w->m, f) && not_devirt;
+    world_free(w);
+    return ok;
+}
+
 static bool test_arc_slot_take_overwrite_conservative(void) {
     World *w = world_new();
     tv_set_opt_level(w, ONE_LEVEL_SPEED);
@@ -1605,11 +1686,15 @@ bool tv_run_arc_opt_suite(TvArcOptStats *stats) {
     if (test_arc_sese_borrow_ro_sub(false)) stats->hand_passed++;
     else { fprintf(stderr, "FAIL arc extra: sese_borrow_ro_sub_pos\n"); ok = false; }
 
-    stats->planted_total += 20;
+    stats->planted_total += 22;
     for (unsigned barrier = 1; barrier <= 3; ++barrier) {
         if (test_indirect_snapshot(barrier)) stats->planted_rejected++;
         else ok = false;
     }
+    if (test_arc_slot_take_last_across_call()) stats->planted_rejected++;
+    else { fprintf(stderr, "FAIL arc neg: slot_take_last_across_call\n"); ok = false; }
+    if (test_arc_partial_apply_devirt_freed_addr_capture()) stats->planted_rejected++;
+    else { fprintf(stderr, "FAIL arc neg: partial_apply_devirt_freed_addr_capture\n"); ok = false; }
     if (test_arc_single_owner_box_case(true, false, false, false)) stats->planted_rejected++;
     else { fprintf(stderr, "FAIL arc neg: single_owner_box_two_pa\n"); ok = false; }
     if (test_arc_single_owner_box_case(false, true, false, false)) stats->planted_rejected++;

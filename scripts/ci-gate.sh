@@ -332,8 +332,11 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
     echo "[5/6] Running zero-leak gate ..."
     if [ "$ALLOW_DIRTY" -eq 0 ]; then
         if [ -x ./scripts/cut-release.sh ]; then
-            ./scripts/cut-release.sh --check-only --out /tmp/rapid-gate-dist-check
-            rm -rf /tmp/rapid-gate-dist-check
+            dist_check="$(mktemp -d /tmp/rapid-gate-dist-check-XXXXXX)"
+            trap 'rm -rf "$dist_check"' EXIT
+            ./scripts/cut-release.sh --check-only --out "$dist_check"
+            rm -rf "$dist_check"
+            trap - EXIT
         else
             echo "      skipping release export check (scripts/cut-release.sh not present)"
         fi

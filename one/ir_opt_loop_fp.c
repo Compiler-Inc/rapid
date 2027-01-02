@@ -1612,9 +1612,12 @@ static IrInst *clone_inst_with_map(IrB *b, const IrInst *src, IrValue *const *va
         return irb_inst(b, src->op, ops, src->operand_count, &src->at, NULL, 0);
     default: {
         const Ty *rtys[4];
-        if (src->result_count > 4) return NULL;
-        for (uint32_t j = 0; j < src->result_count; j++) rtys[j] = src->results[j]->ty;
-        return irb_inst(b, src->op, ops, src->operand_count, &src->at, rtys, src->result_count);
+        bool pass_rt = (src->op == IR_BUILTIN_OP || src->op == IR_OBJC_PROTOCOL_OP);
+        if (pass_rt && src->result_count > 4) return NULL;
+        if (pass_rt)
+            for (uint32_t j = 0; j < src->result_count; j++) rtys[j] = src->results[j]->ty;
+        return irb_inst(b, src->op, ops, src->operand_count, &src->at,
+                        pass_rt ? rtys : NULL, pass_rt ? src->result_count : 0);
     }
     }
 }
@@ -4903,9 +4906,12 @@ static bool clone_seg_inst(IrB *b, const IrInst *src, IrValue *const *vmap, uint
         break;
     default: {
         const Ty *rtys[4];
-        if (src->result_count > 4) return false;
-        for (uint32_t j = 0; j < src->result_count; j++) rtys[j] = src->results[j]->ty;
-        ci = irb_inst(b, src->op, ops, src->operand_count, &src->at, rtys, src->result_count);
+        bool pass_rt = (src->op == IR_BUILTIN_OP || src->op == IR_OBJC_PROTOCOL_OP);
+        if (pass_rt && src->result_count > 4) return false;
+        if (pass_rt)
+            for (uint32_t j = 0; j < src->result_count; j++) rtys[j] = src->results[j]->ty;
+        ci = irb_inst(b, src->op, ops, src->operand_count, &src->at,
+                      pass_rt ? rtys : NULL, pass_rt ? src->result_count : 0);
         break;
     }
     }

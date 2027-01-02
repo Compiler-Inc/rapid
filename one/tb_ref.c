@@ -405,14 +405,17 @@ bool tb_member(TbFn *f, const TqRef *r, TbUse how, const AstExpr *use, const Ast
 
 /* ---- Names as expressions ---- */
 
-/* The type of the declaration as this use sees it. Where dynamic Self stands in it, the checker knows the receiver. A
- * member that the object may lack is Optional. */
+/* The checker may include the optional produced by a chain. A property
+ * gives its declared type with Self bound to the receiver inside that chain. */
 static const Ty *type_here(TbFn *f, const TbMember *m, const AstExpr *use) {
     const Ty *t = dcl_type(f->cx, m->ref.decl);
     if (!ty_known(t)) return NULL;
-    if ((t->flags & TY_HAS_SELF) || (m->ref.decl->kind == DCL_INIT && m->ref.allocating && use))
+    const bool dynamic = t->flags & TY_HAS_SELF;
+    const bool property = m->ref.decl->kind == DCL_VAR && m->ref.base;
+    if ((dynamic && !property) || (m->ref.decl->kind == DCL_INIT && m->ref.allocating && use))
         return use ? f->tq->type(f->tq->ctx, use) : NULL;
     t = ty_subst(f->cx, t, m->ref.subs, tb_sig(f));
+    if (dynamic && ty_known(t)) t = tb_own_type(f, m, t);
     return ty_known(t) && dcl_may_lack(f->cx, m->ref.decl, m->ref.base ? m->ref.base->ty : NULL, tb_sig(f)) ? ty_optional(f->cx, t) : t;
 }
 

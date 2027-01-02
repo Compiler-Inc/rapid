@@ -1,0 +1,5 @@
+let s1 = buildPreview(flag: true, count: 3)
+let s2 = buildPreview(flag: false, count: 0)
+print(s1().render(depth: 0))
+print("---")
+print(s2().render(depth: 0))

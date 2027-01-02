@@ -461,9 +461,9 @@ bool lw_apply(LwFn *f, const LwCallee *callee, LwVal *args, uint32_t count, cons
         target.pattern = tl_exact();
     }
     callee = &target;
-    /* A substitution using the dynamic type of captured self reads metadata
+    /* A substitution using a method's or closure's dynamic Self reads metadata
      * from this body's entry parameter. Its caller may have a different self. */
-    if (f->func->self_from && callee->subs) {
+    if (callee->subs && (f->func->self_from || ir_sig_self(f->func->sig) != UINT32_MAX)) {
         for (uint32_t i = 0; i < callee->subs->sig->param_count; ++i)
             if (ty_known(callee->subs->types[i]) && (callee->subs->types[i]->flags & TY_HAS_SELF))
                 f->func->file_bound = true;
@@ -966,7 +966,7 @@ static bool eval_args(Args *a, const TtCall *c, LwVal self, LwPlace *self_place)
 
 /* ---- The CALL node ---- */
 
-/* A method that gives dynamic Self gives the type of its receiver, and so does an init called on a metatype, while the
+/* A member that gives dynamic Self gives the type of its receiver, and so does an init called on a metatype, while the
  * signature has the class that declares it. */
 static bool gives_self(LwFn *f, const TtRef *ref, const LwCallee *callee, const Ty *result, const Ty **by_sig) {
     const Ty *type = ref->decl ? dcl_type(f->cx, ref->decl) : NULL;
@@ -977,6 +977,16 @@ static bool gives_self(LwFn *f, const TtRef *ref, const LwCallee *callee, const 
     *by_sig = sig->results[0].ty;
     const Ty *a = ty_wrapped(f->cx, *by_sig), *b = ty_wrapped(f->cx, result);
     return !a == !b && ty_is_class(f->cx, a ? a : *by_sig, f->sig) && ty_is_class(f->cx, b ? b : result, f->sig);
+}
+
+bool lw_apply_member(LwFn *f, const TtRef *ref, const LwCallee *callee, LwVal *args, uint32_t count,
+                     const TtHop *hop, bool can_throw, const Ty *formal, LwWant want, LwVal *out) {
+    const Ty *result = lw_type(f, formal), *by_sig;
+    if (!gives_self(f, ref, callee, result, &by_sig))
+        return lw_apply(f, callee, args, count, hop, can_throw, formal, want, out);
+    if (!lw_apply(f, callee, args, count, hop, can_throw, by_sig, lw_want(LW_OWNED), out)) return false;
+    *out = lw_finish(f, lw_recast(f, *out, IR_UNCHECKED_REF_CAST_OP, result), want);
+    return true;
 }
 
 /* A method that consumes a self which cannot be copied takes it away at once; it could not be taken from a borrowed one. */
@@ -1035,13 +1045,7 @@ static bool call(LwFn *f, const TtExpr *e, LwWant want, LwVal *out) {
     if (!c->value && !lw_callee(f, &ref, found_on, &callee)) return false;
     note_place(f, c, callee.func);
     callee.places = args.places;
-    const Ty *result = lw_type(f, e->ty), *by_sig;
-    if (!gives_self(f, &ref, &callee, result, &by_sig)) {
-        return lw_apply(f, &callee, args.values, args.slot_count, &c->hop, c->can_throw, e->ty, want, out);
-    }
-    if (!lw_apply(f, &callee, args.values, args.slot_count, &c->hop, c->can_throw, by_sig, lw_want(LW_OWNED), out)) return false;
-    *out = lw_finish(f, lw_recast(f, *out, IR_UNCHECKED_REF_CAST_OP, result), want);
-    return true;
+    return lw_apply_member(f, &ref, &callee, args.values, args.slot_count, &c->hop, c->can_throw, e->ty, want, out);
 }
 
 /* The accesses and temporaries of a call end with it. A result that somebody wants lives on, so memory for it is made before. */

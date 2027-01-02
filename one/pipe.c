@@ -733,9 +733,13 @@ static bool run_opt_stage(PipeRun *r, IrFunc *f, bool (*opt_fn)(IrModule *, IrFu
     one_select_file(&r->cx, f->file);
     r->cx.symbol = f->symbol;
     crash_function(ONE_VERIFY, f);
+    const uint32_t before = r->cx.refusals.count;
     const bool full_verify = !r->cx.options || r->cx.options->optimize == ONE_LEVEL_NONE ||
                              r->cx.options->debug_variables || r->cx.options->verify_each;
-    bool ok = opt_fn(r->ir, f) && (!full_verify || ir_verify_func(r->ir, f));
+    bool ok = opt_fn(r->ir, f) && !f->refused && (!full_verify || ir_verify_func(r->ir, f));
+    if (!ok && r->cx.refusals.count == before)
+        (void)one_refuse(&r->cx, ONE_VERIFY, ONE_WHY_BUG, ONE_CAP_BASE, f->loc,
+                         "an optimization pass refused the function");
     r->cx.symbol = NULL;
     arena_reset(r->cx.scratch);
     if (!ok) {

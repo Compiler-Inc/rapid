@@ -567,14 +567,7 @@ static bool match_array_mut_region(OneCx *cx, const GenSig *gen,
             return false;
         }
         case IR_OPEN_EXISTENTIAL_ADDR_OP:
-            if (cur->operand_count != 1 || cur->result_count != 1 ||
-                arr_find_val(derived, derived_n, cur->operands[0]) < 0 ||
-                derived_n >= ARR_MUT_MAX_DERIVED) {
-                return false;
-            }
-            derived[derived_n++] = cur->results[0];
-            out->has_inner_call = true;
-            break;
+            return false;
         case IR_WITNESS_METHOD_OP:
             if (cur->result_count != 1 || local_wm_n >= ARR_MUT_MAX_TOKENS) return false;
             local_wms[local_wm_n++] = cur->results[0];

@@ -268,7 +268,8 @@ static bool fit_self(Call *c, const IrSlotTy *slot, LwVal *self) {
         return lw_fit_self(c->f, self, c->ref.base->ty, slot);
     }
     if (!v->is_addr && ty_is_class(c->f->cx, v->ty, c->f->sig) && ty_is_class(c->f->cx, slot->ty, c->f->sig)) {
-        *self = lw_plain(irb_cast(&c->f->b, IR_UPCAST_OP, v, slot->ty));
+        /* The place keeps its object through the access, including any writeback. */
+        *self = lw_recast(c->f, lw_plain(v), IR_UPCAST_OP, slot->ty);
         return true;
     }
     return bug(c->f, "self has another type than the accessor wants");
@@ -299,8 +300,8 @@ static bool find_function(Call *c) {
 
 static bool apply(Call *c, const Ty *formal, LwWant want, LwVal *out) {
     const TtLoad *load = c->p->load;
-    return find_function(c) && lw_apply(c->f, &c->callee, c->values, c->count, load ? &load->hop : NULL,
-                                        load && load->can_throw, formal, want, out);
+    return find_function(c) && lw_apply_member(c->f, &c->ref, &c->callee, c->values, c->count,
+                                               load ? &load->hop : NULL, load && load->can_throw, formal, want, out);
 }
 
 /* ---- Coroutines ---- */

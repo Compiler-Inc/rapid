@@ -2615,6 +2615,15 @@ static bool simplify_merge_blocks(IrFunc *f, Arena *arena) {
             if (pinned_block[succ->id]) continue;
             if (succ->preds.count != 1 || succ->preds.items[0] != pred) continue;
             if (succ->params.count != term->at.succs[0].count) continue;
+            bool own_match = true;
+            for (uint32_t p = 0; p < succ->params.count; p++) {
+                const IrValue *arg = term->operands[term->at.succs[0].first + p];
+                if (!arg || arg->own != succ->params.items[p]->own) {
+                    own_match = false;
+                    break;
+                }
+            }
+            if (!own_match) continue;
 
             /* Substitute succ's block params with the br edge arguments. */
             if (succ->params.count > 0) {

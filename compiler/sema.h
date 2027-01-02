@@ -75,7 +75,7 @@ typedef struct SemaOneOptions {
     int          optimize;             /* 0 -Onone, 1 -O, 2 -Osize: OneLevel of one/one.h */
     bool         whole_module, split_objects;
     bool         evolution, debug_lines, debug_variables, library, default_main_actor, app_extension;
-    bool         warnings_as_errors, suppress_warnings;
+    bool         warnings_as_errors, suppress_warnings, verify_each;
     InstrumentOptions instrument;
 } SemaOneOptions;
 

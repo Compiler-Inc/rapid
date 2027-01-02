@@ -219,6 +219,9 @@ IrFunc *lw_func(LwFn *f, TlFuncRef ref);                     /* declares it; ask
  * the caller's isolation (IrSig.caller_iso), which it adds itself. Handles error edge, hop and foreign errors. */
 bool lw_apply(LwFn *f, const LwCallee *callee, LwVal *args, uint32_t count, const TtHop *hop, bool can_throw,
               const Ty *formal_result, LwWant want, LwVal *out);
+/* Methods and accessors can return the receiver's dynamic Self through a superclass result slot. */
+bool lw_apply_member(LwFn *f, const TtRef *ref, const LwCallee *callee, LwVal *args, uint32_t count,
+                     const TtHop *hop, bool can_throw, const Ty *formal, LwWant want, LwVal *out);
 /* A call of library functions that the language needs; arguments are formal values. */
 bool lw_call_decl(LwFn *f, const Dcl *decl, const Substs *subs, LwVal *args, uint32_t count, LwWant want, LwVal *out);
 /* A value abstracted for `from` as one abstracted for `to`; a thunk if the conventions differ. */

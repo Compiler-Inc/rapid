@@ -148,6 +148,7 @@ static void fill_options(struct SemaOne *one, const SemaOptions *o) {
         .entry_name = o->one.entry_name,
         .debug_lines = o->one.debug_lines,
         .debug_variables = o->one.debug_variables,
+        .verify_each = o->one.verify_each,
         .warnings_as_errors = o->one.warnings_as_errors,
         .suppress_warnings = o->one.suppress_warnings,
         .paths = o->one.paths,
