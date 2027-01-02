@@ -936,10 +936,45 @@ static bool arc_partial_apply_devirt(IrModule *m, IrFunc *f, Arena *arena) {
             }
             if (has_owned_cap && ncalls != 1) { pa = pa_next; continue; }
 
-            /* Verify captures are not consumed/destroyed between pa and calls. */
+            /* Verify captures remain live and unconsumed between pa and calls. */
             for (uint32_t c = 0; c < cap_count && ok; c++) {
                 IrValue *cv = pa->operands[first_cap + c];
-                if (cv->is_addr || cv->own == IR_NONE) continue;
+                if (cv->is_addr) {
+                    const IrSlotTy *slot = ir_capture_slot(csig, c, cap_count);
+                    const IrValue *croot = ir_effects_root(cv);
+                    for (IrInst *it = pa->next; it && it != end_inst; it = it->next) {
+                        if ((it->op == IR_DEALLOC_STACK_OP || it->op == IR_DESTROY_ADDR_OP ||
+                             it->op == IR_DEALLOC_BOX_OP || it->op == IR_DEALLOC_REF_OP) &&
+                            it->operand_count >= 1) {
+                            const IrValue *t = it->operands[0];
+                            if (t == cv || (croot && ir_effects_root(t) == croot)) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                        if (((it->op == IR_COPY_ADDR_OP && (it->at.flags & IR_F_TAKE)) ||
+                             (it->op == IR_LOAD_OP && (it->at.flags & IR_F_TAKE)) ||
+                             it->op == IR_TAKE_ENUM_DATA_ADDR_OP) &&
+                            it->operand_count >= 1) {
+                            const IrValue *t = it->operands[0];
+                            if (t == cv || (croot && ir_effects_root(t) == croot)) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                        if (slot && slot->conv == IR_INDIRECT_IN_GUARANTEED &&
+                            ((it->op == IR_STORE_OP && it->operand_count == 2) ||
+                             (it->op == IR_COPY_ADDR_OP && it->operand_count == 2))) {
+                            const IrValue *d = it->operands[1];
+                            if (d == cv || (croot && ir_effects_root(d) == croot)) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                if (cv->own == IR_NONE) continue;
                 for (IrInst *it = pa->next; it && it != end_inst; it = it->next) {
                     if (it->op == IR_DESTROY_VALUE_OP && it->operand_count == 1 &&
                         it->operands[0] == cv) {
