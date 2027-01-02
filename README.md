@@ -63,14 +63,14 @@ Four design bets account for most of the speed:
 
 1. **Skip LLVM.** `rapid` lowers its own compact SSA IR straight into ARM64 machine code and Mach-O object bytes in memory.
 2. **Pay for parsing the SDK once.** You trade ~170 MB of local disk space for a prebuilt, `mmap`-able binary SDK image (never checked into git — generated from your installed Xcode SDK). Module interfaces (`.rmi`) follow the same format and open almost instantaneously.
-3. **Write it in arena-allocated C23.** The toolchain itself is **~586k lines** of compiler and toolchain C23 (plus ~285k lines of tests) with fast arena memory and hashed lookups. Rebuilding the whole toolchain from scratch takes **~16 seconds**.
+3. **Write it in arena-allocated C23.** The toolchain itself is **~599k lines** of compiler and toolchain C23 (plus ~290k lines of tests) with fast arena memory and hashed lookups. Rebuilding the whole toolchain from scratch takes **~16 seconds**.
 4. **Fail loudly instead of guessing.** Every stage distinguishes between "not implemented yet" and "actual Swift error," and refuses cleanly with the stage, file, line, and reason rather than silently emitting wrong machine code.
 
 ### Honest Tradeoffs Today
 
 Skipping LLVM buys huge compile-time speed, and we own every gap it leaves:
 
-- **Release (`-O`) runtime speed is still catching up.** Debug builds (`-Onone`) give you the 2.6×–2.8× cold and 3.3×–3.8× incremental build speedups right now. For optimized release builds (`-O`), `rapid` already matches or beats `swiftc -O` on tight loops and real data structures, while broader Swift code is still roughly 1.7×–2.4× slower and actively improving:
+- **Release (`-O`) runtime speed is still catching up.** Debug builds (`-Onone`) give you the 2.6×–2.8× cold and 3.3×–3.8× incremental build speedups right now. For optimized release builds (`-O`), `rapid` already matches or beats `swiftc -O` on tight loops and real data structures, while broader Swift code is still roughly `1.58×–2.00×` slower and actively improving:
 
   | Benchmark suite | Speed vs `swiftc -O` | What it tests |
   |---|---:|---|
@@ -145,8 +145,8 @@ That builds `rapid` into `~/.local/bin/rapid`, creates your local macOS and iOS 
 # Build from source (~16 seconds from clean)
 make -j$(sysctl -n hw.ncpu) rapid
 
-# Or install via Homebrew once v1.0.0 is tagged (see Formula/rapid.rb)
-# Prebuilt arm64 tarballs will also live on GitHub Releases.
+# Install via Homebrew (see Formula/rapid.rb)
+# Prebuilt arm64 tarballs are published on GitHub Releases.
 ```
 
 ### Build the Local SDK Image (one time)
@@ -190,6 +190,9 @@ Passing `--native-only` turns any unsupported file into a hard error instead of 
 ### Run the Test & Proof Suites
 
 ```sh
+# Run the full CI gate (build, unit/proof suites, build-driver suite, corpus ratchet)
+./scripts/ci-gate.sh
+
 # Unit tests + pure-C23 proof checkers under ASan/UBSan
 make -j$(sysctl -n hw.ncpu) SAN=1 one_test
 
