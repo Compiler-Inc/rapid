@@ -81,12 +81,34 @@ jobs:
         with:
           path: ~/.cache/rapid
           key: rapid-sdk-macos-${{ env.XCODE_BUILD }}-${{ hashFiles('sdk/**', 'tools/sdk_*') }}
+          restore-keys: |
+            rapid-sdk-macos-${{ env.XCODE_BUILD }}-
+
+      - name: Install ccache (cache miss)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: command -v ccache >/dev/null || brew install ccache
+
+      - name: Restore ccache (cache miss)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ccache
+          key: rapid-ccache-macos-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: |
+            rapid-ccache-macos-${{ env.XCODE_BUILD }}-
 
       - name: Build macOS SDK image
         if: steps.sdk-cache.outputs.cache-hit != 'true'
+        env:
+          CC: ccache clang
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_SLOPPINESS: time_macros
         run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          rm -rf ~/.cache/rapid/.sdk-work-* ~/.cache/rapid/sdk-macos-format6.img*
           make -j3 rapid
           ./rapid sdk init --platform macos --allow-missing --jobs 3
+          rm -rf ~/.cache/rapid/.sdk-work-*
 
       - name: Save macOS SDK image cache
         if: steps.sdk-cache.outputs.cache-hit != 'true'
