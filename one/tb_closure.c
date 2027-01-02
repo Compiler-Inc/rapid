@@ -213,7 +213,7 @@ void tb_declare_func(TbFn *f, const Dcl *func) {
     Local *v = declare(f, func, TB_LET, NULL);
     v->is_memory = false;
     if (v->bodies.count) return;
-    uint32_t node = new_node(f->locals, f->node, true);
+    uint32_t node = new_node(f->locals, f->node, false);
     *ONE_PUSH(f->locals->arena, &v->bodies) = node;
     /* It keeps the actor that it runs on, needed or not, and so does whoever calls it. */
     const DclIso iso = func->kind == DCL_FUNC ? dcl_isolation(f->cx, func) : (DclIso){0};
@@ -222,6 +222,21 @@ void tb_declare_func(TbFn *f, const Dcl *func) {
     const Dcl *actor = brings || (iso.kind != DCL_ISO_SELF && iso.kind != DCL_ISO_PARAM) ? NULL : tt_isolated_param(f->body);
     const uint32_t *at = actor ? table_find(&f->locals->by_decl, decl_key(actor)) : NULL;
     if (at) capture(f->locals, node, *at, false);
+}
+
+static Local *find_local(const TbFn *f, const Dcl *d);
+
+void tb_escape_local(TbFn *f, const Dcl *d) {
+    const Local *v = d ? find_local(f, d) : NULL;
+    if (!v || !v->bodies.count) return;
+    for (uint32_t i = 0; i < v->bodies.count; i++) {
+        uint32_t node = v->bodies.items[i];
+        Node *n = &f->locals->nodes.items[node];
+        if (n->escapes) continue;
+        n->escapes = true;
+        for (uint32_t c = 0; c < n->captures.count; c++)
+            capture(f->locals, node, n->captures.items[c].var, true);
+    }
 }
 
 void tb_declare_computed(TbFn *f, const Dcl *var, TbVarKind kind, const Ty *type, bool has_memory,
@@ -711,6 +726,27 @@ bool tb_close(TbFn *f) {
     /* 0 is this body: nothing is outside. The lists come last, they change what the isolation is told from. */
     for (uint32_t i = 1; i < f->locals->nodes.count; i++) {
         if (!settle_isolation(f, i)) tb_failed(f);
+    }
+    /* Any local function called from an escaping closure/function escapes with it. */
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (uint32_t i = 1; i < f->locals->nodes.count; i++) {
+            Node *n = &f->locals->nodes.items[i];
+            if (n->escapes) continue;
+            for (uint32_t u = 0; u < n->users.count; u++) {
+                uint32_t user = n->users.items[u];
+                if (user > 0 && f->locals->nodes.items[user].escapes) {
+                    n->escapes = changed = true;
+                    break;
+                }
+            }
+        }
+    }
+    for (uint32_t i = 1; i < f->locals->nodes.count; i++) {
+        Node *n = &f->locals->nodes.items[i];
+        if (!n->escapes) continue;
+        for (uint32_t c = 0; c < n->captures.count; c++)
+            capture(f->locals, i, n->captures.items[c].var, true);
     }
     for (uint32_t i = 1; i < f->locals->nodes.count; i++) {
         if (!write_captures(f, i)) tb_failed(f);

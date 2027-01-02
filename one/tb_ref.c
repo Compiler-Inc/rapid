@@ -553,7 +553,10 @@ static TtExpr *bound_self_result(TbFn *f, TbMember *m, const Ty *ty, SrcLoc loc)
 static TtExpr *function(TbFn *f, const TqRef *r, const AstExpr *use, const AstExpr *written, SrcLoc loc) {
     if (is_bound_message(f, r)) return bound_message(f, r, use, written, loc);
     TqRef local = *r;
-    if (r->decl->kind == DCL_FUNC && !tb_is_member(r->decl)) local.decl = tb_local(f, r->decl, loc);
+    if (r->decl->kind == DCL_FUNC && !tb_is_member(r->decl)) {
+        local.decl = tb_local(f, r->decl, loc);
+        tb_escape_local(f, local.decl);
+    }
     TbMember m;
     if (!local.decl || !tb_member(f, &local, TB_USE_FUNC, use, written, loc, &m)) return NULL;
     const Ty *ty = r->unbound_method ? f->tq->type(f->tq->ctx, use) : with_isolation(f, use, type_here(f, &m, use));
