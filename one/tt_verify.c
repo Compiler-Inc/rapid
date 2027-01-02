@@ -2113,7 +2113,6 @@ static bool check_do(Verifier *v, const TtStmt *s) {
     if (!s->as.do_.catch_count) return true;
     if (!thrown) return bad(v, "the type of the error is missing");
     if (!s->as.do_.exhaustive) CHECK(way_out(v, thrown));
-    v->flow.in_switch = NULL;
     for (uint32_t i = 0; i < s->as.do_.catch_count; i++) CHECK(check_clause(v, &s->as.do_.catches[i], thrown));
     v->flow = before;
     return true;

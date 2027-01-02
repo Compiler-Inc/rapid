@@ -944,6 +944,7 @@ static uint32_t abi_ret_live_x0_x7_mask(const EmFn *e) {
     }
     if (abi->may_throw) {
         if (!abi->error.indirect) {
+            if (abi->error.piece_count && (!abi->error.spots || !abi->error.pieces)) return 0xffu;
             for (uint32_t j = 0; j < abi->error.piece_count; ++j) {
                 AbiSpot s = abi->error.spots[j];
                 if (s.where == ABI_X && s.reg < 8u) {
@@ -3161,17 +3162,12 @@ static bool compute_blr_gpr_read_mask(EmFn *e, uint32_t *mask_out);
 
 static uint32_t compute_ret_dead_mask(const EmFn *e) {
     if (!e || !e->abi || e->abi->results.indirect ||
-        !e->abi->results.spots || !e->abi->results.pieces)
+        (e->abi->results.piece_count && (!e->abi->results.spots || !e->abi->results.pieces)))
         return 0u;
-    uint32_t mask = 0x1fcu; /* x2..x8 */
-    for (uint32_t k = 0; k < e->abi->results.piece_count; ++k) {
-        if (e->abi->results.spots[k].where != ABI_X) continue;
-        uint8_t rr = e->abi->results.spots[k].reg;
-        if (rr < 32u) mask &= ~(1u << rr);
-        if (e->abi->results.pieces[k].cls == ABI_PAIR && rr + 1u < 32u)
-            mask &= ~(1u << (rr + 1u));
-    }
-    return mask;
+    if (e->abi->may_throw && !e->abi->error.indirect &&
+        e->abi->error.piece_count && (!e->abi->error.spots || !e->abi->error.pieces))
+        return 0u;
+    return 0x1fcu & ~abi_ret_live_x0_x7_mask(e);
 }
 
 static void pass_fold_cmp3_bitmask(uint32_t *code, uint32_t base_pc, uint32_t nw,
@@ -8932,21 +8928,7 @@ static bool pass_dead_scratch(EmFn *e, const MeSec *sec,
                               const EmLabelTarget *targets, uint32_t target_count,
                               const EmJumpEntry *jumps, uint32_t jump_count,
                               bool dynamic_sp, Arena *scratch) {
-    uint32_t ret_dead_mask = 0u;
-    if (e && e->abi && !e->abi->results.indirect) {
-        ret_dead_mask = 0x1fcu; /* x2..x8 */
-        if (e->abi->results.spots && e->abi->results.pieces) {
-            for (uint32_t k = 0; k < e->abi->results.piece_count; ++k) {
-                if (e->abi->results.spots[k].where != ABI_X) continue;
-                uint8_t rr = e->abi->results.spots[k].reg;
-                if (rr < 32u) ret_dead_mask &= ~(1u << rr);
-                if (e->abi->results.pieces[k].cls == ABI_PAIR && rr + 1u < 32u)
-                    ret_dead_mask &= ~(1u << (rr + 1u));
-            }
-        } else {
-            ret_dead_mask = 0u;
-        }
-    }
+    uint32_t ret_dead_mask = compute_ret_dead_mask(e);
     uint32_t blr_read_mask = 0x1fcu;
     bool blr_exact = compute_blr_gpr_read_mask(e, &blr_read_mask);
     VisitBlock *visited = (ret_dead_mask || blr_exact) ? new_visits(scratch, nw) : NULL;

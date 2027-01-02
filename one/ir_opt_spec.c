@@ -4862,7 +4862,7 @@ static bool get_or_emit_exec_seed_in_entry(IrModule *m, IrFunc *f, IrFunc *es_fn
             return true;
         }
     }
-    IrInst *anchor = entry->last;
+    IrInst *anchor = entry->first;
     IrInst *fref = ir_insert_before(anchor, IR_FUNCTION_REF_OP, NULL, 0,
                                     &(IrAttrs){.func = es_fn}, NULL, 0);
     if (!fref || fref->result_count != 1) return false;

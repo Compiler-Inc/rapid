@@ -2176,8 +2176,9 @@ static bool clone_callee_body(IrModule *m, IrFunc *f, Arena *arena,
         for (const IrInst *ci = cb->first; ci; ci = ci->next) {
             if (ci->op == IR_RETURN_OP) {
                 if (has_ret) {
+                    if (ci->operand_count < 1) { f->refused = true; return false; }
                     IrValue *rv = ci->operands[0];
-                    if (rv->id >= vcap || !vmap[rv->id]) { f->refused = true; return false; }
+                    if (!rv || rv->id >= vcap || !vmap[rv->id]) { f->refused = true; return false; }
                     irb_br(&b, cont_bb, &vmap[rv->id], 1);
                 } else {
                     irb_br(&b, cont_bb, NULL, 0);
@@ -12499,7 +12500,7 @@ static bool try_lower_array_map(IrModule *m, IrFunc *f, Arena *arena, IrInst *ca
     if (fn_has_err && pi < npargs) pargs[pi++] = err_addr;
     if (inline_fn) {
         IrBlock *fe = NULL;
-        if (!clone_callee_body(m, f, arena, pargs, fn, step_bb, true,
+        if (!clone_callee_body(m, f, arena, pargs, fn, step_bb, false,
                                call->loc, call->scope, &fe)) {
             return false;
         }
