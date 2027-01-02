@@ -10,7 +10,7 @@ func all() {
   orderObject(s.ref, \.n); show(s)
   orderObject(s.ref, \.self.n); show(s)
   print(readFirst(&s, \.i.x)); show(s)
-  print(readLast(&s, \.i.x)); show(s)
+  print(readLast(s, &t, \.i.x)); show(t)
   part(&s, \.j); show(s)
   part(&s, \.list[0]); print(s.list[0].x)
   partOfPart(&s, \.i, \.name); show(s)
