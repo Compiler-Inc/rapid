@@ -45,10 +45,11 @@ typedef struct ImportType {
     const AstType *position;
 } ImportType;
 
-enum { IMPORT_BUCKETS = 1024 };
+enum { IMPORT_BUCKETS = 4096 };
 
 struct SdkImage {
     ImportName **names;
+    uint8_t *name_bits;
     const ImportType **import_types;
     const uint8_t *map;
     size_t size;
@@ -383,7 +384,7 @@ bool sdk_scope_has(const SdkScope *scope, SdkModuleId module) {
 uint32_t sdk_decl_count(const SdkImage *img) { return img->sec[SDK_SEC_DECLS].count - 1; }
 
 static const ImportName *spelling(const SdkImage *img, SdkDeclId id) {
-    if (!img->names) return NULL;
+    if (!img->names || !(img->name_bits[id >> 3] & (uint8_t)(1u << (id & 7u)))) return NULL;
     for (const ImportName *p = img->names[IMPORT_BUCKETS + id % IMPORT_BUCKETS]; p; p = p->by_id)
         if (p->id == id) return p;
     return NULL;
@@ -628,8 +629,10 @@ bool sdk_add_import_name(SdkImage *img, SdkDeclId id, SdkDeclId owner, StrView n
     SdkDecl d;
     if (!name.len || !sdk_decl(img, id, &d) || !ready_nodes(img)) return false;
     if (!img->names) {
+        const size_t nbytes = (img->sec[SDK_SEC_DECLS].count + 7u) / 8u;
         img->names = sdk_nodes_alloc(&img->nodes, 2u * IMPORT_BUCKETS * sizeof(*img->names));
-        if (!img->names) return false;
+        img->name_bits = sdk_nodes_alloc(&img->nodes, nbytes ? nbytes : 1u);
+        if (!img->names || !img->name_bits) { img->names = NULL; img->name_bits = NULL; return false; }
     }
     uint32_t slot = sdk_img_hash(owner, name) % IMPORT_BUCKETS;
     ImportName *p = sdk_nodes_alloc(&img->nodes, sizeof(*p) + (size_t)name.len + 1u);
@@ -641,6 +644,7 @@ bool sdk_add_import_name(SdkImage *img, SdkDeclId id, SdkDeclId owner, StrView n
                       d.kind == DECL_VAR || d.kind == DECL_LET, NULL};
     img->names[decl] = p;
     img->names[slot] = p;
+    img->name_bits[id >> 3] |= (uint8_t)(1u << (id & 7u));
     return true;
 }
 
