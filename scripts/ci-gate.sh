@@ -99,8 +99,8 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
 else
     echo "[1-3/6] Skipping full build, unit/proof, and driver suites (--corpus-only)"
     if [ ! -x "./rapid" ] || [ ! -e "compiler/rapidc_v6" ]; then
-        echo "  building ./rapid (make -j$JOBS rapid) ..."
-        make -j"$JOBS" rapid
+        echo "  building ./rapid + compiler/rapidc_v6 (make -j$JOBS rapid compiler/rapidc_v6) ..."
+        make -j"$JOBS" rapid compiler/rapidc_v6
     fi
 fi
 
