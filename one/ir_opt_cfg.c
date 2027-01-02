@@ -4426,6 +4426,140 @@ static int eval_cond_against_doms(const IrFunc *f, const IrBlock *const *idom,
     return -1;
 }
 
+/* Check if a short prefix before a switch_enum on a single trivial param is
+ * pure, non-trapping, and param-independent so it can be sunk into the two
+ * unique-pred successors, exposing Case B4 jump threading. */
+static bool is_pure_sinkable_before_sw(const IrInst *i, const IrValue *sw_param) {
+    if (!i || i->result_count > 1 || i->operand_count > 8) return false;
+    for (uint32_t k = 0; k < i->operand_count; k++) {
+        if (i->operands[k] == sw_param) return false;
+    }
+    switch (i->op) {
+    case IR_DEBUG_VALUE_OP:
+    case IR_INTEGER_LITERAL_OP:
+    case IR_FLOAT_LITERAL_OP:
+    case IR_STRUCT_OP:
+    case IR_STRUCT_EXTRACT_OP:
+    case IR_TUPLE_OP:
+    case IR_TUPLE_EXTRACT_OP:
+        return true;
+    case IR_BUILTIN_OP: {
+        IrBuiltin bid = ir_find_builtin(i->at.text);
+        return bid == IR_BI_ADD || bid == IR_BI_SUB || bid == IR_BI_MUL ||
+               bid == IR_BI_AND || bid == IR_BI_OR || bid == IR_BI_XOR ||
+               bid == IR_BI_SHL || bid == IR_BI_LSHR || bid == IR_BI_ASHR ||
+               bid == IR_BI_ZEXT || bid == IR_BI_SEXT || bid == IR_BI_TRUNC ||
+               bid == IR_BI_BITCAST || bid == IR_BI_CMP;
+    }
+    default:
+        return false;
+    }
+}
+
+static bool sink_prefix_before_switch_enum(IrFunc *f, IrBlock *jb, IrInst *jt,
+                                           IrDom *dom, Arena *arena) {
+    if (!f || !jb || !jt || !dom || jt->op != IR_SWITCH_ENUM_OP ||
+        jb->first == jt || jb->params.count != 1 ||
+        jb->params.items[0]->own != IR_NONE || jb->params.items[0]->is_addr ||
+        jb->params.items[0]->uses != 1u || jt->operands[0] != jb->params.items[0] ||
+        jt->at.case_count != 2 || jt->at.succ_count != 2 ||
+        jt->at.succs[0].count != 0 || jt->at.succs[1].count != 0)
+        return false;
+    IrBlock *s0 = jt->at.succs[0].block, *s1 = jt->at.succs[1].block;
+    if (!s0 || !s1 || s0 == s1 || s0 == jb || s1 == jb ||
+        s0->preds.count != 1 || s1->preds.count != 1 || !s0->first || !s1->first)
+        return false;
+    IrInst *pfx[6];
+    uint32_t npfx = 0;
+    const IrValue *swp = jb->params.items[0];
+    for (IrInst *i = jb->first; i != jt; i = i->next) {
+        if (npfx >= 6 || !is_pure_sinkable_before_sw(i, swp)) return false;
+        pfx[npfx++] = i;
+    }
+    if (!npfx) return false;
+    bool any_enum_pred = false;
+    for (uint32_t pi = 0; pi < jb->preds.count; pi++) {
+        IrBlock *pb = jb->preds.items[pi];
+        if (!pb || !pb->last || pb->last->op != IR_BR_OP ||
+            pb->last->at.succ_count != 1 || pb->last->at.succs[0].block != jb ||
+            pb->last->operand_count != 1)
+            continue;
+        IrValue *arg = pb->last->operands[0];
+        if (arg && !arg->is_addr && arg->own == IR_NONE && arg->def &&
+            arg->def->op == IR_ENUM_OP && arg->def->at.decl)
+            any_enum_pred = true;
+    }
+    if (!any_enum_pred) return false;
+    for (uint32_t k = 0; k < npfx; k++) {
+        if (!pfx[k]->result_count) continue;
+        const IrValue *rv = pfx[k]->results[0];
+        if (!rv->uses) continue;
+        for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+            IrBlock *ub = f->blocks.items[bi];
+            for (const IrInst *ui = ub->first; ui; ui = ui->next) {
+                for (uint32_t oi = 0; oi < ui->operand_count; oi++) {
+                    if (ui->operands[oi] != rv) continue;
+                    if (ub == jb) {
+                        bool later = false;
+                        for (uint32_t m = k + 1; m < npfx; m++)
+                            if (pfx[m] == ui) { later = true; break; }
+                        if (!later) return false;
+                        continue;
+                    }
+                    if (!ir_dominates(dom, s0, ub) && !ir_dominates(dom, s1, ub))
+                        return false;
+                }
+            }
+        }
+        for (uint32_t si = 0; si < f->scopes.count; si++) {
+            if (f->scopes.items[si]->value == rv) return false;
+        }
+    }
+    uint32_t orig_vc = f->value_count;
+    IrValue **map0 = ONE_NEW_N(arena, IrValue *, orig_vc + npfx + 1);
+    IrValue **map1 = ONE_NEW_N(arena, IrValue *, orig_vc + npfx + 1);
+    IrInst *ins0 = s0->first, *ins1 = s1->first;
+    for (uint32_t k = 0; k < npfx; k++) {
+        IrInst *src = pfx[k];
+        IrValue *ops0[8], *ops1[8];
+        for (uint32_t oi = 0; oi < src->operand_count; oi++) {
+            IrValue *v = src->operands[oi];
+            ops0[oi] = (v->id < orig_vc && map0[v->id]) ? map0[v->id] : v;
+            ops1[oi] = (v->id < orig_vc && map1[v->id]) ? map1[v->id] : v;
+        }
+        const Ty *rty = src->result_count ? src->results[0]->ty : NULL;
+        bool need_rty = src->op == IR_BUILTIN_OP && src->result_count == 1;
+        IrInst *c0 = ir_insert_before(ins0, src->op, ops0, src->operand_count, &src->at,
+                                      need_rty ? &rty : NULL, need_rty ? 1u : 0u);
+        IrInst *c1 = ir_insert_before(ins1, src->op, ops1, src->operand_count, &src->at,
+                                      need_rty ? &rty : NULL, need_rty ? 1u : 0u);
+        if (src->result_count && c0 && c0->result_count && src->results[0]->id < orig_vc)
+            map0[src->results[0]->id] = c0->results[0];
+        if (src->result_count && c1 && c1->result_count && src->results[0]->id < orig_vc)
+            map1[src->results[0]->id] = c1->results[0];
+    }
+    for (uint32_t bi = 0; bi < f->blocks.count; bi++) {
+        IrBlock *ub = f->blocks.items[bi];
+        if (ub == jb) continue;
+        bool in0 = ir_dominates(dom, s0, ub);
+        bool in1 = ir_dominates(dom, s1, ub);
+        if (!in0 && !in1) continue;
+        IrValue **mp = in0 ? map0 : map1;
+        for (IrInst *ui = ub->first; ui; ui = ui->next) {
+            for (uint32_t oi = 0; oi < ui->operand_count; oi++) {
+                IrValue *v = ui->operands[oi];
+                if (v->id < orig_vc && mp[v->id]) {
+                    v->uses--;
+                    ui->operands[oi] = mp[v->id];
+                    mp[v->id]->uses++;
+                }
+            }
+        }
+    }
+    for (int k = (int)npfx - 1; k >= 0; k--) ir_remove(pfx[k]);
+    return true;
+}
+
 static bool jump_thread_correlated_branches(IrFunc *f, Arena *arena) {
     if (f->blocks.count < 3) return false;
     IrDom *dom = NULL;
@@ -4492,7 +4626,12 @@ static bool jump_thread_correlated_branches(IrFunc *f, Arena *arena) {
                             jb->params.count >= 1u && jb->params.count <= 4u &&
                             jb->preds.count == 2u && jt->at.succ_count == 2u &&
                             jt->at.succs[0].count == 0 && jt->at.succs[1].count == 0);
-        if (!defs_inside && !is_b5_cand && !is_b3p_cand) continue;
+        bool is_b4s_cand = (jt->op == IR_SWITCH_ENUM_OP && jb->params.count == 1u &&
+                            jb->first != jt && jb->params.items[0]->own == IR_NONE &&
+                            !jb->params.items[0]->is_addr && jb->params.items[0]->uses == 1u &&
+                            jt->operands[0] == jb->params.items[0] &&
+                            jt->at.case_count == 2u && jt->at.succ_count == 2u);
+        if (!defs_inside && !is_b5_cand && !is_b3p_cand && !is_b4s_cand) continue;
 
         /* Require no edge of jb forwards a jb-local value (relaxed per-successor for Case B5). */
         bool edge_ok = true;
@@ -4669,6 +4808,10 @@ static bool jump_thread_correlated_branches(IrFunc *f, Arena *arena) {
                     break;
                 }
             }
+        }
+        if (is_b4s_cand && edge_ok && sink_prefix_before_switch_enum(f, jb, jt, dom, arena)) {
+            defs_inside = block_defs_only_used_inside(jb, true);
+            b_changed = true;
         }
         if (!defs_inside || !edge_ok) continue;
 

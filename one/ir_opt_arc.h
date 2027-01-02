@@ -34,6 +34,7 @@ extern "C" {
 bool ir_opt_arc_pass(IrModule *m, IrFunc *f, Arena *arena);
 bool ir_opt_reuse_unique(IrModule *m, IrFunc *f, Arena *a);
 bool ir_opt_arc_projections(IrFunc *f);
+bool ir_opt_arc_is_readonly_stdlib(const IrFunc *callee);
 
 /* Fold the final copy into a move after static accesses have closed. */
 bool ir_opt_arc_transfer(IrFunc *f);

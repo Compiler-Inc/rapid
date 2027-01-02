@@ -25,7 +25,7 @@ static bool follows_container(const Dcl *d) {
 static Seen seen(OneCx *cx, const Dcl *d, bool api) {
     if (dcl_is_local(d) || d->access <= DCL_FILEPRIVATE) return SEEN_FILE;
     if (d->access >= DCL_PUBLIC || (d->access == DCL_PACKAGE && !api)) return SEEN_EVERYWHERE;
-    bool opened = sym_exposes_member(d);
+    bool opened = sym_exposes_member(d) || (d->kind == DCL_ACCESSOR && sym_exposes_member(d->parent));
     if (!api && cx->module->options->testable) opened = true;
     if (!opened && !follows_container(d)) return SEEN_MODULE;
     const Dcl *type = dcl_nominal(cx, d->kind == DCL_ACCESSOR ? d->parent : d);

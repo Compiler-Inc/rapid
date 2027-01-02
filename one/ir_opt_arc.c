@@ -3490,6 +3490,7 @@ static bool is_borrow_compatible_use(const IrInst *u, uint32_t k) {
     case IR_CLASS_METHOD_OP:
     case IR_SUPER_METHOD_OP:
     case IR_SELECT_ENUM_OP:
+    case IR_REF_TO_RAW_POINTER_OP:
     case IR_DEBUG_VALUE_OP:
     case IR_FIX_LIFETIME_OP:
         return k == 0;
@@ -3519,6 +3520,53 @@ static bool arc_forward_cow_reads(IrFunc *f, Arena *arena) {
                 arg->is_addr || result->is_addr || has_scope_use(f, result)) continue;
             replace_single_value(f, arena, result, arg);
             ir_remove(i);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+/* Unwrap `enum Optional.some(x)` when it is only inspected by ref_to_raw_pointer
+ * (and optionally destroyed / debug-referenced) so surrounding retain/release
+ * pairs become visible to copy-to-borrow elimination. */
+static bool arc_unwrap_enum_ref_to_raw(IrModule *m, IrFunc *f, Arena *arena) {
+    bool changed = false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        IrBlock *bb = f->blocks.items[b];
+        for (IrInst *ev = bb->first, *nx; ev; ev = nx) {
+            nx = ev->next;
+            if (ev->op != IR_ENUM_OP || ev->operand_count != 1 || ev->result_count != 1)
+                continue;
+            IrValue *x = ev->operands[0];
+            IrValue *rv = ev->results[0];
+            if (!x || !rv || x->is_addr || rv->is_addr || rv->uses == 0) continue;
+            if (x->own != IR_OWNED && x->own != IR_GUARANTEED) continue;
+            if (rv->own != x->own) continue;
+            const Dcl *opt_d = dcl_known(m->cx, DCL_K_OPTIONAL);
+            if (!opt_d || !ty_is(rv->ty, TY_NOMINAL) || ty_decl(rv->ty) != opt_d) continue;
+            const TlInfo *ti = tl_info(m->cx, rv->ty, f->generics);
+            const TlInfo *xi = tl_info(m->cx, x->ty, f->generics);
+            if (!ti || !xi || !ti->fixed || !xi->fixed || ti->size != 8 || xi->size != 8)
+                continue;
+            uint32_t seen = 0, rtr_cnt = 0, dest_cnt = 0;
+            bool ok = true;
+            for (uint32_t ub = 0; ub < f->blocks.count && ok; ub++) {
+                for (IrInst *u = f->blocks.items[ub]->first; u && ok; u = u->next) {
+                    for (uint32_t k = 0; k < u->operand_count; k++) {
+                        if (u->operands[k] != rv) continue;
+                        seen++;
+                        if (u->op == IR_REF_TO_RAW_POINTER_OP && k == 0) rtr_cnt++;
+                        else if (u->op == IR_DESTROY_VALUE_OP && u->operand_count == 1 &&
+                                 rv->own == IR_OWNED) dest_cnt++;
+                        else if (u->op == IR_DEBUG_VALUE_OP) { }
+                        else { ok = false; break; }
+                    }
+                }
+            }
+            if (!ok || seen != rv->uses || rtr_cnt == 0) continue;
+            if (rv->own == IR_OWNED && dest_cnt != 1) continue;
+            replace_single_value(f, arena, rv, x);
+            ir_remove(ev);
             changed = true;
         }
     }
@@ -3861,17 +3909,39 @@ static bool arc_transfer_last_copy(IrFunc *f, IrInst *end) {
     } else if (v->own != IR_OWNED || v->uses != 2) return false;
     if (has_scope_use(f, v)) return false;
     IrInst *store = NULL;
+    IrInst *hoist[12];
+    uint32_t nhoist = 0;
     unsigned left = 24;
     for (IrInst *i = end->prev; i && left--; i = i->prev) {
+        if (addr && i->op == IR_COPY_ADDR_OP && i->at.flags == IR_F_INIT &&
+            i->operands[0] == v && arc_separate_local(v, i->operands[1]) &&
+            arc_plain_copy(f, v->ty)) {
+            /* Hoist any pure field-address + trivial loads of `v` before taking `v`. */
+            for (uint32_t h = nhoist; h; --h) {
+                IrInst *mv = hoist[h - 1];
+                if (mv->prev) mv->prev->next = mv->next;
+                else end->block->first = mv->next;
+                if (mv->next) mv->next->prev = mv->prev;
+                else end->block->last = mv->prev;
+                mv->prev = i->prev;
+                mv->next = i;
+                if (i->prev) i->prev->next = mv;
+                else end->block->first = mv;
+                i->prev = mv;
+            }
+            i->at.flags |= IR_F_TAKE;
+            ir_remove(end);
+            return true;
+        }
         if (addr && i->op == IR_LOAD_OP && i->at.flags == IR_F_COPY && i->operands[0] == v &&
-            i->results[0]->own == IR_OWNED && arc_plain_copy(f, v->ty)) {
+            i->results[0]->own == IR_OWNED && arc_plain_copy(f, v->ty) && !nhoist) {
             i->at.flags = IR_F_TAKE;
             ir_remove(end);
             return true;
         }
         if (!addr && i->op == IR_COPY_VALUE_OP && i->operands[0] == v && store &&
             i->results[0] == store->operands[0] && i->results[0]->uses == 1 &&
-            arc_plain_copy(f, v->ty) && !has_scope_use(f, i->results[0])) {
+            arc_plain_copy(f, v->ty) && !has_scope_use(f, i->results[0]) && !nhoist) {
             --i->results[0]->uses;
             store->operands[0] = v;
             ++v->uses;
@@ -3882,7 +3952,7 @@ static bool arc_transfer_last_copy(IrFunc *f, IrInst *end) {
         if (addr && i->op == IR_COPY_ADDR_OP && i->at.flags == IR_F_INIT) {
             IrValue *source = i->operands[0], *dest = i->operands[1];
             IrInst *field = source->def;
-            if (!field || field->op != IR_ENUM_DATA_ADDR_OP || source->uses != 1 ||
+            if (nhoist || !field || field->op != IR_ENUM_DATA_ADDR_OP || source->uses != 1 ||
                 has_scope_use(f, source) || field->operands[0] != v || field->block != end->block ||
                 !dest->def || dest->def->op != IR_ALLOC_STACK_OP || dest == v ||
                 !arc_plain_copy(f, v->ty) || !arc_plain_copy(f, source->ty) ||
@@ -3899,19 +3969,55 @@ static bool arc_transfer_last_copy(IrFunc *f, IrInst *end) {
             if (i->results[0] == v || !arc_plain_copy(f, i->results[0]->ty)) return false;
             break;
         case IR_DEALLOC_STACK_OP:
-        case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
         case IR_INIT_ENUM_DATA_ADDR_OP: case IR_INJECT_ENUM_ADDR_OP:
             if (!arc_separate_local(v, i->operands[0]) ||
                 !arc_plain_copy(f, i->operands[0]->ty)) return false;
             break;
-        case IR_LOAD_OP:
-            if (i->at.flags != IR_F_TAKE || !arc_separate_local(v, i->operands[0]) ||
+        case IR_STRUCT_ELEMENT_ADDR_OP: case IR_TUPLE_ELEMENT_ADDR_OP:
+            if (arc_separate_local(v, i->operands[0])) {
+                if (!arc_plain_copy(f, i->operands[0]->ty)) return false;
+            } else if (addr && !arc_separate_local(v, i->operands[0])) {
+                const IrValue *r = i->operands[0];
+                for (unsigned d = 0; d < 12 && r && r != v && r->def &&
+                     (r->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                      r->def->op == IR_TUPLE_ELEMENT_ADDR_OP); ++d)
+                    r = r->def->operands[0];
+                if (r != v || nhoist >= 12) return false;
+                hoist[nhoist++] = i;
+            } else {
+                return false;
+            }
+            break;
+        case IR_COPY_ADDR_OP:
+            if (!((i->at.flags & IR_F_TAKE) && (i->at.flags & IR_F_INIT)) ||
+                !arc_separate_local(v, i->operands[0]) ||
+                !arc_separate_local(v, i->operands[1]) ||
                 !arc_plain_copy(f, i->operands[0]->ty)) return false;
             break;
+        case IR_LOAD_OP:
+            if (i->at.flags == IR_F_TAKE) {
+                if (!arc_separate_local(v, i->operands[0]) ||
+                    !arc_plain_copy(f, i->operands[0]->ty)) return false;
+            } else if (i->at.flags == IR_F_TRIVIAL) {
+                if (arc_separate_local(v, i->operands[0])) {
+                    break;
+                }
+                const IrValue *r = i->operands[0];
+                for (unsigned d = 0; d < 12 && r && r != v && r->def &&
+                     (r->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                      r->def->op == IR_TUPLE_ELEMENT_ADDR_OP); ++d)
+                    r = r->def->operands[0];
+                if (!addr || r != v || nhoist >= 12) return false;
+                hoist[nhoist++] = i;
+            } else {
+                return false;
+            }
+            break;
         case IR_STORE_OP:
-            if (i->at.flags != IR_F_INIT || !arc_separate_local(v, i->operands[1]) ||
+            if ((i->at.flags != IR_F_INIT && i->at.flags != IR_F_TRIVIAL) ||
+                !arc_separate_local(v, i->operands[1]) ||
                 !arc_plain_copy(f, i->operands[0]->ty)) return false;
-            store = i;
+            if (i->at.flags == IR_F_INIT) store = i;
             break;
         default:
             return false;
@@ -4080,11 +4186,16 @@ bool ir_opt_arc_transfer(IrFunc *f) {
             if (prev && prev == i->operands[1]->def && prev->op == IR_ALLOC_STACK_OP) prev = prev->prev;
             changed |= arc_borrow_slice_for_index(f, i);
         }
-        for (IrInst *i = f->blocks.items[b]->first, *next; i; i = next) {
-            next = i->next;
-            if (i->op == IR_DESTROY_ADDR_OP || i->op == IR_DESTROY_VALUE_OP)
-                changed |= arc_transfer_last_copy(f, i);
-            else if (i->op == IR_LOAD_BORROW_OP) changed |= arc_read_scalar_field(f, i, &next);
+        for (unsigned iter = 0; iter < 6; ++iter) {
+            bool round = false;
+            for (IrInst *i = f->blocks.items[b]->first, *next; i; i = next) {
+                next = i->next;
+                if (i->op == IR_DESTROY_ADDR_OP || i->op == IR_DESTROY_VALUE_OP)
+                    round |= arc_transfer_last_copy(f, i);
+                else if (i->op == IR_LOAD_BORROW_OP) round |= arc_read_scalar_field(f, i, &next);
+            }
+            changed |= round;
+            if (!round) break;
         }
     }
     return changed;
@@ -4305,6 +4416,92 @@ static bool arc_borrow_local_projection(IrFunc *f) {
     return changed;
 }
 
+/* Eliminate redundant `load [copy]` + `begin_borrow` + `end_borrow` + `destroy_value`
+ * from a `store_borrow` address when the copy is only borrowed and destroyed
+ * inside the same basic block before `end_borrow` closes the `store_borrow`. */
+static bool arc_forward_load_copy_of_store_borrow(IrFunc *f, Arena *arena) {
+    bool changed = false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        IrBlock *bb = f->blocks.items[b];
+        for (IrInst *ld = bb->first; ld; ) {
+            IrInst *ld_next = ld->next;
+            if (ld->op != IR_LOAD_OP || !(ld->at.flags & IR_F_COPY) ||
+                ld->operand_count != 1 || ld->result_count != 1) {
+                ld = ld_next;
+                continue;
+            }
+            IrValue *sb_val = ld->operands[0];
+            if (!sb_val || !sb_val->def || sb_val->def->op != IR_STORE_BORROW_OP ||
+                sb_val->def->operand_count != 2 || !sb_val->def->operands[0]) {
+                ld = ld_next;
+                continue;
+            }
+            IrValue *src = sb_val->def->operands[0];
+            if (src->is_addr || src->own != IR_GUARANTEED) {
+                ld = ld_next;
+                continue;
+            }
+            IrValue *c = ld->results[0];
+            if (!c || c->is_addr || c->own != IR_OWNED || c->ty != src->ty || c->uses != 2u) {
+                ld = ld_next;
+                continue;
+            }
+            IrInst *bbr = NULL, *ebr = NULL, *dst = NULL;
+            bool ok = true;
+            for (IrInst *it = ld->next; it; it = it->next) {
+                if (it->op == IR_END_BORROW_OP && it->operand_count == 1 &&
+                    it->operands[0] == sb_val) {
+                    ok = false;
+                    break;
+                }
+                if (it->op == IR_BEGIN_BORROW_OP && it->operand_count == 1 &&
+                    it->operands[0] == c && it->result_count == 1) {
+                    if (bbr) { ok = false; break; }
+                    bbr = it;
+                    continue;
+                }
+                if (it->op == IR_DESTROY_VALUE_OP && it->operand_count == 1 &&
+                    it->operands[0] == c) {
+                    dst = it;
+                    break;
+                }
+                for (uint32_t k = 0; k < it->operand_count; k++) {
+                    if (it->operands[k] == c) { ok = false; break; }
+                }
+                if (!ok) break;
+            }
+            if (!ok || !bbr || !dst) { ld = ld_next; continue; }
+            IrValue *bv = bbr->results[0];
+            for (IrInst *it = bbr->next; it && it != dst; it = it->next) {
+                if (it->op == IR_END_BORROW_OP && it->operand_count == 1 &&
+                    it->operands[0] == bv) {
+                    if (ebr) { ok = false; break; }
+                    ebr = it;
+                }
+            }
+            if (!ok || !ebr) { ld = ld_next; continue; }
+            uint32_t bv_seen = 0;
+            for (IrInst *it = bbr->next; it && it != ebr->next; it = it->next) {
+                for (uint32_t k = 0; k < it->operand_count; k++) {
+                    if (it->operands[k] == bv) bv_seen++;
+                }
+            }
+            if (bv_seen != bv->uses) { ld = ld_next; continue; }
+            replace_single_value(f, arena, bv, src);
+            if (ld_next == bbr) ld_next = bbr->next;
+            if (ld_next == ebr) ld_next = ebr->next;
+            if (ld_next == dst) ld_next = dst->next;
+            ir_remove(ebr);
+            ir_remove(bbr);
+            ir_remove(dst);
+            ir_remove(ld);
+            changed = true;
+            ld = ld_next;
+        }
+    }
+    return changed;
+}
+
 /* Convert same-block `load [copy]` from a non-escaping alloc_stack slot into
  * `load_borrow` + `end_borrow` when the slot cannot be overwritten, destroyed,
  * or escaped during the read-only borrow window. */
@@ -4322,28 +4519,71 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
             }
             IrValue *addr = ld->operands[0];
             IrValue *c = ld->results[0];
-            const IrValue *slot = slot_root_of(addr);
+            const IrValue *root_slot = slot_root_of(addr);
+            const IrValue *slot = base_slot_of(addr);
             bool slot_is_inout = false;
             if (!c || c->is_addr || c->own != IR_OWNED) {
                 ld = ld_next;
                 continue;
             }
-            if (!slot || !is_nonescaping_slot(f, slot)) {
-                slot = inout_root_of(f, addr);
-                if (!slot) {
+            if (!root_slot || !is_nonescaping_slot(f, root_slot)) {
+                const IrValue *io = inout_root_of(f, addr);
+                if (io) {
+                    slot = io;
+                    slot_is_inout = true;
+                } else if (slot && slot->def && slot->def->op == IR_ALLOC_STACK_OP) {
+                    bool addr_ok = true;
+                    for (uint32_t ub = 0; ub < f->blocks.count && addr_ok; ub++) {
+                        for (const IrInst *ui = f->blocks.items[ub]->first; ui && addr_ok; ui = ui->next) {
+                            for (uint32_t k = 0; k < ui->operand_count; k++) {
+                                if (base_slot_of(ui->operands[k]) != slot) continue;
+                                if (ui->op == IR_PARTIAL_APPLY_OP ||
+                                    (ui->op == IR_STORE_OP && k == 0) ||
+                                    ui->op == IR_RETURN_OP || ui->op == IR_STORE_REF_OP ||
+                                    (ui->op == IR_STORE_BORROW_OP && k == 0)) {
+                                    addr_ok = false;
+                                    break;
+                                }
+                                if (ui->op == IR_ADDRESS_TO_POINTER_OP && ui->result_count == 1) {
+                                    const IrValue *pv = ui->results[0];
+                                    for (uint32_t pb = 0; pb < f->blocks.count && addr_ok; pb++) {
+                                        for (const IrInst *pi = f->blocks.items[pb]->first; pi; pi = pi->next) {
+                                            for (uint32_t pk = 0; pk < pi->operand_count; pk++) {
+                                                if (pi->operands[pk] == pv &&
+                                                    pi->op != IR_POINTER_TO_ADDRESS_OP) {
+                                                    addr_ok = false;
+                                                    break;
+                                                }
+                                            }
+                                            if (!addr_ok) break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (!addr_ok) { ld = ld_next; continue; }
+                    slot_is_inout = true;
+                } else {
                     ld = ld_next;
                     continue;
                 }
-                slot_is_inout = true;
+            } else {
+                slot = root_slot;
             }
             if (keep && has_scope_use(f, c)) { ld = ld_next; continue; }
 
-            /* Scan forward to destroy_value %c in the same block. */
+            /* Scan forward to destroy_value %c in the same block.
+             * Track optional nested `begin_borrow %c` .. `end_borrow` pairs and
+             * transitive guaranteed `struct_extract`/`tuple_extract` chains. */
             IrInst *dest = NULL;
             uint32_t use_count = 0;
             bool ok = true;
             const IrValue *derived_addrs[8];
             uint32_t nderived = 0;
+            const IrValue *derived_guar[16];
+            uint32_t nderived_guar = 0;
+            IrInst *nested_bb = NULL, *nested_eb = NULL;
             for (IrInst *it = ld->next; it; it = it->next) {
                 if (it->op == IR_DESTROY_VALUE_OP && it->operand_count == 1 &&
                     it->operands[0] == c) {
@@ -4351,11 +4591,24 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                     use_count++;
                     break;
                 }
+                if (nested_bb && !nested_eb && it->op == IR_END_BORROW_OP &&
+                    it->operand_count == 1 && it->operands[0] == nested_bb->results[0]) {
+                    nested_eb = it;
+                    continue;
+                }
+                if (!nested_bb && it->op == IR_BEGIN_BORROW_OP && it->operand_count == 1 &&
+                    it->operands[0] == c && it->result_count == 1 &&
+                    it->results[0] && it->results[0]->own == IR_GUARANTEED &&
+                    !(keep && has_scope_use(f, it->results[0]))) {
+                    nested_bb = it;
+                    use_count++;
+                    continue;
+                }
                 if (it->op == IR_IS_UNIQUE_OP || arc_may_call_non_access(it) ||
                     ir_may_suspend(it) || ir_may_yield(it) ||
                     it->op == IR_DESTROY_VALUE_OP || it->op == IR_DESTROY_ADDR_OP ||
                     it->op == IR_DEALLOC_BOX_OP || it->op == IR_DEALLOC_REF_OP ||
-                    it->op == IR_DEALLOC_STACK_OP || it->op == IR_COND_FAIL_OP) {
+                    it->op == IR_DEALLOC_STACK_OP) {
                     ok = false;
                     break;
                 }
@@ -4364,7 +4617,7 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                     break;
                 }
                 if (it->op == IR_STORE_OP && it->operand_count == 2) {
-                    const IrValue *dst_root = slot_root_of(it->operands[1]);
+                    const IrValue *dst_root = base_slot_of(it->operands[1]);
                     if (dst_root == slot) { ok = false; break; }
                     if (slot_is_inout &&
                         (!dst_root || !dst_root->def || dst_root->def->op != IR_ALLOC_STACK_OP)) {
@@ -4389,10 +4642,24 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                 }
                 for (uint32_t k = 0; k < it->operand_count; k++) {
                     const IrValue *op = it->operands[k];
-                    if (op == c) {
-                        if (!is_borrow_compatible_use(it, k)) { ok = false; break; }
+                    bool is_cur_borrow = (op == c || (nested_bb && !nested_eb && op == nested_bb->results[0]));
+                    bool is_guar_d = false;
+                    if (!is_cur_borrow && op) {
+                        for (uint32_t gi = 0; gi < nderived_guar; gi++) {
+                            if (derived_guar[gi] == op) { is_guar_d = true; break; }
+                        }
+                    }
+                    if (is_cur_borrow || is_guar_d) {
+                        bool compat = is_borrow_compatible_use(it, k) ||
+                                      (is_guar_d && it->op == IR_BUILTIN_OP &&
+                                       sv_eq_cstr(it->at.text, "castBitPatternFromBridgeObject"));
+                        if (!compat) { ok = false; break; }
                         if ((it->op == IR_STRUCT_EXTRACT_OP || it->op == IR_TUPLE_EXTRACT_OP) &&
-                            (it->result_count != 1 || it->results[0]->own != IR_NONE)) {
+                            it->result_count == 1 && it->results[0]->own == IR_GUARANTEED) {
+                            if (nderived_guar >= 16u) { ok = false; break; }
+                            derived_guar[nderived_guar++] = it->results[0];
+                        } else if ((it->op == IR_STRUCT_EXTRACT_OP || it->op == IR_TUPLE_EXTRACT_OP) &&
+                                   (it->result_count != 1 || it->results[0]->own != IR_NONE)) {
                             ok = false;
                             break;
                         }
@@ -4400,9 +4667,9 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                             if (nderived >= 8) { ok = false; break; }
                             derived_addrs[nderived++] = it->results[0];
                         }
-                        use_count++;
+                        if (op == c) use_count++;
                     }
-                    if (op && (slot_root_of(op) == slot || (slot_is_inout && inout_root_of(f, op) == slot)) &&
+                    if (op && (base_slot_of(op) == slot || (slot_is_inout && inout_root_of(f, op) == slot)) &&
                         it->op != IR_END_ACCESS_OP &&
                         it->op != IR_DEBUG_VALUE_OP && it->op != IR_FIX_LIFETIME_OP) {
                         ok = false;
@@ -4421,8 +4688,19 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                 }
             }
             if (!ok || !dest || c->uses != use_count) { ld = ld_next; continue; }
+            if (nested_bb) {
+                if (!nested_eb) { ld = ld_next; continue; }
+                uint32_t nb_seen = 0;
+                IrValue *nbv = nested_bb->results[0];
+                for (IrInst *it2 = nested_bb->next; it2 && it2 != nested_eb->next; it2 = it2->next) {
+                    for (uint32_t k = 0; k < it2->operand_count; k++) {
+                        if (it2->operands[k] == nbv) nb_seen++;
+                    }
+                }
+                if (nb_seen != nbv->uses) { ld = ld_next; continue; }
+            }
 
-            /* Ensure no derived address escapes past destroy_value %c. */
+            /* Ensure no derived address or guaranteed extract escapes past destroy_value %c. */
             for (uint32_t da = 0; da < nderived && ok; da++) {
                 uint32_t before_uses = 0;
                 for (const IrInst *it2 = ld->next; it2 && it2 != dest; it2 = it2->next) {
@@ -4431,6 +4709,15 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
                     }
                 }
                 if (derived_addrs[da]->uses != before_uses) ok = false;
+            }
+            for (uint32_t gi = 0; gi < nderived_guar && ok; gi++) {
+                uint32_t before_uses = 0;
+                for (const IrInst *it2 = ld->next; it2 && it2 != dest; it2 = it2->next) {
+                    for (uint32_t k = 0; k < it2->operand_count; k++) {
+                        if (it2->operands[k] == derived_guar[gi]) before_uses++;
+                    }
+                }
+                if (derived_guar[gi]->uses != before_uses) ok = false;
             }
             if (!ok) { ld = ld_next; continue; }
 
@@ -4445,6 +4732,13 @@ static bool arc_slot_load_copy_to_borrow(IrModule *m, IrFunc *f, Arena *arena) {
             if (!lb || lb->result_count != 1) { ld = ld_next; continue; }
             IrValue *bv = lb->results[0];
             (void)ir_insert_before(dest, IR_END_BORROW_OP, &bv, 1, NULL, NULL, 0);
+            if (nested_bb) {
+                replace_single_value(f, arena, nested_bb->results[0], bv);
+                if (ld_next == nested_bb) ld_next = nested_bb->next;
+                if (ld_next == nested_eb) ld_next = nested_eb->next;
+                ir_remove(nested_eb);
+                ir_remove(nested_bb);
+            }
             if (ld_next == dest) ld_next = dest->next;
             ir_remove(dest);
             replace_single_value(f, arena, c, bv);
@@ -7120,7 +7414,10 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
             }
 
             /* Collect all uses of `sv` (and any `begin_borrow %sv`). */
-            const Dcl *field = NULL;
+            const Dcl *fields[8];
+            const Ty *ftys[8];
+            bool f_trivs[8];
+            uint32_t nfields = 0;
             ONE_VEC(IrInst *) borrows = {0};
             ONE_VEC(IrInst *) end_borrows = {0};
             ONE_VEC(IrInst *) extracts = {0};
@@ -7140,8 +7437,15 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                             *ONE_PUSH(arena, &destroys) = u;
                         } else if (u->op == IR_STRUCT_EXTRACT_OP && u->operand_count == 1 &&
                                    u->result_count == 1 && u->at.decl) {
-                            if (!field) field = u->at.decl;
-                            else if (field != u->at.decl) { ok = false; break; }
+                            uint32_t fi = 0;
+                            while (fi < nfields && fields[fi] != u->at.decl) fi++;
+                            if (fi == nfields) {
+                                if (nfields >= 8u || nfields + 1u >= sfields.count) {
+                                    ok = false;
+                                    break;
+                                }
+                                fields[nfields++] = u->at.decl;
+                            }
                             *ONE_PUSH(arena, &extracts) = u;
                         } else {
                             ok = false;
@@ -7157,7 +7461,7 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
             }
 
             /* Verify every `begin_borrow %sv` is used only by `end_borrow` and
-             * `struct_extract #field`. */
+             * `struct_extract` of at most 8 distinct fields (< sfields.count). */
             for (uint32_t bi = 0; bi < borrows.count && ok; bi++) {
                 IrValue *bv = borrows.items[bi]->results[0];
                 uint32_t b_seen = 0;
@@ -7171,8 +7475,15 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                                 *ONE_PUSH(arena, &end_borrows) = u;
                             } else if (u->op == IR_STRUCT_EXTRACT_OP && u->operand_count == 1 &&
                                        u->result_count == 1 && u->at.decl) {
-                                if (!field) field = u->at.decl;
-                                else if (field != u->at.decl) { ok = false; break; }
+                                uint32_t fi = 0;
+                                while (fi < nfields && fields[fi] != u->at.decl) fi++;
+                                if (fi == nfields) {
+                                    if (nfields >= 8u || nfields + 1u >= sfields.count) {
+                                        ok = false;
+                                        break;
+                                    }
+                                    fields[nfields++] = u->at.decl;
+                                }
                                 *ONE_PUSH(arena, &extracts) = u;
                             } else {
                                 ok = false;
@@ -7183,17 +7494,29 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                 }
                 if (b_seen != bv->uses) ok = false;
             }
-            if (!ok || !field || !extracts.count) { ld = ld_next; continue; }
+            if (!ok || !nfields || !extracts.count) { ld = ld_next; continue; }
 
-            const Ty *fty = extracts.items[0]->results[0]->ty;
-            if (!fty) { ld = ld_next; continue; }
-            TlClass fc = tl_class(m->cx, fty, f->generics);
-            bool f_triv = (fc.known && fc.trivial);
-            for (uint32_t ei = 0; ei < extracts.count && ok; ei++) {
-                IrValue *ev = extracts.items[ei]->results[0];
-                if (ev->ty != fty || ev->is_addr) { ok = false; break; }
-                if (f_triv && ev->own != IR_NONE) { ok = false; break; }
-                if (!f_triv && ev->own != IR_GUARANTEED) { ok = false; break; }
+            bool any_nontriv = false;
+            for (uint32_t fi = 0; fi < nfields && ok; fi++) {
+                ftys[fi] = NULL;
+                f_trivs[fi] = false;
+                for (uint32_t ei = 0; ei < extracts.count && ok; ei++) {
+                    if (extracts.items[ei]->at.decl != fields[fi]) continue;
+                    IrValue *ev = extracts.items[ei]->results[0];
+                    if (!ev->ty || ev->is_addr) { ok = false; break; }
+                    if (!ftys[fi]) {
+                        ftys[fi] = ev->ty;
+                        TlClass fc = tl_class(m->cx, ftys[fi], f->generics);
+                        f_trivs[fi] = (fc.known && fc.trivial);
+                        if (!f_trivs[fi]) any_nontriv = true;
+                    } else if (ev->ty != ftys[fi]) {
+                        ok = false;
+                        break;
+                    }
+                    if (f_trivs[fi] && ev->own != IR_NONE) { ok = false; break; }
+                    if (!f_trivs[fi] && ev->own != IR_GUARANTEED) { ok = false; break; }
+                }
+                if (!ftys[fi]) ok = false;
             }
             if (!ok) { ld = ld_next; continue; }
 
@@ -7202,10 +7525,14 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
              * with no calls that could invoke or observe the closure). */
             bool all_other_ok = true;
             for (uint32_t fk = 0; fk < sfields.count; fk++) {
-                if (sfields.items[fk] == field) continue;
+                bool used = false;
+                for (uint32_t fi = 0; fi < nfields; fi++) {
+                    if (sfields.items[fk] == fields[fi]) { used = true; break; }
+                }
+                if (used) continue;
                 const Ty *ot = ty_of_member(m->cx, sv->ty, sfields.items[fk], f->generics);
                 if (!ot) { all_other_ok = false; break; }
-                if (ot->kind == TY_LFUNC) continue;
+                if (ot->kind == TY_LFUNC || ot->kind == TY_FUNC) continue;
                 if (!arc_ty_has_no_custom_deinit(m->cx, f->generics, ot, 0)) {
                     all_other_ok = false;
                     break;
@@ -7257,6 +7584,26 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                         continue;
                     }
                     if (ir_may_call(it)) {
+                        if (it->op == IR_BUILTIN_OP &&
+                            (ir_effects_builtin(it) & (IR_EFF_ALL_MEM | IR_EFF_ALLOC |
+                                                       IR_EFF_RELEASE | IR_EFF_MAY_CALL |
+                                                       IR_EFF_SUSPEND | IR_EFF_YIELD |
+                                                       IR_EFF_BARRIER)) == 0) {
+                            continue;
+                        }
+                        if (it->op == IR_LOAD_OP &&
+                            ((it->at.flags & IR_F_TRIVIAL) || (it->at.flags & IR_F_COPY))) {
+                            continue;
+                        }
+                        if (cb->last && cb->last->op == IR_UNREACHABLE_OP &&
+                            it->op == IR_APPLY_OP && it->operands[0]->def &&
+                            it->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                            it->operands[0]->def->at.func &&
+                            it->operands[0]->def->at.func->symbol &&
+                            (strstr(it->operands[0]->def->at.func->symbol, "preconditionFailure") ||
+                             strstr(it->operands[0]->def->at.func->symbol, "assertionFailure"))) {
+                            continue;
+                        }
                         bool ro_arr = false;
                         if (it->op == IR_APPLY_OP && it->operand_count >= 1 &&
                             it->operands[0] && it->operands[0]->def &&
@@ -7300,7 +7647,7 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                 const IrValue *io = inout_root_of(f, addr);
                 if (io) { base_slot = io; base_is_inout = true; }
             }
-            bool borrow_ok = (!f_triv && base_static && base_slot &&
+            bool borrow_ok = (any_nontriv && base_static && base_slot &&
                               (base_is_inout || is_nonescaping_slot(f, base_slot)));
             /* Ensure nothing inside the BFS window touches `base_slot` directly. */
             if (borrow_ok) {
@@ -7324,120 +7671,121 @@ static bool arc_narrow_struct_borrow_to_field(IrModule *m, IrFunc *f, Arena *are
                     }
                 }
             }
-            if (borrow_ok && addr->def && addr->def->op == IR_BEGIN_ACCESS_OP &&
+            bool direct_borrow = borrow_ok;
+            /* When we cannot borrow directly, only narrow multi-field loads if
+             * doing so actually skips at least one non-trivial field; otherwise
+             * introducing begin_borrow on the remaining field can block later
+             * load_copy_to_borrow cleanup. */
+            if (nfields >= 2u && !direct_borrow) {
+                bool skips_nontriv = false;
+                for (uint32_t fk = 0; fk < sfields.count; fk++) {
+                    bool used = false;
+                    for (uint32_t fi = 0; fi < nfields; fi++) {
+                        if (sfields.items[fk] == fields[fi]) { used = true; break; }
+                    }
+                    if (used) continue;
+                    const Ty *ot = ty_of_member(m->cx, sv->ty, sfields.items[fk], f->generics);
+                    if (ot) {
+                        TlClass oc = tl_class(m->cx, ot, f->generics);
+                        if (!oc.known || !oc.trivial) { skips_nontriv = true; break; }
+                    }
+                }
+                if (!skips_nontriv) { ld = ld_next; continue; }
+            }
+            IrValue *sea_base = addr;
+            if (direct_borrow && addr->def && addr->def->op == IR_BEGIN_ACCESS_OP &&
                 addr->def->at.number == IR_ACCESS_READ && addr->def->operand_count == 1) {
-                IrValue *sea_base = (IrValue *)base_slot;
-                /* Preserve intermediate field projections if any between base_slot and addr. */
-                if (addr->def->operands[0] != base_slot) sea_base = addr;
-                if (sea_base == base_slot) {
-                    IrInst *sea = ir_insert_before(ld, IR_STRUCT_ELEMENT_ADDR_OP, &sea_base, 1,
-                                                   &(IrAttrs){.decl = field}, NULL, 0);
-                    if (!sea || sea->result_count != 1) { ld = ld_next; continue; }
+                sea_base = addr->def->operands[0];
+            }
+            IrValue *fvals[8] = {0};
+            IrValue *fborrows[8] = {0};
+            IrInst *created_seas[8] = {0};
+            IrInst *created_lds[8] = {0};
+            IrInst *created_bbs[8] = {0};
+            bool emit_ok = true;
+            for (uint32_t fi = 0; fi < nfields && emit_ok; fi++) {
+                IrInst *sea = ir_insert_before(ld, IR_STRUCT_ELEMENT_ADDR_OP, &sea_base, 1,
+                                               &(IrAttrs){.decl = fields[fi]}, NULL, 0);
+                if (!sea || sea->result_count != 1) { emit_ok = false; break; }
+                created_seas[fi] = sea;
+                if (f_trivs[fi]) {
+                    IrInst *nld = ir_insert_before(ld, IR_LOAD_OP, &sea->results[0], 1,
+                                                   &(IrAttrs){.flags = IR_F_TRIVIAL}, NULL, 0);
+                    if (!nld || nld->result_count != 1) { emit_ok = false; break; }
+                    created_lds[fi] = nld;
+                    fvals[fi] = nld->results[0];
+                    fborrows[fi] = nld->results[0];
+                } else if (direct_borrow) {
                     IrInst *lb = ir_insert_before(ld, IR_LOAD_BORROW_OP, &sea->results[0], 1,
                                                   NULL, NULL, 0);
-                    if (!lb || lb->result_count != 1) { ir_remove(sea); ld = ld_next; continue; }
-                    IrValue *fb = lb->results[0];
-                    for (uint32_t ei = 0; ei < extracts.count; ei++) {
-                        IrInst *ex = extracts.items[ei];
-                        if (ex->block) {
-                            replace_single_value(f, arena, ex->results[0], fb);
-                            ir_remove(ex);
-                        }
-                    }
-                    for (uint32_t ebi = 0; ebi < end_borrows.count; ebi++) {
-                        IrInst *eb = end_borrows.items[ebi];
-                        if (eb->block) {
-                            eb->operands[0]->uses--;
-                            eb->operands[0] = fb;
-                            fb->uses++;
-                        }
-                    }
-                    for (uint32_t di = 0; di < destroys.count; di++) {
-                        IrInst *dv = destroys.items[di];
-                        if (dv->block) {
-                            if (!end_borrows.count) {
-                                (void)ir_insert_before(dv, IR_END_BORROW_OP, &fb, 1, NULL, NULL, 0);
-                            }
-                            if (ld_next == dv) ld_next = dv->next;
-                            ir_remove(dv);
-                        }
-                    }
-                    for (uint32_t bi = 0; bi < borrows.count; bi++) {
-                        if (borrows.items[bi]->block) ir_remove(borrows.items[bi]);
-                    }
-                    ir_remove(ld);
-                    changed = true;
-                    ld = ld_next;
-                    continue;
+                    if (!lb || lb->result_count != 1) { emit_ok = false; break; }
+                    created_lds[fi] = lb;
+                    fborrows[fi] = lb->results[0];
+                } else {
+                    IrInst *nld = ir_insert_before(ld, IR_LOAD_OP, &sea->results[0], 1,
+                                                   &(IrAttrs){.flags = IR_F_COPY}, NULL, 0);
+                    if (!nld || nld->result_count != 1) { emit_ok = false; break; }
+                    created_lds[fi] = nld;
+                    fvals[fi] = nld->results[0];
+                    IrInst *fb_inst = ir_insert_before(ld, IR_BEGIN_BORROW_OP, &fvals[fi], 1,
+                                                       NULL, NULL, 0);
+                    if (!fb_inst || fb_inst->result_count != 1) { emit_ok = false; break; }
+                    created_bbs[fi] = fb_inst;
+                    fborrows[fi] = fb_inst->results[0];
                 }
             }
-            IrInst *sea = ir_insert_before(ld, IR_STRUCT_ELEMENT_ADDR_OP, &addr, 1,
-                                           &(IrAttrs){.decl = field}, NULL, 0);
-            if (!sea || sea->result_count != 1) { ld = ld_next; continue; }
-            uint32_t lflags = f_triv ? IR_F_TRIVIAL : IR_F_COPY;
-            IrInst *nld = ir_insert_before(ld, IR_LOAD_OP, &sea->results[0], 1,
-                                           &(IrAttrs){.flags = lflags}, NULL, 0);
-            if (!nld || nld->result_count != 1) { ir_remove(sea); ld = ld_next; continue; }
-            IrValue *fv = nld->results[0];
-
-            if (f_triv) {
-                for (uint32_t ei = 0; ei < extracts.count; ei++) {
-                    IrInst *ex = extracts.items[ei];
-                    if (ex->block) {
-                        replace_single_value(f, arena, ex->results[0], fv);
-                        ir_remove(ex);
+            if (!emit_ok) {
+                for (int fi = (int)nfields - 1; fi >= 0; fi--) {
+                    if (created_bbs[fi]) ir_remove(created_bbs[fi]);
+                    if (created_lds[fi]) ir_remove(created_lds[fi]);
+                    if (created_seas[fi]) ir_remove(created_seas[fi]);
+                }
+                ld = ld_next;
+                continue;
+            }
+            for (uint32_t ei = 0; ei < extracts.count; ei++) {
+                IrInst *ex = extracts.items[ei];
+                if (!ex->block) continue;
+                uint32_t fi = 0;
+                while (fi < nfields && fields[fi] != ex->at.decl) fi++;
+                replace_single_value(f, arena, ex->results[0], fborrows[fi]);
+                ir_remove(ex);
+            }
+            for (uint32_t ebi = 0; ebi < end_borrows.count; ebi++) {
+                IrInst *eb = end_borrows.items[ebi];
+                if (!eb->block) continue;
+                for (int fi = (int)nfields - 1; fi >= 0; fi--) {
+                    if (!f_trivs[fi]) {
+                        (void)ir_insert_before(eb, IR_END_BORROW_OP, &fborrows[fi], 1,
+                                               NULL, NULL, 0);
                     }
                 }
-                for (uint32_t ebi = 0; ebi < end_borrows.count; ebi++) {
-                    if (end_borrows.items[ebi]->block) ir_remove(end_borrows.items[ebi]);
-                }
-                for (uint32_t bi = 0; bi < borrows.count; bi++) {
-                    if (borrows.items[bi]->block) ir_remove(borrows.items[bi]);
-                }
-                for (uint32_t di = 0; di < destroys.count; di++) {
-                    if (destroys.items[di]->block) {
-                        if (ld_next == destroys.items[di]) ld_next = destroys.items[di]->next;
-                        ir_remove(destroys.items[di]);
-                    }
-                }
-            } else {
-                IrInst *fb_inst = ir_insert_before(ld, IR_BEGIN_BORROW_OP, &fv, 1, NULL, NULL, 0);
-                if (!fb_inst || fb_inst->result_count != 1) {
-                    ir_remove(nld);
-                    ir_remove(sea);
-                    ld = ld_next;
-                    continue;
-                }
-                IrValue *fb = fb_inst->results[0];
-                for (uint32_t ei = 0; ei < extracts.count; ei++) {
-                    IrInst *ex = extracts.items[ei];
-                    if (ex->block) {
-                        replace_single_value(f, arena, ex->results[0], fb);
-                        ir_remove(ex);
-                    }
-                }
-                for (uint32_t ebi = 0; ebi < end_borrows.count; ebi++) {
-                    IrInst *eb = end_borrows.items[ebi];
-                    if (eb->block) {
-                        eb->operands[0]->uses--;
-                        eb->operands[0] = fb;
-                        fb->uses++;
-                    }
-                }
-                for (uint32_t di = 0; di < destroys.count; di++) {
-                    IrInst *dv = destroys.items[di];
-                    if (dv->block) {
-                        if (!end_borrows.count) {
-                            (void)ir_insert_before(dv, IR_END_BORROW_OP, &fb, 1, NULL, NULL, 0);
+                ir_remove(eb);
+            }
+            for (uint32_t di = 0; di < destroys.count; di++) {
+                IrInst *dv = destroys.items[di];
+                if (!dv->block) continue;
+                if (!end_borrows.count) {
+                    for (int fi = (int)nfields - 1; fi >= 0; fi--) {
+                        if (!f_trivs[fi]) {
+                            (void)ir_insert_before(dv, IR_END_BORROW_OP, &fborrows[fi], 1,
+                                                   NULL, NULL, 0);
                         }
-                        dv->operands[0]->uses--;
-                        dv->operands[0] = fv;
-                        fv->uses++;
                     }
                 }
-                for (uint32_t bi = 0; bi < borrows.count; bi++) {
-                    if (borrows.items[bi]->block) ir_remove(borrows.items[bi]);
+                if (!direct_borrow) {
+                    for (int fi = (int)nfields - 1; fi >= 0; fi--) {
+                        if (!f_trivs[fi] && fvals[fi]) {
+                            (void)ir_insert_before(dv, IR_DESTROY_VALUE_OP, &fvals[fi], 1,
+                                                   NULL, NULL, 0);
+                        }
+                    }
                 }
+                if (ld_next == dv) ld_next = dv->next;
+                ir_remove(dv);
+            }
+            for (uint32_t bi = 0; bi < borrows.count; bi++) {
+                if (borrows.items[bi]->block) ir_remove(borrows.items[bi]);
             }
             ir_remove(ld);
             changed = true;
@@ -11954,11 +12302,19 @@ static bool arc_is_uniq_preserving_array_mut(const IrInst *ins, const ArcArrKey 
         !ins->operands[0]->def->at.func || !ins->operands[0]->def->at.func->symbol)
         return false;
     const char *sym = ins->operands[0]->def->at.func->symbol;
-    bool is_append = (strcmp(sym, "$sSa6appendyyxnF") == 0);
-    bool is_modify = (strcmp(sym, "$sSayxSiciM") == 0);
+    bool is_append = (strcmp(sym, "$sSa6appendyyxnF") == 0 ||
+                      (ins->op == IR_APPLY_OP && ins->operand_count == 3 &&
+                       strncmp(sym, "__rapidc_arr_append_grow_", 25) == 0));
+    bool is_modify = (strcmp(sym, "$sSayxSiciM") == 0 ||
+                      (ins->op == IR_APPLY_OP && ins->operand_count == 4 &&
+                       strcmp(sym, "$sSayxSicis") == 0));
     bool is_remove_last = (ins->op == IR_APPLY_OP &&
                            (ins->operand_count == 2 || ins->operand_count == 3) &&
-                           strcmp(sym, "$sSmsSKRzrlE10removeLast7ElementSTQzyF") == 0);
+                           (strcmp(sym, "$sSmsSKRzrlE10removeLast7ElementSTQzyF") == 0 ||
+                            strcmp(sym, "$sSa17_customRemoveLastxSgyF") == 0)) ||
+                          (ins->op == IR_APPLY_OP &&
+                           (ins->operand_count == 3 || ins->operand_count == 4) &&
+                           strcmp(sym, "$sSa6remove2atxSi_tF") == 0);
     if (!is_append && !is_modify && !is_remove_last) return false;
     /* Check element type is trivial so COW element ops cannot retain the array. */
     const IrValue *arr_arg = ins->operands[ins->operand_count - 1];
@@ -13202,7 +13558,7 @@ static bool arc_callee_has_no_is_unique(const IrFunc *callee) {
     return true;
 }
 
-static bool arc_is_readonly_stdlib_callee(const IrFunc *callee) {
+bool ir_opt_arc_is_readonly_stdlib(const IrFunc *callee) {
     if (!callee || !callee->symbol) return false;
     static const char *const safe_names[] = {
         "$sSayxSicig",
@@ -13243,7 +13599,7 @@ static bool arc_loop_call_safe_for_hoist(const IrInst *i, const IrValue *x) {
         i->operands[0]->def && i->operands[0]->def->op == IR_FUNCTION_REF_OP &&
         i->operands[0]->def->at.func) {
         const IrFunc *cf = i->operands[0]->def->at.func;
-        return arc_callee_has_no_is_unique(cf) || arc_is_readonly_stdlib_callee(cf);
+        return arc_callee_has_no_is_unique(cf) || ir_opt_arc_is_readonly_stdlib(cf);
     }
     return false;
 }
@@ -14473,9 +14829,11 @@ bool ir_opt_arc_pass(IrModule *m, IrFunc *f, Arena *arena) {
     if (arc_access_enforcement_dom(f, arena)) changed = true;
     if (arc_unique_take_next(m, f, arena)) changed = true;
     if (arc_forward_cow_reads(f, arena)) changed = true;
+    if (arc_unwrap_enum_ref_to_raw(m, f, arena)) changed = true;
     if (arc_copy_to_borrow(f, arena)) changed = true;
     if (arc_loop_hoist(m, f, arena)) changed = true;
     if (ir_opt_arc_projections(f)) changed = true;
+    if (arc_forward_load_copy_of_store_borrow(f, arena)) changed = true;
     if (arc_slot_load_copy_to_borrow(m, f, arena)) changed = true;
     if (arc_elim_copy_of_guaranteed(m, f, arena)) changed = true;
     if (arc_borrow_switch_enum_copy(m, f, arena)) changed = true;
@@ -14498,6 +14856,8 @@ bool ir_opt_arc_pass(IrModule *m, IrFunc *f, Arena *arena) {
         (void)arc_lower_nontrivial_array_get(m, f, arena);
         (void)arc_lower_trivial_array_get(m, f, arena);
         (void)arc_lower_copy_array_get(m, f, arena);
+        (void)arc_forward_load_copy_of_store_borrow(f, arena);
+        (void)arc_slot_load_copy_to_borrow(m, f, arena);
         (void)arc_dom_native_unique_fold(m, f, arena);
         (void)arc_lower_copy_array_modify(m, f, arena);
         (void)arc_checked_cast_elim_copy(m, f, arena);

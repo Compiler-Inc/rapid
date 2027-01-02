@@ -261,9 +261,19 @@ const Ty *tv_struct_4f64(World *w, const char *name, const Ty *f64_ty, const Dcl
 }
 
 static bool object_pair(const Ty *ty) {
-    return ty_is(ty, TY_TUPLE) && ty->as.tuple.count == 2 &&
-           ty->as.tuple.elems[0].type == the_world->Obj &&
-           (ty->as.tuple.elems[1].type == the_world->Int64 || ty->as.tuple.elems[1].type == the_world->Obj);
+    if (!ty_is(ty, TY_TUPLE) || ty->as.tuple.count != 2) return false;
+    const Ty *a = ty->as.tuple.elems[0].type, *b = ty->as.tuple.elems[1].type;
+    if (a == the_world->Obj) return b == the_world->Int64 || b == the_world->Obj;
+    /* A single box or an empty case occupies one word beside an integer. */
+    const Dcl *d = ty_decl(b);
+    if (a != the_world->Int64 || !d || d->kind != DCL_ENUM || fake(d)->member_count != 2)
+        return false;
+    const Dcl *some = fake(d)->members[0], *none = fake(d)->members[1];
+    return some->kind == DCL_CASE && none->kind == DCL_CASE &&
+           ty_is(fake(some)->type, TY_FUNC) && ty_is(fake(none)->type, TY_FUNC) &&
+           fake(some)->type->as.func.param_count == 1 &&
+           fake(some)->type->as.func.params[0].type == the_world->Box &&
+           !fake(none)->type->as.func.param_count;
 }
 
 static bool word_pair(const Ty *ty) {
@@ -316,6 +326,13 @@ const TlInfo *tl_info(OneCx *cx, const Ty *lowered, const GenSig *sig) {
             .fixed = true, .size = 1, .stride = 1, .align = 1,
         };
         return &bit;
+    }
+    if (lowered && ty_is(lowered, TY_BUILTIN) && sv_eq_cstr(lowered->as.builtin, "Int16")) {
+        static const TlInfo half = {
+            .is = {.known = true, .trivial = true, .copyable = true},
+            .fixed = true, .size = 2, .stride = 2, .align = 2,
+        };
+        return &half;
     }
     if (lowered && ty_is(lowered, TY_BUILTIN) &&
         (sv_eq_cstr(lowered->as.builtin, "Word") || sv_eq_cstr(lowered->as.builtin, "Int64"))) {

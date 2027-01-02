@@ -174,7 +174,7 @@ typedef struct CEnv {
     uint64_t rng;
     const uint64_t *inputs;
     uint32_t ninputs;
-    bool stop;
+    bool stop, invalid_index;
 } CEnv;
 
 static void ctrace_push(CEnv *e, CEvent ev) {
@@ -928,6 +928,23 @@ static bool c_try_model_stdlib(CEnv *e, const IrInst *i, const IrFunc *callee) {
     return false;
 }
 
+/* Tests can provide a fixed buffer as a tuple of equally spaced elements.
+ * Normalize nested indices to the same locations as direct projections. */
+static bool c_tuple_index(CEnv *e, const IrInst *i) {
+    CVal base = e->vals[i->operands[0]->id], offset = e->vals[i->operands[1]->id];
+    if (base.kind != CV_ADDR || !base.addr.path_len || offset.kind != CV_INT) return false;
+    TvAddrKey k = base.addr;
+    uint32_t first = k.path[--k.path_len];
+    CMem *parent = cmem_resolve(e, &k);
+    if (!parent || !ty_is(parent->ty, TY_TUPLE) || first >= parent->count ||
+        offset.num >= parent->count - first) return false;
+    for (uint32_t j = 0; j < parent->count; ++j)
+        if (parent->parts[j].ty != i->results[0]->ty) return false;
+    k.path[k.path_len++] = first + (uint32_t)offset.num;
+    e->vals[i->results[0]->id] = (CVal){.kind = CV_ADDR, .addr = k};
+    return true;
+}
+
 static void c_run_func(CEnv *e) {
     const IrFunc *f = e->f;
     if (!f || !f->blocks.count) return;
@@ -1427,6 +1444,13 @@ static void c_run_func(CEnv *e) {
                 ctrace_push(e, (CEvent){.kind = TV_EV_UNREACHABLE});
                 e->stop = true;
                 break;
+            case IR_INDEX_ADDR_OP:
+                if (e->flags & TV_F_TUPLE_BUFFER) {
+                    if (c_tuple_index(e, i)) break;
+                    e->invalid_index = true;
+                    return;
+                }
+                [[fallthrough]];
             default:
                 if (i->result_count) {
                     for (uint32_t r = 0; r < i->result_count; r++) {
@@ -1589,6 +1613,12 @@ TvResult tv_check_exec_with(World *w, const IrFunc *before, const IrFunc *after,
                    .rng = oracle_seed, .inputs = inputs, .ninputs = 8};
         c_run_func(&eb);
         c_run_func(&ea);
+        if (eb.invalid_index || ea.invalid_index) {
+            snprintf(res.why, sizeof res.why, "exec seed[%u] invalid tuple buffer index", s);
+            res.ok = false;
+            arena_free(&arena);
+            return res;
+        }
 
         res.paths_checked++;
         if (!ctrace_eq(&eb.trace, &ea.trace, s, &res)) {

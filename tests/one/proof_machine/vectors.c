@@ -1022,6 +1022,63 @@ static bool run_bit_test(EmModule *em, unsigned bits, unsigned by, unsigned out,
     return true;
 }
 
+static bool run_rotated_logic(EmModule *em, unsigned bits, unsigned mode, int *checks) {
+    OneCx *cx = em->cx;
+    const char *name = one_printf(cx->arena, "rotated_logic_%u_%u", bits, mode);
+    IrB b = buffer_function(em, name);
+    IrValue **p = b.block->params.items;
+    const Ty *src = ty_builtin(cx, one_printf(cx->arena, "Int%u", bits));
+    bool reverse = mode & 1, shared = mode == 6, literal = mode == 7;
+    unsigned opc = (mode / 2) % 3, by = reverse ? bits - 1 : mode ? bits / 2 : 3;
+    IrValue *x = irb_load(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[0], src), IR_F_TRIVIAL);
+    IrValue *y = mode == 8 ? x : literal ? irb_int(&b, src, 255) :
+                 irb_load(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[1], src), IR_F_TRIVIAL);
+    const char *shl = one_printf(cx->arena, "shl_Int%u", bits);
+    const char *shr = one_printf(cx->arena, "lshr_Int%u", bits);
+    const char *merge = one_printf(cx->arena, "%s_Int%u", opc ? "or" : "add", bits);
+    const char *op = one_printf(cx->arena, "%s_Int%u", !opc ? "and" : opc == 1 ? "or" : "xor", bits);
+    IrValue *a = irb_builtin(&b, reverse ? shr : shl, NULL, src,
+                             (IrValue *[]){x, irb_int(&b, src, reverse ? by : bits - by)}, 2);
+    IrValue *c = irb_builtin(&b, reverse ? shl : shr, NULL, src,
+                             (IrValue *[]){x, irb_int(&b, src, reverse ? bits - by : by)}, 2);
+    IrValue *rot = irb_builtin(&b, merge, NULL, src, (IrValue *[]){a, c}, 2);
+    IrValue *v = irb_builtin(&b, op, NULL, src, (IrValue *[]){reverse ? rot : y, reverse ? y : rot}, 2);
+    if (shared) irb_store(&b, rot, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[1], src), IR_F_TRIVIAL);
+    irb_store(&b, v, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[2], src), IR_F_TRIVIAL);
+    irb_return(&b, NULL);
+    size_t count;
+    const uint32_t *code = emit_test(em, b.f, &count);
+    if (!code) return false;
+    uint32_t pattern = (bits == 64 ? 0x8ac00000u : 0x0ac00000u) | (opc << 29) | (by << 10);
+    unsigned fused = 0;
+    for (size_t k = 0; k < count; ++k) fused += (code[k] & 0xffe0fc00u) == pattern;
+    if (fused != (unsigned)(!shared && !literal)) {
+        fprintf(stderr, "FAIL %s combined words %u\n", name, fused);
+        return false;
+    }
+    ++*checks;
+    uint64_t mask = UINT64_MAX >> (64 - bits);
+    for (unsigned round = 0; round < 24; ++round) {
+        uint64_t xval = UINT64_C(0x756b93acfe812643) * round;
+        uint64_t yval = UINT64_C(0xc74bdc61359aa83f) * (round + 3);
+        uint64_t actual[4] = {3, yval, 7, 11}, expected[4] = {3, yval, 7, 11};
+        uint64_t r = ((xval & mask) >> by) | (xval << (bits - by));
+        uint64_t other = mode == 8 ? xval : literal ? 255 : yval;
+        uint64_t result = !opc ? r & other : opc == 1 ? r | other : r ^ other;
+        if (shared) memcpy(expected + 1, &r, bits / 8);
+        memcpy(expected + 2, &result, bits / 8);
+        uint64_t args[8] = {(uintptr_t)&xval, (uintptr_t)(actual + 1), (uintptr_t)(actual + 2)};
+        int ran = pm_cpu_call(code, count, args);
+        if (ran < 0) break;
+        if (!ran || memcmp(actual, expected, sizeof actual)) {
+            fprintf(stderr, "FAIL %s round %u\n", name, round);
+            return false;
+        }
+        ++*checks;
+    }
+    return true;
+}
+
 static bool run_rotation(EmModule *em, unsigned bits, unsigned mode, int *checks) {
     OneCx *cx = em->cx;
     const char *name = one_printf(cx->arena, "rotate_%u_%u", bits, mode);
@@ -1234,6 +1291,95 @@ static bool run_ordered_dot(EmModule *em, unsigned width, bool matrix, unsigned 
     return true;
 }
 
+/* Shift a window over repeated, nonmonotone indices. Put the last
+ * coefficient, index and table entry immediately before guard pages.
+ * Check the whole output including the gaps between successive rows. */
+static bool run_window_products(EmModule *em, unsigned width, bool first, unsigned char *end,
+                                long page, int *checks) {
+    OneCx *cx = em->cx;
+    const Ty *raw = ty_builtin(cx, "RawPointer"), *word = ty_builtin(cx, "Int64");
+    const Ty *lane = ty_builtin(cx, width == 8 ? "FPIEEE64" : "FPIEEE32");
+    const Ty *shape = ty_tuple(cx, (TyElem[]){{.type = word}, {.type = word}, {.type = word},
+                                              {.type = lane}}, 4);
+    IrSlotTy ptr = {.ty = raw, .conv = IR_IN_TRIVIAL}, len = {.ty = word, .conv = IR_IN_TRIVIAL};
+    IrSlotTy args[] = {ptr, ptr, ptr, ptr, len, len, len, ptr};
+    const IrSig *sig = ir_sig(cx, &(IrSig){.rep = IR_REP_THIN, .params = args, .param_count = 8});
+    const char *name = one_printf(cx->arena, "windows_%u_%u", width, (unsigned)first);
+    IrB b = ir_builder(ir_func(em->ir, name, IR_PRIVATE, sig, NULL));
+    IrValue **p = b.block->params.items;
+    IrValue *seed = irb_load(&b, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[7], lane), IR_F_TRIVIAL);
+    IrValue *state = irb_tuple(&b, shape, (IrValue *[]){p[4], p[5], p[6], seed}, 4);
+    const char *bi = one_printf(cx->arena, "rapid_fp_matvec_windows_%c_FPIEEE%u", first ? 'l' : 'r', width * 8);
+    irb_builtin(&b, bi, NULL, NULL, (IrValue *[]){p[0], p[1], p[2], p[3], state}, 5);
+    irb_return(&b, NULL);
+    size_t count;
+    const uint32_t *code = emit_test(em, b.f, &count);
+    if (!code) return false;
+    unsigned mul = 0, add = 0, shift = 0;
+    for (size_t k = 0; k < count; ++k) {
+        uint32_t op = code[k] & 0xffa0fc00u;
+        if (op == 0x6e20dc00u || op == 0x1e200800u) {
+            if (((code[k] >> (first ? 16 : 5)) & 31) != 6) return false;
+            ++mul;
+        }
+        if (op == 0x4e20d400u || op == 0x1e202800u) ++add;
+        if ((code[k] & 0xffe08400u) == 0x6e000000u) ++shift;
+    }
+    if (!shift || mul != shift + 1 || mul != add) return false;
+    ++*checks;
+    for (unsigned mode = 0; mode < 6; ++mode) {
+        for (unsigned rows = 0; rows <= 39; ++rows) {
+            unsigned n = (rows * 7 + mode * 13) % 24;
+            unsigned len = n && rows ? n + rows - 1 : 0;
+            unsigned stride = (mode % 3 * 2 + 1) * width;
+            unsigned char *a = end - width * n, *table = end + 4 * page - 89 * width;
+            uint64_t *indices = (uint64_t *)(void *)(end + 2 * page) - len;
+            unsigned char expected[1600], actual[1600];
+            memset(expected, 0xa5, sizeof expected);
+            memcpy(actual, expected, sizeof actual);
+            uint64_t init = as_bits(mode == 1 ? -1.0 : mode == 2 ? -0.0 : 1.375, width);
+            double delta = width == 4 ? 0x1p-13 : 0x1p-28;
+            for (unsigned k = 0; k < n; ++k) {
+                uint64_t x = as_bits(((int)(k % 7) - 4) * 43.197, width);
+                if (mode == 1) x = as_bits(k + 1 == n ? 1 + delta : 0, width);
+                if (mode == 2) x = as_bits(-0.0, width);
+                if (mode == 3 && k + 1 == n) x = as_bits(NAN, width) | 27;
+                if (mode == 4 && k % 3 != 1) x = as_bits(k % 3 ? -0x1p90 : 0x1p90, width);
+                memcpy(a + width * k, &x, width);
+            }
+            for (unsigned k = 0; k < 89; ++k) {
+                uint64_t y = as_bits(((int)(k % 17) - 7) / -4.29, width);
+                if (mode == 1) y = as_bits(1 - delta, width);
+                if (mode == 2 || mode == 4) y = as_bits(1.0, width);
+                if (mode == 5 && k == 88) y = as_bits(NAN, width) | 13;
+                memcpy(table + width * k, &y, width);
+            }
+            for (unsigned k = 0; k < len; ++k) indices[k] = k % 5 ? (k * 43 + n) % 89 : 88;
+            for (unsigned j = 0; n && j < rows; ++j) {
+                uint64_t sum = init;
+                for (unsigned k = 0; k < n; ++k) {
+                    uint64_t x = 0, y = 0;
+                    memcpy(&x, a + width * k, width);
+                    memcpy(&y, table + width * indices[j + k], width);
+                    uint64_t product = reference(FMUL, width, width, first ? y : x, first ? x : y);
+                    sum = reference(FADD, width, width, sum, product);
+                }
+                memcpy(expected + 8 + j * stride, &sum, width);
+            }
+            uint64_t argv[8] = {(uintptr_t)a, (uintptr_t)indices, (uintptr_t)table,
+                                (uintptr_t)(actual + 8), rows, n, stride, (uintptr_t)&init};
+            int ran = pm_cpu_call(code, count, argv);
+            if (ran < 0) return true;
+            if (!ran || memcmp(actual, expected, sizeof actual)) {
+                fprintf(stderr, "FAIL %s mode%u rows%u n%u\n", name, mode, rows, n);
+                return false;
+            }
+            ++*checks;
+        }
+    }
+    return true;
+}
+
 static bool check_guarded_products(EmModule *em, int *checks) {
     long page = sysconf(_SC_PAGESIZE);
     if (page < 1024) return false;
@@ -1253,7 +1399,9 @@ static bool check_guarded_products(EmModule *em, int *checks) {
     em->cx->options = saved;
     for (unsigned width = 4; width <= 8 && ok; width *= 2)
         ok = run_indexed_dot(em, width, false, mem + page, page, checks) &&
-             run_indexed_dot(em, width, true, mem + page, page, checks);
+             run_indexed_dot(em, width, true, mem + page, page, checks) &&
+             run_window_products(em, width, false, mem + page, page, checks) &&
+             run_window_products(em, width, true, mem + page, page, checks);
     munmap(mem, page * 6);
     return ok;
 }
@@ -1319,6 +1467,8 @@ static bool run_local_map(EmModule *em, unsigned bytes, unsigned rows, unsigned 
     return true;
 }
 
+enum { MAP_NOT_RIGHT = 5 };
+
 static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
                            bool single, unsigned form, int *checks) {
     OneCx *cx = em->cx;
@@ -1332,7 +1482,9 @@ static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
     IrValue **a = b.block->params.items;
     const char *forms[] = {"", "l0", "l1", "r0", "r1"};
     Op second = op >= FADD ? FSUB : SUB;
-    const char *suffix = form ? one_printf(cx->arena, "%s_%s_", forms[form], names[second]) : "";
+    bool invert = form == MAP_NOT_RIGHT;
+    const char *suffix = invert ? "not_" :
+        form ? one_printf(cx->arena, "%s_%s_", forms[form], names[second]) : "";
     const char *bi = one_printf(cx->arena, "rapid_fp_affine_map_binary_%s_%sVec%ux%s%u",
         names[op], suffix, bytes / width, op >= FADD ? "FPIEEE" : "Int", width * 8);
     IrValue *len = single ? irb_int(&b, word, 1) : a[3];
@@ -1344,7 +1496,8 @@ static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
     unsigned packed = 0;
     for (size_t j = 0; j < count; ++j)
         if ((code[j] & 0x9e000000u) == 0x0e000000u) ++packed;
-    if (packed != bytes / 16 * (form ? 2u : 1u)) return false;
+    unsigned instructions = invert ? (op == XOR ? 2 : 1) : (form ? 2 : 1);
+    if (packed != bytes / 16 * instructions) return false;
     ++*checks;
     for (int mode = 0; mode < 6; ++mode) {
         int stride = (int)bytes + 3;
@@ -1369,8 +1522,8 @@ static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
                             y = as_bits(1 - e, width);
                         }
                     }
-                    uint64_t z = reference(op, width, width, x, y);
-                    if (form) {
+                    uint64_t z = reference(op, width, width, x, invert ? ~y : y);
+                    if (form && !invert) {
                         uint64_t again = (form & 1) ? x : y;
                         z = reference(second, width, width, form <= 2 ? z : again, form <= 2 ? again : z);
                     }
@@ -1395,7 +1548,116 @@ static bool run_binary_map(EmModule *em, Op op, unsigned width, unsigned bytes,
     return true;
 }
 
-static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, int *checks) {
+/* Compare paired result stores against the original four scalar updates.
+ * The second pair can alias either half of the first pair. */
+static bool run_sum_difference(EmModule *em, unsigned width, unsigned mode, int *checks) {
+    OneCx *cx = em->cx;
+    const char *name = one_printf(cx->arena, "sum_difference_%u_%u", width, mode);
+    IrB b = buffer_function(em, name);
+    IrValue **p = b.block->params.items;
+    const Ty *fp = ty_builtin(cx, width == 8 ? "FPIEEE64" : "FPIEEE32");
+    const Ty *word = ty_builtin(cx, "Int64");
+    const Dcl *pair = dcl_find_type(cx, "Fields", width == 8 ? "Pair64" : "Pair32");
+    const Dcl *cell = dcl_find_type(cx, "Fields", width == 8 ? "Cell64" : "Cell32");
+    DclList fields, member;
+    if (!pair || !cell || !dcl_fields(cx, pair, &fields) || fields.count != 2 ||
+        !dcl_fields(cx, cell, &member) || member.count != 1) return false;
+    const Ty *rec = ty_nominal(cx, pair, NULL, 0), *lane = ty_nominal(cx, cell, NULL, 0);
+    IrValue *addr[2], *field[2][2], *x[2][2], *out[2][2], *a[2][2];
+    for (unsigned k = 0; k < 2; ++k) {
+        addr[k] = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[k], rec);
+        for (unsigned j = 0; j < 2; ++j) {
+            field[k][j] = irb_field(&b, addr[k], fields.items[j]);
+            x[k][j] = irb_load(&b, field[k][j], IR_F_TRIVIAL);
+            if (!k && j && mode != 1) continue;
+            a[k][j] = irb_field(&b, x[k][j], member.items[0]);
+        }
+    }
+    for (unsigned k = 0; k < 2; ++k) {
+        const char *op = one_printf(cx->arena, "%s_FPIEEE%u", k ? "fsub" : "fadd", width * 8);
+        for (unsigned j = 0; j < 2; ++j) {
+            if (!k && j && mode != 1) a[0][1] = irb_field(&b, x[0][1], member.items[0]);
+            unsigned swap = k && j && mode == 4;
+            IrValue *v = irb_builtin(&b, op, NULL, fp, (IrValue *[]){a[swap][j], a[1-swap][j]}, 2);
+            out[k][j] = irb_struct(&b, lane, &v, 1);
+        }
+        for (unsigned j = 0; j < 2; ++j) {
+            IrValue *dst = mode == 1 ? irb_field(&b, addr[k], fields.items[j]) :
+                           field[k][mode == 3 && k ? 1-j : j];
+            irb_store(&b, out[k][j], dst, IR_F_TRIVIAL);
+        }
+    }
+    if (mode == 2) irb_store(&b, out[0][0], field[1][1], IR_F_TRIVIAL);
+    if (mode == 5) irb_store(&b, irb_struct(&b, lane, &a[0][1], 1), field[1][1], IR_F_TRIVIAL);
+    IrValue *aa = irb_builtin(&b, "ptrtoint_Int64", NULL, word, p, 1);
+    IrValue *bb = irb_builtin(&b, "ptrtoint_Int64", NULL, word, p + 1, 1);
+    IrValue *dist = irb_builtin(&b, "sub_Int64", NULL, word, (IrValue *[]){bb, aa}, 2);
+    irb_store(&b, dist, irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, p[2], word), IR_F_TRIVIAL);
+    irb_return(&b, NULL);
+    size_t count;
+    const uint32_t *code = emit_test(em, b.f, &count);
+    if (!code) { fprintf(stderr, "FAIL emit %s\n", name); return false; }
+    uint32_t stp = (width == 8 ? 0x6d000000u : 0x2d000000u) | (1u << 10);
+    unsigned paired = 0;
+    for (size_t k = 0; k < count; ++k) paired += (code[k] & 0xfffffc1fu) == stp;
+    if (paired != (mode < 2 ? 2u : 0u)) {
+        fprintf(stderr, "FAIL %s paired stores %u\n", name, paired);
+        return false;
+    }
+    for (unsigned r = 0; r < 80; ++r) {
+        uint64_t mem[10], want[10], v[2][2] = {0}, delta = 77;
+        memset(mem, 0xa5, sizeof mem);
+        unsigned offset[] = {32, 32 + (r % 5)*width - width};
+        for (unsigned j = 0; j < 6; ++j) {
+            double z = (int)((j * 1151 + r * 173) % 181) - 90;
+            uint64_t bits = as_bits(r < 5 ? (j & 1 ? -0.0 : 0.0) : z / 11.0, width);
+            memcpy((char *)mem + 32 + j*width - width, &bits, width);
+        }
+        memcpy(want, mem, sizeof want);
+        for (unsigned k = 0; k < 2; ++k)
+            for (unsigned j = 0; j < 2; ++j)
+                memcpy(&v[k][j], (char *)mem + offset[k] + j*width, width);
+        for (unsigned k = 0; k < 2; ++k) {
+            for (unsigned j = 0; j < 2; ++j) {
+                unsigned swap = k && j && mode == 4;
+                uint64_t bits = reference(k ? FSUB : FADD, width, width, v[swap][j], v[1-swap][j]);
+                memcpy((char *)want + offset[k] + (k && mode == 3 ? 1-j : j)*width, &bits, width);
+            }
+        }
+        if (mode == 2 || mode == 5) {
+            uint64_t bits = mode == 2 ? reference(FADD, width, width, v[0][0], v[1][0]) : v[0][1];
+            memcpy((char *)want + offset[1] + width, &bits, width);
+        }
+        uint64_t args[8] = {(uintptr_t)mem + offset[0], (uintptr_t)mem + offset[1], (uintptr_t)&delta};
+        int ran = pm_cpu_call(code, count, args);
+        if (ran < 0) break;
+        if (!ran || delta != args[1] - args[0] || memcmp(mem, want, sizeof want)) {
+            fprintf(stderr, "FAIL %s round %u\n", name, r);
+            return false;
+        }
+        ++*checks;
+    }
+    return true;
+}
+
+static bool check_sum_difference(EmModule *em, int *checks) {
+    const char types[] = "// module: Fields\n"
+        "@frozen public struct Cell32 { public var raw: Builtin.FPIEEE32 }\n"
+        "@frozen public struct Cell64 { public var raw: Builtin.FPIEEE64 }\n"
+        "@frozen public struct Pair32 {\n public var x: Fields.Cell32\n public var y: Fields.Cell32\n}\n"
+        "@frozen public struct Pair64 {\n public var x: Fields.Cell64\n public var y: Fields.Cell64\n}\n";
+    const char *why = NULL;
+    if (!dcl_add_prelude(em->cx, types, sizeof types - 1, &why)) {
+        fprintf(stderr, "FAIL pair types %s\n", why);
+        return false;
+    }
+    for (unsigned width = 4; width <= 8; width *= 2)
+        for (unsigned mode = 0; mode < 6; ++mode)
+            if (!run_sum_difference(em, width, mode, checks)) return false;
+    return true;
+}
+
+static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, unsigned char *end, int *checks) {
     OneCx *cx = em->cx;
     const Ty *raw = ty_builtin(cx, "RawPointer"), *word = ty_builtin(cx, "Int64");
     const Ty *lane = ty_builtin(cx, width == 8 ? "FPIEEE64" : "FPIEEE32");
@@ -1403,7 +1665,8 @@ static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, int *che
     IrSlotTy p = {.ty = raw, .conv = IR_IN_TRIVIAL};
     IrSlotTy args[] = {p, p, p, {.ty = word, .conv = IR_IN_TRIVIAL}, p};
     const IrSig *sig = ir_sig(cx, &(IrSig){.rep = IR_REP_THIN, .params = args, .param_count = 5});
-    const char *name = one_printf(cx->arena, "pair_%u_%u", width, mode);
+    bool compact = cx->options->optimize == ONE_LEVEL_SIZE;
+    const char *name = one_printf(cx->arena, "pair_%u_%u_%u", width, mode, (unsigned)compact);
     IrB b = ir_builder(ir_func(em->ir, name, IR_PRIVATE, sig, NULL));
     IrValue **a = b.block->params.items;
     IrValue *pa = irb_cast(&b, IR_POINTER_TO_ADDRESS_OP, a[4], lane);
@@ -1419,30 +1682,46 @@ static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, int *che
     if (!code) return false;
     unsigned products = 0;
     for (size_t k = 0; k < count; ++k) {
-        if ((code[k] & 0xffa0fc00u) != 0x6e20dc00u) continue;
-        if (products == 2) return false;
-        unsigned x = products, y = 3 + products;
-        bool left = mode & (2u << (2 * products));
-        if (((code[k] >> 5) & 31) != (left ? x : y) || ((code[k] >> 16) & 31) != (left ? y : x))
+        uint32_t op = code[k] & 0xffa0fc00u;
+        bool indexed = op == 0x4f809000u;
+        if (!indexed && op != 0x6e20dc00u) continue;
+        bool pair = !compact && products < 4;
+        unsigned x = pair ? products / 2 : products % 2;
+        unsigned y = pair ? 4 + products : 3 + x;
+        bool left = mode & (2u << (2 * x));
+        if (indexed == left || ((code[k] >> 5) & 31) != (left ? x : y) ||
+            ((code[k] >> 16) & 31) != (left ? y : x) ||
+            ((code[k] >> 22) & 1) != (width == 8)) {
+            fprintf(stderr, "FAIL %s product %u: %08x\n", name, products, code[k]);
             return false;
+        }
         ++products;
     }
-    if (products != 2) return false;
+    if (products != (compact ? 2 : 6)) return false;
     ++*checks;
     static const unsigned positions[][3] = {
         {2,26,51}, {6,6,6}, {4,5,45}, {5,4,45}, {5,46,4}, {4,46,5}, {45,5,4}, {45,4,5},
-        {8,12,16}, {16,12,8}, {8,10,12}, {12,10,8}, {4,4,38}, {38,4,4}, {4,38,4}
+        {8,12,16}, {16,12,8}, {8,10,12}, {12,10,8}, {4,4,38}, {38,4,4}, {4,38,4},
+        {4,7,36}, {4,36,7}, {36,4,7}, {4,11,36}, {4,36,11}, {36,4,11},
+        {4,12,20}, {20,12,4}, {51,2,26}, {2,51,26}
     };
     for (unsigned j = 0; j < sizeof positions / sizeof positions[0]; ++j) {
-        for (int n = -1; n <= 17; ++n) {
-            alignas(16) unsigned char actual[72 * 8], expected[72 * 8], constants[16];
+        unsigned last = positions[j][0];
+        for (unsigned k = 1; k < 3; ++k)
+            if (positions[j][k] > last) last = positions[j][k];
+        for (int n = -2; n <= 17; ++n) {
+            /* Rotate the three streams against the guard and test each
+             * remainder, including overlaps just below a full group. */
+            unsigned extent = last + (n > 0 ? n : 0);
+            unsigned char *actual = end - width * extent;
+            alignas(16) unsigned char expected[72 * 8], constants[16];
             uint64_t s[] = {as_bits(1.0 / 7.0, width), as_bits(-0.81, width)};
             for (unsigned k = 0; k < 2; ++k) memcpy(constants + width*k, &s[k], width);
-            for (unsigned k = 0; k < 72; ++k) {
+            for (unsigned k = 0; k < extent; ++k) {
                 uint64_t val = as_bits(k % 13 == 0 ? -0.0 : ((int)(k % 9) - 4) * 2.4789, width);
                 memcpy(expected + width*k, &val, width);
             }
-            memcpy(actual, expected, 72 * width);
+            memcpy(actual, expected, extent * width);
             for (int index = 0; index < n; ++index) {
                 for (unsigned k = 0; k < 2; ++k) {
                     unsigned pos = (positions[j][k] + index) * width;
@@ -1454,11 +1733,11 @@ static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, int *che
                     memcpy(expected + pos, &sum, width);
                 }
             }
-            uint64_t argv[8] = {0, 0, 0, (uint64_t)n, (uintptr_t)constants};
+            uint64_t argv[8] = {0, 0, 0, n == -2 ? (uint64_t)INT64_MIN : (uint64_t)n, (uintptr_t)constants};
             for (unsigned k = 0; k < 3; ++k) argv[k] = (uintptr_t)(actual + width*positions[j][k]);
             int ran = pm_cpu_call(code, count, argv);
             if (ran < 0) return true;
-            if (!ran || memcmp(actual, expected, 72 * width)) {
+            if (!ran || memcmp(actual, expected, extent * width)) {
                 fprintf(stderr, "FAIL %s layout %u count %d\n", name, j, n);
                 return false;
             }
@@ -1466,6 +1745,26 @@ static bool run_paired_map(EmModule *em, unsigned width, unsigned mode, int *che
         }
     }
     return true;
+}
+
+static bool check_paired_maps(EmModule *em, int *checks) {
+    long page = sysconf(_SC_PAGESIZE);
+    if (page < 1024) return false;
+    unsigned char *mem = mmap(NULL, 2 * page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    if (mem == MAP_FAILED) return false;
+    bool ok = !mprotect(mem + page, page, PROT_NONE);
+    const OneOptions *saved = em->cx->options;
+    OneOptions options = *saved;
+    em->cx->options = &options;
+    for (unsigned opt = 0; ok && opt < 2; ++opt) {
+        options.optimize = opt ? ONE_LEVEL_SIZE : ONE_LEVEL_SPEED;
+        for (unsigned mode = 0; ok && mode < 16; ++mode)
+            ok = run_paired_map(em, 4, mode, mem + page, checks) &&
+                 run_paired_map(em, 8, mode, mem + page, checks);
+    }
+    em->cx->options = saved;
+    munmap(mem, 2 * page);
+    return ok;
 }
 
 /* Exercise both operand positions, reuse of the first input, multiple
@@ -1572,6 +1871,7 @@ static bool run_chain(EmModule *em, unsigned width, unsigned size, bool fp, unsi
 }
 
 bool pm_check_vectors(EmModule *em, int *checks) {
+    if (!check_sum_difference(em, checks)) return false;
     if (!check_masks(em, checks)) return false;
     for (unsigned width = 1; width <= 8; width *= 2) {
         for (unsigned bytes = 8; bytes <= width * 64; bytes *= 2) {
@@ -1614,13 +1914,17 @@ bool pm_check_vectors(EmModule *em, int *checks) {
                 !run_binary_map(em, op, width, 64, true, 0, checks) ||
                 !run_binary_map(em, op, width, 128, true, 0, checks) ||
                 !run_binary_map(em, op, width, 128, false, 0, checks)) return false;
+            if (op == AND || op == OR || op == XOR) {
+                if (!run_binary_map(em, op, width, 16, true, MAP_NOT_RIGHT, checks) ||
+                    !run_binary_map(em, op, width, 64, true, MAP_NOT_RIGHT, checks) ||
+                    !run_binary_map(em, op, width, 128, false, MAP_NOT_RIGHT, checks)) return false;
+            }
             for (unsigned form = 1; form <= 4; ++form)
                 if (!run_binary_map(em, op, width, 16, true, form, checks) ||
                     !run_binary_map(em, op, width, 128, false, form, checks)) return false;
         }
     }
-    for (unsigned mode = 0; mode < 16; ++mode)
-        if (!run_paired_map(em, 4, mode, checks) || !run_paired_map(em, 8, mode, checks)) return false;
+    if (!check_paired_maps(em, checks)) return false;
     for (unsigned width = 1; width <= 8; width *= 2)
         for (unsigned mode = 0; mode < 16; ++mode)
             if (!run_bit_store(em, width, mode, checks)) return false;
@@ -1629,7 +1933,8 @@ bool pm_check_vectors(EmModule *em, int *checks) {
             for (unsigned mode = 0; mode < 6; ++mode)
                 if (!run_compare_chain(em, bits, pred, mode, checks)) return false;
         for (unsigned mode = 0; mode < 9; ++mode)
-            if (!run_rotation(em, bits, mode, checks)) return false;
+            if (!run_rotation(em, bits, mode, checks) ||
+                !run_rotated_logic(em, bits, mode, checks)) return false;
         for (unsigned out = 8; out <= 64; out *= 2)
             for (unsigned mode = 0; mode < 8; ++mode)
                 if (!run_bit_test(em, bits, mode & 2 ? bits - 1 : 9, out, mode, checks)) return false;

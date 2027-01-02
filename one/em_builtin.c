@@ -449,7 +449,11 @@ static bool packed_binary_map(EmFn *e, const IrInst *i) {
     /* A second operation may reuse either input. The letter gives
      * the side of the partial result, the digit the input to reuse. */
     unsigned lhs = 0, rhs = 0;
-    if (!sv_starts_with_cstr(name, "Vec")) {
+    bool invert = sv_starts_with_cstr(name, "not_");
+    if (invert) {
+        if (op != IR_BI_AND && op != IR_BI_OR && op != IR_BI_XOR) return bi_wrong(&b);
+        bi_word(&name);
+    } else if (!sv_starts_with_cstr(name, "Vec")) {
         StrView form = bi_word(&name);
         if (form.len != 2 || (form.ptr[0] != 'l' && form.ptr[0] != 'r') ||
             (form.ptr[1] != '0' && form.ptr[1] != '1')) return bi_wrong(&b);
@@ -468,7 +472,13 @@ static bool packed_binary_map(EmFn *e, const IrInst *i) {
     uint32_t instruction = vector_arithmetic(op, t);
     if (!instruction) return bi_wrong(&b);
     uint32_t second = 0;
-    if (next != IR_BI_NONE) {
+    if (invert) {
+        /* The bit-clear and OR-with-NOT forms complement the right
+         * operand directly. For XOR, complement the entire result. */
+        if (t.fp) return bi_wrong(&b);
+        if (op == IR_BI_XOR) second = 0x6e205800u;
+        else instruction |= 0x00400000u;
+    } else if (next != IR_BI_NONE) {
         second = vector_arithmetic(next, t);
         if (!second) return bi_wrong(&b);
         instruction = packed_operands(instruction, 0, 1, 2);

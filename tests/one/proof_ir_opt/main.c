@@ -102,6 +102,18 @@ int main(void) {
     uint32_t an_passed = 0, an_total = 0;
     bool ok_an = tv_run_analyses_suite(&an_passed, &an_total);
     printf("ir analyses (T1)   %3u/%3u verified\n", an_passed, an_total);
+    bool ok_payload = tv_check_payloads();
+    printf("boxed payloads     %s\n", ok_payload ? "ok" : "FAILED");
+    bool ok_joins = tv_check_joins();
+    printf("state joins        %s\n", ok_joins ? "ok" : "FAILED");
+    bool ok_cursors = tv_check_cursors();
+    printf("cursor guards      %s\n", ok_cursors ? "ok" : "FAILED");
+    bool ok_fills = tv_check_fills();
+    printf("array fills        %s\n", ok_fills ? "ok" : "FAILED");
+    bool ok_windows = tv_check_windows();
+    printf("sequence limits    %s\n", ok_windows ? "ok" : "FAILED");
+    bool ok_bytes = tv_check_byte_bounds();
+    printf("byte view bounds   %s\n", ok_bytes ? "ok" : "FAILED");
 
     TvArrayOptStats mo = {0};
     bool ok_mo = tv_run_mem_opt_suite(&mo);
@@ -147,7 +159,8 @@ int main(void) {
     bool non_vacuous = hand.transformed > 0 && hand_o.transformed > 0 && hand_os.transformed > 0 &&
                        rnd.transformed > 0 && rnd_o.transformed > 0 && rnd_os.transformed > 0 &&
                        p08.total > 0 && p08_o.total > 0 && p08_os.total > 0;
-    bool ok = ok_mask && ok_hand && ok_hand_o && ok_hand_os &&
+    bool ok = ok_mask && ok_payload && ok_joins && ok_cursors && ok_fills && ok_windows && ok_bytes &&
+              ok_hand && ok_hand_o && ok_hand_os &&
               ok_pb && ok_opb && ok_ar && ok_ao && ok_lfp && ok_uo && ok_arc && ok_so && ok_an &&
               ok_mo && ok_sco && ok_co && ok_lo && ok_ipo &&
               ok_rnd && ok_rnd_o && ok_rnd_os &&

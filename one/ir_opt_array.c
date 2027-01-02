@@ -11179,20 +11179,23 @@ static bool try_lower_array_append(IrModule *m, IrFunc *f, Arena *arena, IrInst 
     if (!callee_is_symbol(call->operands[0], "$sSa6appendyyxnF")) return false;
     if (!call->next) return false;
     /* Do not re-lower the slow-path fallback call of an already-specialized append diamond. */
-    if (!call->prev && call->next->op == IR_BR_OP &&
-        call->block->preds.count >= 2 && call->block->preds.count <= 4) {
-        bool all_cond_to_self = true;
-        for (uint32_t pi = 0; pi < call->block->preds.count; pi++) {
-            const IrBlock *pb = call->block->preds.items[pi];
-            if (!pb || !pb->last || pb->last->op != IR_COND_BR_OP ||
-                pb->last->at.succ_count != 2 ||
-                (pb->last->at.succs[0].block != call->block &&
-                 pb->last->at.succs[1].block != call->block)) {
-                all_cond_to_self = false;
-                break;
+    if ((call->at.flags & IR_F_IMPLICIT) && call->next->op == IR_BR_OP) {
+        const IrInst *head = call->prev;
+        if (head && head->op == IR_FUNCTION_REF_OP) head = head->prev;
+        if (!head && call->block->preds.count >= 1 && call->block->preds.count <= 4) {
+            bool all_cond_to_self = true;
+            for (uint32_t pi = 0; pi < call->block->preds.count; pi++) {
+                const IrBlock *pb = call->block->preds.items[pi];
+                if (!pb || !pb->last || pb->last->op != IR_COND_BR_OP ||
+                    pb->last->at.succ_count != 2 ||
+                    (pb->last->at.succs[0].block != call->block &&
+                     pb->last->at.succs[1].block != call->block)) {
+                    all_cond_to_self = false;
+                    break;
+                }
             }
+            if (all_cond_to_self) return false;
         }
-        if (all_cond_to_self) return false;
     }
 
     IrValue *elem_op = call->operands[1];
@@ -11335,6 +11338,8 @@ static bool try_lower_array_removelast(IrModule *m, IrFunc *f, Arena *arena, IrI
     const Ty *elem_ty = indirect ? out_addr->ty : call->results[0]->ty;
     if (!arr_addr->is_addr) return false;
     if (indirect && !out_addr->is_addr) return false;
+    if ((call->at.flags & IR_F_IMPLICIT) && call->next && call->next->op == IR_BR_OP &&
+        call->block->preds.count >= 2 && call->block->preds.count <= 4) return false;
     if (!indirect && (call->results[0]->is_addr || call->results[0]->own != IR_NONE)) return false;
     if (!is_trivial_elem_type(m->cx, f->generics, elem_ty)) return false;
 
@@ -19876,10 +19881,15 @@ static void emit_const_arr_lookup_at(IrModule *m, IrFunc *f, Arena *arena,
 
     /* Fold compile-time constant index directly. */
     int64_t const_idx = -1;
-    if (idx_val && idx_val->def && idx_val->def->op == IR_STRUCT_OP &&
-        idx_val->def->operand_count == 1 &&
-        is_int_lit_i64(idx_val->def->operands[0], &const_idx) &&
-        const_idx >= 0 && const_idx < (int64_t)n) {
+    bool is_const_idx = false;
+    if (int_fld) {
+        is_const_idx = (idx_val && idx_val->def && idx_val->def->op == IR_STRUCT_OP &&
+                        idx_val->def->operand_count == 1 &&
+                        is_int_lit_i64(idx_val->def->operands[0], &const_idx));
+    } else {
+        is_const_idx = (idx_val && is_int_lit_i64(idx_val, &const_idx));
+    }
+    if (is_const_idx && const_idx >= 0 && const_idx < (int64_t)n) {
         SavedTail st = detach_from(bb, call);
         IrValue *cv = emit_const_elem_lit(&b, &elems[const_idx]);
         if (pass_val) {
@@ -19900,7 +19910,7 @@ static void emit_const_arr_lookup_at(IrModule *m, IrFunc *f, Arena *arena,
 
     if (n == 1) {
         SavedTail st = detach_from(bb, call);
-        IrValue *iw = irb_field(&b, idx_val, int_fld);
+        IrValue *iw = int_fld ? irb_field(&b, idx_val, int_fld) : idx_val;
         IrValue *oob = emit_bi(&b, "cmp_uge_Int64", i1_ty,
                                (IrValue *const[]){iw, irb_int(&b, i64_ty, 1)}, 2);
         irb_cond_fail(&b, oob, "Index out of range");
@@ -19925,7 +19935,7 @@ static void emit_const_arr_lookup_at(IrModule *m, IrFunc *f, Arena *arena,
      * bounds-checked load from the read-only static global table (0 extra blocks). */
     if (tbl_g) {
         SavedTail st = detach_from(bb, call);
-        IrValue *iw = irb_field(&b, idx_val, int_fld);
+        IrValue *iw = int_fld ? irb_field(&b, idx_val, int_fld) : idx_val;
         IrValue *oob = emit_bi(&b, "cmp_uge_Int64", i1_ty,
                                (IrValue *const[]){iw, irb_int(&b, i64_ty, (int64_t)n)}, 2);
         irb_cond_fail(&b, oob, "Index out of range");
@@ -19973,7 +19983,7 @@ static void emit_const_arr_lookup_at(IrModule *m, IrFunc *f, Arena *arena,
     }
 
     irb_at(&b, bb);
-    IrValue *iw = irb_field(&b, idx_val, int_fld);
+    IrValue *iw = int_fld ? irb_field(&b, idx_val, int_fld) : idx_val;
     IrValue *oob = emit_bi(&b, "cmp_uge_Int64", i1_ty,
                            (IrValue *const[]){iw, irb_int(&b, i64_ty, (int64_t)n)}, 2);
     irb_cond_fail(&b, oob, "Index out of range");
@@ -20020,6 +20030,7 @@ static void emit_const_arr_lookup_at(IrModule *m, IrFunc *f, Arena *arena,
 static bool promote_const_array_literals(IrModule *m, IrFunc *f, Arena *arena) {
     bool any = false;
     const Ty *i64_ty = ty_builtin(m->cx, "Int64");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
     const Ty *i1_ty = ty_builtin(m->cx, "Int1");
     if (!i64_ty || !i1_ty) return false;
 
@@ -20123,61 +20134,426 @@ static bool promote_const_array_literals(IrModule *m, IrFunc *f, Arena *arena) {
 
                 /* Verify ALL transitive uses of fin_arr are strictly read-only & non-escaping. */
                 PtrSet arr_vals = {0};
+                PtrSet arr_addrs = {0};
+                PtrSet arr_slot_ptrs = {0};
+                PtrSet arr_raws = {0};
+                PtrSet arr_ptrs = {0};
+                PtrSet elem_ptrs = {0};
+                PtrSet elem_slots = {0};
                 ptrset_add(arena, &arr_vals, fin_arr);
                 ONE_VEC(IrInst *) get_calls = {0};
                 ONE_VEC(IrInst *) cnt_calls = {0};
                 ONE_VEC(IrInst *) emp_calls = {0};
+                ONE_VEC(IrInst *) raw_cnt_loads = {0};
+                ONE_VEC(IrInst *) raw_elem_loads = {0};
+                ONE_VEC(IrValue *) raw_elem_idxs = {0};
                 ONE_VEC(IrInst *) dead_life = {0};
+                ONE_VEC(IrInst *) dead_allocs = {0};
                 const Dcl *int_fld = NULL;
-                for (uint32_t wi = 0; wi < arr_vals.items.count && !bad; wi++) {
-                    const IrValue *av = (const IrValue *)arr_vals.items.items[wi];
-                    for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
-                        for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
-                            bool uses_av = false;
-                            for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
-                                if (ci->operands[opi] == av) { uses_av = true; break; }
-                            }
-                            if (!uses_av) continue;
-                            if (ci->op == IR_COPY_VALUE_OP || ci->op == IR_MOVE_VALUE_OP ||
-                                ci->op == IR_BEGIN_BORROW_OP) {
-                                if (ci->result_count == 1)
-                                    ptrset_add(arena, &arr_vals, ci->results[0]);
-                                *ONE_PUSH(arena, &dead_life) = ci;
-                            } else if (ci->op == IR_DESTROY_VALUE_OP ||
-                                       ci->op == IR_END_BORROW_OP ||
-                                       ci->op == IR_DEBUG_VALUE_OP ||
-                                       ci->op == IR_FIX_LIFETIME_OP) {
-                                *ONE_PUSH(arena, &dead_life) = ci;
-                            } else if (ci->op == IR_APPLY_OP &&
-                                       ir_own_operands(ci) == ci->operand_count) {
-                                if (callee_is_symbol(ci->operands[0], "$sSayxSicig")) {
-                                    bool ind = (ci->result_count == 0 && ci->operand_count == 4);
-                                    bool dir = (ci->result_count == 1 && ci->operand_count == 3);
-                                    if (!ind && !dir) { bad = true; break; }
-                                    IrValue *iv = ind ? ci->operands[2] : ci->operands[1];
-                                    IrValue *ao = ind ? ci->operands[3] : ci->operands[2];
-                                    if (ao != av || iv->is_addr || iv->own != IR_NONE) {
+                uint32_t vwi = 0, awi = 0, spwi = 0, rwi = 0, pwi = 0;
+                while (!bad && (vwi < arr_vals.items.count || awi < arr_addrs.items.count ||
+                                spwi < arr_slot_ptrs.items.count ||
+                                rwi < arr_raws.items.count || pwi < arr_ptrs.items.count)) {
+                    if (vwi < arr_vals.items.count) {
+                        const IrValue *av = (const IrValue *)arr_vals.items.items[vwi++];
+                        for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
+                            for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
+                                bool uses_av = false;
+                                for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
+                                    if (ci->operands[opi] == av) { uses_av = true; break; }
+                                }
+                                if (!uses_av) continue;
+                                if (ci->op == IR_COPY_VALUE_OP || ci->op == IR_MOVE_VALUE_OP ||
+                                    ci->op == IR_BEGIN_BORROW_OP) {
+                                    if (ci->result_count == 1)
+                                        ptrset_add(arena, &arr_vals, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_STRUCT_EXTRACT_OP &&
+                                           ci->operand_count == 1 && ci->result_count == 1) {
+                                    if (is_builtin_name(ci->results[0]->ty, "BridgeObject") ||
+                                        ci->results[0]->ty == i64_ty ||
+                                        (word_ty && ci->results[0]->ty == word_ty))
+                                        ptrset_add(arena, &arr_raws, ci->results[0]);
+                                    else if (is_swift_struct(ci->results[0]->ty, "_ArrayBuffer") ||
+                                             is_swift_struct(ci->results[0]->ty, "_BridgeStorage") ||
+                                             is_swift_prim_int(ci->results[0]->ty))
+                                        ptrset_add(arena, &arr_vals, ci->results[0]);
+                                    else { bad = true; break; }
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_STORE_OP && ci->operand_count == 2 &&
+                                           ci->operands[0] == av &&
+                                           (ci->at.flags & IR_F_INIT) &&
+                                           ci->operands[1]->def &&
+                                           ci->operands[1]->def->op == IR_ALLOC_STACK_OP &&
+                                           !ptrset_has(&arr_addrs, ci->operands[1])) {
+                                    ptrset_add(arena, &arr_addrs, ci->operands[1]);
+                                    *ONE_PUSH(arena, &dead_allocs) = ci->operands[1]->def;
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_DESTROY_VALUE_OP ||
+                                           ci->op == IR_END_BORROW_OP ||
+                                           ci->op == IR_DEBUG_VALUE_OP ||
+                                           ci->op == IR_FIX_LIFETIME_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_APPLY_OP &&
+                                           ir_own_operands(ci) == ci->operand_count) {
+                                    if (callee_is_symbol(ci->operands[0], "$sSayxSicig")) {
+                                        bool ind = (ci->result_count == 0 && ci->operand_count == 4);
+                                        bool dir = (ci->result_count == 1 && ci->operand_count == 3);
+                                        if (!ind && !dir) { bad = true; break; }
+                                        IrValue *iv = ind ? ci->operands[2] : ci->operands[1];
+                                        IrValue *ao = ind ? ci->operands[3] : ci->operands[2];
+                                        if (ao != av || iv->is_addr || iv->own != IR_NONE) {
+                                            bad = true; break;
+                                        }
+                                        if (!int_fld &&
+                                            !find_swift_int_field(m->cx, f->generics, iv->ty, &int_fld)) {
+                                            bad = true; break;
+                                        }
+                                        if (!ci->next) { bad = true; break; }
+                                        *ONE_PUSH(arena, &get_calls) = ci;
+                                    } else if (callee_is_symbol(ci->operands[0], "$sSa5countSivg") &&
+                                               ci->result_count == 1 && ci->operand_count == 2 &&
+                                               ci->operands[1] == av) {
+                                        *ONE_PUSH(arena, &cnt_calls) = ci;
+                                    } else if (callee_is_symbol(ci->operands[0], "$sSlsE7isEmptySbvg") &&
+                                               ci->result_count == 1 && ci->operand_count == 2 &&
+                                               ci->operands[1] == av) {
+                                        *ONE_PUSH(arena, &emp_calls) = ci;
+                                    } else {
                                         bad = true; break;
                                     }
-                                    if (!int_fld &&
-                                        !find_swift_int_field(m->cx, f->generics, iv->ty, &int_fld)) {
-                                        bad = true; break;
-                                    }
-                                    if (!ci->next) { bad = true; break; }
-                                    *ONE_PUSH(arena, &get_calls) = ci;
-                                } else if (callee_is_symbol(ci->operands[0], "$sSa5countSivg") &&
-                                           ci->result_count == 1 && ci->operand_count == 2 &&
-                                           ci->operands[1] == av) {
-                                    *ONE_PUSH(arena, &cnt_calls) = ci;
-                                } else if (callee_is_symbol(ci->operands[0], "$sSlsE7isEmptySbvg") &&
-                                           ci->result_count == 1 && ci->operand_count == 2 &&
-                                           ci->operands[1] == av) {
-                                    *ONE_PUSH(arena, &emp_calls) = ci;
                                 } else {
                                     bad = true; break;
                                 }
-                            } else {
-                                bad = true; break;
+                            }
+                        }
+                    } else if (awi < arr_addrs.items.count) {
+                        const IrValue *aa = (const IrValue *)arr_addrs.items.items[awi++];
+                        for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
+                            for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
+                                bool uses_aa = false;
+                                for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
+                                    if (ci->operands[opi] == aa) { uses_aa = true; break; }
+                                }
+                                if (!uses_aa) continue;
+                                if (ci->op == IR_STORE_OP && ci->operand_count == 2 &&
+                                    ci->operands[1] == aa && (ci->at.flags & IR_F_INIT) &&
+                                    ptrset_has(&arr_vals, ci->operands[0])) {
+                                    /* Recorded via arr_vals. */
+                                } else if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2 &&
+                                           ci->operands[0] == aa && (ci->at.flags & IR_F_INIT) &&
+                                           ci->operands[1]->def &&
+                                           ci->operands[1]->def->op == IR_ALLOC_STACK_OP &&
+                                           !ptrset_has(&arr_addrs, ci->operands[1])) {
+                                    ptrset_add(arena, &arr_addrs, ci->operands[1]);
+                                    *ONE_PUSH(arena, &dead_allocs) = ci->operands[1]->def;
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2 &&
+                                           ci->operands[1] == aa && (ci->at.flags & IR_F_INIT) &&
+                                           ptrset_has(&arr_addrs, ci->operands[0])) {
+                                    /* Recorded via source addr. */
+                                } else if (ci->op == IR_BEGIN_ACCESS_OP &&
+                                           ci->at.number == IR_ACCESS_READ &&
+                                           ci->operand_count == 1 && ci->result_count == 1) {
+                                    ptrset_add(arena, &arr_addrs, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                                           ci->operand_count == 1 && ci->result_count == 1 &&
+                                           (is_swift_struct(ci->results[0]->ty, "_ArrayBuffer") ||
+                                            is_swift_struct(ci->results[0]->ty, "_BridgeStorage") ||
+                                            is_builtin_name(ci->results[0]->ty, "BridgeObject"))) {
+                                    ptrset_add(arena, &arr_addrs, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_ADDRESS_TO_POINTER_OP &&
+                                           ci->operand_count == 1 && ci->result_count == 1) {
+                                    ptrset_add(arena, &arr_slot_ptrs, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if ((ci->op == IR_LOAD_OP || ci->op == IR_LOAD_BORROW_OP) &&
+                                           ci->operand_count == 1 && ci->result_count == 1) {
+                                    if (is_builtin_name(ci->results[0]->ty, "BridgeObject") ||
+                                        ci->results[0]->ty == i64_ty ||
+                                        (word_ty && ci->results[0]->ty == word_ty))
+                                        ptrset_add(arena, &arr_raws, ci->results[0]);
+                                    else
+                                        ptrset_add(arena, &arr_vals, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_END_ACCESS_OP ||
+                                           ci->op == IR_DESTROY_ADDR_OP ||
+                                           ci->op == IR_DEALLOC_STACK_OP ||
+                                           ci->op == IR_DEBUG_VALUE_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else {
+                                    bad = true; break;
+                                }
+                            }
+                        }
+                    } else if (spwi < arr_slot_ptrs.items.count) {
+                        const IrValue *spv = (const IrValue *)arr_slot_ptrs.items.items[spwi++];
+                        for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
+                            for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
+                                bool uses_spv = false;
+                                for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
+                                    if (ci->operands[opi] == spv) { uses_spv = true; break; }
+                                }
+                                if (!uses_spv) continue;
+                                if (ci->op == IR_POINTER_TO_ADDRESS_OP &&
+                                    ci->operand_count == 1 && ci->result_count == 1 &&
+                                    (ci->results[0]->ty == i64_ty ||
+                                     (word_ty && ci->results[0]->ty == word_ty) ||
+                                     is_builtin_name(ci->results[0]->ty, "BridgeObject") ||
+                                     is_swift_prim_int(ci->results[0]->ty))) {
+                                    ptrset_add(arena, &arr_addrs, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_DEBUG_VALUE_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else {
+                                    bad = true; break;
+                                }
+                            }
+                        }
+                    } else if (rwi < arr_raws.items.count) {
+                        const IrValue *rv = (const IrValue *)arr_raws.items.items[rwi++];
+                        for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
+                            for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
+                                bool uses_rv = false;
+                                for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
+                                    if (ci->operands[opi] == rv) { uses_rv = true; break; }
+                                }
+                                if (!uses_rv) continue;
+                                int64_t mask = 0;
+                                if (ci->op == IR_BUILTIN_OP && ci->operand_count == 1 &&
+                                    ci->result_count == 1 &&
+                                    (sv_eq_cstr(ci->at.text, "castBitPatternFromBridgeObject") ||
+                                     sv_eq_cstr(ci->at.text, "zextOrBitCast_Word_Int64") ||
+                                     sv_eq_cstr(ci->at.text, "truncOrBitCast_Int64_Word"))) {
+                                    ptrset_add(arena, &arr_raws, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_BUILTIN_OP && ci->operand_count == 2 &&
+                                           ci->result_count == 1 &&
+                                           (sv_eq_cstr(ci->at.text, "and_Int64") ||
+                                            sv_eq_cstr(ci->at.text, "and_Word")) &&
+                                           is_int_lit_i64(ci->operands[1], &mask) &&
+                                           (uint64_t)mask == 0x0ffffffffffffff8ULL) {
+                                    ptrset_add(arena, &arr_raws, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_BUILTIN_OP && ci->operand_count == 1 &&
+                                           ci->result_count == 1 &&
+                                           (sv_eq_cstr(ci->at.text, "inttoptr_RawPointer") ||
+                                            sv_eq_cstr(ci->at.text, "inttoptr_Word"))) {
+                                    ptrset_add(arena, &arr_ptrs, ci->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else if (ci->op == IR_DEBUG_VALUE_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                } else {
+                                    bad = true; break;
+                                }
+                            }
+                        }
+                    } else {
+                        const IrValue *pv = (const IrValue *)arr_ptrs.items.items[pwi++];
+                        for (uint32_t b2 = 0; b2 < f->blocks.count && !bad; b2++) {
+                            for (IrInst *ci = f->blocks.items[b2]->first; ci && !bad; ci = ci->next) {
+                                bool uses_pv = false;
+                                for (uint32_t opi = 0; opi < ci->operand_count; opi++) {
+                                    if (ci->operands[opi] == pv) { uses_pv = true; break; }
+                                }
+                                if (!uses_pv) continue;
+                                int64_t off = -1;
+                                if (ci->op == IR_INDEX_RAW_POINTER_OP && ci->operand_count == 2 &&
+                                    ci->operands[0] == pv && ci->result_count == 1 &&
+                                    is_int_lit_i64(ci->operands[1], &off) &&
+                                    (off == k_array_count_offset || off == k_array_elem_offset)) {
+                                    IrValue *irp = ci->results[0];
+                                    *ONE_PUSH(arena, &dead_life) = ci;
+                                    if (off == k_array_elem_offset) {
+                                        ptrset_add(arena, &elem_ptrs, irp);
+                                        continue;
+                                    }
+                                    for (uint32_t b3 = 0; b3 < f->blocks.count && !bad; b3++) {
+                                        for (IrInst *u = f->blocks.items[b3]->first; u && !bad; u = u->next) {
+                                            bool uu = false;
+                                            for (uint32_t o3 = 0; o3 < u->operand_count; o3++)
+                                                if (u->operands[o3] == irp) { uu = true; break; }
+                                            if (!uu) continue;
+                                            if (u->op != IR_POINTER_TO_ADDRESS_OP || u->result_count != 1) {
+                                                bad = true; break;
+                                            }
+                                            IrValue *pa = u->results[0];
+                                            *ONE_PUSH(arena, &dead_life) = u;
+                                            for (uint32_t b4 = 0; b4 < f->blocks.count && !bad; b4++) {
+                                                for (IrInst *u2 = f->blocks.items[b4]->first; u2 && !bad; u2 = u2->next) {
+                                                    bool uu2 = false;
+                                                    for (uint32_t o4 = 0; o4 < u2->operand_count; o4++)
+                                                        if (u2->operands[o4] == pa) { uu2 = true; break; }
+                                                    if (!uu2) continue;
+                                                    if (u2->op == IR_LOAD_OP &&
+                                                        (u2->at.flags & IR_F_TRIVIAL) &&
+                                                        u2->result_count == 1 &&
+                                                        (u2->results[0]->ty == i64_ty ||
+                                                         (word_ty && u2->results[0]->ty == word_ty) ||
+                                                         is_swift_prim_int(u2->results[0]->ty))) {
+                                                        *ONE_PUSH(arena, &raw_cnt_loads) = u2;
+                                                    } else {
+                                                        bad = true; break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    bad = true; break;
+                                }
+                            }
+                        }
+                    }
+                }
+                /* Follow elem base pointer (ptr + 32) through optional read-only stack slots. */
+                for (uint32_t epi = 0, esi = 0;
+                     !bad && (epi < elem_ptrs.items.count || esi < elem_slots.items.count); ) {
+                    if (epi < elem_ptrs.items.count) {
+                        const IrValue *epv = (const IrValue *)elem_ptrs.items.items[epi++];
+                        for (uint32_t b3 = 0; b3 < f->blocks.count && !bad; b3++) {
+                            for (IrInst *u = f->blocks.items[b3]->first; u && !bad; u = u->next) {
+                                bool uu = false;
+                                for (uint32_t o3 = 0; o3 < u->operand_count; o3++)
+                                    if (u->operands[o3] == epv) { uu = true; break; }
+                                if (!uu) continue;
+                                if (u->op == IR_STORE_OP && u->operand_count == 2 &&
+                                    u->operands[0] == epv &&
+                                    u->operands[1]->def &&
+                                    u->operands[1]->def->op == IR_ALLOC_STACK_OP) {
+                                    if (!ptrset_has(&elem_slots, u->operands[1])) {
+                                        ptrset_add(arena, &elem_slots, u->operands[1]);
+                                        *ONE_PUSH(arena, &dead_allocs) = u->operands[1]->def;
+                                    }
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                } else if (u->op == IR_POINTER_TO_ADDRESS_OP && u->result_count == 1) {
+                                    IrValue *pa = u->results[0];
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                    for (uint32_t b4 = 0; b4 < f->blocks.count && !bad; b4++) {
+                                        for (IrInst *u2 = f->blocks.items[b4]->first; u2 && !bad; u2 = u2->next) {
+                                            bool uu2 = false;
+                                            for (uint32_t o4 = 0; o4 < u2->operand_count; o4++)
+                                                if (u2->operands[o4] == pa) { uu2 = true; break; }
+                                            if (!uu2) continue;
+                                            if (u2->op == IR_INDEX_ADDR_OP &&
+                                                u2->operand_count == 2 &&
+                                                u2->operands[0] == pa &&
+                                                u2->result_count == 1 &&
+                                                pa->ty == elem_ty &&
+                                                !u2->operands[1]->is_addr &&
+                                                (u2->operands[1]->ty == i64_ty ||
+                                                 (word_ty && u2->operands[1]->ty == word_ty))) {
+                                                IrValue *ea = u2->results[0];
+                                                *ONE_PUSH(arena, &dead_life) = u2;
+                                                for (uint32_t b5 = 0; b5 < f->blocks.count && !bad; b5++) {
+                                                    for (IrInst *u3 = f->blocks.items[b5]->first; u3 && !bad; u3 = u3->next) {
+                                                        bool uu3 = false;
+                                                        for (uint32_t o5 = 0; o5 < u3->operand_count; o5++)
+                                                            if (u3->operands[o5] == ea) { uu3 = true; break; }
+                                                        if (!uu3) continue;
+                                                        if (u3->op == IR_LOAD_OP &&
+                                                            (u3->at.flags & IR_F_TRIVIAL) &&
+                                                            u3->result_count == 1 &&
+                                                            u3->results[0]->ty == elem_ty) {
+                                                            *ONE_PUSH(arena, &raw_elem_loads) = u3;
+                                                            *ONE_PUSH(arena, &raw_elem_idxs) = u2->operands[1];
+                                                        } else {
+                                                            bad = true; break;
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                bad = true; break;
+                                            }
+                                        }
+                                    }
+                                } else if (u->op == IR_INDEX_RAW_POINTER_OP &&
+                                           u->operand_count == 2 && u->operands[0] == epv &&
+                                           u->result_count == 1) {
+                                    const TlInfo *ei = tl_info(m->cx, elem_ty, f->generics);
+                                    IrValue *boff = u->operands[1];
+                                    IrValue *idx_v = NULL;
+                                    int64_t scale = 0;
+                                    if (ei && ei->fixed && ei->size > 0 && boff && boff->def &&
+                                        boff->def->op == IR_BUILTIN_OP &&
+                                        boff->def->operand_count == 2) {
+                                        StrView bt = boff->def->at.text;
+                                        if ((sv_eq_cstr(bt, "shl_Int64") || sv_eq_cstr(bt, "shl_Word")) &&
+                                            is_int_lit_i64(boff->def->operands[1], &scale) &&
+                                            scale >= 0 && scale < 30 &&
+                                            (uint64_t)(1ULL << scale) == ei->size) {
+                                            idx_v = boff->def->operands[0];
+                                        } else if ((sv_eq_cstr(bt, "mul_Int64") || sv_eq_cstr(bt, "mul_Word")) &&
+                                                   is_int_lit_i64(boff->def->operands[1], &scale) &&
+                                                   scale > 0 && (uint64_t)scale == ei->size) {
+                                            idx_v = boff->def->operands[0];
+                                        }
+                                    }
+                                    if (!idx_v) { bad = true; break; }
+                                    IrValue *ep2 = u->results[0];
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                    for (uint32_t b4 = 0; b4 < f->blocks.count && !bad; b4++) {
+                                        for (IrInst *u2 = f->blocks.items[b4]->first; u2 && !bad; u2 = u2->next) {
+                                            bool uu2 = false;
+                                            for (uint32_t o4 = 0; o4 < u2->operand_count; o4++)
+                                                if (u2->operands[o4] == ep2) { uu2 = true; break; }
+                                            if (!uu2) continue;
+                                            if (u2->op != IR_POINTER_TO_ADDRESS_OP ||
+                                                u2->result_count != 1 ||
+                                                u2->results[0]->ty != elem_ty) {
+                                                bad = true; break;
+                                            }
+                                            IrValue *ea = u2->results[0];
+                                            *ONE_PUSH(arena, &dead_life) = u2;
+                                            for (uint32_t b5 = 0; b5 < f->blocks.count && !bad; b5++) {
+                                                for (IrInst *u3 = f->blocks.items[b5]->first; u3 && !bad; u3 = u3->next) {
+                                                    bool uu3 = false;
+                                                    for (uint32_t o5 = 0; o5 < u3->operand_count; o5++)
+                                                        if (u3->operands[o5] == ea) { uu3 = true; break; }
+                                                    if (!uu3) continue;
+                                                    if (u3->op == IR_LOAD_OP &&
+                                                        (u3->at.flags & IR_F_TRIVIAL) &&
+                                                        u3->result_count == 1 &&
+                                                        u3->results[0]->ty == elem_ty) {
+                                                        *ONE_PUSH(arena, &raw_elem_loads) = u3;
+                                                        *ONE_PUSH(arena, &raw_elem_idxs) = idx_v;
+                                                    } else {
+                                                        bad = true; break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else if (u->op == IR_DEBUG_VALUE_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                } else {
+                                    bad = true; break;
+                                }
+                            }
+                        }
+                    } else {
+                        const IrValue *esv = (const IrValue *)elem_slots.items.items[esi++];
+                        for (uint32_t b3 = 0; b3 < f->blocks.count && !bad; b3++) {
+                            for (IrInst *u = f->blocks.items[b3]->first; u && !bad; u = u->next) {
+                                bool uu = false;
+                                for (uint32_t o3 = 0; o3 < u->operand_count; o3++)
+                                    if (u->operands[o3] == esv) { uu = true; break; }
+                                if (!uu) continue;
+                                if (u->op == IR_STORE_OP && u->operand_count == 2 &&
+                                    u->operands[1] == esv &&
+                                    ptrset_has(&elem_ptrs, u->operands[0])) {
+                                    /* Recorded via elem_ptrs. */
+                                } else if ((u->op == IR_LOAD_OP || u->op == IR_LOAD_BORROW_OP) &&
+                                           u->operand_count == 1 && u->result_count == 1) {
+                                    ptrset_add(arena, &elem_ptrs, u->results[0]);
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                } else if (u->op == IR_DEALLOC_STACK_OP ||
+                                           u->op == IR_DEBUG_VALUE_OP) {
+                                    *ONE_PUSH(arena, &dead_life) = u;
+                                } else {
+                                    bad = true; break;
+                                }
                             }
                         }
                     }
@@ -20188,10 +20564,46 @@ static bool promote_const_array_literals(IrModule *m, IrFunc *f, Arena *arena) {
                     tbl_g = get_or_make_const_arr_global(m, f->generics, elems, (uint32_t)n);
                     if (!tbl_g && n > 16) continue;
                 }
+                if (raw_elem_loads.count > 0 && elem_ty != elems[0].elem_ty) continue;
                 /* Check block budget for lookup diamonds (static table emits 0 blocks). */
                 if (!tbl_g && n > 1 &&
-                    f->blocks.count + get_calls.count * (uint32_t)(n * 2) + 4 > ARR_OPT_MAX_BLOCKS)
+                    f->blocks.count + (get_calls.count + raw_elem_loads.count) * (uint32_t)(n * 2) + 4 >
+                        ARR_OPT_MAX_BLOCKS)
                     continue;
+
+                /* Rewrite raw count loads (load(ptr + 16)) to constant n. */
+                for (uint32_t k = 0; k < raw_cnt_loads.count; k++) {
+                    IrInst *lc = raw_cnt_loads.items[k];
+                    SavedTail st = detach_from(lc->block, lc);
+                    IrB cb = {.m = m, .f = f, .block = lc->block, .loc = lc->loc,
+                              .scope = lc->scope, .implicit = true};
+                    const Ty *lt = lc->results[0]->ty;
+                    IrValue *nv = (lt == i64_ty || (word_ty && lt == word_ty))
+                        ? irb_int(&cb, lt, n)
+                        : irb_struct(&cb, lt, (IrValue *const[]){irb_int(&cb, i64_ty, n)}, 1);
+                    reattach_tail(st);
+                    uint32_t vc = f->value_count;
+                    IrValue **by = ONE_NEW_N(arena, IrValue *, vc ? vc : 1);
+                    if (lc->results[0]->id < vc) by[lc->results[0]->id] = nv;
+                    replace_uses_sized(f, arena, by, vc);
+                    ir_remove(lc);
+                }
+
+                /* Rewrite raw element loads (index_addr / scaled index_raw_pointer) to constant lookup. */
+                for (uint32_t k = 0; k < raw_elem_loads.count; k++) {
+                    IrInst *el = raw_elem_loads.items[k];
+                    IrValue *iw = raw_elem_idxs.items[k];
+                    if (word_ty && iw->ty == word_ty) {
+                        SavedTail st = detach_from(el->block, el);
+                        IrB cb = {.m = m, .f = f, .block = el->block, .loc = el->loc,
+                                  .scope = el->scope, .implicit = true};
+                        iw = irb_inst(&cb, IR_BUILTIN_OP, &iw, 1,
+                                      &(IrAttrs){.text = sv_from_cstr("zextOrBitCast_Word_Int64")},
+                                      &i64_ty, 1)->results[0];
+                        reattach_tail(st);
+                    }
+                    emit_const_arr_lookup_at(m, f, arena, el, NULL, iw, NULL, elems, (uint32_t)n, tbl_g);
+                }
 
                 /* Rewrite count / isEmpty reads. */
                 for (uint32_t k = 0; k < cnt_calls.count; k++) {
@@ -20233,20 +20645,40 @@ static bool promote_const_array_literals(IrModule *m, IrFunc *f, Arena *arena) {
                     emit_const_arr_lookup_at(m, f, arena, gc, fl, iv, int_fld, elems, (uint32_t)n, tbl_g);
                 }
 
-                /* Remove dead lifetime wrappers, finalize, stores, and allocation! */
+                /* Remove dead lifetime wrappers, raw chains, stores/loads, allocs, finalize, and literal init! */
                 for (uint32_t k = 0; k < dead_life.count; k++) {
                     IrInst *di = dead_life.items[k];
                     if (di->block && (di->op == IR_DESTROY_VALUE_OP || di->op == IR_END_BORROW_OP ||
+                                      di->op == IR_END_ACCESS_OP || di->op == IR_DESTROY_ADDR_OP ||
                                       di->op == IR_DEBUG_VALUE_OP || di->op == IR_FIX_LIFETIME_OP)) {
                         ir_remove(di);
                     }
                 }
                 for (uint32_t k = 0; k < dead_life.count; k++) {
                     IrInst *di = dead_life.items[k];
-                    if (di->block && (di->op == IR_COPY_VALUE_OP || di->op == IR_MOVE_VALUE_OP ||
-                                      di->op == IR_BEGIN_BORROW_OP)) {
-                        ir_remove(di);
+                    if (di->block && di->op == IR_DEALLOC_STACK_OP) ir_remove(di);
+                }
+                for (uint32_t pass = 0; pass < 8u; pass++) {
+                    for (uint32_t k = 0; k < dead_life.count; k++) {
+                        IrInst *di = dead_life.items[k];
+                        if (!di->block) continue;
+                        if (di->result_count && di->results[0]->uses != 0) continue;
+                        if (di->op == IR_STORE_OP || di->op == IR_COPY_ADDR_OP ||
+                            di->op == IR_LOAD_OP || di->op == IR_LOAD_BORROW_OP ||
+                            di->op == IR_BEGIN_ACCESS_OP || di->op == IR_COPY_VALUE_OP ||
+                            di->op == IR_MOVE_VALUE_OP || di->op == IR_BEGIN_BORROW_OP ||
+                            di->op == IR_STRUCT_EXTRACT_OP || di->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+                            di->op == IR_BUILTIN_OP || di->op == IR_ADDRESS_TO_POINTER_OP ||
+                            di->op == IR_INDEX_RAW_POINTER_OP || di->op == IR_POINTER_TO_ADDRESS_OP ||
+                            di->op == IR_INDEX_ADDR_OP) {
+                            ir_remove(di);
+                        }
                     }
+                }
+                for (uint32_t k = 0; k < dead_allocs.count; k++) {
+                    IrInst *da = dead_allocs.items[k];
+                    if (da->block && da->result_count == 1 && da->results[0]->uses == 0)
+                        ir_remove(da);
                 }
                 ir_remove(fin);
                 /* Remove the complete address chain before dropping
@@ -20267,6 +20699,39 @@ static bool promote_const_array_literals(IrModule *m, IrFunc *f, Arena *arena) {
                     irb_br(&eb, bb, NULL, 0);
                     bb->params.count = 0;
                     remove_unreachable_blocks_arr(f, arena);
+                }
+                /* Sweep dead metadata-cache comparison/load chain left behind by the removed literal alloc. */
+                for (uint32_t round = 0; round < 4u; round++) {
+                    bool swept = false;
+                    for (uint32_t b2 = 0; b2 < f->blocks.count; b2++) {
+                        for (IrInst *ci = f->blocks.items[b2]->last, *pv; ci; ci = pv) {
+                            pv = ci->prev;
+                            if (ci->result_count != 1 || ci->results[0]->uses != 0) continue;
+                            bool is_dead_meta =
+                                (ci->op == IR_GLOBAL_ADDR_OP && ci->at.global &&
+                                 ci->at.global->symbol &&
+                                 strncmp(ci->at.global->symbol, "__rapidc_arr_meta_", 18) == 0) ||
+                                (ci->op == IR_LOAD_OP && ci->operand_count == 1 &&
+                                 ci->operands[0]->def &&
+                                 ci->operands[0]->def->op == IR_GLOBAL_ADDR_OP &&
+                                 ci->operands[0]->def->at.global &&
+                                 ci->operands[0]->def->at.global->symbol &&
+                                 strncmp(ci->operands[0]->def->at.global->symbol,
+                                         "__rapidc_arr_meta_", 18) == 0) ||
+                                (ci->op == IR_BUILTIN_OP &&
+                                 (sv_eq_cstr(ci->at.text, "cmp_eq_Int64") ||
+                                  sv_eq_cstr(ci->at.text, "cmp_ne_Int64") ||
+                                  sv_eq_cstr(ci->at.text, "cmp_eq_Word") ||
+                                  sv_eq_cstr(ci->at.text, "cmp_ne_Word") ||
+                                  sv_eq_cstr(ci->at.text, "ptrtoint_Int64") ||
+                                  sv_eq_cstr(ci->at.text, "ptrtoint_Word")));
+                            if (is_dead_meta) {
+                                ir_remove(ci);
+                                swept = true;
+                            }
+                        }
+                    }
+                    if (!swept) break;
                 }
                 any = true;
                 did = true;
@@ -21965,6 +22430,256 @@ static bool hoist_string_cmp_loops(IrModule *m, IrFunc *f, Arena *arena, PtrSet 
     return changed;
 }
 
+/* Version a 2-block counting loop `hdr/body` (`iv = init; while iv <= hi {
+ * ...; iv += step }`) that performs `cond_fail(cmp_uge_Int64(iv >> K, count))`
+ * into a bounds-check-free `fast` loop guarded once in the preheader by:
+ *   init >= 0 && step >= 0 && (hi >> K) <u count && !sadd_ovf(hi, step). */
+static bool hoist_shifted_loop_bounds_checks(IrModule *m, IrFunc *f, Arena *arena) {
+    if (!m || !f || arr_is_size_opt(m) || f->blocks.count < 3 ||
+        f->blocks.count + 8u > ARR_OPT_MAX_BLOCKS)
+        return false;
+    const Ty *i64_ty = ty_builtin(m->cx, "Int64");
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    if (!i64_ty || !i1_ty) return false;
+    const TyElem tup_elems[2] = {{.type = i64_ty}, {.type = i1_ty}};
+    const Ty *tup_ty = ty_tuple(m->cx, tup_elems, 2);
+    if (!tup_ty) return false;
+
+    ir_preds(f);
+    bool changed = false;
+    uint32_t orig_count = f->blocks.count;
+    IrBlock **snap = ONE_NEW_N(arena, IrBlock *, orig_count);
+    memcpy(snap, f->blocks.items, orig_count * sizeof(IrBlock *));
+
+    for (uint32_t bi = 0; bi < orig_count; bi++) {
+        if (f->blocks.count + 8u > ARR_OPT_MAX_BLOCKS) break;
+        IrBlock *hdr = snap[bi];
+        if (!hdr || hdr == f->blocks.items[0] || hdr->preds.count != 2 ||
+            hdr->params.count != 1 || !hdr->last || hdr->last->op != IR_COND_BR_OP ||
+            hdr->last->at.succ_count != 2 ||
+            hdr->last->at.succs[0].count != 0 || hdr->last->at.succs[1].count != 0)
+            continue;
+        IrBlock *body = hdr->last->at.succs[0].block;
+        IrBlock *exit_bb = hdr->last->at.succs[1].block;
+        if (!body || !exit_bb || body == hdr || body == exit_bb ||
+            body->preds.count != 1 || body->preds.items[0] != hdr ||
+            !body->last || body->last->op != IR_BR_OP ||
+            body->last->at.succ_count != 1 || body->last->at.succs[0].block != hdr ||
+            body->last->at.succs[0].count != 1)
+            continue;
+        IrBlock *pre = (hdr->preds.items[0] == body) ? hdr->preds.items[1]
+                     : (hdr->preds.items[1] == body) ? hdr->preds.items[0] : NULL;
+        if (!pre || !pre->last || pre->last->op != IR_BR_OP ||
+            pre->last->at.succ_count != 1 || pre->last->at.succs[0].block != hdr ||
+            pre->last->at.succs[0].count != 1)
+            continue;
+
+        IrValue *iv_p = hdr->params.items[0];
+        if (!iv_p || iv_p->is_addr) continue;
+        bool iv_is_swift_int = is_swift_struct(iv_p->ty, "Int");
+        if (!iv_is_swift_int && iv_p->ty != i64_ty) continue;
+        IrValue *iv_w = iv_p;
+        if (iv_is_swift_int) {
+            if (!hdr->first || hdr->first->op != IR_STRUCT_EXTRACT_OP ||
+                hdr->first->operands[0] != iv_p || hdr->first->result_count != 1 ||
+                hdr->first->results[0]->ty != i64_ty)
+                continue;
+            iv_w = hdr->first->results[0];
+        }
+        IrValue *hcond = hdr->last->operands[0];
+        if (!hcond || !hcond->def || hcond->def->op != IR_BUILTIN_OP ||
+            hcond->def->operand_count != 2 || hcond->def->operands[0] != iv_w)
+            continue;
+        bool is_sle = sv_eq_cstr(hcond->def->at.text, "cmp_sle_Int64");
+        bool is_slt = !is_sle && sv_eq_cstr(hcond->def->at.text, "cmp_slt_Int64");
+        if (!is_sle && !is_slt) continue;
+        IrValue *limit = hcond->def->operands[1];
+        if (!limit || limit->is_addr ||
+            (limit->def && (limit->def->block == hdr || limit->def->block == body)) ||
+            limit->block == hdr || limit->block == body)
+            continue;
+
+        IrValue *next_p = body->last->operands[body->last->at.succs[0].first];
+        IrValue *next_w = next_p;
+        if (iv_is_swift_int) {
+            if (!next_p || !next_p->def || next_p->def->op != IR_STRUCT_OP ||
+                next_p->def->operand_count != 1)
+                continue;
+            next_w = next_p->def->operands[0];
+        }
+        if (!next_w || !next_w->def || !is_bi_name(next_w->def, "add_Int64") ||
+            next_w->def->operand_count != 2)
+            continue;
+        IrValue *step = NULL;
+        if (next_w->def->operands[0] == iv_w) step = next_w->def->operands[1];
+        else if (next_w->def->operands[1] == iv_w) step = next_w->def->operands[0];
+        if (!step || step->is_addr ||
+            (step->def && (step->def->block == hdr || step->def->block == body)) ||
+            step->block == hdr || step->block == body)
+            continue;
+
+        IrValue *init_p = pre->last->operands[pre->last->at.succs[0].first];
+        if (!init_p || init_p->is_addr || init_p->block == hdr || init_p->block == body) continue;
+        IrValue *init_w = init_p;
+        const Dcl *int_fld = NULL;
+        if (iv_is_swift_int) {
+            if (!find_swift_int_field(m->cx, f->generics, iv_p->ty, &int_fld)) continue;
+            init_w = NULL;
+        }
+
+        /* Ensure no value defined in hdr/body escapes outside {hdr, body}. */
+        bool escapes = false;
+        for (uint32_t ub = 0; ub < f->blocks.count && !escapes; ub++) {
+            IrBlock *ob = f->blocks.items[ub];
+            if (ob == hdr || ob == body) continue;
+            for (const IrInst *ui = ob->first; ui && !escapes; ui = ui->next) {
+                for (uint32_t k = 0; k < ui->operand_count; k++) {
+                    const IrValue *ov = ui->operands[k];
+                    if (!ov) continue;
+                    const IrBlock *db = ov->def ? ov->def->block : ov->block;
+                    if (db == hdr || db == body) { escapes = true; break; }
+                }
+            }
+        }
+        if (escapes) continue;
+
+        /* Ensure body is call-free and find cond_fail(cmp_uge_Int64(iv_w >> K, count)). */
+        bool body_ok = true;
+        IrInst *hoist_cf = NULL;
+        IrValue *hoist_cnt = NULL;
+        int64_t hoist_k = -1;
+        bool hoist_lshr = false;
+        for (IrInst *ci = body->first; ci && body_ok; ci = ci->next) {
+            if (ci->op == IR_APPLY_OP || ci->op == IR_TRY_APPLY_OP ||
+                ci->op == IR_BEGIN_APPLY_OP || ci->op == IR_END_APPLY_OP ||
+                ci->op == IR_IS_UNIQUE_OP || ci->op == IR_ALLOC_STACK_OP ||
+                ir_may_suspend(ci) || ir_may_yield(ci)) {
+                body_ok = false;
+                break;
+            }
+            if (ci->op == IR_COND_FAIL_OP && ci->operand_count == 1) {
+                IrValue *cv = ci->operands[0];
+                if (!cv || !cv->def || !is_bi_name(cv->def, "cmp_uge_Int64") ||
+                    cv->def->operand_count != 2)
+                    continue;
+                IrValue *sh = cv->def->operands[0];
+                IrValue *cnt = cv->def->operands[1];
+                if (!sh || !sh->def || sh->def->operand_count != 2 ||
+                    sh->def->operands[0] != iv_w)
+                    continue;
+                bool is_ashr = is_bi_name(sh->def, "ashr_Int64");
+                bool is_lsh = !is_ashr && is_bi_name(sh->def, "lshr_Int64");
+                if (!is_ashr && !is_lsh) continue;
+                int64_t k = -1;
+                if (!is_int_lit_i64(sh->def->operands[1], &k) || k < 0 || k > 63) continue;
+                if (!cnt || cnt->is_addr ||
+                    (cnt->def && (cnt->def->block == hdr || cnt->def->block == body)) ||
+                    cnt->block == hdr || cnt->block == body)
+                    continue;
+                if (hoist_cf) { body_ok = false; break; }
+                hoist_cf = ci;
+                hoist_cnt = cnt;
+                hoist_k = k;
+                hoist_lshr = is_lsh;
+            }
+        }
+        if (!body_ok || !hoist_cf) continue;
+
+        /* Clone hdr and body into fast_hdr and fast_body (skipping hoist_cf). */
+        IrB b = {.m = m, .f = f, .block = pre, .loc = pre->last->loc,
+                 .scope = pre->last->scope, .implicit = true};
+        IrBlock *fast_hdr = irb_block(&b);
+        IrBlock *fast_body = irb_block(&b);
+        place_block_after(f, pre, fast_hdr);
+        place_block_after(f, fast_hdr, fast_body);
+
+        uint32_t vcap = f->value_count ? f->value_count : 1;
+        uint32_t bcap = f->block_count ? f->block_count : 1;
+        IrValue **vmap = ONE_NEW_N(arena, IrValue *, vcap);
+        IrBlock **bmap = ONE_NEW_N(arena, IrBlock *, bcap);
+        bmap[hdr->id] = fast_hdr;
+        bmap[body->id] = fast_body;
+        bmap[exit_bb->id] = exit_bb;
+
+        IrValue *fiv_p = irb_param(&b, fast_hdr, iv_p->ty, false, IR_NONE);
+        /* Seed identity mappings for external values used in hdr/body. */
+        IrBlock *src_bs[2] = {hdr, body};
+        for (int sb_i = 0; sb_i < 2; sb_i++) {
+            for (const IrInst *ci = src_bs[sb_i]->first; ci; ci = ci->next) {
+                for (uint32_t k = 0; k < ci->operand_count; k++) {
+                    IrValue *ov = ci->operands[k];
+                    if (!ov || ov->id >= vcap) continue;
+                    const IrBlock *db = ov->def ? ov->def->block : ov->block;
+                    if (db != hdr && db != body) vmap[ov->id] = ov;
+                }
+            }
+        }
+        vmap[iv_p->id] = fiv_p;
+
+        irb_at(&b, fast_hdr);
+        for (IrInst *ci = hdr->first; ci; ci = ci->next) {
+            IrInst *ni = clone_inst_mapped(&b, arena, ci, vmap, vcap, bmap, bcap);
+            if (!ni) { f->refused = true; return changed; }
+            for (uint32_t r = 0; r < ci->result_count && r < ni->result_count; r++)
+                vmap[ci->results[r]->id] = ni->results[r];
+        }
+        irb_at(&b, fast_body);
+        IrValue *hoist_cmp = hoist_cf->operands[0];
+        for (IrInst *ci = body->first; ci; ci = ci->next) {
+            if (ci == hoist_cf) continue;
+            if (hoist_cmp && ci->result_count == 1 && ci->results[0] == hoist_cmp &&
+                hoist_cmp->uses == 1)
+                continue;
+            IrInst *ni = clone_inst_mapped(&b, arena, ci, vmap, vcap, bmap, bcap);
+            if (!ni) { f->refused = true; return changed; }
+            for (uint32_t r = 0; r < ci->result_count && r < ni->result_count; r++)
+                vmap[ci->results[r]->id] = ni->results[r];
+        }
+
+        /* Replace pre's unconditional branch with the preheader range guard. */
+        IrInst *pbr = pre->last;
+        detach_inst(pbr);
+        irb_at(&b, pre);
+        if (!init_w) init_w = irb_field(&b, init_p, int_fld);
+        IrValue *z = irb_int(&b, i64_ty, 0);
+        IrValue *one = irb_int(&b, i64_ty, 1);
+        IrValue *hi = is_sle ? limit : emit_bi(&b, "sub_Int64", i64_ty,
+                                               (IrValue *const[]){limit, one}, 2);
+        IrValue *init_ok = emit_bi(&b, "cmp_sge_Int64", i1_ty,
+                                   (IrValue *const[]){init_w, z}, 2);
+        IrValue *step_ok = emit_bi(&b, "cmp_sge_Int64", i1_ty,
+                                   (IrValue *const[]){step, z}, 2);
+        IrValue *hi_sh = emit_bi(&b, hoist_lshr ? "lshr_Int64" : "ashr_Int64", i64_ty,
+                                 (IrValue *const[]){hi, irb_int(&b, i64_ty, hoist_k)}, 2);
+        IrValue *hi_ok = emit_bi(&b, "cmp_ult_Int64", i1_ty,
+                                 (IrValue *const[]){hi_sh, hoist_cnt}, 2);
+        IrValue *ovf_tup = emit_bi(&b, "sadd_with_overflow_Int64", tup_ty,
+                                   (IrValue *const[]){hi, step, irb_int(&b, i1_ty, 0)}, 3);
+        IrValue *ovf = irb_inst(&b, IR_TUPLE_EXTRACT_OP, &ovf_tup, 1,
+                                &(IrAttrs){.index = 1}, NULL, 0)->results[0];
+        IrValue *no_ovf = emit_bi(&b, "xor_Int1", i1_ty,
+                                  (IrValue *const[]){ovf, irb_int(&b, i1_ty, 1)}, 2);
+        IrValue *ok0 = emit_bi(&b, "and_Int1", i1_ty, (IrValue *const[]){init_ok, step_ok}, 2);
+        IrValue *ok1 = emit_bi(&b, "and_Int1", i1_ty, (IrValue *const[]){hi_ok, no_ovf}, 2);
+        IrValue *safe = emit_bi(&b, "and_Int1", i1_ty, (IrValue *const[]){ok0, ok1}, 2);
+        if (is_slt) {
+            IrValue *lim_gt_min = emit_bi(&b, "cmp_sgt_Int64", i1_ty,
+                                          (IrValue *const[]){limit,
+                                                             irb_int(&b, i64_ty, (-9223372036854775807LL - 1LL))}, 2);
+            safe = emit_bi(&b, "and_Int1", i1_ty, (IrValue *const[]){safe, lim_gt_min}, 2);
+        }
+        IrSucc ss[2] = {{.block = fast_hdr, .first = 1, .count = 1},
+                        {.block = hdr,      .first = 2, .count = 1}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *const[]){safe, init_p, init_p}, 3,
+                 &(IrAttrs){.succs = ss, .succ_count = 2}, NULL, 0);
+        for (uint32_t k = 0; k < pbr->operand_count; k++)
+            if (pbr->operands[k]) pbr->operands[k]->uses--;
+        ir_preds(f);
+        changed = true;
+    }
+    return changed;
+}
+
 bool ir_opt_array_pass(IrModule *m, IrFunc *f, Arena *arena) {
     if (!m || !f || f->is_declaration || f->refused || f->stage != IR_CANONICAL) return false;
     if (!f->blocks.count || !f->value_count) return false;
@@ -22262,6 +22977,8 @@ done:
         }
     }
     if (has_arr_get && guard_small_string_destroys(m, f, arena, &slow_skip))
+        changed = true;
+    if (hoist_shifted_loop_bounds_checks(m, f, arena))
         changed = true;
     if (changed) ir_preds(f);
     return changed;

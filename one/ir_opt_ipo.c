@@ -10,6 +10,10 @@
 #include "ir_opt_ipo.h"
 #include "ir_opt_inlinable.h"
 #include "ir_opt_spec.h"
+#include "ir_opt_scalar.h"
+#include "ir_opt_loop.h"
+#include "ir_opt_cfg.h"
+#include "ir_loop.h"
 #include "ir_pass.h"
 #include "ir_specialize.h"
 #include "ir_opt.h"
@@ -449,14 +453,19 @@ static IrInst *ipo_capture_cleanup(const IrInst *pa, const IrInst *call) {
         pa->operands[1]->own != IR_OWNED || pa->operands[1]->uses != 1 ||
         !ty_is(pa->operands[1]->ty, TY_LFUNC) || pa->results[0]->uses != 2 ||
         pa->results[0]->own != IR_OWNED) return NULL;
-    const IrInst *convert = call->operands[0]->def;
-    if (!convert || convert->op != IR_CONVERT_ESCAPE_OP || convert->operand_count != 1 ||
-        convert->operands[0] != pa->results[0] || call->operands[0]->uses != 1) return NULL;
+    const IrValue *callee = call->operands[0];
+    if (callee != pa->results[0]) {
+        const IrInst *convert = callee->def;
+        if (!convert || convert->op != IR_CONVERT_ESCAPE_OP || convert->operand_count != 1 ||
+            convert->operands[0] != pa->results[0] || callee->uses != 1) return NULL;
+    }
     const IrInst *term = call->block->last;
     for (unsigned step = 0; step < 2; ++step) {
         IrInst *i = step ? term->at.succs[0].block->first : call->next;
         for (; i; i = i->next) {
             if (i->op == IR_DESTROY_VALUE_OP && i->operands[0] == pa->results[0]) return i;
+            for (uint32_t k = 0; k < i->operand_count; k++)
+                if (i->operands[k] == pa->results[0]) return NULL;
         }
         if (term->op != IR_BR_OP || term->at.succ_count != 1 ||
             term->at.succs[0].block == call->block) break;
@@ -562,7 +571,7 @@ static bool ipo_open_closure(IrModule *m, IrFunc *f, IrInst *call, Arena *arena)
             ipo_replace_results(f, call, direct, arena);
             ir_remove(call);
             if (release) {
-                ir_remove(value->def);
+                if (value != pa->results[0]) ir_remove(value->def);
                 ir_remove(pa);
             }
         }
@@ -570,12 +579,590 @@ static bool ipo_open_closure(IrModule *m, IrFunc *f, IrInst *call, Arena *arena)
     return true;
 }
 
+/* Uncurry an application of a single-block TL_ENTRY_CURRY protocol witness
+ * thunk directly to a witness_method call. Eliminates the temporary closure
+ * allocation, value copy, and reabstraction hop, and lets witness
+ * devirtualization resolve the concrete implementation immediately. */
+/* Open a single-capture closure across one or more non-escaping apply sites
+ * that all join at the closure's single destroy_value cleanup (e.g.
+ * withUnsafeMutableBytes / withMemoryRebound branching on nil baseAddress).
+ * Keeps the capture owned until that cleanup and borrows it at each call. */
+static bool ipo_open_closure_group(IrModule *m, IrFunc *f, IrInst *pa, Arena *arena) {
+    if (!pa || pa->op != IR_PARTIAL_APPLY_OP || pa->at.subs || (pa->at.flags & IR_F_ON_STACK) ||
+        (pa->at.flags & IR_F_ISOLATED_ANY) || pa->operand_count != 2 || pa->result_count != 1 ||
+        !ipo_sync_signature(pa->at.sig) || ipo_keep_scopes(m) || ipo_is_size(m) ||
+        !ir_opt_module_mode(m->cx))
+        return false;
+    IrValue *fn = ipo_peel_callee(pa->operands[0]);
+    IrValue *cap = pa->operands[1];
+    IrValue *pav = pa->results[0];
+    if (!fn || pa->operands[0] != fn || !fn->def || fn->def->op != IR_FUNCTION_REF_OP ||
+        cap->own != IR_OWNED || !ty_is(cap->ty, TY_LFUNC) || pav->own != IR_OWNED ||
+        pav->uses != 2u)
+        return false;
+    IrFunc *target = fn->def->at.func;
+    if (!target || target->context || target->refused || target->is_dynamic_replaceable)
+        return false;
+    const IrSig *to = target->sig;
+    if (!ipo_sync_signature(to) || (to->rep != IR_REP_THIN && to->rep != IR_REP_METHOD) ||
+        to->coro != IR_CORO_NONE || to->param_count < 1u)
+        return false;
+    if (!ipo_argument_fits(cap, &to->params[to->param_count - 1u]) ||
+        to->params[to->param_count - 1u].conv != IR_IN_GUARANTEED)
+        return false;
+
+    IrInst *conv = NULL;
+    IrInst *destroy = NULL;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->operand_count; k++) {
+                if (i->operands[k] != pav) continue;
+                if (i->op == IR_CONVERT_ESCAPE_OP && i->operand_count == 1 && i->result_count == 1 &&
+                    !conv) {
+                    conv = i;
+                } else if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 && !destroy) {
+                    destroy = i;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+    if (!conv || !destroy || !ty_is(conv->results[0]->ty, TY_LFUNC)) return false;
+    const IrSig *from = conv->results[0]->ty->as.lfunc;
+    if (!ipo_sync_signature(from) || from->coro != IR_CORO_NONE ||
+        to->param_count != from->param_count + 1u || to->result_count != from->result_count ||
+        (to->error && !ipo_same_slot(from->error, to->error)))
+        return false;
+    for (uint32_t p = 0; p < from->param_count; ++p)
+        if (!ipo_same_slot(&from->params[p], &to->params[p])) return false;
+    for (uint32_t r = 0; r < from->result_count; ++r)
+        if (!ipo_same_slot(&from->results[r], &to->results[r])) return false;
+
+    IrValue *cv = conv->results[0];
+    if (!cv->uses || cv->uses > 8u) return false;
+    for (uint32_t k = 0; k < f->scopes.count; k++) {
+        if (f->scopes.items[k]->value == pav || f->scopes.items[k]->value == cv) return false;
+    }
+    IrInst *calls[8];
+    uint32_t ncalls = 0;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->operand_count; k++) {
+                if (i->operands[k] != cv) continue;
+                if (i->op != IR_APPLY_OP || k != 0 || i->at.subs || i->at.sig ||
+                    (i->at.flags & IR_F_AWAIT) ||
+                    ir_own_operands(i) != 1u + ir_sig_first_param(from) + from->param_count ||
+                    ncalls >= 8u)
+                    return false;
+                /* Require each call block to jump directly to destroy->block (where
+                 * destroy is the first instruction) so cleanup strictly post-dominates. */
+                IrInst *term = i->block->last;
+                if (destroy != destroy->block->first || !term || term->op != IR_BR_OP ||
+                    term->at.succ_count != 1 || term->at.succs[0].block != destroy->block ||
+                    i->block == destroy->block)
+                    return false;
+                for (IrInst *j = i->next; j; j = j->next) {
+                    for (uint32_t o = 0; o < j->operand_count; o++)
+                        if (j->operands[o] == cap || j->operands[o] == pav || j->operands[o] == cv)
+                            return false;
+                }
+                calls[ncalls++] = i;
+            }
+        }
+    }
+    if (!ncalls || ncalls != cv->uses) return false;
+    /* Ensure cap is not touched by any other instruction between pa and destroy. */
+    if (cap->uses != 1u) return false;
+    /* Verify pa->block dominates every call block and destroy->block is only
+     * reached after pa (no backedge from call blocks to pa->block). */
+    ir_preds(f);
+    IrDom *dom = ir_dom(f, arena);
+    if (!dom) return false;
+    for (uint32_t ci = 0; ci < ncalls; ci++) {
+        if (!ir_dominates(dom, pa->block, calls[ci]->block)) return false;
+    }
+    if (!ir_dominates(dom, pa->block, destroy->block)) return false;
+
+    const bool drop_error = ir_sig_error_addr(from) && !to->error;
+    for (uint32_t ci = 0; ci < ncalls; ci++) {
+        IrInst *call = calls[ci];
+        uint32_t own = ir_own_operands(call);
+        uint32_t argc = 1u + ir_sig_first_param(to) + to->param_count;
+        IrValue **ops = ONE_NEW_N(arena, IrValue *, argc);
+        uint32_t pos = 0;
+        ops[pos++] = fn;
+        for (uint32_t a = 1; a < own; a++) {
+            if (drop_error && a == ir_sig_first_param(from)) continue;
+            ops[pos++] = call->operands[a];
+        }
+        IrValue *brw = ir_insert_before(call, IR_BEGIN_BORROW_OP, &cap, 1,
+                                        NULL, NULL, 0)->results[0];
+        ops[pos++] = brw;
+        IrAttrs at = {.flags = call->at.flags};
+        if (!to->error) at.flags &= ~IR_F_NOTHROW;
+        IrInst *direct = ir_insert_before(call, IR_APPLY_OP, ops, argc, &at, NULL, 0);
+        ir_insert_before(call, IR_END_BORROW_OP, &brw, 1, NULL, NULL, 0);
+        ipo_replace_results(f, call, direct, arena);
+        ir_remove(call);
+    }
+    destroy->operands[0]->uses--;
+    destroy->operands[0] = cap;
+    cap->uses++;
+    ir_remove(conv);
+    ir_remove(pa);
+    return true;
+}
+
+typedef struct IpoCurryWitness {
+    const IrFunc *fn;
+    const IrInst *wm;
+    const Substs *subs;
+    const Conf *conf;
+    const Ty *conc_ty;
+    const IrSig *wsig;
+} IpoCurryWitness;
+
+/* Match a single-block TL_ENTRY_CURRY thunk that wraps a single protocol
+ * witness_method in partial_apply (allowing an optional alloc_stack +
+ * copy_addr [init] + dealloc_stack when the requirement consumes Self). */
+static bool ipo_match_curry_witness(OneCx *cx, const IrInst *make, IpoCurryWitness *out) {
+    if (!make || make->op != IR_APPLY_OP || make->operand_count != 2 || make->result_count != 1 ||
+        make->at.flags || !make->at.subs || make->at.sig)
+        return false;
+    const IrInst *ref = make->operands[0]->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    if (!fn || fn->refused || fn->is_dynamic_replaceable || !fn->is_thunk ||
+        fn->entry != TL_ENTRY_CURRY || fn->blocks.count != 1 || !fn->generics || !fn->sig ||
+        fn->sig->generics != make->at.subs->sig || !fn->sig->generics ||
+        fn->sig->param_count != 1 || fn->sig->result_count != 1 || fn->sig->error ||
+        fn->sig->async || fn->sig->coro != IR_CORO_NONE)
+        return false;
+    const IrBlock *bb = fn->blocks.items[0];
+    if (bb->params.count != 1 || !bb->last || bb->last->op != IR_RETURN_OP ||
+        bb->last->operand_count != 1)
+        return false;
+    const IrValue *p0 = bb->params.items[0];
+    const IrInst *wm = NULL, *bind = NULL, *tmp = NULL, *copy = NULL, *dealloc = NULL;
+    for (const IrInst *i = bb->first; i && i != bb->last; i = i->next) {
+        if (i->op == IR_WITNESS_METHOD_OP && !wm) {
+            wm = i;
+        } else if (i->op == IR_ALLOC_STACK_OP && !tmp && i->result_count == 1) {
+            tmp = i;
+        } else if (i->op == IR_COPY_ADDR_OP && !copy && i->operand_count == 2 &&
+                   (i->at.flags & IR_F_INIT) && !(i->at.flags & IR_F_TAKE)) {
+            copy = i;
+        } else if (i->op == IR_PARTIAL_APPLY_OP && !bind && i->operand_count == 2) {
+            bind = i;
+        } else if (i->op == IR_DEALLOC_STACK_OP && !dealloc && i->operand_count == 1) {
+            dealloc = i;
+        } else if (i->op == IR_DEBUG_VALUE_OP) {
+            continue;
+        } else {
+            return false;
+        }
+    }
+    if (!wm || !bind || bb->last->operands[0]->def != bind) return false;
+    if (wm->at.conf_count != 1 || !wm->at.sig || wm->at.sig->rep != IR_REP_WITNESS ||
+        !wm->at.ty || !wm->at.decl || !bind->at.subs || !bind->at.sig || bind->at.flags ||
+        bind->operands[0]->def != wm)
+        return false;
+    if (tmp || copy || dealloc) {
+        if (!tmp || !copy || !dealloc || copy->operands[0] != p0 ||
+            copy->operands[1] != tmp->results[0] || bind->operands[1] != tmp->results[0] ||
+            dealloc->operands[0] != tmp->results[0] || tmp->results[0]->ty != p0->ty)
+            return false;
+    } else if (bind->operands[1] != p0) {
+        return false;
+    }
+    const Substs *subs = ty_substs_compose(cx, bind->at.subs, make->at.subs, NULL);
+    const Conf *conf = ty_subst_conf(cx, wm->at.confs[0], make->at.subs, NULL);
+    const Ty *conc_ty = ty_subst(cx, wm->at.ty, make->at.subs, NULL);
+    if (!conc_ty || !conf || conf->kind != CONF_CONCRETE || conf->type != conc_ty ||
+        ty_is_dependent(conc_ty) || conf->proto != wm->at.sig->witness_proto ||
+        !subs || subs->sig != wm->at.sig->generics)
+        return false;
+    const IrSig *wsig = ir_sig_subst(cx, wm->at.sig, subs, NULL);
+    if (!wsig || wsig->error || wsig->async || wsig->coro != IR_CORO_NONE || wsig->generics ||
+        wsig->caller_iso || wsig->erased_iso || !wsig->param_count)
+        return false;
+    *out = (IpoCurryWitness){.fn = fn, .wm = wm, .subs = subs, .conf = conf,
+                             .conc_ty = conc_ty, .wsig = wsig};
+    return true;
+}
+
+static bool ipo_uncurry_one_witness(IrModule *m, IrFunc *f, IrInst *call, Arena *arena) {
+    if ((call->op != IR_APPLY_OP && call->op != IR_TRY_APPLY_OP) ||
+        !call->operand_count || call->at.subs || call->at.sig)
+        return false;
+    if (ipo_keep_scopes(m) || ipo_is_size(m) || !ir_opt_module_mode(m->cx)) return false;
+    if (call->op == IR_TRY_APPLY_OP && call->at.succ_count != 2) return false;
+
+    IrValue *orig_callee = call->operands[0];
+    if (!orig_callee || !ty_is(orig_callee->ty, TY_LFUNC)) return false;
+    const IrSig *from = orig_callee->ty->as.lfunc;
+    if (!ipo_sync_signature(from) || from->coro != IR_CORO_NONE) return false;
+
+    /* Peel at most one begin_borrow / convert_escape wrapper around `make`. */
+    IrInst *wrap_borrow = NULL;
+    IrInst *wrap_conv = NULL;
+    IrValue *cur = orig_callee;
+    for (int step = 0; step < 2 && cur->def; step++) {
+        if (cur->def->op == IR_BEGIN_BORROW_OP && cur->def->operand_count == 1 && !wrap_borrow) {
+            wrap_borrow = cur->def;
+            cur = wrap_borrow->operands[0];
+        } else if (cur->def->op == IR_CONVERT_ESCAPE_OP && cur->def->operand_count == 1 &&
+                   !wrap_conv) {
+            wrap_conv = cur->def;
+            cur = wrap_conv->operands[0];
+        } else {
+            break;
+        }
+    }
+    IrInst *make = cur->def;
+    IpoCurryWitness cw;
+    if (!make || make->block != call->block || !ipo_match_curry_witness(m->cx, make, &cw))
+        return false;
+    OneCx *cx = m->cx;
+    const IrFunc *fn = cw.fn;
+    const IrInst *wm = cw.wm;
+    const Substs *subs = cw.subs;
+    const Conf *conf = cw.conf;
+    const Ty *conc_ty = cw.conc_ty;
+    const IrSig *wsig = cw.wsig;
+    if (wsig->param_count != from->param_count + 1u || wsig->result_count != from->result_count)
+        return false;
+    for (uint32_t r = 0; r < from->result_count; r++) {
+        if (!ipo_same_slot(&from->results[r], &wsig->results[r])) return false;
+    }
+    for (uint32_t p = 0; p < from->param_count; p++) {
+        if (!ipo_same_slot(&from->params[p], &wsig->params[p])) return false;
+    }
+
+    const IrSlotTy *wself = &wsig->params[from->param_count];
+    IrValue *self_arg = make->operands[1];
+    IrConv make_self_conv = fn->sig->params[0].conv;
+    if (wself->isolated || wself->sending || self_arg->ty != conc_ty ||
+        self_arg->is_addr != ir_conv_is_addr(wself->conv))
+        return false;
+    bool self_ok =
+        (self_arg->is_addr &&
+         (wself->conv == IR_INDIRECT_IN || wself->conv == IR_INDIRECT_IN_GUARANTEED) &&
+         (make_self_conv == IR_INDIRECT_IN || make_self_conv == IR_INDIRECT_IN_GUARANTEED)) ||
+        (!self_arg->is_addr && wself->conv == IR_IN_TRIVIAL && self_arg->own == IR_NONE) ||
+        (!self_arg->is_addr && wself->conv == IR_IN_GUARANTEED && self_arg->own == IR_GUARANTEED);
+    if (!self_ok) return false;
+
+    const uint32_t own = ir_own_operands(call);
+    if (own != 1u + ir_sig_first_param(from) + from->param_count) return false;
+    if (call->op == IR_TRY_APPLY_OP &&
+        call->at.succs[0].block->params.count !=
+            (from->result_count - ir_sig_indirect_results(from)) + call->at.succs[0].count)
+        return false;
+
+    /* Ensure the curried closure value has no uses outside this call + its cleanup. */
+    IrValue *curried = make->results[0];
+    if (wrap_borrow && wrap_borrow->results[0]->uses != 1) return false;
+    if (wrap_conv && wrap_conv->results[0]->uses != 1) return false;
+    IrInst *end_borrow = NULL;
+    IrInst *destroy = NULL;
+    if (wrap_borrow) {
+        if (call->op != IR_APPLY_OP) return false;
+        for (IrInst *i = call->next; i; i = i->next) {
+            if (i->op == IR_END_BORROW_OP && i->operand_count == 1 &&
+                i->operands[0] == wrap_borrow->results[0]) {
+                end_borrow = i;
+                break;
+            }
+            for (uint32_t k = 0; k < i->operand_count; k++)
+                if (i->operands[k] == wrap_borrow->results[0]) return false;
+        }
+        if (!end_borrow) return false;
+    }
+    if (curried->own == IR_OWNED) {
+        IrInst *scan_start = end_borrow ? end_borrow->next : call->next;
+        const IrInst *term = call->block->last;
+        for (unsigned step = 0; step < 2 && !destroy; ++step) {
+            IrInst *i = step ? term->at.succs[0].block->first : scan_start;
+            for (; i; i = i->next) {
+                if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 &&
+                    i->operands[0] == curried) {
+                    destroy = i;
+                    break;
+                }
+                for (uint32_t k = 0; k < i->operand_count; k++)
+                    if (i->operands[k] == curried) return false;
+            }
+            if (term->op != IR_BR_OP || term->at.succ_count != 1 ||
+                term->at.succs[0].block == call->block) break;
+        }
+        if (!destroy || curried->uses != 2u) return false;
+    } else if (curried->uses != 1u) {
+        return false;
+    }
+    for (uint32_t k = 0; k < f->scopes.count; k++) {
+        const IrValue *sv = f->scopes.items[k]->value;
+        if (sv == curried || sv == orig_callee ||
+            (wrap_borrow && sv == wrap_borrow->results[0]) ||
+            (wrap_conv && sv == wrap_conv->results[0]))
+            return false;
+    }
+    /* Ensure self_arg is not touched between `make` and `call`. */
+    for (IrInst *i = make->next; i && i != call; i = i->next) {
+        for (uint32_t k = 0; k < i->operand_count; k++)
+            if (i->operands[k] == self_arg) return false;
+        if (make_self_conv == IR_INDIRECT_IN_GUARANTEED &&
+            (i->op == IR_APPLY_OP || i->op == IR_TRY_APPLY_OP ||
+             i->op == IR_BEGIN_APPLY_OP || i->op == IR_STORE_OP ||
+             i->op == IR_COPY_ADDR_OP || i->op == IR_DESTROY_ADDR_OP))
+            return false;
+    }
+
+    const Conf **wm_confs = ONE_NEW(cx->arena, const Conf *);
+    *wm_confs = conf;
+    IrAttrs wm_at = {.decl = wm->at.decl, .sig = wm->at.sig, .ty = conc_ty,
+                     .confs = wm_confs, .conf_count = 1};
+    IrInst *nwm = ir_insert_before(call, IR_WITNESS_METHOD_OP, NULL, 0, &wm_at, NULL, 0);
+    if (!nwm || nwm->result_count != 1) return false;
+
+    IrValue *pass_self = self_arg;
+    IrValue *tmp_self = NULL;
+    bool destroy_self_after = false;
+    if (self_arg->is_addr) {
+        if (wself->conv == IR_INDIRECT_IN && make_self_conv == IR_INDIRECT_IN_GUARANTEED) {
+            tmp_self = ir_insert_before(call, IR_ALLOC_STACK_OP, NULL, 0,
+                                        &(IrAttrs){.ty = conc_ty}, NULL, 0)->results[0];
+            IrValue *cops[2] = {self_arg, tmp_self};
+            ir_insert_before(call, IR_COPY_ADDR_OP, cops, 2,
+                             &(IrAttrs){.flags = IR_F_INIT}, NULL, 0);
+            pass_self = tmp_self;
+        } else if (wself->conv == IR_INDIRECT_IN_GUARANTEED &&
+                   make_self_conv == IR_INDIRECT_IN &&
+                   !ipo_is_trivial_ty(m, conc_ty, NULL)) {
+            destroy_self_after = true;
+        }
+    }
+
+    bool drop_err = ir_sig_error_addr(from);
+    uint32_t argc = 1u + ir_sig_first_param(wsig) + wsig->param_count;
+    IrValue **ops = ONE_NEW_N(arena, IrValue *, argc);
+    uint32_t pos = 0;
+    ops[pos++] = nwm->results[0];
+    uint32_t err_idx = drop_err ? ir_sig_first_param(from) : UINT32_MAX;
+    for (uint32_t a = 1; a < own; a++) {
+        if (a == err_idx) continue;
+        ops[pos++] = call->operands[a];
+    }
+    ops[pos++] = pass_self;
+    IrAttrs cat = {.subs = subs, .flags = call->at.flags & ~IR_F_NOTHROW};
+
+    if (call->op == IR_TRY_APPLY_OP) {
+        IrSucc normal = call->at.succs[0];
+        uint32_t n_ext = normal.count;
+        IrValue **ext = n_ext ? ONE_NEW_N(arena, IrValue *, n_ext) : NULL;
+        for (uint32_t k = 0; k < n_ext; k++) ext[k] = call->operands[normal.first + k];
+        IrBlock *norm_bb = normal.block;
+        IrB b = {.m = m, .f = f, .block = call->block, .loc = call->loc, .scope = call->scope};
+        ir_remove(call);
+        IrInst *direct = irb_inst(&b, IR_APPLY_OP, ops, argc, &cat, NULL, 0);
+        if (destroy_self_after)
+            irb_inst(&b, IR_DESTROY_ADDR_OP, &self_arg, 1, NULL, NULL, 0);
+        if (tmp_self)
+            irb_inst(&b, IR_DEALLOC_STACK_OP, &tmp_self, 1, NULL, NULL, 0);
+        uint32_t total = direct->result_count + n_ext;
+        IrValue **args = total ? ONE_NEW_N(arena, IrValue *, total) : NULL;
+        for (uint32_t k = 0; k < direct->result_count; k++) args[k] = direct->results[k];
+        for (uint32_t k = 0; k < n_ext; k++) args[direct->result_count + k] = ext[k];
+        irb_br(&b, norm_bb, args, total);
+    } else {
+        IrInst *direct = ir_insert_before(call, IR_APPLY_OP, ops, argc, &cat, NULL, 0);
+        if (destroy_self_after)
+            ir_insert_before(call, IR_DESTROY_ADDR_OP, &self_arg, 1, NULL, NULL, 0);
+        if (tmp_self)
+            ir_insert_before(call, IR_DEALLOC_STACK_OP, &tmp_self, 1, NULL, NULL, 0);
+        ipo_replace_results(f, call, direct, arena);
+        ir_remove(call);
+    }
+    if (end_borrow) ir_remove(end_borrow);
+    if (wrap_borrow) ir_remove(wrap_borrow);
+    if (wrap_conv) ir_remove(wrap_conv);
+    if (destroy) ir_remove(destroy);
+    ir_remove(make);
+    return true;
+}
+
+/* Uncurry a TL_ENTRY_CURRY protocol witness thunk used through one or more
+ * begin_borrow/apply sites that all branch to a single destroy_value cleanup
+ * (the exact shape exposed after opening a reabstraction thunk across
+ * withUnsafeMutableBytes / withMemoryRebound). */
+static bool ipo_uncurry_witness_group(IrModule *m, IrFunc *f, IrInst *make, Arena *arena) {
+    if (ipo_keep_scopes(m) || ipo_is_size(m) || !ir_opt_module_mode(m->cx)) return false;
+    IpoCurryWitness cw;
+    if (!ipo_match_curry_witness(m->cx, make, &cw)) return false;
+    IrValue *curried = make->results[0];
+    if (curried->own != IR_OWNED || !ty_is(curried->ty, TY_LFUNC)) return false;
+    OneCx *cx = m->cx;
+    const IrFunc *fn = cw.fn;
+    const IrInst *wm = cw.wm;
+    const Substs *subs = cw.subs;
+    const Conf *conf = cw.conf;
+    const Ty *conc_ty = cw.conc_ty;
+    const IrSig *wsig = cw.wsig;
+    const IrSig *from = curried->ty->as.lfunc;
+    if (!ipo_sync_signature(from) || from->coro != IR_CORO_NONE ||
+        wsig->param_count != from->param_count + 1u || wsig->result_count != from->result_count)
+        return false;
+    for (uint32_t r = 0; r < from->result_count; r++)
+        if (!ipo_same_slot(&from->results[r], &wsig->results[r])) return false;
+    for (uint32_t p = 0; p < from->param_count; p++)
+        if (!ipo_same_slot(&from->params[p], &wsig->params[p])) return false;
+
+    const IrSlotTy *wself = &wsig->params[from->param_count];
+    IrValue *self_arg = make->operands[1];
+    IrConv make_self_conv = fn->sig->params[0].conv;
+    if (wself->isolated || wself->sending || self_arg->ty != conc_ty ||
+        self_arg->is_addr != ir_conv_is_addr(wself->conv) || !self_arg->is_addr)
+        return false;
+    if ((wself->conv != IR_INDIRECT_IN && wself->conv != IR_INDIRECT_IN_GUARANTEED) ||
+        (make_self_conv != IR_INDIRECT_IN && make_self_conv != IR_INDIRECT_IN_GUARANTEED))
+        return false;
+    /* Keep multi-branch ownership simple: require trivial self or guaranteed self. */
+    bool is_trivial_self = ipo_is_trivial_ty(m, conc_ty, NULL);
+    if (!is_trivial_self && wself->conv == IR_INDIRECT_IN) return false;
+    for (uint32_t k = 0; k < f->scopes.count; k++)
+        if (f->scopes.items[k]->value == curried) return false;
+
+    IrInst *borrows[8], *calls[8], *ends[8];
+    IrInst *destroy = NULL;
+    uint32_t nb = 0;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            for (uint32_t k = 0; k < i->operand_count; k++) {
+                if (i->operands[k] != curried) continue;
+                if (i->op == IR_DESTROY_VALUE_OP && i->operand_count == 1 && !destroy) {
+                    destroy = i;
+                } else if (i->op == IR_BEGIN_BORROW_OP && i->operand_count == 1 &&
+                           i->result_count == 1 && nb < 8u) {
+                    IrValue *bv = i->results[0];
+                    if (bv->uses != 2u) return false;
+                    IrInst *c = NULL, *e = NULL;
+                    for (IrInst *j = i->next; j; j = j->next) {
+                        for (uint32_t o = 0; o < j->operand_count; o++) {
+                            if (j->operands[o] != bv) continue;
+                            if (j->op == IR_APPLY_OP && o == 0 && !c && !j->at.subs && !j->at.sig)
+                                c = j;
+                            else if (j->op == IR_END_BORROW_OP && j->operand_count == 1 && !e)
+                                e = j;
+                            else
+                                return false;
+                        }
+                    }
+                    if (!c || !e || ir_own_operands(c) != 1u + ir_sig_first_param(from) + from->param_count)
+                        return false;
+                    borrows[nb] = i;
+                    calls[nb] = c;
+                    ends[nb] = e;
+                    nb++;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+    if (!nb || !destroy || curried->uses != nb + 1u || destroy != destroy->block->first)
+        return false;
+    ir_preds(f);
+    IrDom *dom = ir_dom(f, arena);
+    if (!dom || !ir_dominates(dom, make->block, destroy->block)) return false;
+    for (uint32_t k = 0; k < nb; k++) {
+        IrInst *term = calls[k]->block->last;
+        if (!ir_dominates(dom, make->block, calls[k]->block) ||
+            !term || term->op != IR_BR_OP || term->at.succ_count != 1 ||
+            term->at.succs[0].block != destroy->block || calls[k]->block == destroy->block)
+            return false;
+    }
+
+    const Conf **wm_confs = ONE_NEW(cx->arena, const Conf *);
+    *wm_confs = conf;
+    IrAttrs wm_at = {.decl = wm->at.decl, .sig = wm->at.sig, .ty = conc_ty,
+                     .confs = wm_confs, .conf_count = 1};
+    bool drop_err = ir_sig_error_addr(from);
+    for (uint32_t k = 0; k < nb; k++) {
+        IrInst *call = calls[k];
+        IrInst *nwm = ir_insert_before(call, IR_WITNESS_METHOD_OP, NULL, 0, &wm_at, NULL, 0);
+        if (!nwm || nwm->result_count != 1) return false;
+        IrValue *pass_self = self_arg;
+        IrValue *tmp_self = NULL;
+        if (wself->conv == IR_INDIRECT_IN) {
+            tmp_self = ir_insert_before(call, IR_ALLOC_STACK_OP, NULL, 0,
+                                        &(IrAttrs){.ty = conc_ty}, NULL, 0)->results[0];
+            IrValue *cops[2] = {self_arg, tmp_self};
+            ir_insert_before(call, IR_COPY_ADDR_OP, cops, 2,
+                             &(IrAttrs){.flags = IR_F_INIT}, NULL, 0);
+            pass_self = tmp_self;
+        }
+        uint32_t own = ir_own_operands(call);
+        uint32_t argc = 1u + ir_sig_first_param(wsig) + wsig->param_count;
+        IrValue **ops = ONE_NEW_N(arena, IrValue *, argc);
+        uint32_t pos = 0;
+        ops[pos++] = nwm->results[0];
+        uint32_t err_idx = drop_err ? ir_sig_first_param(from) : UINT32_MAX;
+        for (uint32_t a = 1; a < own; a++) {
+            if (a == err_idx) continue;
+            ops[pos++] = call->operands[a];
+        }
+        ops[pos++] = pass_self;
+        IrInst *direct = ir_insert_before(call, IR_APPLY_OP, ops, argc,
+                                          &(IrAttrs){.subs = subs, .flags = call->at.flags & ~IR_F_NOTHROW},
+                                          NULL, 0);
+        if (tmp_self)
+            ir_insert_before(call, IR_DEALLOC_STACK_OP, &tmp_self, 1, NULL, NULL, 0);
+        ipo_replace_results(f, call, direct, arena);
+        ir_remove(call);
+        ir_remove(ends[k]);
+        ir_remove(borrows[k]);
+    }
+    if (make_self_conv == IR_INDIRECT_IN && !is_trivial_self) {
+        IrValue *sarg = self_arg;
+        ir_insert_before(destroy, IR_DESTROY_ADDR_OP, &sarg, 1, NULL, NULL, 0);
+    }
+    ir_remove(destroy);
+    ir_remove(make);
+    return true;
+}
+
+static bool ipo_uncurry_witness_calls(IrModule *m, IrFunc *f, Arena *arena) {
+    bool changed = false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (IrInst *i = f->blocks.items[b]->first; i; ) {
+            IrInst *next = i->next;
+            uint32_t mark = one_mark(m->cx);
+            if (ipo_uncurry_one_witness(m, f, i, arena) ||
+                (i->op == IR_APPLY_OP && ipo_uncurry_witness_group(m, f, i, arena))) {
+                changed = true;
+                next = i->block ? i->next : (b < f->blocks.count ? f->blocks.items[b]->first : NULL);
+                /* Restart current block cleanly since cleanup removal may have dropped `next`. */
+                i = next;
+                continue;
+            }
+            m->cx->refusals.count = mark;
+            i = next;
+        }
+    }
+    if (changed) ir_preds(f);
+    return changed;
+}
+
 static bool ipo_devirt_closures(IrModule *m, IrFunc *f, Arena *arena) {
     bool changed = false;
     for (uint32_t b = 0; b < f->blocks.count; b++) {
         for (IrInst *i = f->blocks.items[b]->first; i; ) {
             IrInst *next = i->next;
-            changed |= ipo_open_closure(m, f, i, arena);
+            if (ipo_open_closure(m, f, i, arena)) {
+                changed = true;
+            } else if (i->op == IR_PARTIAL_APPLY_OP && ipo_open_closure_group(m, f, i, arena)) {
+                changed = true;
+            }
             i = next;
         }
     }
@@ -879,8 +1466,12 @@ static IrInst *ipo_read_end(IrModule *m, const IrInst *begin, const IrSig *sig,
     if (!ipo_is_trivial_ty(m, address->ty, NULL)) {
         /* A getter owns its result. Transfer that ownership to the one
          * initialized destination instead of making a second copy. */
+        bool character = dcl_is_known(m->cx, ty_decl(address->ty), DCL_K_CHARACTER) &&
+                         (dcl_is_known(m->cx, owner, DCL_K_STRING) ||
+                          dcl_is_known(m->cx, owner, DCL_K_SUBSTRING));
         if (address->uses != 1 || ipo_is_size(m) || !ir_opt_module_mode(m->cx) ||
-            !ipo_library_spec(begin->block->func) || !dcl_is_known(m->cx, owner, DCL_K_ARRAY))
+            !ipo_library_spec(begin->block->func) ||
+            (!character && !dcl_is_known(m->cx, owner, DCL_K_ARRAY)))
             return NULL;
         const IrInst *copy = begin->next;
         if (!copy || copy->op != IR_COPY_ADDR_OP || copy->operand_count != 2 ||
@@ -1089,7 +1680,9 @@ static void ipo_redirect_witness(IrModule *m, IrFunc *f, IrInst *call, const Ipo
     }
     if (w->end_apply) {
         const Ty *ty = w->source->results[0].ty;
-        if (!ipo_is_trivial_ty(m, ty, NULL)) call->next->at.flags |= IR_F_TAKE;
+        /* The validated copy still precedes end_apply even when borrowing
+         * the receiver added an end_access immediately after the call. */
+        if (!ipo_is_trivial_ty(m, ty, NULL)) w->end_apply->prev->at.flags |= IR_F_TAKE;
         IrValue *slot = ir_insert_before(call, IR_ALLOC_STACK_OP, NULL, 0,
                                           &(IrAttrs){.ty = ty}, NULL, 0)->results[0];
         source = ONE_NEW_N(arena, IrValue *, call->operand_count + 1u);
@@ -2002,6 +2595,237 @@ static bool ipo_emit_stdlib_witness(IrModule *m, IrB *cb, IrInst *before,
     return true;
 }
 
+/* An iterator often copies its stored collection to call a read witness.
+ * Borrow the immutable field of the exclusive receiver once the witness
+ * has a concrete, nonconsuming implementation. If it also advances an
+ * index, both projections must use the same access and distinct fields. */
+static void ipo_borrow_iterator_base(IrModule *m, IrFunc *f, IrInst *call, const IpoWitness *w) {
+    const IrSig *sig = w->target;
+    if (!sig || !sig->param_count || sig->error || ir_sig_indirect_results(sig) ||
+        call->op == IR_TRY_APPLY_OP || !w->impl || !w->impl->decl || !w->impl->decl->image ||
+        !ipo_library_spec(f) || ipo_keep_scopes(m) ||
+        ipo_is_size(m) || !ir_opt_module_mode(m->cx) || f->sig->param_count != 1 ||
+        f->sig->params[0].conv != IR_INDIRECT_INOUT) return;
+    uint32_t last = sig->param_count - 1;
+    if (ir_sig_self(sig) != last || w->source->params[last].conv != IR_INDIRECT_IN_GUARANTEED ||
+        (sig->params[last].conv != IR_IN_GUARANTEED &&
+         sig->params[last].conv != IR_INDIRECT_IN_GUARANTEED)) return;
+    IrValue **arg = &call->operands[call->operand_count - 1], *slot = *arg;
+    IrInst *alloc = slot->def;
+    if (!alloc || alloc->op != IR_ALLOC_STACK_OP || slot->uses != 4 ||
+        alloc->block != call->block || slot->ty != sig->params[last].ty) return;
+    /* Keep the native array iterator intact for the layout pass. */
+    if (dcl_is_known(m->cx, ty_decl(slot->ty), DCL_K_ARRAY)) return;
+    IrInst *access = alloc->next, *field = access ? access->next : NULL;
+    IrInst *copy = field ? field->next : NULL, *close = copy ? copy->next : NULL;
+    IrValue *self = f->blocks.items[0]->params.items[ir_sig_first_param(f->sig)];
+    if (!close || access->op != IR_BEGIN_ACCESS_OP || (access->at.flags & IR_F_DYNAMIC) ||
+        access->at.number != IR_ACCESS_READ || access->operands[0] != self ||
+        field->op != IR_STRUCT_ELEMENT_ADDR_OP || field->operands[0] != access->results[0] ||
+        !field->at.decl || !field->at.decl->image || !(field->at.decl->flags & DCL_F_LET) ||
+        copy->op != IR_COPY_ADDR_OP || copy->operands[0] != field->results[0] ||
+        copy->operands[1] != slot || !(copy->at.flags & IR_F_INIT) || (copy->at.flags & IR_F_TAKE) ||
+        close->op != IR_END_ACCESS_OP || close->operands[0] != access->results[0] ||
+        access->results[0]->uses != 2 || field->results[0]->uses != 1) return;
+
+    IrInst *end = w->end_apply ? w->end_apply : call;
+    IrInst *modify = NULL;
+    if (last == 1 && sig->params[0].conv == IR_INDIRECT_INOUT) {
+        modify = close->next;
+        IrInst *index = modify ? modify->next : NULL;
+        if (!index || modify->op != IR_BEGIN_ACCESS_OP || (modify->at.flags & IR_F_DYNAMIC) ||
+            modify->at.number != IR_ACCESS_MODIFY || modify->operands[0] != self ||
+            index->op != IR_STRUCT_ELEMENT_ADDR_OP || index->operands[0] != modify->results[0] ||
+            !index->at.decl || index->at.decl == field->at.decl ||
+            index->at.decl->parent != field->at.decl->parent ||
+            call->operand_count != 3 || call->operands[1] != index->results[0] ||
+            !end->next || end->next->op != IR_END_ACCESS_OP ||
+            end->next->operands[0] != modify->results[0]) return;
+        end = end->next;
+    } else {
+        for (uint32_t p = 0; p < last; p++)
+            if (sig->params[p].conv != IR_IN_TRIVIAL) return;
+    }
+    for (IrInst *i = close->next; i != call; i = i->next) {
+        if (!i) return;
+        if (i == modify || i == call->operands[0]->def) continue;
+        if (i->op == IR_BEGIN_ACCESS_OP && !(i->at.flags & IR_F_DYNAMIC) &&
+            i->at.number == IR_ACCESS_READ) continue;
+        if (i->op == IR_LOAD_OP && (i->at.flags & IR_F_TRIVIAL)) continue;
+        if (i->op == IR_STORE_OP && (i->at.flags & IR_F_TRIVIAL) &&
+            i->operands[1]->def && i->operands[1]->def->op == IR_ALLOC_STACK_OP) continue;
+        if (i->op != IR_END_ACCESS_OP && i->op != IR_STRUCT_ELEMENT_ADDR_OP &&
+            i->op != IR_ALLOC_STACK_OP) return;
+    }
+    IrInst *destroy = end->next;
+    if (!destroy || destroy->op != IR_DESTROY_ADDR_OP || destroy->operands[0] != slot) return;
+    IrInst *dealloc = destroy->next;
+    while (dealloc && (dealloc->op != IR_DEALLOC_STACK_OP || dealloc->operands[0] != slot))
+        dealloc = dealloc->next;
+    if (!dealloc) return;
+
+    IrInst *base = modify;
+    if (!base) {
+        base = ir_insert_before(call, IR_BEGIN_ACCESS_OP, &self, 1, &access->at, NULL, 0);
+        ir_insert_before(call->next, IR_END_ACCESS_OP, base->results, 1, &close->at, NULL, 0);
+    }
+    *arg = ir_insert_before(call, IR_STRUCT_ELEMENT_ADDR_OP, base->results, 1,
+                            &field->at, NULL, 0)->results[0];
+    (*arg)->uses++;
+    slot->uses--;
+    ir_remove(dealloc);
+    ir_remove(destroy);
+    ir_remove(copy);
+    ir_remove(close);
+    ir_remove(field);
+    ir_remove(access);
+    ir_remove(alloc);
+}
+
+/* Devirtualize synthesized Equatable "==" / "!=" on a concrete no-payload
+ * module-local enum to an enum-tag comparison (constant-folded by scalar opts
+ * when either operand is a known case). */
+static bool ipo_try_devirt_enum_eq(IrModule *m, IrFunc *f, IrInst *call,
+                                   const IrInst *wm, const IrSig *wm_sig, Arena *arena) {
+    if (!m || !f || !call || !wm || !wm_sig || call->op != IR_APPLY_OP ||
+        call->result_count != 1 || call->operand_count != 4 ||
+        ir_own_operands(call) != 4 || wm_sig->error || wm_sig->async ||
+        wm_sig->coro != IR_CORO_NONE || wm_sig->param_count != 3 ||
+        wm_sig->result_count != 1)
+        return false;
+    const Dcl *req = wm->at.decl;
+    if (!req || !req->parent || !dcl_is_known(m->cx, req->parent, DCL_K_EQUATABLE))
+        return false;
+    bool is_eq = sv_eq_cstr(req->name, "==");
+    bool is_ne = !is_eq && sv_eq_cstr(req->name, "!=");
+    if (!is_eq && !is_ne) return false;
+    const Ty *res_ty = wm_sig->results[0].ty;
+    if (!res_ty || !dcl_is_known(m->cx, ty_decl(res_ty), DCL_K_BOOL)) return false;
+
+    const Ty *enum_ty = wm->at.ty;
+    if (!enum_ty || enum_ty->kind != TY_NOMINAL || enum_ty->as.nominal.arg_count != 0)
+        return false;
+    const Conf *self_conf = (wm->at.conf_count >= 1 && wm->at.confs) ? wm->at.confs[0] : NULL;
+    if (!self_conf || self_conf->kind != CONF_CONCRETE || !self_conf->stated ||
+        self_conf->stated->proto != self_conf->proto || self_conf->type != enum_ty)
+        return false;
+    const Dcl *ed = self_conf->stated->type;
+    if (!ed || ed->kind != DCL_ENUM || ed->image || (ed->flags & DCL_F_RESILIENT))
+        return false;
+    if (self_conf->stated->iso.kind != DCL_ISO_NONE ||
+        self_conf->stated->preconcurrency || self_conf->stated->unavailable)
+        return false;
+
+    /* Confirm the conformance uses synthesized tag equality (never custom ==). */
+    DclWitness w = {0};
+    if (!dcl_witness(m->cx, self_conf->stated, req, &w) || !w.decl) return false;
+    bool synth = false;
+    if (is_eq && sv_eq_cstr(w.decl->name, "__derived_enum_equals")) {
+        synth = true;
+    } else if (is_ne && w.is_default) {
+        const Dcl *eq_req = NULL;
+        DclList reqs = {0};
+        if (dcl_lookup(m->cx, req->parent, sv_from_cstr("=="), &reqs)) {
+            for (uint32_t k = 0; k < reqs.count; k++) {
+                if (reqs.items[k]->parent == req->parent) { eq_req = reqs.items[k]; break; }
+            }
+        }
+        DclWitness ew = {0};
+        if (eq_req && dcl_witness(m->cx, self_conf->stated, eq_req, &ew) && ew.decl) {
+            if (sv_eq_cstr(ew.decl->name, "__derived_enum_equals")) synth = true;
+        }
+    }
+    if (!synth && w.decl->image) {
+        bool has_raw = false;
+        const Ty *raw_ty = NULL;
+        bool is_fp = false, is_signed = false, is_bool = false;
+        if (dcl_has_raw_type(m->cx, ed, &has_raw) && has_raw &&
+            dcl_raw_type(m->cx, ed, &raw_ty) &&
+            ipo_is_swift_scalar_struct(m, raw_ty, NULL, NULL, NULL, &is_fp, &is_signed, &is_bool) &&
+            !is_fp && !is_bool) {
+            if ((is_eq && sv_eq_cstr(w.decl->name, "==")) ||
+                (is_ne && (w.is_default || sv_eq_cstr(w.decl->name, "!=")))) {
+                synth = true;
+            }
+        }
+    }
+    if (!synth) return false;
+
+    DclList cases = {0};
+    if (!dcl_cases(m->cx, ed, &cases) || cases.count == 0 || cases.count > 256u) return false;
+    for (uint32_t k = 0; k < cases.count; k++) {
+        const DclParam *params = NULL;
+        uint32_t pcount = 0;
+        if (!dcl_params(m->cx, cases.items[k], &params, &pcount) || pcount != 0)
+            return false;
+    }
+
+    const Ty *i1_ty = ty_builtin(m->cx, "Int1");
+    const Ty *i32_ty = ty_builtin(m->cx, "Int32");
+    if (!i1_ty || !i32_ty) return false;
+
+    IrValue *bit_val = NULL;
+    if (cases.count == 1) {
+        IrInst *lit = ipo_emit_op(NULL, call, IR_INTEGER_LITERAL_OP, NULL, 0,
+                                  &(IrAttrs){.ty = i1_ty,
+                                             .text = sv_from_cstr(is_eq ? "1" : "0")},
+                                  NULL, 0);
+        if (!lit || lit->result_count != 1) return false;
+        bit_val = lit->results[0];
+    } else {
+        IrValue *lhs = call->operands[1];
+        IrValue *rhs = call->operands[2];
+        if (!lhs || !rhs || lhs->ty != enum_ty || rhs->ty != enum_ty) return false;
+        if (lhs->is_addr) {
+            IrInst *ld = ipo_emit_op(NULL, call, IR_LOAD_OP, &lhs, 1,
+                                     &(IrAttrs){.flags = IR_F_TRIVIAL}, NULL, 0);
+            if (!ld || ld->result_count != 1) return false;
+            lhs = ld->results[0];
+        }
+        if (rhs->is_addr) {
+            IrInst *ld = ipo_emit_op(NULL, call, IR_LOAD_OP, &rhs, 1,
+                                     &(IrAttrs){.flags = IR_F_TRIVIAL}, NULL, 0);
+            if (!ld || ld->result_count != 1) return false;
+            rhs = ld->results[0];
+        }
+        IrCase *scases = ONE_NEW_N(m->cx->arena, IrCase, cases.count);
+        IrValue **ops_a = ONE_NEW_N(arena, IrValue *, cases.count + 1u);
+        IrValue **ops_b = ONE_NEW_N(arena, IrValue *, cases.count + 1u);
+        ops_a[0] = lhs;
+        ops_b[0] = rhs;
+        for (uint32_t k = 0; k < cases.count; k++) {
+            scases[k] = (IrCase){.decl = cases.items[k]};
+            char buf[16];
+            snprintf(buf, sizeof buf, "%u", k);
+            StrView txt = arena_copy_sv(m->cx->arena, sv_from_cstr(buf));
+            IrInst *lit = ipo_emit_op(NULL, call, IR_INTEGER_LITERAL_OP, NULL, 0,
+                                      &(IrAttrs){.ty = i32_ty, .text = txt}, NULL, 0);
+            if (!lit || lit->result_count != 1) return false;
+            ops_a[k + 1u] = lit->results[0];
+            ops_b[k + 1u] = lit->results[0];
+        }
+        IrAttrs sat = {.cases = scases, .case_count = cases.count, .ty = i32_ty};
+        IrInst *ta = ipo_emit_op(NULL, call, IR_SELECT_ENUM_OP, ops_a, cases.count + 1u,
+                                 &sat, NULL, 0);
+        IrInst *tb = ipo_emit_op(NULL, call, IR_SELECT_ENUM_OP, ops_b, cases.count + 1u,
+                                 &sat, NULL, 0);
+        if (!ta || !tb || ta->result_count != 1 || tb->result_count != 1) return false;
+        IrValue *cmp_ops[2] = {ta->results[0], tb->results[0]};
+        IrInst *cmp = ipo_emit_op(NULL, call, IR_BUILTIN_OP, cmp_ops, 2,
+                                  &(IrAttrs){.text = sv_from_cstr(is_eq ? "cmp_eq_Int32"
+                                                                        : "cmp_ne_Int32")},
+                                  &i1_ty, 1);
+        if (!cmp || cmp->result_count != 1) return false;
+        bit_val = cmp->results[0];
+    }
+    IrInst *bv = ipo_emit_op(NULL, call, IR_STRUCT_OP, &bit_val, 1,
+                             &(IrAttrs){.ty = res_ty}, NULL, 0);
+    if (!bv || bv->result_count != 1) return false;
+    ipo_replace_one(f, call->results[0], bv->results[0], arena);
+    ir_remove(call);
+    return true;
+}
+
 static bool ipo_devirt_witnesses(IrModule *m, IrFunc *f, Arena *arena) {
     if (!m || !f || f->is_declaration || f->refused) return false;
     bool changed = false;
@@ -2026,7 +2850,16 @@ static bool ipo_devirt_witnesses(IrModule *m, IrFunc *f, Arena *arena) {
                 continue;
             }
             if (direct) {
+                ipo_borrow_iterator_base(m, f, i, &witness);
+                next = i->next;
                 ipo_redirect_witness(m, f, i, &witness, arena);
+                *ONE_PUSH(arena, &dead_wms) = wm;
+                changed = true;
+                i = next;
+                continue;
+            }
+            if (wm_sig && i->op == IR_APPLY_OP &&
+                ipo_try_devirt_enum_eq(m, f, i, wm, wm_sig, arena)) {
                 *ONE_PUSH(arena, &dead_wms) = wm;
                 changed = true;
                 i = next;
@@ -2121,9 +2954,36 @@ static bool ipo_nested_try_apply_is_nothrow(const IpoSpecCtx *sc, const IrInst *
     return ipo_is_swift_never(et);
 }
 
+static bool ipo_is_concrete_or_local_opened(const Ty *t, bool allow_opened) {
+    if (!t || !ty_known(t) || ty_is_dependent(t)) return false;
+    uint32_t bad = TY_HAS_PACK | TY_HAS_PACK_ELEMENT | TY_HAS_UNKNOWN | TY_HAS_SELF;
+    if (!allow_opened) bad |= TY_HAS_OPENED;
+    return (t->flags & bad) == 0;
+}
+
+static bool ipo_is_local_exist_open(const IpoSpecCtx *sc, const IrInst *ci) {
+    if (!ci || ci->op != IR_OPEN_EXISTENTIAL_ADDR_OP || ci->operand_count != 1 ||
+        ci->result_count != 1 || !ty_is(ci->at.ty, TY_OPENED))
+        return false;
+    if (!ty_is(ci->operands[0]->ty, TY_EXIST) ||
+        !ipo_is_concrete_ty(ipo_lowered_ty(sc, ci->operands[0]->ty)))
+        return false;
+    const IrValue *op0 = ci->operands[0];
+    while (op0 && op0->def &&
+           (op0->def->op == IR_BEGIN_ACCESS_OP ||
+            op0->def->op == IR_TAKE_ENUM_DATA_ADDR_OP ||
+            op0->def->op == IR_ENUM_DATA_ADDR_OP ||
+            op0->def->op == IR_STRUCT_ELEMENT_ADDR_OP ||
+            op0->def->op == IR_TUPLE_ELEMENT_ADDR_OP) &&
+           op0->def->operand_count == 1)
+        op0 = op0->def->operands[0];
+    return op0 && op0->def && op0->def->op == IR_ALLOC_STACK_OP;
+}
+
 static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *insts_out,
                               bool *has_fn_param_out) {
     const IrFunc *orig = sc->orig;
+    bool has_local_opened = false;
     /* Every borrow of the same argument can introduce a fresh opened type.
      * Collect them before visiting uses: block storage order need not be
      * dominance order. An unrelated parameter keeps its own identity. */
@@ -2135,6 +2995,14 @@ static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *in
                 if (i->op == IR_OPEN_EXISTENTIAL_ADDR_OP && i->operands[0] == arg &&
                     ty_is(i->at.ty, TY_OPENED))
                     id_map_put(&sc->opened, i->at.ty, i->at.ty->as.opened.id);
+            }
+        }
+    }
+    for (uint32_t b = 0; b < orig->blocks.count; ++b) {
+        for (const IrInst *i = orig->blocks.items[b]->first; i; i = i->next) {
+            if (ipo_is_local_exist_open(sc, i) &&
+                (!sc->is_exist || id_map_get(&sc->opened, i->at.ty) == ID_MAP_NONE)) {
+                has_local_opened = true;
             }
         }
     }
@@ -2160,7 +3028,7 @@ static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *in
                 continue;
             }
             const Ty *st = ipo_lowered_ty(sc, pv->ty);
-            if (!ipo_is_concrete_ty(st)) return false;
+            if (!ipo_is_concrete_or_local_opened(st, b > 0 && has_local_opened)) return false;
             if (b == 0 && st && (st->kind == TY_LFUNC || st->kind == TY_FUNC))
                 has_fn_param = true;
         }
@@ -2170,8 +3038,9 @@ static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *in
                 if (ci->operand_count != 1 || ci->result_count != 1 ||
                     (ci->at.flags & IR_F_MUTABLE) || !ty_is(ci->at.ty, TY_OPENED)) return false;
                 const IrValue *op0 = ci->operands[0];
-                if (op0->def || op0->block != orig->blocks.items[0] || !ipo_is_concrete_ty(op0->ty))
-                    return false;
+                bool entry_open = (!op0->def && op0->block == orig->blocks.items[0] &&
+                                   ipo_is_concrete_ty(op0->ty));
+                if (!entry_open && !ipo_is_local_exist_open(sc, ci)) return false;
                 continue;
             }
             if (sc->is_never_err && ci->op == IR_THROW_OP) {
@@ -2197,7 +3066,12 @@ static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *in
                     ci->at.conf_count != 1 || !ci->at.confs || !ci->at.confs[0]) return false;
                 const Ty *ct = ipo_spec_ty(sc, ci->at.ty);
                 const Conf *cc = ipo_spec_conf(sc, ci->at.confs[0]);
-                if (!cc || cc->type != ct) return false;
+                if (!cc || cc->type != ct) {
+                    if (has_local_opened && ct && (ct->flags & TY_HAS_OPENED) &&
+                        !ty_is_dependent(ct))
+                        continue;
+                    return false;
+                }
                 /* Profitability only. The application decides which target, if
                  * any, can replace its dispatch once its operands are concrete. */
                 if (ipo_is_concrete_ty(ct)) devirt++;
@@ -2207,7 +3081,7 @@ static bool ipo_validate_spec(IpoSpecCtx *sc, uint32_t *devirt_out, uint32_t *in
             for (uint32_t r = 0; r < ci->result_count; r++) {
                 const IrValue *rv = ci->results[r];
                 const Ty *rt = ipo_lowered_ty(sc, rv->ty);
-                if (!ipo_is_concrete_ty(rt)) return false;
+                if (!ipo_is_concrete_or_local_opened(rt, has_local_opened)) return false;
                 if (rv->own != IR_NONE && ci->op != IR_LOAD_OP && ci->op != IR_LOAD_BORROW_OP &&
                     ci->op != IR_COPY_VALUE_OP &&
                     ci->op != IR_MOVE_VALUE_OP && ci->op != IR_BEGIN_BORROW_OP &&
@@ -2450,7 +3324,9 @@ static IrFunc *ipo_ready_spec(IrFunc *spec) {
     if (ipo_library_spec(spec)) {
         for (uint32_t b = 0; b < spec->blocks.count; ++b) {
             for (const IrInst *i = spec->blocks.items[b]->first; i; i = i->next)
-                if (i->op == IR_WITNESS_METHOD_OP || i->op == IR_CLASS_METHOD_OP)
+                if ((i->op == IR_WITNESS_METHOD_OP &&
+                     !(i->at.ty && (i->at.ty->flags & TY_HAS_OPENED))) ||
+                    i->op == IR_CLASS_METHOD_OP)
                     return NULL;
         }
     }
@@ -3431,6 +4307,7 @@ static bool ipo_whole_struct_val_read_only(const IrFunc *f, const IrValue *val, 
                 if (!is_sv[ci->operands[n]->id]) continue;
                 if (n == 0 && (ipo_is_safe_peel_op(ci->op) ||
                                ci->op == IR_STRUCT_EXTRACT_OP ||
+                               ci->op == IR_STORE_OP ||
                                ci->op == IR_DESTROY_VALUE_OP ||
                                ci->op == IR_END_BORROW_OP ||
                                ci->op == IR_DEBUG_VALUE_OP ||
@@ -4142,14 +5019,710 @@ static bool ipo_match_field_closure_arg(IrModule *m, const IrFunc *caller, const
     return true;
 }
 
+static bool ipo_slot_field_ro_ok(IrModule *m, const IrFunc *caller, const bool *is_s,
+                                 const IrInst *init_inst, const Dcl *fd, Arena *arena) {
+    const IrFunc *vis[1] = {caller};
+    for (uint32_t ub = 0; ub < caller->blocks.count; ub++) {
+        for (const IrInst *ci = caller->blocks.items[ub]->first; ci; ci = ci->next) {
+            if (ci == init_inst) continue;
+            for (uint32_t n = 0; n < ci->operand_count; n++) {
+                if (!is_s[ci->operands[n]->id]) continue;
+                if (n == 0 && (ipo_is_safe_peel_op(ci->op) ||
+                               ci->op == IR_BEGIN_ACCESS_OP ||
+                               ci->op == IR_END_ACCESS_OP ||
+                               ci->op == IR_DEALLOC_STACK_OP ||
+                               ci->op == IR_DESTROY_ADDR_OP ||
+                               ci->op == IR_DEBUG_VALUE_OP ||
+                               ci->op == IR_FIX_LIFETIME_OP ||
+                               ci->op == IR_STRUCT_EXTRACT_OP))
+                    continue;
+                if (n == 0 && ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u &&
+                    !is_s[ci->operands[1]->id])
+                    continue;
+                if (n == 0 && ci->op == IR_STRUCT_ELEMENT_ADDR_OP && ci->result_count == 1u) {
+                    if (ci->at.decl == fd &&
+                        !(init_inst->op == IR_STORE_OP && ci == init_inst->operands[1]->def) &&
+                        !ipo_field_addr_read_only(caller, ci->results[0], arena))
+                        return false;
+                    continue;
+                }
+                if (n == 0 && (ci->op == IR_LOAD_OP || ci->op == IR_LOAD_BORROW_OP) &&
+                    ci->result_count == 1u) {
+                    if (!ipo_whole_struct_val_read_only(caller, ci->results[0], arena))
+                        return false;
+                    continue;
+                }
+                if ((ci->op == IR_APPLY_OP || ci->op == IR_TRY_APPLY_OP) &&
+                    !ci->at.subs && n >= 1u && n < ir_own_operands(ci)) {
+                    const IrValue *cv = ci->operands[0];
+                    if (!cv || !cv->def || cv->def->op != IR_FUNCTION_REF_OP ||
+                        !cv->def->at.func ||
+                        !ipo_func_preserves_field(m, cv->def->at.func, n - 1u,
+                                                  fd, 1u, vis, 1u, arena))
+                        return false;
+                    continue;
+                }
+                if (ci->op == IR_PARTIAL_APPLY_OP && !ci->at.subs &&
+                    (ci->at.flags & IR_F_ON_STACK) && n >= 1u &&
+                    ci->operand_count >= 2u && ci->operands[0]->def &&
+                    ci->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                    ci->operands[0]->def->at.func) {
+                    const IrFunc *pf = ci->operands[0]->def->at.func;
+                    uint32_t ncaps = ci->operand_count - 1u;
+                    if (pf->blocks.count && ncaps <= pf->blocks.items[0]->params.count) {
+                        uint32_t base = pf->blocks.items[0]->params.count - ncaps;
+                        if (ipo_func_preserves_field(m, pf, base + (n - 1u), fd, 1u,
+                                                     vis, 1u, arena))
+                            continue;
+                    }
+                    return false;
+                }
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Trace a struct slot's field closure across value copies (copy_addr / load+store)
+ * up to a small bounded depth, validating each intermediate source slot is never
+ * overwritten. */
+static bool ipo_trace_slot_field_cl(IrModule *m, const IrFunc *caller,
+                                    const IrValue *src_slot, const IrInst *limit,
+                                    const Dcl *sd, const Dcl *fd, uint32_t fidx,
+                                    uint32_t depth, IrValue **cl_val_out, Arena *arena) {
+    while (src_slot && src_slot->def &&
+           (src_slot->def->op == IR_BEGIN_ACCESS_OP ||
+            ipo_is_safe_peel_op(src_slot->def->op)) &&
+           src_slot->def->operand_count >= 1u) {
+        src_slot = src_slot->def->operands[0];
+    }
+    if (depth > 8u || !src_slot || !limit || !src_slot->def)
+        return false;
+    if (src_slot->def->op == IR_STRUCT_ELEMENT_ADDR_OP && src_slot->def->operand_count == 1u &&
+        src_slot->def->at.decl) {
+        const Dcl *wfd = src_slot->def->at.decl;
+        const IrValue *outer = src_slot->def->operands[0];
+        while (outer && outer->def &&
+               (outer->def->op == IR_BEGIN_ACCESS_OP || ipo_is_safe_peel_op(outer->def->op)) &&
+               outer->def->operand_count >= 1u)
+            outer = outer->def->operands[0];
+        if (!outer || !outer->def || outer->def->op != IR_ALLOC_STACK_OP ||
+            !outer->ty || outer->ty->kind != TY_NOMINAL || !outer->ty->as.nominal.decl ||
+            outer->ty->as.nominal.decl->kind != DCL_STRUCT)
+            return false;
+        DclList ofields = {0};
+        if (!dcl_fields(m->cx, outer->ty->as.nominal.decl, &ofields)) return false;
+        uint32_t wfidx = UINT32_MAX;
+        for (uint32_t k = 0; k < ofields.count; k++)
+            if (ofields.items[k] == wfd) { wfidx = k; break; }
+        if (wfidx == UINT32_MAX) return false;
+        uint32_t ovc = caller->value_count;
+        bool *is_o = ONE_NEW_N(arena, bool, ovc ? ovc : 1);
+        ipo_mark_aliases(caller, outer, is_o, true);
+        const IrInst *ob_found = NULL;
+        IrValue *inner_val = NULL;
+        const IrBlock *entry = caller->blocks.items[0];
+        const IrBlock *osb = limit->block;
+        const IrInst *ostart = limit->prev;
+        for (uint32_t steps = 0; steps < 8u && osb && !ob_found; steps++) {
+            for (const IrInst *si = ostart; si; si = si->prev) {
+                if (si->op == IR_STORE_OP && si->operand_count == 2u) {
+                    const IrValue *dst = si->operands[1];
+                    if (is_o[dst->id]) {
+                        IrValue *sv = ipo_peel_callee(si->operands[0]);
+                        if (sv && sv->def && sv->def->op == IR_STRUCT_OP &&
+                            wfidx < sv->def->operand_count) {
+                            inner_val = ipo_peel_callee(sv->def->operands[wfidx]);
+                            ob_found = si;
+                            break;
+                        }
+                        return false;
+                    }
+                    if (dst->def && dst->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                        dst->def->at.decl == wfd && dst->def->operand_count == 1u &&
+                        is_o[dst->def->operands[0]->id]) {
+                        inner_val = ipo_peel_callee(si->operands[0]);
+                        ob_found = si;
+                        break;
+                    }
+                }
+            }
+            if (ob_found) break;
+            if (osb->preds.count == 1u && osb->preds.items[0] != osb && osb->preds.items[0] != limit->block) {
+                osb = osb->preds.items[0];
+                ostart = osb->last;
+            } else if (osb != entry && outer->def->block == entry) {
+                osb = entry;
+                ostart = entry->last;
+            } else {
+                break;
+            }
+        }
+        if (!ob_found || !inner_val) return false;
+        /* Verify outer.wfd is never overwritten elsewhere (allow read/copy of outer.wfd). */
+        if (!ipo_slot_field_ro_ok(m, caller, is_o, ob_found, wfd, arena)) return false;
+        if (inner_val->def && inner_val->def->op == IR_STRUCT_OP &&
+            fidx < inner_val->def->operand_count) {
+            *cl_val_out = inner_val->def->operands[fidx];
+            return true;
+        }
+        if (inner_val->def &&
+            (inner_val->def->op == IR_LOAD_OP || inner_val->def->op == IR_LOAD_BORROW_OP) &&
+            inner_val->def->operand_count == 1u) {
+            return ipo_trace_slot_field_cl(m, caller, inner_val->def->operands[0], ob_found,
+                                           sd, fd, fidx, depth + 1u, cl_val_out, arena);
+        }
+        return false;
+    }
+    if (src_slot->def->op != IR_ALLOC_STACK_OP)
+        return false;
+    const IrBlock *entry = caller->blocks.items[0];
+    const IrInst *found = NULL;
+    IrValue *cl_val = NULL;
+    const IrValue *next_slot = NULL;
+    uint32_t vc = caller->value_count;
+    bool *is_src = ONE_NEW_N(arena, bool, vc ? vc : 1);
+    ipo_mark_aliases(caller, src_slot, is_src, true);
+
+    const IrBlock *sb = limit->block;
+    const IrInst *start = limit->prev;
+    bool checked_entry = false;
+    for (uint32_t steps = 0; steps < 8u && sb && !found; steps++) {
+        if (sb == entry) checked_entry = true;
+        for (const IrInst *si = start; si; si = si->prev) {
+            if (si->op == IR_STORE_OP && si->operand_count == 2u) {
+                const IrValue *dst = si->operands[1];
+                if (is_src[dst->id]) {
+                    IrValue *sv = ipo_peel_callee(si->operands[0]);
+                    if (sv && sv->def && sv->def->op == IR_STRUCT_OP &&
+                        fidx < sv->def->operand_count) {
+                        cl_val = sv->def->operands[fidx];
+                        found = si;
+                        break;
+                    }
+                    if (sv && sv->def && sv->def->op == IR_APPLY_OP &&
+                        !sv->def->at.subs && sv->def->operand_count >= 2u &&
+                        sv->def->operands[0]->def &&
+                        sv->def->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                        sv->def->operands[0]->def->at.func) {
+                        uint32_t cl_p = UINT32_MAX;
+                        if (ipo_field_cl_from_init(m, sv->def->operands[0]->def->at.func,
+                                                   sd, fd, fidx, false, &cl_p, arena) &&
+                            1u + cl_p < sv->def->operand_count) {
+                            cl_val = sv->def->operands[1u + cl_p];
+                            found = si;
+                            break;
+                        }
+                    }
+                    if (sv && sv->def &&
+                        (sv->def->op == IR_LOAD_OP || sv->def->op == IR_LOAD_BORROW_OP) &&
+                        sv->def->operand_count == 1u) {
+                        next_slot = sv->def->operands[0];
+                        found = si;
+                        break;
+                    }
+                    return false;
+                }
+                if (dst->def && dst->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                    dst->def->at.decl == fd && dst->def->operand_count == 1u &&
+                    is_src[dst->def->operands[0]->id]) {
+                    cl_val = si->operands[0];
+                    found = si;
+                    break;
+                }
+            } else if (si->op == IR_COPY_ADDR_OP && si->operand_count == 2u &&
+                       is_src[si->operands[1]->id] && (si->at.flags & IR_F_INIT)) {
+                next_slot = si->operands[0];
+                found = si;
+                break;
+            } else if ((si->op == IR_APPLY_OP || si->op == IR_TRY_APPLY_OP) &&
+                       !si->at.subs && si->operand_count >= 3u &&
+                       is_src[si->operands[1]->id] &&
+                       si->operands[0]->def &&
+                       si->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                       si->operands[0]->def->at.func) {
+                uint32_t cl_p = UINT32_MAX;
+                if (ipo_field_cl_from_init(m, si->operands[0]->def->at.func,
+                                           sd, fd, fidx, true, &cl_p, arena) &&
+                    1u + cl_p < ir_own_operands(si)) {
+                    cl_val = si->operands[1u + cl_p];
+                    found = si;
+                    break;
+                }
+            }
+        }
+        if (found) break;
+        if (sb->preds.count == 1u && sb->preds.items[0] != sb && sb->preds.items[0] != limit->block) {
+            sb = sb->preds.items[0];
+            start = sb->last;
+        } else if (!checked_entry && src_slot->def->block == entry) {
+            sb = entry;
+            start = entry->last;
+        } else {
+            break;
+        }
+    }
+    if (!found) return false;
+    if (!ipo_slot_field_ro_ok(m, caller, is_src, found, fd, arena)) return false;
+    if (cl_val) {
+        *cl_val_out = cl_val;
+        return true;
+    }
+    if (next_slot)
+        return ipo_trace_slot_field_cl(m, caller, next_slot, found, sd, fd, fidx,
+                                       depth + 1u, cl_val_out, arena);
+    return false;
+}
+
+/* Resolve a nested struct field path slot.path[0]....path[len-1] to a single
+ * dominating closure function if no write/escape anywhere in caller can modify
+ * that field path. */
+static uint32_t ipo_struct_field_idx(IrModule *m, const Ty *st, const Dcl *fd) {
+    if (!st || st->kind != TY_NOMINAL || !st->as.nominal.decl ||
+        st->as.nominal.decl->kind != DCL_STRUCT)
+        return UINT32_MAX;
+    DclList fs = {0};
+    if (!dcl_fields(m->cx, st->as.nominal.decl, &fs)) return UINT32_MAX;
+    for (uint32_t k = 0; k < fs.count; k++)
+        if (fs.items[k] == fd) return k;
+    return UINT32_MAX;
+}
+
+static bool ipo_extract_path_closure(IrModule *m, const IrFunc *caller, IrValue *v,
+                                     const Dcl *const *path, uint32_t depth, uint32_t len,
+                                     const IrInst *at, IrValue **cl_out, Arena *arena);
+
+/* Check if an initializer function copies parameter *arg_idx_out directly into
+ * field fd (or preserves inner_fd from parameter *arg_idx_out when inner_fd is set). */
+static bool ipo_init_copies_arg_to_field(IrModule *m, const IrFunc *fn, const Dcl *fd,
+                                         const Dcl *inner_fd, bool is_out_self,
+                                         uint32_t *arg_idx_out, Arena *arena) {
+    if (!fn || fn->is_declaration || fn->refused || fn->stage != IR_CANONICAL ||
+        !fn->blocks.count || !fn->sig)
+        return false;
+    const IrBlock *entry = fn->blocks.items[0];
+    if (is_out_self) {
+        if (!entry->params.count || !entry->params.items[0]->is_addr) return false;
+        const IrValue *os = entry->params.items[0];
+        uint32_t vc = fn->value_count;
+        const IrInst *found = NULL;
+        const IrValue *src_p = NULL;
+        for (uint32_t hop = 0; hop < 3u && !found; hop++) {
+            bool *is_os = ONE_NEW_N(arena, bool, vc ? vc : 1);
+            ipo_mark_aliases(fn, os, is_os, true);
+            const IrValue *next_os = NULL;
+            for (uint32_t b = 0; b < fn->blocks.count; b++) {
+                for (const IrInst *ci = fn->blocks.items[b]->first; ci; ci = ci->next) {
+                    if (ci->op == IR_STORE_OP && ci->operand_count == 2u) {
+                        const IrValue *dst = ci->operands[1];
+                        if (is_os[dst->id]) {
+                            IrValue *sv = ipo_peel_callee(ci->operands[0]);
+                            uint32_t fi = ipo_struct_field_idx(m, sv ? sv->ty : NULL, fd);
+                            if (!sv || !sv->def || sv->def->op != IR_STRUCT_OP ||
+                                fi == UINT32_MAX || fi >= sv->def->operand_count || found)
+                                return false;
+                            src_p = ipo_peel_callee(sv->def->operands[fi]);
+                            found = ci;
+                        } else if (dst->def && dst->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                                   dst->def->at.decl == fd && dst->def->operand_count == 1u &&
+                                   is_os[dst->def->operands[0]->id]) {
+                            if (found) return false;
+                            src_p = ipo_peel_callee(ci->operands[0]);
+                            found = ci;
+                        }
+                    } else if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u) {
+                        const IrValue *dst = ci->operands[1];
+                        if (is_os[dst->id]) {
+                            if (found || next_os || !(ci->at.flags & IR_F_INIT)) return false;
+                            const IrValue *cand = ci->operands[0];
+                            while (cand->def && (cand->def->op == IR_BEGIN_ACCESS_OP ||
+                                                 ipo_is_safe_peel_op(cand->def->op)) &&
+                                   cand->def->operand_count >= 1u)
+                                cand = cand->def->operands[0];
+                            if (!cand->def || cand->def->op != IR_ALLOC_STACK_OP) return false;
+                            next_os = cand;
+                        } else if (dst->def && dst->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                                   dst->def->at.decl == fd && dst->def->operand_count == 1u &&
+                                   is_os[dst->def->operands[0]->id]) {
+                            if (found) return false;
+                            src_p = ci->operands[0];
+                            found = ci;
+                        }
+                    }
+                }
+            }
+            if (!found && next_os) os = next_os;
+            else break;
+        }
+        if (!found || !src_p) return false;
+        /* Follow local copy chain back to an entry parameter, checking inner_fd is never written. */
+        for (uint32_t step = 0; step < 8u && src_p; step++) {
+            while (src_p->def && (src_p->def->op == IR_LOAD_OP || src_p->def->op == IR_LOAD_BORROW_OP ||
+                                  src_p->def->op == IR_BEGIN_ACCESS_OP || ipo_is_safe_peel_op(src_p->def->op)) &&
+                   src_p->def->operand_count >= 1u)
+                src_p = src_p->def->operands[0];
+            if (!src_p) return false;
+            if (!src_p->def) {
+                if (src_p->block != entry || src_p->index == 0u) return false;
+                *arg_idx_out = src_p->index;
+                return true;
+            }
+            if (src_p->def->op != IR_ALLOC_STACK_OP) return false;
+            bool *is_loc = ONE_NEW_N(arena, bool, vc ? vc : 1);
+            ipo_mark_aliases(fn, src_p, is_loc, true);
+            const IrInst *loc_init = NULL;
+            const IrValue *next_p = NULL;
+            for (uint32_t b = 0; b < fn->blocks.count; b++) {
+                for (const IrInst *ci = fn->blocks.items[b]->first; ci; ci = ci->next) {
+                    if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u &&
+                        is_loc[ci->operands[1]->id] && (ci->at.flags & IR_F_INIT)) {
+                        if (loc_init) return false;
+                        loc_init = ci;
+                        next_p = ci->operands[0];
+                    } else if (ci->op == IR_STORE_OP && ci->operand_count == 2u &&
+                               is_loc[ci->operands[1]->id]) {
+                        if (loc_init) return false;
+                        loc_init = ci;
+                        next_p = ci->operands[0];
+                    } else if (ci->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                               ci->result_count == 1u && ci->operand_count == 1u &&
+                               is_loc[ci->operands[0]->id]) {
+                        if (inner_fd && ci->at.decl == inner_fd &&
+                            !ipo_field_addr_read_only(fn, ci->results[0], arena))
+                            return false;
+                        if (!inner_fd) return false;
+                    } else {
+                        const IrFunc *vis1[1] = {fn};
+                        for (uint32_t n = 0; n < ci->operand_count; n++) {
+                            if (!is_loc[ci->operands[n]->id]) continue;
+                            if (n == 0 && (ci->op == IR_BEGIN_ACCESS_OP || ci->op == IR_END_ACCESS_OP ||
+                                           ci->op == IR_DEALLOC_STACK_OP || ci->op == IR_DESTROY_ADDR_OP ||
+                                           ci->op == IR_DEBUG_VALUE_OP || ci->op == IR_FIX_LIFETIME_OP ||
+                                           ci->op == IR_STRUCT_EXTRACT_OP))
+                                continue;
+                            if (n == 0 && ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u &&
+                                !is_loc[ci->operands[1]->id])
+                                continue;
+                            if (n == 0 && (ci->op == IR_LOAD_OP || ci->op == IR_LOAD_BORROW_OP) &&
+                                ci->result_count == 1u &&
+                                ipo_whole_struct_val_read_only(fn, ci->results[0], arena))
+                                continue;
+                            if (inner_fd && (ci->op == IR_APPLY_OP || ci->op == IR_TRY_APPLY_OP) &&
+                                !ci->at.subs && !ci->at.sig && n >= 1u && n < ir_own_operands(ci) &&
+                                ci->operands[0]->def && ci->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                                ci->operands[0]->def->at.func &&
+                                ipo_func_preserves_field(m, ci->operands[0]->def->at.func,
+                                                         n - 1u, inner_fd, 1u, vis1, 1u, arena))
+                                continue;
+                            return false;
+                        }
+                    }
+                }
+            }
+            if (!loc_init || !next_p) return false;
+            src_p = next_p;
+        }
+        return false;
+    }
+    /* Direct struct return. */
+    if (fn->sig->result_count != 1u) return false;
+    const IrValue *src_p = NULL;
+    uint32_t rets = 0;
+    for (uint32_t b = 0; b < fn->blocks.count; b++) {
+        for (const IrInst *ci = fn->blocks.items[b]->first; ci; ci = ci->next) {
+            if (ci->op != IR_RETURN_OP || ci->operand_count != 1u) continue;
+            IrValue *rv = ipo_peel_callee(ci->operands[0]);
+            uint32_t fi = ipo_struct_field_idx(m, rv ? rv->ty : NULL, fd);
+            if (!rv || !rv->def || rv->def->op != IR_STRUCT_OP ||
+                fi == UINT32_MAX || fi >= rv->def->operand_count)
+                return false;
+            IrValue *cand = ipo_peel_callee(rv->def->operands[fi]);
+            if (!cand || cand->def || cand->block != entry) return false;
+            if (rets == 0) src_p = cand;
+            else if (src_p != cand) return false;
+            rets++;
+        }
+    }
+    if (!rets || !src_p) return false;
+    *arg_idx_out = src_p->index;
+    return true;
+}
+
+static bool ipo_trace_slot_path_closure(IrModule *m, const IrFunc *caller,
+                                        const IrValue *slot, const Dcl *const *path,
+                                        uint32_t len, const IrInst *at, uint32_t depth,
+                                        IrValue **cl_out, Arena *arena) {
+    if (depth > 8u || !slot || !len || len > 3u || !at) return false;
+    while (slot->def && (slot->def->op == IR_BEGIN_ACCESS_OP ||
+                         ipo_is_safe_peel_op(slot->def->op)) &&
+           slot->def->operand_count >= 1u)
+        slot = slot->def->operands[0];
+    if (slot->def && slot->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+        slot->def->operand_count == 1u && slot->def->at.decl && len < 3u) {
+        const Dcl *ext[3];
+        ext[0] = slot->def->at.decl;
+        for (uint32_t k = 0; k < len; k++) ext[k + 1u] = path[k];
+        return ipo_trace_slot_path_closure(m, caller, slot->def->operands[0], ext,
+                                           len + 1u, at, depth + 1u, cl_out, arena);
+    }
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP) return false;
+
+    /* Find the unique instruction initializing slot or a prefix of path. */
+    uint32_t vc = caller->value_count;
+    bool *is_base = ONE_NEW_N(arena, bool, vc ? vc : 1);
+    ipo_mark_aliases(caller, slot, is_base, true);
+
+    /* Mark alias sets for each field-address prefix slot.path[0..k]. */
+    bool *is_lvl[4] = {is_base, NULL, NULL, NULL};
+    for (uint32_t lvl = 0; lvl < len; lvl++) {
+        bool *arr = ONE_NEW_N(arena, bool, vc ? vc : 1);
+        for (uint32_t b = 0; b < caller->blocks.count; b++) {
+            for (const IrInst *ci = caller->blocks.items[b]->first; ci; ci = ci->next) {
+                if (ci->op == IR_STRUCT_ELEMENT_ADDR_OP && ci->result_count == 1u &&
+                    ci->operand_count == 1u && ci->at.decl == path[lvl] &&
+                    is_lvl[lvl][ci->operands[0]->id])
+                    arr[ci->results[0]->id] = true;
+            }
+        }
+        bool prog = true;
+        while (prog) {
+            prog = false;
+            for (uint32_t b = 0; b < caller->blocks.count; b++) {
+                for (const IrInst *ci = caller->blocks.items[b]->first; ci; ci = ci->next) {
+                    if (ci->result_count != 1u || !ci->operand_count) continue;
+                    if ((ci->op == IR_BEGIN_ACCESS_OP || ipo_is_safe_peel_op(ci->op)) &&
+                        arr[ci->operands[0]->id] && !arr[ci->results[0]->id]) {
+                        arr[ci->results[0]->id] = true;
+                        prog = true;
+                    }
+                }
+            }
+        }
+        is_lvl[lvl + 1u] = arr;
+    }
+
+    const IrInst *init_inst = NULL;
+    uint32_t init_lvl = 0;
+    for (uint32_t b = 0; b < caller->blocks.count; b++) {
+        for (const IrInst *ci = caller->blocks.items[b]->first; ci; ci = ci->next) {
+            if (ci->op == IR_STORE_OP && ci->operand_count == 2u) {
+                const IrValue *dst = ci->operands[1];
+                for (uint32_t lvl = 0; lvl <= len; lvl++) {
+                    if (is_lvl[lvl][dst->id]) {
+                        if (init_inst) return false;
+                        init_inst = ci;
+                        init_lvl = lvl;
+                        break;
+                    }
+                }
+            } else if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u) {
+                const IrValue *dst = ci->operands[1];
+                for (uint32_t lvl = 0; lvl <= len; lvl++) {
+                    if (is_lvl[lvl][dst->id]) {
+                        if (init_inst || !(ci->at.flags & IR_F_INIT)) return false;
+                        init_inst = ci;
+                        init_lvl = lvl;
+                        break;
+                    }
+                }
+            } else {
+                /* Check all uses of any prefix level. */
+                for (uint32_t n = 0; n < ci->operand_count; n++) {
+                    const IrValue *opv = ci->operands[n];
+                    for (uint32_t lvl = 0; lvl <= len; lvl++) {
+                        if (!is_lvl[lvl][opv->id]) continue;
+                        if (n == 0 && (ipo_is_safe_peel_op(ci->op) ||
+                                       ci->op == IR_BEGIN_ACCESS_OP ||
+                                       ci->op == IR_END_ACCESS_OP ||
+                                       ci->op == IR_DEBUG_VALUE_OP ||
+                                       ci->op == IR_FIX_LIFETIME_OP ||
+                                       ci->op == IR_DEALLOC_STACK_OP ||
+                                       ci->op == IR_DESTROY_ADDR_OP ||
+                                       ci->op == IR_STRUCT_EXTRACT_OP))
+                            continue;
+                        if (n == 0 && ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u &&
+                            !is_lvl[lvl][ci->operands[1]->id])
+                            continue;
+                        if (n == 0 && (ci->op == IR_LOAD_OP || ci->op == IR_LOAD_BORROW_OP))
+                            continue;
+                        if (n == 0 && ci->op == IR_STRUCT_ELEMENT_ADDR_OP && lvl < len)
+                            continue;
+                        if ((ci->op == IR_APPLY_OP || ci->op == IR_TRY_APPLY_OP) &&
+                            !ci->at.subs && !ci->at.sig && n >= 1u && n < ir_own_operands(ci) &&
+                            ci->operands[0]->def && ci->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                            ci->operands[0]->def->at.func && ci->operands[0]->def->at.func->sig) {
+                            const IrSig *csig = ci->operands[0]->def->at.func->sig;
+                            const IrSlotTy *sl = ir_arg_slot(csig, n - 1u);
+                            if (sl) {
+                                if (sl->conv == IR_INDIRECT_IN_GUARANTEED || sl->conv == IR_IN_GUARANTEED ||
+                                    sl->conv == IR_IN_OWNED || sl->conv == IR_IN_TRIVIAL)
+                                    continue;
+                                if (sl->conv == IR_INDIRECT_IN && (ci == at || lvl + 1u == len)) {
+                                    if (ci == at) continue;
+                                    const IrFunc *vis1[1] = {caller};
+                                    if (ipo_func_preserves_field(m, ci->operands[0]->def->at.func,
+                                                                 n - 1u, path[lvl], 1u,
+                                                                 vis1, 1u, arena))
+                                        continue;
+                                }
+                                if (n == 1u && ir_sig_first_param(csig) >= 1u &&
+                                    sl->conv == IR_INDIRECT_OUT && !init_inst) {
+                                    init_inst = ci;
+                                    init_lvl = lvl;
+                                    continue;
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    if (!init_inst) return false;
+    if (init_inst->op == IR_STORE_OP) {
+        return ipo_extract_path_closure(m, caller, init_inst->operands[0], path,
+                                        init_lvl, len, init_inst, cl_out, arena);
+    }
+    if (init_inst->op == IR_COPY_ADDR_OP) {
+        return ipo_trace_slot_path_closure(m, caller, init_inst->operands[0],
+                                           path + init_lvl, len - init_lvl,
+                                           init_inst, depth + 1u, cl_out, arena);
+    }
+    if ((init_inst->op == IR_APPLY_OP || init_inst->op == IR_TRY_APPLY_OP) &&
+        init_lvl < len && init_inst->operands[0]->def &&
+        init_inst->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+        init_inst->operands[0]->def->at.func) {
+        uint32_t arg_i = UINT32_MAX;
+        const Dcl *inner_fd = (init_lvl + 1u < len) ? path[init_lvl + 1u] : NULL;
+        if (ipo_init_copies_arg_to_field(m, init_inst->operands[0]->def->at.func,
+                                         path[init_lvl], inner_fd, true, &arg_i, arena) &&
+            1u + arg_i < ir_own_operands(init_inst)) {
+            IrValue *av = init_inst->operands[1u + arg_i];
+            if (av->is_addr)
+                return ipo_trace_slot_path_closure(m, caller, av,
+                                                   path + init_lvl + 1u, len - init_lvl - 1u,
+                                                   init_inst, depth + 1u, cl_out, arena);
+            return ipo_extract_path_closure(m, caller, av, path, init_lvl + 1u, len,
+                                            init_inst, cl_out, arena);
+        }
+    }
+    return false;
+}
+
+static bool ipo_extract_path_closure(IrModule *m, const IrFunc *caller, IrValue *v,
+                                     const Dcl *const *path, uint32_t depth, uint32_t len,
+                                     const IrInst *at, IrValue **cl_out, Arena *arena) {
+    v = ipo_peel_callee(v);
+    if (!v) return false;
+    if (depth == len) {
+        *cl_out = v;
+        return true;
+    }
+    if (!v->def) return false;
+    if (v->def->op == IR_STRUCT_OP) {
+        uint32_t fi = ipo_struct_field_idx(m, v->ty, path[depth]);
+        if (fi == UINT32_MAX || fi >= v->def->operand_count) return false;
+        return ipo_extract_path_closure(m, caller, v->def->operands[fi], path,
+                                        depth + 1u, len, at, cl_out, arena);
+    }
+    if (v->def->op == IR_APPLY_OP && !v->def->at.subs && !v->def->at.sig &&
+        v->def->operand_count >= 2u && v->def->operands[0]->def &&
+        v->def->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+        v->def->operands[0]->def->at.func) {
+        uint32_t arg_i = UINT32_MAX;
+        const Dcl *inner_fd = (depth + 1u < len) ? path[depth + 1u] : NULL;
+        if (ipo_init_copies_arg_to_field(m, v->def->operands[0]->def->at.func,
+                                         path[depth], inner_fd, false, &arg_i, arena) &&
+            1u + arg_i < ir_own_operands(v->def)) {
+            IrValue *av = v->def->operands[1u + arg_i];
+            if (av->is_addr)
+                return ipo_trace_slot_path_closure(m, caller, av,
+                                                   path + depth + 1u, len - depth - 1u,
+                                                   v->def, depth + 1u, cl_out, arena);
+            return ipo_extract_path_closure(m, caller, av, path, depth + 1u, len,
+                                            v->def, cl_out, arena);
+        }
+    }
+    if ((v->def->op == IR_LOAD_OP || v->def->op == IR_LOAD_BORROW_OP) &&
+        v->def->operand_count == 1u) {
+        return ipo_trace_slot_path_closure(m, caller, v->def->operands[0],
+                                           path + depth, len - depth,
+                                           at, depth + 1u, cl_out, arena);
+    }
+    return false;
+}
+
+static bool ipo_devirt_nested_field_calls(IrModule *m, IrFunc *f, Arena *arena) {
+    bool changed = false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (IrInst *ci = f->blocks.items[b]->first; ci; ) {
+            IrInst *nxt = ci->next;
+            if ((ci->op != IR_APPLY_OP && ci->op != IR_TRY_APPLY_OP) ||
+                ci->at.subs || !ci->operand_count) {
+                ci = nxt;
+                continue;
+            }
+            const IrValue *cv = ipo_peel_callee(ci->operands[0]);
+            if (!cv || !cv->def ||
+                (cv->def->op != IR_LOAD_OP && cv->def->op != IR_LOAD_BORROW_OP) ||
+                cv->def->operand_count != 1u) {
+                ci = nxt;
+                continue;
+            }
+            const IrValue *ptr = cv->def->operands[0];
+            const Dcl *rev[3];
+            uint32_t rlen = 0;
+            while (ptr && ptr->def && rlen < 3u) {
+                if (ptr->def->op == IR_BEGIN_ACCESS_OP || ipo_is_safe_peel_op(ptr->def->op)) {
+                    ptr = ptr->def->operand_count ? ptr->def->operands[0] : NULL;
+                } else if (ptr->def->op == IR_STRUCT_ELEMENT_ADDR_OP &&
+                           ptr->def->operand_count == 1u && ptr->def->at.decl) {
+                    rev[rlen++] = ptr->def->at.decl;
+                    ptr = ptr->def->operands[0];
+                } else {
+                    break;
+                }
+            }
+            if (rlen < 2u || !ptr || !ptr->def || ptr->def->op != IR_ALLOC_STACK_OP) {
+                ci = nxt;
+                continue;
+            }
+            const Dcl *path[3];
+            for (uint32_t k = 0; k < rlen; k++) path[k] = rev[rlen - 1u - k];
+            IrValue *cl_val = NULL;
+            if (!ipo_trace_slot_path_closure(m, f, ptr, path, rlen, ci, 0u, &cl_val, arena) ||
+                !cl_val) {
+                ci = nxt;
+                continue;
+            }
+            IrFunc *cl_fn = NULL;
+            IrValue *cap_args[IR_SPEC_MAX_CAPTURES] = {0};
+            uint32_t ncaps = 0;
+            if (!ipo_match_field_closure_arg(m, f, cl_val, &cl_fn, cap_args, &ncaps, arena) ||
+                !cl_fn || ncaps != 0u) {
+                ci = nxt;
+                continue;
+            }
+            if (ipo_rewrite_field_cl_call(m, f, ci, cl_fn, cap_args, 0u, arena))
+                changed = true;
+            ci = nxt;
+        }
+    }
+    if (changed) ir_preds(f);
+    return changed;
+}
+
 static bool ipo_specialize_struct_closures(IrModule *m, IrFunc *caller, Arena *arena) {
     if (!m || !caller || caller->is_declaration || caller->refused || !caller->blocks.count)
         return false;
     const IrBlock *entry = caller->blocks.items[0];
-    bool changed = false;
+    bool changed = ipo_devirt_nested_field_calls(m, caller, arena);
 
     for (uint32_t b = 0; b < caller->blocks.count; b++) {
-        for (IrInst *al = caller->blocks.items[b]->first; al; al = al->next) {
+        const IrBlock *slot_blk = caller->blocks.items[b];
+        for (IrInst *al = slot_blk->first; al; al = al->next) {
             if (al->op != IR_ALLOC_STACK_OP || al->result_count != 1u) continue;
             const IrValue *slot = al->results[0];
             if (!slot->ty || slot->ty->kind != TY_NOMINAL ||
@@ -4169,19 +5742,27 @@ static bool ipo_specialize_struct_closures(IrModule *m, IrFunc *caller, Arena *a
                 const Ty *ft = tl_field_type(m->cx, slot->ty, fd, caller->generics);
                 if (!ft || (ft->kind != TY_LFUNC && ft->kind != TY_FUNC)) continue;
 
-                /* Find unique initializer of slot.fd in caller's entry block. */
+                /* Find unique initializer of slot.fd in slot's own block. */
                 const IrInst *init_inst = NULL;
                 IrFunc *cl_fn = NULL;
                 IrValue *cap_args[IR_SPEC_MAX_CAPTURES] = {0};
                 uint32_t ncaps = 0;
                 bool bad = false;
-                for (const IrInst *ci = entry->first; ci; ci = ci->next) {
+                for (const IrInst *ci = slot_blk->first; ci; ci = ci->next) {
                     if (ci->op == IR_STORE_OP && ci->operand_count == 2u) {
                         const IrValue *dst = ci->operands[1];
                         IrValue *cl_val = NULL;
                         if (is_s[dst->id]) {
                             IrValue *src = ipo_peel_callee(ci->operands[0]);
-                            if (src && src->def && src->def->op == IR_STRUCT_OP &&
+                            if (src && src->def &&
+                                (src->def->op == IR_LOAD_OP || src->def->op == IR_LOAD_BORROW_OP) &&
+                                src->def->operand_count == 1u) {
+                                if (!ipo_trace_slot_field_cl(m, caller, src->def->operands[0], ci,
+                                                             sd, fd, fidx, 0u, &cl_val, arena)) {
+                                    bad = true;
+                                    break;
+                                }
+                            } else if (src && src->def && src->def->op == IR_STRUCT_OP &&
                                 fidx < src->def->operand_count) {
                                 cl_val = src->def->operands[fidx];
                             } else if (src && src->def && src->def->op == IR_APPLY_OP &&
@@ -4213,43 +5794,13 @@ static bool ipo_specialize_struct_closures(IrModule *m, IrFunc *caller, Arena *a
                         init_inst = ci;
                     } else if (ci->op == IR_COPY_ADDR_OP && ci->operand_count == 2u &&
                                is_s[ci->operands[1]->id] && (ci->at.flags & IR_F_INIT)) {
-                        /* Trace copy_addr %src to [init] %slot back to a unique store/init on %src. */
-                        const IrValue *src_slot = ci->operands[0];
                         IrValue *cl_val = NULL;
-                        for (const IrInst *si = entry->first; si && si != ci; si = si->next) {
-                            if (si->op == IR_STORE_OP && si->operand_count == 2u &&
-                                si->operands[1] == src_slot) {
-                                IrValue *sv = ipo_peel_callee(si->operands[0]);
-                                if (sv && sv->def && sv->def->op == IR_STRUCT_OP &&
-                                    fidx < sv->def->operand_count) {
-                                    cl_val = sv->def->operands[fidx];
-                                } else if (sv && sv->def && sv->def->op == IR_APPLY_OP &&
-                                           !sv->def->at.subs && sv->def->operand_count >= 2u &&
-                                           sv->def->operands[0]->def &&
-                                           sv->def->operands[0]->def->op == IR_FUNCTION_REF_OP &&
-                                           sv->def->operands[0]->def->at.func) {
-                                    uint32_t cl_p = UINT32_MAX;
-                                    if (ipo_field_cl_from_init(m, sv->def->operands[0]->def->at.func,
-                                                               sd, fd, fidx, false, &cl_p, arena) &&
-                                        1u + cl_p < sv->def->operand_count) {
-                                        cl_val = sv->def->operands[1u + cl_p];
-                                    }
-                                }
-                            } else if ((si->op == IR_APPLY_OP || si->op == IR_TRY_APPLY_OP) &&
-                                       !si->at.subs && si->operand_count >= 3u &&
-                                       si->operands[1] == src_slot &&
-                                       si->operands[0]->def &&
-                                       si->operands[0]->def->op == IR_FUNCTION_REF_OP &&
-                                       si->operands[0]->def->at.func) {
-                                uint32_t cl_p = UINT32_MAX;
-                                if (ipo_field_cl_from_init(m, si->operands[0]->def->at.func,
-                                                           sd, fd, fidx, true, &cl_p, arena) &&
-                                    1u + cl_p < ir_own_operands(si)) {
-                                    cl_val = si->operands[1u + cl_p];
-                                }
-                            }
+                        if (!ipo_trace_slot_field_cl(m, caller, ci->operands[0], ci,
+                                                     sd, fd, fidx, 0u, &cl_val, arena) ||
+                            !cl_val) {
+                            bad = true;
+                            break;
                         }
-                        if (!cl_val) { bad = true; break; }
                         if (!ipo_match_field_closure_arg(m, caller, cl_val, &cl_fn,
                                                          cap_args, &ncaps, arena)) {
                             bad = true;
@@ -4277,75 +5828,26 @@ static bool ipo_specialize_struct_closures(IrModule *m, IrFunc *caller, Arena *a
                     }
                 }
                 if (bad || !init_inst || !cl_fn) continue;
+                /* Captured values copied from another block must dominate slot_blk. */
+                if (slot_blk != entry) {
+                    bool caps_ok = true;
+                    for (uint32_t c = 0; c < ncaps; c++) {
+                        const IrValue *cap = cap_args[c];
+                        if (cap && cap->def && cap->def->block != entry && cap->def->block != slot_blk)
+                            caps_ok = false;
+                        else if (cap && !cap->def && cap->block != entry && cap->block != slot_blk)
+                            caps_ok = false;
+                    }
+                    if (!caps_ok) continue;
+                }
 
                 /* Verify slot.fd is never overwritten or escaped anywhere else in caller. */
-                const IrFunc *vis[1] = {caller};
-                bool ok = true;
-                for (uint32_t ub = 0; ub < caller->blocks.count && ok; ub++) {
-                    for (const IrInst *ci = caller->blocks.items[ub]->first; ci && ok; ci = ci->next) {
-                        if (ci == init_inst) continue;
-                        for (uint32_t n = 0; n < ci->operand_count; n++) {
-                            if (!is_s[ci->operands[n]->id]) continue;
-                            if (n == 0 && (ipo_is_safe_peel_op(ci->op) ||
-                                           ci->op == IR_BEGIN_ACCESS_OP ||
-                                           ci->op == IR_END_ACCESS_OP ||
-                                           ci->op == IR_DEALLOC_STACK_OP ||
-                                           ci->op == IR_DESTROY_ADDR_OP ||
-                                           ci->op == IR_DEBUG_VALUE_OP ||
-                                           ci->op == IR_FIX_LIFETIME_OP ||
-                                           ci->op == IR_STRUCT_EXTRACT_OP))
-                                continue;
-                            if (n == 0 && ci->op == IR_STRUCT_ELEMENT_ADDR_OP &&
-                                ci->result_count == 1u) {
-                                if (ci->at.decl == fd &&
-                                    !(init_inst->op == IR_STORE_OP &&
-                                      ci == init_inst->operands[1]->def) &&
-                                    !ipo_field_addr_read_only(caller, ci->results[0], arena))
-                                    ok = false;
-                                continue;
-                            }
-                            if (n == 0 && (ci->op == IR_LOAD_OP || ci->op == IR_LOAD_BORROW_OP) &&
-                                ci->result_count == 1u) {
-                                if (!ipo_whole_struct_val_read_only(caller, ci->results[0], arena))
-                                    ok = false;
-                                continue;
-                            }
-                            if ((ci->op == IR_APPLY_OP || ci->op == IR_TRY_APPLY_OP) &&
-                                !ci->at.subs && n >= 1u && n < ir_own_operands(ci)) {
-                                const IrValue *cv = ci->operands[0];
-                                if (!cv || !cv->def || cv->def->op != IR_FUNCTION_REF_OP ||
-                                    !cv->def->at.func ||
-                                    !ipo_func_preserves_field(m, cv->def->at.func, n - 1u,
-                                                              fd, 1u, vis, 1u, arena))
-                                    ok = false;
-                                continue;
-                            }
-                            if (ci->op == IR_PARTIAL_APPLY_OP && !ci->at.subs &&
-                                (ci->at.flags & IR_F_ON_STACK) && n >= 1u &&
-                                ci->operand_count >= 2u && ci->operands[0]->def &&
-                                ci->operands[0]->def->op == IR_FUNCTION_REF_OP &&
-                                ci->operands[0]->def->at.func) {
-                                const IrFunc *pf = ci->operands[0]->def->at.func;
-                                uint32_t ncaps = ci->operand_count - 1u;
-                                if (pf->blocks.count &&
-                                    ncaps <= pf->blocks.items[0]->params.count) {
-                                    uint32_t base = pf->blocks.items[0]->params.count - ncaps;
-                                    if (ipo_func_preserves_field(m, pf, base + (n - 1u), fd, 1u,
-                                                                 vis, 1u, arena))
-                                        continue;
-                                }
-                                ok = false;
-                                continue;
-                            }
-                            ok = false;
-                        }
-                    }
-                }
-                if (!ok) continue;
+                if (!ipo_slot_field_ro_ok(m, caller, is_s, init_inst, fd, arena)) continue;
 
-                /* Ensure init_inst precedes every read/call in entry block. */
+                /* Ensure init_inst precedes every read/call in slot's block. */
                 bool seen_init = false;
-                for (const IrInst *ci = entry->first; ci; ci = ci->next) {
+                bool ok = true;
+                for (const IrInst *ci = slot_blk->first; ci; ci = ci->next) {
                     if (ci == init_inst) { seen_init = true; continue; }
                     if (seen_init) continue;
                     for (uint32_t n = 0; n < ci->operand_count; n++) {
@@ -4593,6 +6095,7 @@ static bool *ipo_compute_loop_blocks(IrFunc *f, Arena *arena) {
     uint32_t bc = f->block_count ? f->block_count : 1;
     bool *in_loop = ONE_NEW_N(arena, bool, bc);
     if (f->blocks.count < 1) return in_loop;
+    ir_preds(f);
     ir_preds(f);
     IrDom *dom = ir_dom(f, arena);
     if (!dom) return in_loop;
@@ -4900,11 +6403,18 @@ static bool ipo_inline_pass(IrModule *m, IrFunc *f, Arena *arena) {
                         if (op->op == IR_PARTIAL_APPLY_OP || op->op == IR_BEGIN_APPLY_OP) break;
                         if (op->op != IR_APPLY_OP) continue;
                         /* A callback wrapper becomes a direct call once
-                         * its parameter is bound to a partial application. */
+                         * its parameter is bound to a partial application
+                         * or a curried protocol witness thunk. */
                         const IrValue *p = op->operands[0];
                         if (p->def || p->index + 1u >= i->operand_count) break;
                         IrValue *arg = ipo_peel_callee(i->operands[p->index + 1u]);
-                        if (!arg || !arg->def || arg->def->op != IR_PARTIAL_APPLY_OP) break;
+                        if (!arg || !arg->def) break;
+                        bool is_curry = arg->def->op == IR_APPLY_OP && arg->def->operand_count == 2 &&
+                                        arg->def->operands[0]->def &&
+                                        arg->def->operands[0]->def->op == IR_FUNCTION_REF_OP &&
+                                        arg->def->operands[0]->def->at.func &&
+                                        arg->def->operands[0]->def->at.func->entry == TL_ENTRY_CURRY;
+                        if (arg->def->op != IR_PARTIAL_APPLY_OP && !is_curry) break;
                     }
                     if (op) continue;
                 }
@@ -6105,6 +7615,980 @@ static bool ipo_fast_string_cmp(IrModule *m, IrFunc *f, Arena *arena) {
     return changed;
 }
 
+/* Recover a concrete value across a direct or indirect call result. Only
+ * accept a fresh result slot with an immediate load, never a later read of
+ * a local that could have been changed by an intervening call. */
+static IrInst *ipo_producer(IrValue *v) {
+    IrInst *i = v ? v->def : NULL;
+    if (!i) return NULL;
+    if (i->op == IR_APPLY_OP && i->result_count == 1) return i;
+    if (i->op != IR_LOAD_OP || !(i->at.flags & (IR_F_TRIVIAL | IR_F_TAKE))) return NULL;
+    IrValue *slot = i->operands[0];
+    IrInst *call = i->prev;
+    if (!call || call->op != IR_APPLY_OP || call->result_count || call->operand_count < 2 ||
+        call->operands[1] != slot || !slot->def || slot->def->op != IR_ALLOC_STACK_OP ||
+        slot->uses != 3) return NULL;
+    return call;
+}
+
+static IrValue *ipo_last_argument(IrInst *call) {
+    IrValue *arg = call->operands[call->operand_count - 1];
+    if (arg->is_addr) {
+        IrInst *st = call->prev;
+        if (!arg->def || arg->def->op != IR_ALLOC_STACK_OP || !st || st->op != IR_STORE_OP ||
+            !(st->at.flags & (IR_F_INIT | IR_F_TRIVIAL)) || st->operands[1] != arg) return NULL;
+        arg = st->operands[0];
+    }
+    return arg->def && arg->def->op == IR_COPY_VALUE_OP ? arg->def->operands[0] : arg;
+}
+
+static const Dcl *ipo_sequence_member(IrModule *m, IrInst *call) {
+    if (!call || call->op != IR_APPLY_OP || call->operand_count < 2 || call->at.sig) return NULL;
+    IrInst *ref = call->operands[0]->def;
+    if (!ref) return NULL;
+    const Dcl *d = NULL;
+    if (ref->op == IR_FUNCTION_REF_OP) {
+        const IrFunc *fn = ref->at.func;
+        if (!fn || fn->is_dynamic_replaceable || fn->context || !fn->sig || fn->sig->async ||
+            (fn->sig->error && !(call->at.flags & IR_F_NOTHROW)) || fn->sig->coro) return NULL;
+        d = fn->decl;
+    } else if (ref->op == IR_WITNESS_METHOD_OP) {
+        d = ref->at.decl;
+        if (!d || !sv_eq_cstr(d->name, "makeIterator") || !d->parent ||
+            !sv_eq_cstr(d->parent->name, "Sequence")) return NULL;
+    }
+    const Dcl *integer = dcl_known(m->cx, DCL_K_INT);
+    return d && integer && d->image && d->image == integer->image &&
+           dcl_module_of(d) == integer->parent ? d : NULL;
+}
+
+static bool ipo_sequence_type(const Ty *t, const Dcl *integer, const char *name) {
+    if (!ty_is(t, TY_NOMINAL) || t->as.nominal.arg_count != 1) return false;
+    const Dcl *d = ty_decl(t);
+    return d && d->parent == integer->parent && sv_eq_cstr(d->name, name) &&
+           ty_decl(t->as.nominal.args[0]) == integer;
+}
+
+/* A fresh iterator over an integer range has no user-defined state. In
+ * particular, do not infer its position just from its type. */
+static IrValue *ipo_erased_range(IrModule *m, IrValue *source, const Dcl *integer) {
+    IrInst *call = ipo_producer(source);
+    const Dcl *d = ipo_sequence_member(m, call);
+    if (!d) return NULL;
+    if (d->kind == DCL_ACCESSOR && d->acc == DCL_GET && sv_eq_cstr(d->name, "lazy")) {
+        source = ipo_last_argument(call);
+        call = ipo_producer(source);
+        d = ipo_sequence_member(m, call);
+    }
+    if (!d || d->kind != DCL_INIT || call->operand_count != 3 ||
+        !(ipo_sequence_type(source->ty, integer, "AnySequence") ||
+          ipo_sequence_type(source->ty, integer, "AnyCollection")) ||
+        dcl_nominal(m->cx, d) != ty_decl(source->ty)) return NULL;
+    IrInst *st = call->prev;
+    if (!st || st->op != IR_STORE_OP || st->operands[1] != call->operands[1] ||
+        !st->operands[1]->def || st->operands[1]->def->op != IR_ALLOC_STACK_OP ||
+        !(st->at.flags & IR_F_TRIVIAL)) return NULL;
+    IrValue *value = st->operands[0];
+    if (ipo_sequence_type(value->ty, integer, "Range")) return value;
+    call = ipo_producer(value);
+    d = ipo_sequence_member(m, call);
+    if (!d || !sv_eq_cstr(d->name, "makeIterator")) return NULL;
+    value = ipo_last_argument(call);
+    return value && ipo_sequence_type(value->ty, integer, "Range") ? value : NULL;
+}
+
+static IrValue *ipo_range_binary(IrB *b, const char *name, const Ty *type, IrValue *lhs, IrValue *rhs) {
+    return irb_builtin(b, name, NULL, type, (IrValue *[]){lhs, rhs}, 2);
+}
+
+/* A window used only to make this iterator may itself walk the whole
+ * sequence or materialize an array. Prove that the setup takes just a
+ * copy of the erased source and one argument, and has no other live outputs. */
+static IrInst *ipo_private_window(IrInst *cut, IrInst *make, IrValue *it,
+                                  IrValue *source, IrValue *argument) {
+    IrInst *first = cut->operands[0]->def;
+    if (!first || first->op != IR_FUNCTION_REF_OP || first->block != make->block ||
+        cut->block != make->block) return NULL;
+    IrInst *local[24];
+    uint32_t used = 0;
+    int64_t external = 0;
+    bool copied = false, selected = false, built = false;
+    for (IrInst *i = first; i != make->block->last; i = i->next) {
+        if (used == sizeof local / sizeof *local) return NULL;
+        if (i == it->def && it->is_addr) continue;
+        switch (i->op) {
+        case IR_FUNCTION_REF_OP: case IR_WITNESS_METHOD_OP:
+        case IR_ALLOC_STACK_OP: case IR_DEALLOC_STACK_OP: case IR_DESTROY_ADDR_OP: break;
+        case IR_COPY_VALUE_OP:
+            if (copied || i->operands[0] != source) return NULL;
+            copied = true;
+            break;
+        case IR_STORE_OP:
+            if (!(i->at.flags & IR_F_INIT)) return NULL;
+            break;
+        case IR_LOAD_OP:
+            if (!(i->at.flags & IR_F_TAKE)) return NULL;
+            break;
+        case IR_APPLY_OP:
+            if (i == cut) selected = true;
+            else if (i == make) built = true;
+            else return NULL;
+            break;
+        default: return NULL;
+        }
+        for (uint32_t a = 0; a < i->operand_count; ++a) {
+            IrValue *v = i->operands[a];
+            if (i->op == IR_COPY_VALUE_OP || (i == cut && v == argument) ||
+                (i == make && it->is_addr && v == it)) continue;
+            uint32_t j = 0;
+            while (j < used && local[j] != v->def) ++j;
+            if (j == used) return NULL;
+            --external;
+        }
+        for (uint32_t r = 0; r < i->result_count; ++r) external += i->results[r]->uses;
+        local[used++] = i;
+    }
+    return copied && selected && built && external == (it->is_addr ? 0 : 2) ? first : NULL;
+}
+
+static IrBlock *ipo_move_window(IrB *b, IrInst *first, IrValue *it, IrInst *end) {
+    IrBlock *slow = irb_block(b);
+    if (it->is_addr) {
+        ipo_detach_inst(it->def);
+        ipo_append_inst(slow, it->def);
+    }
+    while (first) {
+        IrInst *next = first->next;
+        ipo_detach_inst(first);
+        ipo_append_inst(slow, first);
+        first = next;
+    }
+    IrInst *dealloc = it->is_addr ? end->next : NULL;
+    ipo_detach_inst(end);
+    ipo_append_inst(slow, end);
+    if (dealloc) {
+        ipo_detach_inst(dealloc);
+        ipo_append_inst(slow, dealloc);
+    }
+    return slow;
+}
+
+static IrValue *ipo_window_size(IrB *b, IrBlock *slow, IrValue *n, IrValue *lo, IrValue *hi) {
+    const Ty *i64 = lo->ty, *i1 = ty_builtin(b->m->cx, "Int1");
+    /* Unsigned distance also covers ranges wider than the signed maximum.
+     * Clamp the count before moving a bound, using wrapping arithmetic. */
+    IrValue *len = ipo_range_binary(b, "sub_Int64", i64, hi, lo);
+    if (slow) {
+        /* Preserve the library checks on negative counts and extremes
+         * where a distance or a buffer size might overflow. */
+        IrValue *bits = ipo_range_binary(b, "or_Int64", i64, n, len);
+        IrValue *limit = irb_int(b, i64, INT64_MAX / 8 + 1);
+        IrValue *small = ipo_range_binary(b, "cmp_ult_Int64", i1, bits, limit);
+        IrBlock *ready = irb_block(b);
+        irb_cond_br(b, small, ready, slow);
+        irb_at(b, slow);
+        irb_br(b, ready, NULL, 0);
+        irb_at(b, ready);
+    }
+    IrValue *shorter = ipo_range_binary(b, "cmp_ult_Int64", i1, n, len);
+    IrValue *flag = irb_builtin(b, "zext_Int1_Int64", NULL, i64, &shorter, 1);
+    IrValue *mask = ipo_range_binary(b, "sub_Int64", i64, irb_int(b, i64, 0), flag);
+    IrValue *diff = ipo_range_binary(b, "sub_Int64", i64, n, len);
+    IrValue *delta = ipo_range_binary(b, "and_Int64", i64, diff, mask);
+    return ipo_range_binary(b, "add_Int64", i64, len, delta);
+}
+
+/* A local, capture-free predicate can be called directly using its
+ * original indirect argument convention. Require a nonthrowing use even
+ * when a rethrowing method gives the closure an error result. */
+static IrValue *ipo_window_predicate(IrModule *m, IrInst *cut, IrValue *arg,
+                                     const Ty *element, const Dcl **bit) {
+    IrInst *conv = arg->def;
+    if (!conv || conv->op != IR_THIN_TO_THICK_OP || arg->uses != 1) return NULL;
+    IrValue *callee = conv->operands[0];
+    IrInst *ref = callee->def;
+    const IrFunc *fn = ref && ref->op == IR_FUNCTION_REF_OP ? ref->at.func : NULL;
+    if (!fn || fn->context || fn->is_dynamic_replaceable || fn->refused ||
+        !ipo_sync_signature(fn->sig)) return NULL;
+    const IrSig *sig = fn->sig;
+    if (sig->rep != IR_REP_THIN || sig->coro || sig->param_count != 1 ||
+        sig->params[0].ty != element || sig->params[0].conv != IR_INDIRECT_IN_GUARANTEED ||
+        sig->result_count != 1 || sig->results[0].conv != IR_OUT_TRIVIAL ||
+        !dcl_is_known(m->cx, ty_decl(sig->results[0].ty), DCL_K_BOOL) ||
+        (sig->error && (!(cut->at.flags & IR_F_NOTHROW) || ir_sig_error_addr(sig)))) return NULL;
+    const Ty *raw = NULL;
+    if (!ipo_is_swift_scalar_struct(m, sig->results[0].ty, bit, &raw, NULL, NULL, NULL, NULL) ||
+        raw != ty_builtin(m->cx, "Int1")) return NULL;
+    return callee;
+}
+
+static IrValue *ipo_test_element(IrB *b, IrValue *callee, const Dcl *bit, IrValue *element) {
+    IrValue *slot = irb_alloc_stack(b, element->ty, NULL);
+    irb_store(b, element, slot, IR_F_INIT);
+    uint32_t flags = callee->def->at.func->sig->error ? IR_F_NOTHROW : 0;
+    IrValue *result = irb_apply(b, callee, NULL, &slot, 1, flags);
+    irb_dealloc_stack(b, slot);
+    return irb_field(b, result, bit);
+}
+
+/* Dropping a prefix tests through the first failure before the loop body
+ * runs. An eager prefix does the same, then yields the accepted elements. */
+static IrValue *ipo_scan_prefix(IrB *b, IrValue *callee, const Dcl *bit,
+                                const Ty *element, IrValue *lo, IrValue *hi) {
+    IrBlock *scan = irb_block(b), *test = irb_block(b), *advance = irb_block(b), *done = irb_block(b);
+    IrValue *pos = irb_param(b, scan, lo->ty, false, IR_NONE);
+    irb_br(b, scan, &lo, 1);
+    irb_at(b, scan);
+    IrValue *more = ipo_range_binary(b, "cmp_slt_Int64", ty_builtin(b->m->cx, "Int1"), pos, hi);
+    irb_cond_br(b, more, test, done);
+    irb_at(b, test);
+    IrValue *match = ipo_test_element(b, callee, bit, irb_struct(b, element, &pos, 1));
+    irb_cond_br(b, match, advance, done);
+    irb_at(b, advance);
+    IrValue *inc = ipo_range_binary(b, "add_Int64", pos->ty, pos, irb_int(b, pos->ty, 1));
+    irb_br(b, scan, &inc, 1);
+    irb_at(b, done);
+    return pos;
+}
+
+/* Neither an arbitrary erased sequence nor an escaped iterator qualifies. */
+static bool ipo_range_next(IrModule *m, IrFunc *f, IrBlock *head, IrDom **dom, Arena *arena) {
+    IrInst *sw = head->last;
+    if (head->params.count || !sw || sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 ||
+        sw->at.case_count != 2 || sw->at.succ_count != 2) return false;
+    IrInst *dealloc = sw->prev;
+    IrInst *load = dealloc ? dealloc->prev : NULL;
+    IrInst *next = load ? load->prev : NULL;
+    if (!next || next->op != IR_APPLY_OP || next->operand_count != 3 || next->result_count ||
+        load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TRIVIAL) ||
+        dealloc->op != IR_DEALLOC_STACK_OP || sw->operands[0] != load->results[0] ||
+        load->results[0]->uses != 1) return false;
+    IrValue *slot = next->operands[1], *it = next->operands[2];
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP || slot->def != next->prev ||
+        slot->uses != 3 || load->operands[0] != slot || dealloc->operands[0] != slot || !it->def)
+        return false;
+    const Dcl *step = ipo_sequence_member(m, next);
+    const Dcl *integer = dcl_known(m->cx, DCL_K_INT);
+    if (!step || step->kind != DCL_FUNC || !sv_eq_cstr(step->name, "next") ||
+        !ty_is(it->ty, TY_NOMINAL) || dcl_nominal(m->cx, step) != ty_decl(it->ty) ||
+        !ipo_sequence_type(slot->ty, integer, "Optional")) return false;
+    IrBlock *some = sw->at.succs[0].block, *none = sw->at.succs[1].block;
+    if (!sw->at.cases[0].decl || !sw->at.cases[1].decl ||
+        !sv_eq_cstr(sw->at.cases[0].decl->name, "some") ||
+        !sv_eq_cstr(sw->at.cases[1].decl->name, "none") || some->params.count != 1 ||
+        some->params.items[0]->is_addr || ty_decl(some->params.items[0]->ty) != integer ||
+        none->params.count) return false;
+    IrInst *end = none->first;
+    if (end && end->op == IR_BR_OP) end = end->at.succs[0].block->first;
+    if (!end || end->op != (it->is_addr ? IR_DESTROY_ADDR_OP : IR_DESTROY_VALUE_OP) ||
+        end->operands[0] != it || it->uses != (it->is_addr ? 4u : 2u)) return false;
+    IrInst *make = NULL;
+    if (it->is_addr) {
+        if (it->def->op != IR_ALLOC_STACK_OP || !end->next || end->next->op != IR_DEALLOC_STACK_OP ||
+            end->next->operands[0] != it) return false;
+        make = it->def->block->last->prev;
+        if (make && make->op == IR_DEALLOC_STACK_OP) make = make->prev;
+        if (!make || make->operand_count != 3 || make->operands[1] != it) return false;
+    } else {
+        make = ipo_producer(it);
+    }
+    const Dcl *mk = ipo_sequence_member(m, make);
+    if (!mk || mk->kind != DCL_FUNC || !sv_eq_cstr(mk->name, "makeIterator")) return false;
+    IrValue *window = ipo_last_argument(make);
+    IrInst *cut = ipo_producer(window);
+    const Dcl *method = ipo_sequence_member(m, cut);
+    if (!method || method->kind != DCL_FUNC || !ty_is(window->ty, TY_NOMINAL) ||
+        cut->operand_count != (cut->result_count ? 3u : 4u)) return false;
+    bool prefix = sv_eq_cstr(method->name, "prefix"), suffix = sv_eq_cstr(method->name, "suffix");
+    bool drop_first = sv_eq_cstr(method->name, "dropFirst");
+    bool drop_while = sv_eq_cstr(method->name, "drop");
+    if (!prefix && !suffix && !drop_first && !drop_while && !sv_eq_cstr(method->name, "dropLast"))
+        return false;
+    IrValue *arg = cut->operands[cut->operand_count - 2];
+    const Ty *element_ty = some->params.items[0]->ty;
+    if (arg->is_addr || (arg->ty == element_ty && drop_while) || (arg->ty != element_ty && suffix)) return false;
+    IrValue *source = ipo_last_argument(cut);
+    IrValue *range = ipo_erased_range(m, source, integer);
+    if (!range) return false;
+    /* PrefixSequence simply records a limit. Guarding that constant-time
+     * setup costs more than keeping the original initialization. */
+    bool deferred = prefix && sv_eq_cstr(ty_decl(window->ty)->name, "PrefixSequence");
+    IrInst *setup = deferred ? NULL : ipo_private_window(cut, make, it, source, arg);
+    if (!setup && dcl_is_known(m->cx, ty_decl(window->ty), DCL_K_ARRAY)) return false;
+    IrValue *predicate = NULL;
+    const Dcl *bit = NULL;
+    bool lazy_prefix = false;
+    if (arg->ty != element_ty) {
+        if (!setup || (!drop_while && !prefix) || head->first != next->operands[0]->def ||
+            head->first->next != slot->def) return false;
+        const Dcl *owner = dcl_nominal(m->cx, method);
+        if (!owner || (!sv_eq_cstr(owner->name, "AnySequence") &&
+                       !sv_eq_cstr(owner->name, "AnyCollection") &&
+                       !sv_eq_cstr(owner->name, "LazySequenceProtocol"))) return false;
+        predicate = ipo_window_predicate(m, cut, arg, element_ty, &bit);
+        if (!predicate) return false;
+        lazy_prefix = prefix && sv_eq_cstr(owner->name, "LazySequenceProtocol");
+    }
+    if (!*dom) {
+        ir_preds(f);
+        *dom = ir_dom(f, arena);
+    }
+    IrBlock *pre = make->block;
+    if (!*dom || head->preds.count != 2 || pre == head || pre->last->op != IR_BR_OP ||
+        pre->last->at.succs[0].block != head || !ir_dominates(*dom, pre, head)) return false;
+    IrBlock *latch = head->preds.items[head->preds.items[0] == pre ? 1 : 0];
+    if (latch == head || latch->last->op != IR_BR_OP || !ir_dominates(*dom, head, latch)) return false;
+    DclList fields = {0};
+    const Ty *i64 = ty_builtin(m->cx, "Int64"), *i1 = ty_builtin(m->cx, "Int1");
+    const Ty *raw = NULL;
+    const Dcl *word = NULL;
+    if (!(ty_decl(range->ty)->flags & DCL_F_FROZEN) ||
+        !ipo_is_swift_scalar_struct(m, element_ty, &word, &raw, NULL, NULL, NULL, NULL) ||
+        raw != i64 || !dcl_fields(m->cx, ty_decl(range->ty), &fields) || fields.count != 2 ||
+        !sv_eq_cstr(fields.items[0]->name, "lowerBound") ||
+        !sv_eq_cstr(fields.items[1]->name, "upperBound") ||
+        ty_of_member(m->cx, range->ty, fields.items[0], NULL) != element_ty ||
+        ty_of_member(m->cx, range->ty, fields.items[1], NULL) != element_ty) return false;
+
+    IrB b = {.m = m, .f = f, .block = pre, .loc = make->loc};
+    ir_remove(pre->last);
+    ir_remove(sw);
+    ir_remove(dealloc);
+    ir_remove(load);
+    ir_remove(next);
+    ir_remove(slot->def);
+    IrBlock *slow = NULL;
+    if (predicate) {
+        IrInst *before = setup->prev;
+        if (it->is_addr) ir_remove(end->next);
+        ir_remove(end);
+        for (IrInst *i = pre->last, *prev; i && i != before; i = prev) {
+            prev = i->prev;
+            ir_remove(i);
+        }
+        if (it->is_addr) ir_remove(it->def);
+        ir_remove(arg->def);
+    } else if (setup) {
+        slow = ipo_move_window(&b, setup, it, end);
+    }
+    IrValue *lo = irb_field(&b, irb_field(&b, range, fields.items[0]), word);
+    IrValue *hi = irb_field(&b, irb_field(&b, range, fields.items[1]), word);
+    if (!predicate) {
+        IrValue *size = ipo_window_size(&b, slow, irb_field(&b, arg, word), lo, hi);
+        IrValue *bound = drop_first || prefix ? ipo_range_binary(&b, "add_Int64", i64, lo, size)
+                                              : ipo_range_binary(&b, "sub_Int64", i64, hi, size);
+        if (drop_first || suffix) lo = bound;
+        else hi = bound;
+    } else if (!lazy_prefix) {
+        IrValue *stop = ipo_scan_prefix(&b, predicate, bit, element_ty, lo, hi);
+        if (drop_while) lo = stop;
+        else hi = stop;
+    }
+    IrValue *cur = irb_param(&b, head, i64, false, IR_NONE);
+    irb_br(&b, head, &lo, 1);
+    irb_at(&b, head);
+    IrValue *more = ipo_range_binary(&b, "cmp_slt_Int64", i1, cur, hi);
+    IrValue *element = irb_struct(&b, element_ty, &cur, 1);
+    if (lazy_prefix) {
+        /* Test only the element requested by this iteration. */
+        IrBlock *test = irb_block(&b);
+        irb_cond_br(&b, more, test, none);
+        irb_at(&b, test);
+        more = ipo_test_element(&b, predicate, bit, element);
+    }
+    IrSucc edges[] = {{.block = some, .first = 1, .count = 1}, {.block = none, .first = 2}};
+    irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){more, element}, 2,
+             &(IrAttrs){.succs = edges, .succ_count = 2}, NULL, 0);
+    ir_remove(latch->last);
+    irb_at(&b, latch);
+    IrValue *inc = ipo_range_binary(&b, "add_Int64", i64, cur, irb_int(&b, i64, 1));
+    irb_br(&b, head, &inc, 1);
+    if (slow || predicate) {
+        ir_preds(f);
+        *dom = NULL;
+    }
+    return true;
+}
+
+static IrFunc *ipo_get_or_make_malloc(IrModule *m) {
+    static const char *const sym = "malloc";
+    IrFunc *fn = ir_find_func(m, sym);
+    if (fn) return fn;
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    const Ty *word_ty = ty_builtin(m->cx, "Word");
+    if (!raw_ty || !word_ty) return NULL;
+    IrSlotTy param = {.ty = word_ty, .conv = IR_IN_TRIVIAL};
+    IrSlotTy res = {.ty = raw_ty, .conv = IR_OUT_TRIVIAL};
+    IrSig sg = {.rep = IR_REP_THIN, .params = &param, .param_count = 1, .results = &res, .result_count = 1};
+    const IrSig *sig = ir_sig(m->cx, &sg);
+    return sig ? ir_func(m, sym, IR_EXTERNAL, sig, NULL) : NULL;
+}
+
+static IrFunc *ipo_get_or_make_free(IrModule *m) {
+    static const char *const sym = "free";
+    IrFunc *fn = ir_find_func(m, sym);
+    if (fn) return fn;
+    const Ty *raw_ty = ty_builtin(m->cx, "RawPointer");
+    if (!raw_ty) return NULL;
+    IrSlotTy param = {.ty = raw_ty, .conv = IR_IN_TRIVIAL};
+    IrSig sg = {.rep = IR_REP_THIN, .params = &param, .param_count = 1, .results = NULL, .result_count = 0};
+    const IrSig *sig = ir_sig(m->cx, &sg);
+    return sig ? ir_func(m, sym, IR_EXTERNAL, sig, NULL) : NULL;
+}
+
+static IrValue *ipo_unfold_step(IrB *b, IrValue *step_ref, const Ty *opt_ty, IrValue *val) {
+    IrValue *in_slot = irb_alloc_stack(b, val->ty, NULL);
+    IrValue *out_slot = irb_alloc_stack(b, opt_ty, NULL);
+    irb_store(b, val, in_slot, IR_F_TRIVIAL);
+    irb_apply(b, step_ref, NULL, (IrValue *[]){out_slot, in_slot}, 2, 0);
+    IrValue *res = irb_load(b, out_slot, IR_F_TRIVIAL);
+    irb_dealloc_stack(b, out_slot);
+    irb_dealloc_stack(b, in_slot);
+    return res;
+}
+
+/* Return true when a capture-free predicate function has no side effects,
+ * no calls, and no traps (safe to evaluate lazily in a private prefix loop). */
+static bool ipo_pred_is_pure_readonly(const IrFunc *f, const Dcl *integer) {
+    if (!f || f->is_declaration || f->refused || f->is_dynamic_replaceable ||
+        !f->blocks.count || f->blocks.count > 8u)
+        return false;
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            switch (i->op) {
+            case IR_INTEGER_LITERAL_OP:
+            case IR_FLOAT_LITERAL_OP:
+            case IR_METATYPE_OP:
+            case IR_FUNCTION_REF_OP:
+            case IR_GLOBAL_ADDR_OP:
+            case IR_GLOBAL_INIT_ADDR_OP:
+            case IR_STRUCT_OP:
+            case IR_STRUCT_EXTRACT_OP:
+            case IR_STRUCT_ELEMENT_ADDR_OP:
+            case IR_TUPLE_OP:
+            case IR_TUPLE_EXTRACT_OP:
+            case IR_LOAD_OP:
+            case IR_BEGIN_ACCESS_OP:
+            case IR_END_ACCESS_OP:
+            case IR_BUILTIN_OP:
+            case IR_BR_OP:
+            case IR_COND_BR_OP:
+            case IR_RETURN_OP:
+            case IR_DEBUG_VALUE_OP:
+                if (i->op == IR_BEGIN_ACCESS_OP && (IrAccess)i->at.number != IR_ACCESS_READ)
+                    return false;
+                if (i->op == IR_LOAD_OP && !(i->at.flags & IR_F_TRIVIAL)) return false;
+                if (i->op == IR_GLOBAL_INIT_ADDR_OP) {
+                    const IrGlobal *g = i->at.global;
+                    if (!g || g->is_declaration || g->is_tls) return false;
+                }
+                if (i->op == IR_BUILTIN_OP) {
+                    StrView bi = i->at.text;
+                    if (!sv_starts_with_cstr(bi, "cmp_") &&
+                        !sv_starts_with_cstr(bi, "and_") &&
+                        !sv_starts_with_cstr(bi, "or_") &&
+                        !sv_starts_with_cstr(bi, "xor_") &&
+                        !sv_starts_with_cstr(bi, "add_") &&
+                        !sv_starts_with_cstr(bi, "sub_") &&
+                        !sv_starts_with_cstr(bi, "mul_") &&
+                        !sv_starts_with_cstr(bi, "shl_") &&
+                        !sv_starts_with_cstr(bi, "lshr_") &&
+                        !sv_starts_with_cstr(bi, "ashr_") &&
+                        !sv_starts_with_cstr(bi, "trunc") &&
+                        !sv_starts_with_cstr(bi, "sext") &&
+                        !sv_starts_with_cstr(bi, "zext") &&
+                        !sv_starts_with_cstr(bi, "bitcast") &&
+                        !sv_starts_with_cstr(bi, "sadd_with_overflow") &&
+                        !sv_starts_with_cstr(bi, "ssub_with_overflow") &&
+                        !sv_starts_with_cstr(bi, "smul_with_overflow"))
+                        return false;
+                }
+                break;
+            case IR_APPLY_OP: {
+                if (i->operand_count < 1 || !i->operands[0]->def ||
+                    i->operands[0]->def->op != IR_FUNCTION_REF_OP)
+                    return false;
+                const IrFunc *cf = i->operands[0]->def->at.func;
+                if (!cf || !cf->decl || !integer || cf->decl->image != integer->image ||
+                    !cf->sig || cf->sig->error || cf->sig->async || cf->sig->coro)
+                    return false;
+                StrView cn = cf->decl->name;
+                if (!sv_eq_cstr(cn, "<") && !sv_eq_cstr(cn, "<=") &&
+                    !sv_eq_cstr(cn, ">") && !sv_eq_cstr(cn, ">=") &&
+                    !sv_eq_cstr(cn, "==") && !sv_eq_cstr(cn, "!="))
+                    return false;
+                break;
+            }
+            default:
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Match `source` coming from `sequence(first: start, next: step_fn)` (optionally
+ * wrapped in `AnySequence(...)` and/or `.lazy`), where `start` is trivial and
+ * `step_fn` is a capture-free non-throwing thin function. */
+static bool ipo_erased_unfold_first(IrModule *m, IrValue *source, const Dcl *integer,
+                                    IrValue **first_out, IrValue **step_ref_out,
+                                    const Ty **elem_ty_out, const Ty **opt_ty_out) {
+    IrInst *call = ipo_producer(source);
+    const Dcl *d = ipo_sequence_member(m, call);
+    if (!d) return false;
+    if (d->kind == DCL_ACCESSOR && d->acc == DCL_GET && sv_eq_cstr(d->name, "lazy")) {
+        source = ipo_last_argument(call);
+        call = ipo_producer(source);
+        d = ipo_sequence_member(m, call);
+        if (!d) return false;
+    }
+    if (d->kind == DCL_INIT && call->operand_count == 3 &&
+        ipo_sequence_type(source->ty, integer, "AnySequence") &&
+        dcl_nominal(m->cx, d) == ty_decl(source->ty)) {
+        IrInst *st = call->prev;
+        if (!st || st->op != IR_STORE_OP || st->operands[1] != call->operands[1] ||
+            !st->operands[1]->def || st->operands[1]->def->op != IR_ALLOC_STACK_OP)
+            return false;
+        source = st->operands[0];
+        call = ipo_producer(source);
+        d = ipo_sequence_member(m, call);
+        if (!d) return false;
+    }
+    if (d->kind != DCL_FUNC || d->parent != integer->parent ||
+        !sv_eq_cstr(d->name, "sequence") || call->operand_count != 4 ||
+        call->result_count != 0 || call->at.flags)
+        return false;
+    const Ty *seq_ty = source->ty;
+    if (!ty_is(seq_ty, TY_NOMINAL) || seq_ty->as.nominal.arg_count != 2 ||
+        !sv_eq_cstr(ty_decl(seq_ty)->name, "UnfoldSequence"))
+        return false;
+    const Ty *elem_ty = seq_ty->as.nominal.args[0];
+    if (!dcl_is_known(m->cx, ty_decl(elem_ty), DCL_K_INT)) return false;
+    IrValue *first_slot = call->operands[2];
+    IrInst *fst = NULL;
+    for (IrInst *i = call->prev; i; i = i->prev) {
+        if (i->op == IR_STORE_OP && i->operands[1] == first_slot &&
+            (i->at.flags & IR_F_TRIVIAL)) {
+            fst = i;
+            break;
+        }
+    }
+    if (!fst || fst->operands[0]->ty != elem_ty) return false;
+    IrValue *step_thick = call->operands[3];
+    if (!step_thick->def || step_thick->def->op != IR_THIN_TO_THICK_OP ||
+        step_thick->def->operand_count != 1)
+        return false;
+    IrValue *step_ref = step_thick->def->operands[0];
+    if (!step_ref->def || step_ref->def->op != IR_FUNCTION_REF_OP) return false;
+    const IrFunc *sfn = step_ref->def->at.func;
+    if (!sfn || sfn->context || sfn->is_dynamic_replaceable || sfn->refused ||
+        !sfn->sig || sfn->sig->rep != IR_REP_THIN || sfn->sig->coro ||
+        sfn->sig->async || sfn->sig->error || sfn->sig->param_count != 1 ||
+        sfn->sig->result_count != 1 ||
+        sfn->sig->results[0].conv != IR_INDIRECT_OUT ||
+        sfn->sig->params[0].conv != IR_INDIRECT_IN_GUARANTEED ||
+        sfn->sig->params[0].ty != elem_ty)
+        return false;
+    const Ty *opt_ty = sfn->sig->results[0].ty;
+    if (!ipo_sequence_type(opt_ty, integer, "Optional")) return false;
+    *first_out = fst->operands[0];
+    *step_ref_out = step_ref;
+    *elem_ty_out = elem_ty;
+    *opt_ty_out = opt_ty;
+    return true;
+}
+
+/* Unbox `AnySequence(sequence(first:next:))` / `sequence(first:next:)` windows
+ * (prefix, dropFirst, drop(while:), lazy prefix(while:)) so the loop calls
+ * the unfold closure and optional predicate directly without _SequenceBox or
+ * AnyIterator dynamic dispatch. */
+static bool ipo_unfold_next(IrModule *m, IrFunc *f, IrBlock *head, IrDom **dom, Arena *arena) {
+    IrInst *sw = head->last;
+    if (head->params.count || !sw || sw->op != IR_SWITCH_ENUM_OP || sw->operand_count != 1 ||
+        sw->at.case_count != 2 || sw->at.succ_count != 2) return false;
+    IrInst *dealloc = sw->prev;
+    IrInst *load = dealloc ? dealloc->prev : NULL;
+    IrInst *next = load ? load->prev : NULL;
+    if (!next || next->op != IR_APPLY_OP || next->operand_count != 3 || next->result_count ||
+        load->op != IR_LOAD_OP || !(load->at.flags & IR_F_TRIVIAL) ||
+        dealloc->op != IR_DEALLOC_STACK_OP || sw->operands[0] != load->results[0] ||
+        load->results[0]->uses != 1) return false;
+    IrValue *slot = next->operands[1], *it = next->operands[2];
+    if (!slot->def || slot->def->op != IR_ALLOC_STACK_OP || slot->def != next->prev ||
+        slot->uses != 3 || load->operands[0] != slot || dealloc->operands[0] != slot || !it->def)
+        return false;
+    const Dcl *step = ipo_sequence_member(m, next);
+    const Dcl *integer = dcl_known(m->cx, DCL_K_INT);
+    if (!step || step->kind != DCL_FUNC || !sv_eq_cstr(step->name, "next") ||
+        !ty_is(it->ty, TY_NOMINAL) || dcl_nominal(m->cx, step) != ty_decl(it->ty) ||
+        !ipo_sequence_type(slot->ty, integer, "Optional")) return false;
+    IrBlock *some = sw->at.succs[0].block, *none = sw->at.succs[1].block;
+    if (!sw->at.cases[0].decl || !sw->at.cases[1].decl ||
+        !sv_eq_cstr(sw->at.cases[0].decl->name, "some") ||
+        !sv_eq_cstr(sw->at.cases[1].decl->name, "none") || some->params.count != 1 ||
+        some->params.items[0]->is_addr || ty_decl(some->params.items[0]->ty) != integer ||
+        none->params.count) return false;
+    IrInst *end = none->first;
+    if (end && end->op == IR_BR_OP) end = end->at.succs[0].block->first;
+    if (!end || end->op != (it->is_addr ? IR_DESTROY_ADDR_OP : IR_DESTROY_VALUE_OP) ||
+        end->operands[0] != it || it->uses != (it->is_addr ? 4u : 2u)) return false;
+    IrInst *make = NULL;
+    if (it->is_addr) {
+        if (it->def->op != IR_ALLOC_STACK_OP || !end->next || end->next->op != IR_DEALLOC_STACK_OP ||
+            end->next->operands[0] != it) return false;
+        for (make = it->def->block->last->prev; make; make = make->prev) {
+            if (make->op == IR_DEALLOC_STACK_OP || make->op == IR_DESTROY_VALUE_OP ||
+                make->op == IR_DESTROY_ADDR_OP || make->op == IR_DEBUG_VALUE_OP)
+                continue;
+            break;
+        }
+        if (!make || make->operand_count != 3 || make->operands[1] != it) return false;
+    } else {
+        make = ipo_producer(it);
+    }
+    const Dcl *mk = ipo_sequence_member(m, make);
+    if (!mk || mk->kind != DCL_FUNC || !sv_eq_cstr(mk->name, "makeIterator")) return false;
+    IrValue *window = ipo_last_argument(make);
+    IrInst *cut = ipo_producer(window);
+    const Dcl *method = ipo_sequence_member(m, cut);
+    if (!method || method->kind != DCL_FUNC || !ty_is(window->ty, TY_NOMINAL) ||
+        cut->operand_count != (cut->result_count ? 3u : 4u)) return false;
+    bool prefix = sv_eq_cstr(method->name, "prefix");
+    bool drop_first = sv_eq_cstr(method->name, "dropFirst");
+    bool drop_while = sv_eq_cstr(method->name, "drop");
+    bool suffix = sv_eq_cstr(method->name, "suffix");
+    if (!prefix && !drop_first && !drop_while && !suffix) return false;
+    IrValue *arg = cut->operands[cut->operand_count - 2];
+    const Ty *element_ty = some->params.items[0]->ty;
+    if (arg->is_addr || (arg->ty == element_ty && drop_while)) return false;
+    IrValue *source = ipo_last_argument(cut);
+    IrValue *first_val = NULL, *step_ref = NULL;
+    const Ty *elem_ty = NULL, *opt_ty = NULL;
+    if (!ipo_erased_unfold_first(m, source, integer, &first_val, &step_ref, &elem_ty, &opt_ty))
+        return false;
+    if (elem_ty != element_ty) return false;
+    IrInst *setup = ipo_private_window(cut, make, it, source, arg);
+    if (!setup) return false;
+
+    IrValue *predicate = NULL;
+    const Dcl *bit = NULL;
+    bool lazy_prefix = false;
+    if (arg->ty != element_ty) {
+        if ((!drop_while && !prefix) || head->first != next->operands[0]->def ||
+            head->first->next != slot->def) return false;
+        const Dcl *owner = dcl_nominal(m->cx, method);
+        if (!owner || (!sv_eq_cstr(owner->name, "AnySequence") &&
+                       !sv_eq_cstr(owner->name, "Sequence") &&
+                       !sv_eq_cstr(owner->name, "LazySequenceProtocol"))) return false;
+        predicate = ipo_window_predicate(m, cut, arg, element_ty, &bit);
+        if (!predicate) return false;
+        if (!sv_eq_cstr(owner->name, "LazySequenceProtocol") &&
+            !ipo_pred_is_pure_readonly(predicate->def->at.func, integer))
+            return false;
+        lazy_prefix = prefix;
+    }
+    if (!*dom) {
+        ir_preds(f);
+        *dom = ir_dom(f, arena);
+    }
+    IrBlock *pre = make->block;
+    if (!*dom || head->preds.count != 2 || pre == head || pre->last->op != IR_BR_OP ||
+        pre->last->at.succs[0].block != head || !ir_dominates(*dom, pre, head)) return false;
+    IrBlock *latch = head->preds.items[head->preds.items[0] == pre ? 1 : 0];
+    if (latch == head || latch->last->op != IR_BR_OP || !ir_dominates(*dom, head, latch)) return false;
+    const Ty *i64 = ty_builtin(m->cx, "Int64"), *i1 = ty_builtin(m->cx, "Int1");
+    const Ty *raw = NULL;
+    const Dcl *word = NULL;
+    if (!ipo_is_swift_scalar_struct(m, element_ty, &word, &raw, NULL, NULL, NULL, NULL) ||
+        raw != i64 || !i1) return false;
+    const Dcl *some_decl = sw->at.cases[0].decl;
+    const Dcl *none_decl = sw->at.cases[1].decl;
+    if (!some_decl || !none_decl) return false;
+
+    IrValue *arg_count = (arg->ty == element_ty) ? arg : NULL;
+    IrValue *before_inst = setup->prev ? (IrValue *)setup->prev : NULL;
+    /* Tear down old window/iterator setup and loop-header next(). */
+    ir_remove(pre->last);
+    ir_remove(sw);
+    ir_remove(dealloc);
+    ir_remove(load);
+    ir_remove(next);
+    ir_remove(slot->def);
+    if (it->is_addr) ir_remove(end->next);
+    ir_remove(end);
+    for (IrInst *i = pre->last, *prev; i && (IrValue *)i != before_inst; i = prev) {
+        prev = i->prev;
+        if (it->is_addr && i == it->def) continue;
+        ir_remove(i);
+    }
+    if (it->is_addr) ir_remove(it->def);
+    if (predicate) ir_remove(arg->def);
+
+    IrB b = {.m = m, .f = f, .block = pre, .loc = make->loc};
+    if (suffix) {
+        const Ty *raw_ptr_ty = ty_builtin(m->cx, "RawPointer");
+        const Ty *word_ty = ty_builtin(m->cx, "Word");
+        IrFunc *malloc_fn = ipo_get_or_make_malloc(m);
+        IrFunc *free_fn = ipo_get_or_make_free(m);
+        if (!raw_ptr_ty || !word_ty || !malloc_fn || !free_fn) return false;
+        /* Slots in LIFO dealloc order in `none`: rem_slot, start_slot, buf_slot. */
+        IrValue *buf_slot = irb_alloc_stack(&b, raw_ptr_ty, NULL);
+        IrValue *start_slot = irb_alloc_stack(&b, i64, NULL);
+        IrValue *rem_slot = irb_alloc_stack(&b, i64, NULL);
+        IrValue *step_fn = irb_func_ref(&b, step_ref->def->at.func);
+        IrValue *k64 = irb_field(&b, arg, word);
+        IrValue *z64 = irb_int(&b, i64, 0);
+        IrValue *one64 = irb_int(&b, i64, 1);
+        IrValue *eight64 = irb_int(&b, i64, 8);
+        IrValue *max_k = irb_int(&b, i64, (int64_t)(INT64_MAX / 8));
+        IrValue *neg = ipo_range_binary(&b, "cmp_slt_Int64", i1, k64, z64);
+        irb_inst(&b, IR_COND_FAIL_OP, &neg, 1,
+                 &(IrAttrs){.text = sv_from_cstr("Can't take a suffix of negative length")}, NULL, 0);
+        IrValue *is_zero = ipo_range_binary(&b, "cmp_eq_Int64", i1, k64, z64);
+        IrBlock *alloc_bb = irb_block(&b), *fill_hdr = irb_block(&b), *fill_body = irb_block(&b);
+        IrBlock *fill_w0 = irb_block(&b), *fill_wn = irb_block(&b), *fill_step = irb_block(&b);
+        IrBlock *fill_done = irb_block(&b), *set_short = irb_block(&b), *set_full = irb_block(&b);
+        IrBlock *drain_bb = irb_block(&b), *d_w0 = irb_block(&b), *d_wn = irb_block(&b);
+        IrBlock *d_step = irb_block(&b), *free_bb = irb_block(&b);
+        irb_cond_br(&b, is_zero, none, alloc_bb);
+
+        irb_at(&b, alloc_bb);
+        IrValue *ovf = ipo_range_binary(&b, "cmp_sgt_Int64", i1, k64, max_k);
+        irb_inst(&b, IR_COND_FAIL_OP, &ovf, 1,
+                 &(IrAttrs){.text = sv_from_cstr("Suffix length overflows allocation size")}, NULL, 0);
+        IrValue *nbytes = ipo_range_binary(&b, "mul_Int64", i64, k64, eight64);
+        IrValue *nb_w = irb_inst(&b, IR_BUILTIN_OP, &nbytes, 1,
+                                 &(IrAttrs){.text = sv_from_cstr("zextOrBitCast_Int64_Word")}, &word_ty, 1)->results[0];
+        IrValue *mref = irb_func_ref(&b, malloc_fn);
+        IrValue *buf = irb_apply(&b, mref, NULL, &nb_w, 1, 0);
+        irb_store(&b, buf, buf_slot, IR_F_TRIVIAL);
+        IrValue *init_opt = irb_inst(&b, IR_ENUM_OP, &first_val, 1,
+                                     &(IrAttrs){.ty = opt_ty, .decl = some_decl}, NULL, 0)->results[0];
+        IrValue *f_opt = irb_param(&b, fill_hdr, opt_ty, false, IR_NONE);
+        IrValue *f_idx = irb_param(&b, fill_hdr, i64, false, IR_NONE);
+        IrValue *f_tot = irb_param(&b, fill_hdr, i64, false, IR_NONE);
+        irb_br(&b, fill_hdr, (IrValue *[]){init_opt, z64, z64}, 3);
+
+        irb_at(&b, fill_hdr);
+        IrValue *f_val = irb_param(&b, fill_body, element_ty, false, IR_NONE);
+        IrCase fc[] = {{.decl = some_decl}, {.decl = none_decl}};
+        IrSucc fs[] = {{.block = fill_body, .first = 1, .count = 0},
+                       {.block = fill_done, .first = 1, .count = 0}};
+        irb_inst(&b, IR_SWITCH_ENUM_OP, &f_opt, 1,
+                 &(IrAttrs){.cases = fc, .case_count = 2, .succs = fs, .succ_count = 2}, NULL, 0);
+
+        irb_at(&b, fill_body);
+        IrValue *f_off = ipo_range_binary(&b, "mul_Int64", i64, f_idx, eight64);
+        IrValue *f_rp = irb_inst(&b, IR_INDEX_RAW_POINTER_OP,
+                                 (IrValue *[]){buf, f_off}, 2, NULL, NULL, 0)->results[0];
+        IrValue *f_pa = irb_inst(&b, IR_POINTER_TO_ADDRESS_OP, &f_rp, 1,
+                                 &(IrAttrs){.ty = element_ty}, NULL, 0)->results[0];
+        irb_store(&b, f_val, f_pa, IR_F_TRIVIAL);
+        IrValue *f_idx1 = ipo_range_binary(&b, "add_Int64", i64, f_idx, one64);
+        IrValue *f_wrap = ipo_range_binary(&b, "cmp_eq_Int64", i1, f_idx1, k64);
+        IrValue *f_nidx = irb_param(&b, fill_step, i64, false, IR_NONE);
+        irb_cond_br(&b, f_wrap, fill_w0, fill_wn);
+        irb_at(&b, fill_w0);
+        irb_br(&b, fill_step, &z64, 1);
+        irb_at(&b, fill_wn);
+        irb_br(&b, fill_step, &f_idx1, 1);
+        irb_at(&b, fill_step);
+        IrValue *f_tot1 = ipo_range_binary(&b, "add_Int64", i64, f_tot, one64);
+        IrValue *f_nxt = ipo_unfold_step(&b, step_fn, opt_ty, f_val);
+        irb_br(&b, fill_hdr, (IrValue *[]){f_nxt, f_nidx, f_tot1}, 3);
+
+        irb_at(&b, fill_done);
+        IrValue *is_short = ipo_range_binary(&b, "cmp_slt_Int64", i1, f_tot, k64);
+        irb_cond_br(&b, is_short, set_short, set_full);
+        irb_at(&b, set_short);
+        irb_store(&b, f_tot, rem_slot, IR_F_TRIVIAL);
+        irb_store(&b, z64, start_slot, IR_F_TRIVIAL);
+        irb_br(&b, head, NULL, 0);
+        irb_at(&b, set_full);
+        irb_store(&b, k64, rem_slot, IR_F_TRIVIAL);
+        irb_store(&b, f_idx, start_slot, IR_F_TRIVIAL);
+        irb_br(&b, head, NULL, 0);
+
+        irb_at(&b, head);
+        IrValue *rem = irb_load(&b, rem_slot, IR_F_TRIVIAL);
+        IrValue *has = ipo_range_binary(&b, "cmp_sgt_Int64", i1, rem, z64);
+        irb_cond_br(&b, has, drain_bb, free_bb);
+
+        irb_at(&b, free_bb);
+        IrValue *fbuf = irb_load(&b, buf_slot, IR_F_TRIVIAL);
+        IrValue *frref = irb_func_ref(&b, free_fn);
+        irb_apply(&b, frref, NULL, &fbuf, 1, 0);
+        irb_br(&b, none, NULL, 0);
+
+        irb_at(&b, drain_bb);
+        IrValue *dbuf = irb_load(&b, buf_slot, IR_F_TRIVIAL);
+        IrValue *st = irb_load(&b, start_slot, IR_F_TRIVIAL);
+        IrValue *d_off = ipo_range_binary(&b, "mul_Int64", i64, st, eight64);
+        IrValue *d_rp = irb_inst(&b, IR_INDEX_RAW_POINTER_OP,
+                                 (IrValue *[]){dbuf, d_off}, 2, NULL, NULL, 0)->results[0];
+        IrValue *d_pa = irb_inst(&b, IR_POINTER_TO_ADDRESS_OP, &d_rp, 1,
+                                 &(IrAttrs){.ty = element_ty}, NULL, 0)->results[0];
+        IrValue *d_val = irb_load(&b, d_pa, IR_F_TRIVIAL);
+        IrValue *st1 = ipo_range_binary(&b, "add_Int64", i64, st, one64);
+        IrValue *d_wrap = ipo_range_binary(&b, "cmp_eq_Int64", i1, st1, k64);
+        IrValue *d_nst = irb_param(&b, d_step, i64, false, IR_NONE);
+        irb_cond_br(&b, d_wrap, d_w0, d_wn);
+        irb_at(&b, d_w0);
+        irb_br(&b, d_step, &z64, 1);
+        irb_at(&b, d_wn);
+        irb_br(&b, d_step, &st1, 1);
+        irb_at(&b, d_step);
+        irb_store(&b, d_nst, start_slot, IR_F_TRIVIAL);
+        irb_br(&b, some, &d_val, 1);
+
+        ir_remove(latch->last);
+        irb_at(&b, latch);
+        IrValue *lr = irb_load(&b, rem_slot, IR_F_TRIVIAL);
+        IrValue *lm1 = ipo_range_binary(&b, "sub_Int64", i64, lr, one64);
+        irb_store(&b, lm1, rem_slot, IR_F_TRIVIAL);
+        irb_br(&b, head, NULL, 0);
+
+        IrInst *none_term = none->last;
+        if (none_term) {
+            ir_insert_before(none_term, IR_DEALLOC_STACK_OP, &rem_slot, 1, NULL, NULL, 0);
+            ir_insert_before(none_term, IR_DEALLOC_STACK_OP, &start_slot, 1, NULL, NULL, 0);
+            ir_insert_before(none_term, IR_DEALLOC_STACK_OP, &buf_slot, 1, NULL, NULL, 0);
+        }
+        *dom = NULL;
+        return true;
+    }
+
+    IrValue *cur_slot = irb_alloc_stack(&b, element_ty, NULL);
+    /* Materialize a fresh function_ref for step_fn in preheader (safe even if old ref died). */
+    IrValue *step_fn = irb_func_ref(&b, step_ref->def->at.func);
+    IrValue *pred_fn = predicate ? irb_func_ref(&b, predicate->def->at.func) : NULL;
+    IrValue *init_opt = irb_inst(&b, IR_ENUM_OP, &first_val, 1,
+                                 &(IrAttrs){.ty = opt_ty, .decl = some_decl}, NULL, 0)->results[0];
+
+    IrValue *rem_slot = NULL;
+    if (prefix && !lazy_prefix) {
+        IrValue *n64 = irb_field(&b, arg_count, word);
+        IrValue *neg = ipo_range_binary(&b, "cmp_slt_Int64", i1, n64, irb_int(&b, i64, 0));
+        irb_inst(&b, IR_COND_FAIL_OP, &neg, 1,
+                 &(IrAttrs){.text = sv_from_cstr("Can't take a prefix of negative length")}, NULL, 0);
+        rem_slot = irb_alloc_stack(&b, i64, NULL);
+        irb_store(&b, n64, rem_slot, IR_F_TRIVIAL);
+        irb_br(&b, head, &init_opt, 1);
+    } else if (drop_first) {
+        IrValue *n64 = irb_field(&b, arg_count, word);
+        IrValue *neg = ipo_range_binary(&b, "cmp_slt_Int64", i1, n64, irb_int(&b, i64, 0));
+        irb_inst(&b, IR_COND_FAIL_OP, &neg, 1,
+                 &(IrAttrs){.text = sv_from_cstr("Can't drop a negative number of elements")}, NULL, 0);
+        IrBlock *sk_hdr = irb_block(&b), *sk_chk = irb_block(&b), *sk_adv = irb_block(&b);
+        IrValue *sk_opt = irb_param(&b, sk_hdr, opt_ty, false, IR_NONE);
+        IrValue *sk_rem = irb_param(&b, sk_hdr, i64, false, IR_NONE);
+        irb_br(&b, sk_hdr, (IrValue *[]){init_opt, n64}, 2);
+
+        irb_at(&b, sk_hdr);
+        IrValue *has_rem = ipo_range_binary(&b, "cmp_sgt_Int64", i1, sk_rem, irb_int(&b, i64, 0));
+        IrSucc sk_e[] = {{.block = sk_chk, .first = 1, .count = 0}, {.block = head, .first = 1, .count = 1}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){has_rem, sk_opt}, 2,
+                 &(IrAttrs){.succs = sk_e, .succ_count = 2}, NULL, 0);
+
+        irb_at(&b, sk_chk);
+        IrValue *sk_val = irb_param(&b, sk_adv, element_ty, false, IR_NONE);
+        IrValue *none_opt = irb_inst(&b, IR_ENUM_OP, NULL, 0,
+                                     &(IrAttrs){.ty = opt_ty, .decl = none_decl}, NULL, 0)->results[0];
+        IrCase sk_c[] = {{.decl = some_decl}, {.decl = none_decl}};
+        IrSucc sk_s[] = {{.block = sk_adv, .first = 1, .count = 0}, {.block = head, .first = 1, .count = 1}};
+        irb_inst(&b, IR_SWITCH_ENUM_OP, (IrValue *[]){sk_opt, none_opt}, 2,
+                 &(IrAttrs){.cases = sk_c, .case_count = 2, .succs = sk_s, .succ_count = 2}, NULL, 0);
+
+        irb_at(&b, sk_adv);
+        IrValue *nxt = ipo_unfold_step(&b, step_fn, opt_ty, sk_val);
+        IrValue *rm1 = ipo_range_binary(&b, "sub_Int64", i64, sk_rem, irb_int(&b, i64, 1));
+        irb_br(&b, sk_hdr, (IrValue *[]){nxt, rm1}, 2);
+    } else if (drop_while) {
+        IrBlock *sk_hdr = irb_block(&b), *sk_tst = irb_block(&b), *sk_adv = irb_block(&b);
+        IrValue *sk_opt = irb_param(&b, sk_hdr, opt_ty, false, IR_NONE);
+        IrValue *sk_val = irb_param(&b, sk_tst, element_ty, false, IR_NONE);
+        irb_br(&b, sk_hdr, &init_opt, 1);
+
+        irb_at(&b, sk_hdr);
+        IrValue *none_opt = irb_inst(&b, IR_ENUM_OP, NULL, 0,
+                                     &(IrAttrs){.ty = opt_ty, .decl = none_decl}, NULL, 0)->results[0];
+        IrCase sk_c[] = {{.decl = some_decl}, {.decl = none_decl}};
+        IrSucc sk_s[] = {{.block = sk_tst, .first = 1, .count = 0}, {.block = head, .first = 1, .count = 1}};
+        irb_inst(&b, IR_SWITCH_ENUM_OP, (IrValue *[]){sk_opt, none_opt}, 2,
+                 &(IrAttrs){.cases = sk_c, .case_count = 2, .succs = sk_s, .succ_count = 2}, NULL, 0);
+
+        irb_at(&b, sk_tst);
+        IrValue *keep = ipo_test_element(&b, pred_fn, bit, sk_val);
+        IrSucc t_e[] = {{.block = sk_adv, .first = 1, .count = 0}, {.block = head, .first = 1, .count = 1}};
+        irb_inst(&b, IR_COND_BR_OP, (IrValue *[]){keep, sk_opt}, 2,
+                 &(IrAttrs){.succs = t_e, .succ_count = 2}, NULL, 0);
+
+        irb_at(&b, sk_adv);
+        IrValue *nxt = ipo_unfold_step(&b, step_fn, opt_ty, sk_val);
+        irb_br(&b, sk_hdr, &nxt, 1);
+    } else {
+        /* lazy prefix(while:) */
+        irb_br(&b, head, &init_opt, 1);
+    }
+
+    IrValue *cur_opt = irb_param(&b, head, opt_ty, false, IR_NONE);
+    irb_at(&b, head);
+    IrBlock *yield_bb = irb_block(&b);
+    IrValue *y_val = irb_param(&b, yield_bb, element_ty, false, IR_NONE);
+    if (rem_slot) {
+        IrBlock *chk_opt = irb_block(&b);
+        IrValue *rem = irb_load(&b, rem_slot, IR_F_TRIVIAL);
+        IrValue *pos = ipo_range_binary(&b, "cmp_sgt_Int64", i1, rem, irb_int(&b, i64, 0));
+        irb_cond_br(&b, pos, chk_opt, none);
+        irb_at(&b, chk_opt);
+        IrCase hc[] = {{.decl = some_decl}, {.decl = none_decl}};
+        IrSucc hs[] = {{.block = yield_bb, .first = 1, .count = 0}, {.block = none, .first = 1, .count = 0}};
+        irb_inst(&b, IR_SWITCH_ENUM_OP, &cur_opt, 1,
+                 &(IrAttrs){.cases = hc, .case_count = 2, .succs = hs, .succ_count = 2}, NULL, 0);
+    } else {
+        IrCase hc[] = {{.decl = some_decl}, {.decl = none_decl}};
+        IrSucc hs[] = {{.block = yield_bb, .first = 1, .count = 0}, {.block = none, .first = 1, .count = 0}};
+        irb_inst(&b, IR_SWITCH_ENUM_OP, &cur_opt, 1,
+                 &(IrAttrs){.cases = hc, .case_count = 2, .succs = hs, .succ_count = 2}, NULL, 0);
+    }
+
+    irb_at(&b, yield_bb);
+    if (lazy_prefix) {
+        IrBlock *go_bb = irb_block(&b);
+        IrValue *ok = ipo_test_element(&b, pred_fn, bit, y_val);
+        irb_cond_br(&b, ok, go_bb, none);
+        irb_at(&b, go_bb);
+        irb_store(&b, y_val, cur_slot, IR_F_TRIVIAL);
+        irb_br(&b, some, &y_val, 1);
+    } else {
+        irb_store(&b, y_val, cur_slot, IR_F_TRIVIAL);
+        irb_br(&b, some, &y_val, 1);
+    }
+
+    ir_remove(latch->last);
+    irb_at(&b, latch);
+    if (rem_slot) {
+        IrValue *rem = irb_load(&b, rem_slot, IR_F_TRIVIAL);
+        IrValue *rm1 = ipo_range_binary(&b, "sub_Int64", i64, rem, irb_int(&b, i64, 1));
+        irb_store(&b, rm1, rem_slot, IR_F_TRIVIAL);
+    }
+    IrValue *prev_val = irb_load(&b, cur_slot, IR_F_TRIVIAL);
+    IrValue *nxt = ipo_unfold_step(&b, step_fn, opt_ty, prev_val);
+    irb_br(&b, head, &nxt, 1);
+
+    /* Deallocate rem_slot then cur_slot in LIFO order on exit in `none`. */
+    IrInst *none_term = none->last;
+    if (none_term) {
+        if (rem_slot)
+            ir_insert_before(none_term, IR_DEALLOC_STACK_OP, &rem_slot, 1, NULL, NULL, 0);
+        ir_insert_before(none_term, IR_DEALLOC_STACK_OP, &cur_slot, 1, NULL, NULL, 0);
+    }
+
+    ir_preds(f);
+    *dom = NULL;
+    return true;
+}
+
 /* Discover concrete edges before the inliner starts changing the call graph.
  * Each new body goes to the module worklist, including bodies built for a
  * closure capture or a generic method used as a witness. */
@@ -6113,6 +8597,15 @@ bool ir_opt_ipo_discover(IrModule *m, IrFunc *f, Arena *arena) {
         return true;
     IpoScan sc = ipo_scan_func(f);
     if (!sc.has_apply && !sc.has_try_apply && !sc.has_apply_subs && !sc.has_witness_method) return true;
+    if (m->opt_high_level && !ipo_is_size(m) && ir_opt_module_mode(m->cx) && !ipo_keep_scopes(m) &&
+        !f->generics && !f->spec_origin && !f->inlinable_ext && !f->template_helper &&
+        !f->sig->async && !f->sig->coro) {
+        IrDom *dom = NULL;
+        for (uint32_t k = 0; k < f->blocks.count; ++k) {
+            if (!ipo_range_next(m, f, f->blocks.items[k], &dom, arena))
+                (void)ipo_unfold_next(m, f, f->blocks.items[k], &dom, arena);
+        }
+    }
     if (sc.has_witness_method && ipo_devirt_witnesses(m, f, arena)) sc = ipo_scan_func(f);
     if (sc.has_apply_subs) (void)ipo_specialize_generics(m, f, arena, true);
     if (sc.has_init_exist) (void)ipo_specialize_existentials(m, f, arena);
@@ -6137,6 +8630,12 @@ bool ir_opt_ipo_func(IrModule *m, IrFunc *f, Arena *arena) {
         if (sc.has_witness_method && !round) c |= ipo_guard_witnesses(m, f, arena);
         if (sc.has_witness_method) c |= ipo_devirt_witnesses(m, f, arena);
         if (sc.has_apply || sc.has_try_apply) c |= ipo_devirt_closures(m, f, arena);
+        if (sc.has_apply || sc.has_try_apply) {
+            if (ipo_uncurry_witness_calls(m, f, arena)) {
+                c = true;
+                sc.has_witness_method = true;
+            }
+        }
         if (sc.has_apply_subs) c |= ipo_specialize_generics(m, f, arena, false);
         if (sc.has_apply && sc.has_init_exist) c |= ipo_specialize_existentials(m, f, arena);
         if (sc.has_apply || sc.has_try_apply) c |= ipo_specialize_closures(m, f, arena);
@@ -6146,8 +8645,14 @@ bool ir_opt_ipo_func(IrModule *m, IrFunc *f, Arena *arena) {
         if (c) {
             IpoScan sc2 = ipo_scan_func(f);
             if (sc2.has_class_method) c |= ipo_devirt_classes(m, f, arena);
-            if (sc2.has_witness_method) c |= ipo_devirt_witnesses(m, f, arena);
             if (sc2.has_apply || sc2.has_try_apply) c |= ipo_devirt_closures(m, f, arena);
+            if (sc2.has_apply || sc2.has_try_apply) {
+                if (ipo_uncurry_witness_calls(m, f, arena)) {
+                    c = true;
+                    sc2.has_witness_method = true;
+                }
+            }
+            if (sc2.has_witness_method) c |= ipo_devirt_witnesses(m, f, arena);
             if (sc2.has_apply) c |= ipo_fso_pass(m, f, arena);
         } else if (sc.has_apply) {
             c |= ipo_fso_pass(m, f, arena);
@@ -6175,6 +8680,628 @@ static void ipo_live_edge(IpoLive *live, const IrFunc *f) {
     live->queue[live->count++] = f;
 }
 
+/* ---- Pass 9: Pure Constant-Return Function Folding ----
+ * Evaluates side-effect-free, zero-argument, module-internal canonical
+ * functions that return a constant scalar integer (or single-field wrapper
+ * struct such as Swift.Int / Swift.Bool) within a tight step budget, then
+ * replaces direct calls with the folded constant and simplifies callers. */
+
+typedef struct IpoEvalVal {
+    uint64_t v0, v1;
+    bool k0, k1;
+} IpoEvalVal;
+
+static bool ipo_eval_pure_const_func(const IrFunc *f, Arena *arena,
+                                     uint64_t *val_out, const Ty **field_ty_out,
+                                     const Ty **ret_ty_out, bool *is_wrapped_out) {
+    if (!f || f->is_declaration || f->refused || f->inlinable_ext ||
+        f->is_dynamic_replaceable || f->stage != IR_CANONICAL ||
+        !f->blocks.count || f->blocks.count > 32u || !f->value_count ||
+        f->value_count > 1024u || !f->sig)
+        return false;
+    if (f->linkage != IR_HIDDEN && f->linkage != IR_PRIVATE && f->linkage != IR_SHARED)
+        return false;
+    const IrSig *sig = f->sig;
+    if (sig->param_count != 0 || sig->result_count != 1 || sig->error ||
+        sig->async || sig->coro != IR_CORO_NONE || sig->rep != IR_REP_THIN ||
+        sig->results[0].conv != IR_OUT_TRIVIAL)
+        return false;
+
+    const Ty *ret_ty = sig->results[0].ty;
+    const Ty *fld_ty = NULL;
+    bool wrapped = false;
+    if (ret_ty && ret_ty->kind == TY_BUILTIN &&
+        (sv_eq_cstr(ret_ty->as.builtin, "Int64") ||
+         sv_eq_cstr(ret_ty->as.builtin, "Int32") ||
+         sv_eq_cstr(ret_ty->as.builtin, "Int1") ||
+         sv_eq_cstr(ret_ty->as.builtin, "Word"))) {
+        fld_ty = ret_ty;
+    } else if (ret_ty && ty_is(ret_ty, TY_NOMINAL) &&
+               ty_decl(ret_ty) && (ty_decl(ret_ty)->flags & DCL_F_FROZEN)) {
+        DclList fields = {0};
+        if (!dcl_fields(f->module->cx, ty_decl(ret_ty), &fields) || fields.count != 1)
+            return false;
+        const Ty *ft = ty_of_member(f->module->cx, ret_ty, fields.items[0], NULL);
+        if (!ft || ft->kind != TY_BUILTIN ||
+            (!sv_eq_cstr(ft->as.builtin, "Int64") &&
+             !sv_eq_cstr(ft->as.builtin, "Int32") &&
+             !sv_eq_cstr(ft->as.builtin, "Int1") &&
+             !sv_eq_cstr(ft->as.builtin, "Word")))
+            return false;
+        fld_ty = ft;
+        wrapped = true;
+    } else {
+        return false;
+    }
+
+    IpoEvalVal *vals = ONE_NEW_N(arena, IpoEvalVal, f->value_count);
+    uint32_t *slot_of = ONE_NEW_N(arena, uint32_t, f->value_count);
+    for (uint32_t vi = 0; vi < f->value_count; vi++) slot_of[vi] = vi;
+    IrBlock *bb = f->blocks.items[0];
+    if (bb->params.count != 0) return false;
+    uint32_t steps = 0;
+
+    while (bb && steps < 512u) {
+        for (const IrInst *i = bb->first; i; i = i->next) {
+            if (++steps > 512u) return false;
+            switch (i->op) {
+            case IR_DEBUG_VALUE_OP:
+            case IR_FIX_LIFETIME_OP:
+            case IR_DEALLOC_STACK_OP:
+            case IR_END_ACCESS_OP:
+                break;
+            case IR_ALLOC_STACK_OP:
+                if (i->result_count != 1 || i->results[0]->id >= f->value_count) return false;
+                slot_of[i->results[0]->id] = i->results[0]->id;
+                vals[i->results[0]->id] = (IpoEvalVal){0};
+                break;
+            case IR_BEGIN_ACCESS_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                slot_of[i->results[0]->id] = slot_of[i->operands[0]->id];
+                break;
+            case IR_STORE_OP:
+                if (i->operand_count != 2 ||
+                    i->operands[0]->id >= f->value_count || i->operands[1]->id >= f->value_count)
+                    return false;
+                if (!(i->at.flags & (IR_F_TRIVIAL | IR_F_INIT))) return false;
+                vals[slot_of[i->operands[1]->id]] = vals[i->operands[0]->id];
+                break;
+            case IR_LOAD_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                if (!(i->at.flags & IR_F_TRIVIAL)) return false;
+                vals[i->results[0]->id] = vals[slot_of[i->operands[0]->id]];
+                break;
+            case IR_INTEGER_LITERAL_OP: {
+                if (i->result_count != 1 || i->results[0]->id >= f->value_count) return false;
+                char buf[64];
+                if (!i->at.text.ptr || i->at.text.len == 0 || i->at.text.len >= sizeof buf)
+                    return false;
+                memcpy(buf, i->at.text.ptr, i->at.text.len);
+                buf[i->at.text.len] = '\0';
+                char *endp = NULL;
+                unsigned long long u = (buf[0] == '-')
+                    ? (unsigned long long)strtoll(buf, &endp, 10)
+                    : strtoull(buf, &endp, 10);
+                if (!endp || *endp != '\0') return false;
+                vals[i->results[0]->id] = (IpoEvalVal){.v0 = (uint64_t)u, .k0 = true};
+                break;
+            }
+            case IR_STRUCT_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                vals[i->results[0]->id] = vals[i->operands[0]->id];
+                break;
+            case IR_STRUCT_EXTRACT_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                vals[i->results[0]->id] = vals[i->operands[0]->id];
+                break;
+            case IR_TUPLE_EXTRACT_OP: {
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                const IpoEvalVal *tv = &vals[i->operands[0]->id];
+                if (i->at.index == 0)
+                    vals[i->results[0]->id] = (IpoEvalVal){.v0 = tv->v0, .k0 = tv->k0};
+                else if (i->at.index == 1)
+                    vals[i->results[0]->id] = (IpoEvalVal){.v0 = tv->v1, .k0 = tv->k1};
+                else
+                    return false;
+                break;
+            }
+            case IR_COPY_VALUE_OP:
+            case IR_MOVE_VALUE_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                vals[i->results[0]->id] = vals[i->operands[0]->id];
+                break;
+            case IR_BUILTIN_OP: {
+                if (i->result_count != 1 || i->results[0]->id >= f->value_count) return false;
+                StrView nm = i->at.text;
+                if (i->operand_count == 2) {
+                    if (i->operands[0]->id >= f->value_count || i->operands[1]->id >= f->value_count)
+                        return false;
+                    const IpoEvalVal *a = &vals[i->operands[0]->id];
+                    const IpoEvalVal *b = &vals[i->operands[1]->id];
+                    if (!a->k0 || !b->k0) return false;
+                    uint64_t r = 0;
+                    if (sv_eq_cstr(nm, "add_Int64") || sv_eq_cstr(nm, "add_Word")) r = a->v0 + b->v0;
+                    else if (sv_eq_cstr(nm, "sub_Int64") || sv_eq_cstr(nm, "sub_Word")) r = a->v0 - b->v0;
+                    else if (sv_eq_cstr(nm, "mul_Int64") || sv_eq_cstr(nm, "mul_Word")) r = a->v0 * b->v0;
+                    else if (sv_eq_cstr(nm, "and_Int64") || sv_eq_cstr(nm, "and_Word")) r = a->v0 & b->v0;
+                    else if (sv_eq_cstr(nm, "or_Int64") || sv_eq_cstr(nm, "or_Word")) r = a->v0 | b->v0;
+                    else if (sv_eq_cstr(nm, "xor_Int64") || sv_eq_cstr(nm, "xor_Word")) r = a->v0 ^ b->v0;
+                    else if (sv_eq_cstr(nm, "and_Int1")) r = (a->v0 & b->v0) & 1u;
+                    else if (sv_eq_cstr(nm, "or_Int1")) r = (a->v0 | b->v0) & 1u;
+                    else if (sv_eq_cstr(nm, "xor_Int1")) r = (a->v0 ^ b->v0) & 1u;
+                    else if (sv_eq_cstr(nm, "cmp_eq_Int64")) r = (a->v0 == b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ne_Int64")) r = (a->v0 != b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_slt_Int64")) r = ((int64_t)a->v0 < (int64_t)b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_sle_Int64")) r = ((int64_t)a->v0 <= (int64_t)b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_sgt_Int64")) r = ((int64_t)a->v0 > (int64_t)b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_sge_Int64")) r = ((int64_t)a->v0 >= (int64_t)b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ult_Int64")) r = (a->v0 < b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ule_Int64")) r = (a->v0 <= b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ugt_Int64")) r = (a->v0 > b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_uge_Int64")) r = (a->v0 >= b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_eq_Word")) r = (a->v0 == b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ne_Word")) r = (a->v0 != b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ult_Word")) r = (a->v0 < b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ule_Word")) r = (a->v0 <= b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_ugt_Word")) r = (a->v0 > b->v0);
+                    else if (sv_eq_cstr(nm, "cmp_uge_Word")) r = (a->v0 >= b->v0);
+                    else return false;
+                    vals[i->results[0]->id] = (IpoEvalVal){.v0 = r, .k0 = true};
+                } else if (i->operand_count == 1) {
+                    if (i->operands[0]->id >= f->value_count) return false;
+                    const IpoEvalVal *a = &vals[i->operands[0]->id];
+                    if (!a->k0) return false;
+                    if (sv_eq_cstr(nm, "zextOrBitCast_Word_Int64") ||
+                        sv_eq_cstr(nm, "truncOrBitCast_Int64_Word") ||
+                        sv_eq_cstr(nm, "sext_Int1_Int64") ||
+                        sv_eq_cstr(nm, "zext_Int1_Int64")) {
+                        uint64_t r = sv_eq_cstr(nm, "zext_Int1_Int64") ? (a->v0 & 1u)
+                                   : sv_eq_cstr(nm, "sext_Int1_Int64") ? ((a->v0 & 1u) ? ~0ULL : 0ULL)
+                                   : a->v0;
+                        vals[i->results[0]->id] = (IpoEvalVal){.v0 = r, .k0 = true};
+                    } else {
+                        return false;
+                    }
+                } else if (i->operand_count == 3) {
+                    if (i->operands[0]->id >= f->value_count ||
+                        i->operands[1]->id >= f->value_count ||
+                        i->operands[2]->id >= f->value_count)
+                        return false;
+                    const IpoEvalVal *a = &vals[i->operands[0]->id];
+                    const IpoEvalVal *b = &vals[i->operands[1]->id];
+                    const IpoEvalVal *c = &vals[i->operands[2]->id];
+                    if (!a->k0 || !b->k0 || !c->k0) return false;
+                    int64_t res = 0;
+                    bool ovf = false;
+                    if (sv_eq_cstr(nm, "sadd_with_overflow_Int64")) {
+                        ovf = __builtin_add_overflow((int64_t)a->v0, (int64_t)b->v0, &res);
+                        if (c->v0 & 1u) ovf = true;
+                    } else if (sv_eq_cstr(nm, "ssub_with_overflow_Int64")) {
+                        ovf = __builtin_sub_overflow((int64_t)a->v0, (int64_t)b->v0, &res);
+                        if (c->v0 & 1u) ovf = true;
+                    } else if (sv_eq_cstr(nm, "smul_with_overflow_Int64")) {
+                        ovf = __builtin_mul_overflow((int64_t)a->v0, (int64_t)b->v0, &res);
+                        if (c->v0 & 1u) ovf = true;
+                    } else {
+                        return false;
+                    }
+                    vals[i->results[0]->id] = (IpoEvalVal){
+                        .v0 = (uint64_t)res, .v1 = ovf ? 1u : 0u, .k0 = true, .k1 = true
+                    };
+                } else {
+                    return false;
+                }
+                break;
+            }
+            case IR_COND_FAIL_OP:
+                if (i->operand_count != 1 || i->operands[0]->id >= f->value_count) return false;
+                if (!vals[i->operands[0]->id].k0 || (vals[i->operands[0]->id].v0 & 1u))
+                    return false;
+                break;
+            case IR_RETURN_OP: {
+                if (i->operand_count != 1 || i->operands[0]->id >= f->value_count) return false;
+                const IpoEvalVal *rv = &vals[i->operands[0]->id];
+                if (!rv->k0) return false;
+                *val_out = rv->v0;
+                *field_ty_out = fld_ty;
+                *ret_ty_out = ret_ty;
+                *is_wrapped_out = wrapped;
+                return true;
+            }
+            case IR_BR_OP: {
+                if (i->at.succ_count != 1) return false;
+                IrBlock *dst = i->at.succs[0].block;
+                uint32_t cnt = i->at.succs[0].count;
+                if (!dst || cnt != dst->params.count) return false;
+                IpoEvalVal tmp[16];
+                if (cnt > 16u) return false;
+                for (uint32_t k = 0; k < cnt; k++) {
+                    IrValue *av = i->operands[i->at.succs[0].first + k];
+                    if (av->id >= f->value_count) return false;
+                    tmp[k] = vals[av->id];
+                }
+                for (uint32_t k = 0; k < cnt; k++) {
+                    if (dst->params.items[k]->id >= f->value_count) return false;
+                    vals[dst->params.items[k]->id] = tmp[k];
+                }
+                bb = dst;
+                goto next_block;
+            }
+            case IR_COND_BR_OP: {
+                if (i->at.succ_count != 2 || i->operand_count < 1 ||
+                    i->operands[0]->id >= f->value_count)
+                    return false;
+                const IpoEvalVal *cv = &vals[i->operands[0]->id];
+                if (!cv->k0) return false;
+                uint32_t taken = (cv->v0 & 1u) ? 0u : 1u;
+                IrBlock *dst = i->at.succs[taken].block;
+                uint32_t cnt = i->at.succs[taken].count;
+                if (!dst || cnt != dst->params.count || cnt > 16u) return false;
+                IpoEvalVal tmp[16];
+                for (uint32_t k = 0; k < cnt; k++) {
+                    IrValue *av = i->operands[i->at.succs[taken].first + k];
+                    if (av->id >= f->value_count) return false;
+                    tmp[k] = vals[av->id];
+                }
+                for (uint32_t k = 0; k < cnt; k++) {
+                    if (dst->params.items[k]->id >= f->value_count) return false;
+                    vals[dst->params.items[k]->id] = tmp[k];
+                }
+                bb = dst;
+                goto next_block;
+            }
+            default:
+                return false;
+            }
+        }
+        return false;
+    next_block:
+        ;
+    }
+    return false;
+}
+
+static bool ipo_fold_pure_const_calls(IrModule *m, Arena *arena) {
+    if (!m || !ipo_is_enabled(m) || ipo_is_size(m) || ipo_keep_scopes(m)) return false;
+    const uint32_t n = m->funcs.count;
+    if (!n) return false;
+    typedef struct PureConstInfo {
+        bool valid;
+        bool wrapped;
+        uint64_t val;
+        const Ty *fld_ty;
+        const Ty *ret_ty;
+    } PureConstInfo;
+    PureConstInfo *info = ONE_NEW_N(arena, PureConstInfo, n);
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        IrFunc *f = m->funcs.items[i];
+        if (!f || f->id >= n) continue;
+        if (ipo_eval_pure_const_func(f, arena, &info[f->id].val, &info[f->id].fld_ty,
+                                     &info[f->id].ret_ty, &info[f->id].wrapped)) {
+            info[f->id].valid = true;
+            found++;
+        }
+    }
+    if (!found) return false;
+
+    bool changed = false;
+    for (uint32_t i = 0; i < n; i++) {
+        IrFunc *caller = m->funcs.items[i];
+        if (!caller || caller->is_declaration || caller->refused ||
+            caller->stage != IR_CANONICAL || !caller->blocks.count)
+            continue;
+        bool cchg = false;
+        for (uint32_t b = 0; b < caller->blocks.count; b++) {
+            for (IrInst *ins = caller->blocks.items[b]->first, *nx; ins; ins = nx) {
+                nx = ins->next;
+                if (ins->op != IR_APPLY_OP || ins->operand_count != 1 ||
+                    ins->result_count != 1 || !ins->operands[0]->def ||
+                    ins->operands[0]->def->op != IR_FUNCTION_REF_OP)
+                    continue;
+                IrFunc *callee = ins->operands[0]->def->at.func;
+                if (!callee || callee->id >= n || !info[callee->id].valid) continue;
+                if (callee == caller) continue;
+                const PureConstInfo *ci = &info[callee->id];
+                if (ins->results[0]->ty != ci->ret_ty) continue;
+                char buf[32];
+                int len = snprintf(buf, sizeof buf, "%llu", (unsigned long long)ci->val);
+                if (len <= 0) continue;
+                StrView text = arena_copy_sv(m->cx->arena, sv_make(buf, (uint32_t)len));
+                IrInst *lit = ir_insert_before(ins, IR_INTEGER_LITERAL_OP, NULL, 0,
+                                               &(IrAttrs){.ty = ci->fld_ty, .text = text},
+                                               NULL, 0);
+                if (!lit || lit->result_count != 1) continue;
+                IrValue *rep = lit->results[0];
+                if (ci->wrapped) {
+                    IrInst *st = ir_insert_before(ins, IR_STRUCT_OP, &rep, 1,
+                                                  &(IrAttrs){.ty = ci->ret_ty}, NULL, 0);
+                    if (!st || st->result_count != 1) continue;
+                    rep = st->results[0];
+                }
+                IrInst *fref = ins->operands[0]->def;
+                ipo_replace_one(caller, ins->results[0], rep, arena);
+                ir_remove(ins);
+                if (fref && fref->result_count == 1 && fref->results[0]->uses == 0)
+                    ir_remove(fref);
+                cchg = true;
+            }
+        }
+        if (cchg) {
+            (void)ir_opt_scalar_pass(m, caller, arena);
+            (void)ir_opt_cfg_pass(m, caller, arena);
+            (void)ir_opt_loop_pass(m, caller, arena);
+            (void)ir_opt_scalar_pass(m, caller, arena);
+            (void)ir_opt_cfg_pass(m, caller, arena);
+            (void)ir_opt_loop_pass(m, caller, arena);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+/* Return true when `f` has zero observable side effects other than writing its
+ * optional single indirect-out parameter and deterministic cond_fail traps. */
+static bool ipo_is_pure_except_trap(const IrFunc *f, Arena *arena,
+                                    bool *has_out_out, uint32_t *out_idx_out) {
+    *has_out_out = false;
+    *out_idx_out = 0;
+    if (!f || f->is_declaration || f->refused || f->is_dynamic_replaceable ||
+        f->stage != IR_CANONICAL || !f->blocks.count || !f->sig ||
+        !f->value_count || f->value_count > 4096u)
+        return false;
+    if (f->linkage != IR_HIDDEN && f->linkage != IR_PRIVATE && f->linkage != IR_SHARED)
+        return false;
+    const IrSig *sig = f->sig;
+    if (sig->error || sig->async || sig->coro != IR_CORO_NONE ||
+        sig->param_count > 8u || sig->result_count > 1u)
+        return false;
+    bool has_out = false;
+    uint32_t out_idx = 0;
+    if (sig->result_count == 1) {
+        if (sig->results[0].conv == IR_INDIRECT_OUT) {
+            has_out = true;
+            out_idx = 0;
+        } else if (sig->results[0].conv != IR_OUT_TRIVIAL) {
+            return false;
+        }
+    }
+    for (uint32_t p = 0; p < sig->param_count; p++) {
+        if (sig->params[p].conv != IR_IN_TRIVIAL) return false;
+    }
+    const IrBlock *entry = f->blocks.items[0];
+    uint32_t first_p = ir_sig_first_param(sig);
+    if (entry->params.count != first_p + sig->param_count) return false;
+    const IrValue *out_param = has_out ? entry->params.items[out_idx] : NULL;
+    if (has_out) {
+        if (!out_param || !out_param->is_addr) return false;
+        const TlInfo *oi = tl_info(f->module->cx, out_param->ty, f->generics);
+        if (!oi || !oi->fixed || !oi->is.trivial) return false;
+    }
+
+    uint32_t *slot_kind = ONE_NEW_N(arena, uint32_t, f->value_count);
+    /* 1 = local trivial alloc_stack, 2 = indirect out_param */
+    if (has_out && out_param->id < f->value_count) slot_kind[out_param->id] = 2u;
+
+    for (uint32_t b = 0; b < f->blocks.count; b++) {
+        for (const IrInst *i = f->blocks.items[b]->first; i; i = i->next) {
+            switch (i->op) {
+            case IR_ALLOC_STACK_OP: {
+                if (i->result_count != 1 || i->results[0]->id >= f->value_count) return false;
+                const TlInfo *ti = tl_info(f->module->cx, i->results[0]->ty, f->generics);
+                if (!ti || !ti->fixed || !ti->is.trivial) return false;
+                slot_kind[i->results[0]->id] = 1u;
+                break;
+            }
+            case IR_BEGIN_ACCESS_OP:
+                if (i->operand_count != 1 || i->result_count != 1 ||
+                    i->operands[0]->id >= f->value_count || i->results[0]->id >= f->value_count)
+                    return false;
+                if (!slot_kind[i->operands[0]->id]) return false;
+                slot_kind[i->results[0]->id] = slot_kind[i->operands[0]->id];
+                break;
+            case IR_LOAD_OP:
+                if (i->operand_count != 1 || i->operands[0]->id >= f->value_count ||
+                    !(i->at.flags & IR_F_TRIVIAL) || slot_kind[i->operands[0]->id] != 1u)
+                    return false;
+                break;
+            case IR_STORE_OP:
+                if (i->operand_count != 2 || i->operands[1]->id >= f->value_count ||
+                    !(i->at.flags & (IR_F_TRIVIAL | IR_F_INIT)) ||
+                    !slot_kind[i->operands[1]->id])
+                    return false;
+                break;
+            case IR_DEALLOC_STACK_OP:
+            case IR_END_ACCESS_OP:
+            case IR_DEBUG_VALUE_OP:
+            case IR_FIX_LIFETIME_OP:
+            case IR_INTEGER_LITERAL_OP:
+            case IR_FLOAT_LITERAL_OP:
+            case IR_STRUCT_OP:
+            case IR_STRUCT_EXTRACT_OP:
+            case IR_TUPLE_OP:
+            case IR_TUPLE_EXTRACT_OP:
+            case IR_ENUM_OP:
+            case IR_SELECT_ENUM_OP:
+            case IR_SWITCH_ENUM_OP:
+            case IR_BUILTIN_OP:
+            case IR_COND_FAIL_OP:
+            case IR_BR_OP:
+            case IR_COND_BR_OP:
+            case IR_RETURN_OP:
+                break;
+            default:
+                return false;
+            }
+        }
+    }
+    *has_out_out = has_out;
+    *out_idx_out = out_idx;
+    return true;
+}
+
+static bool ipo_can_materialize_in_pre(const IrLoop *loop, const IrValue *v, int depth) {
+    if (!v || depth > 4) return false;
+    if (ir_loop_is_invariant_val(loop, v)) return true;
+    if (v->is_addr || v->own != IR_NONE || !v->def) return false;
+    const IrInst *d = v->def;
+    if (d->op == IR_INTEGER_LITERAL_OP || d->op == IR_FLOAT_LITERAL_OP) return true;
+    if (d->op == IR_STRUCT_OP && d->operand_count == 1)
+        return ipo_can_materialize_in_pre(loop, d->operands[0], depth + 1);
+    return false;
+}
+
+static IrValue *ipo_materialize_in_pre(const IrLoop *loop, IrInst *before, IrValue *v) {
+    if (ir_loop_is_invariant_val(loop, v)) return v;
+    const IrInst *d = v->def;
+    if (d->op == IR_INTEGER_LITERAL_OP || d->op == IR_FLOAT_LITERAL_OP) {
+        return ir_insert_before(before, d->op, NULL, 0, &d->at, NULL, 0)->results[0];
+    }
+    if (d->op == IR_STRUCT_OP && d->operand_count == 1) {
+        IrValue *inner = ipo_materialize_in_pre(loop, before, d->operands[0]);
+        return ir_insert_before(before, IR_STRUCT_OP, &inner, 1, &d->at, NULL, 0)->results[0];
+    }
+    return NULL;
+}
+
+/* Hoist dead-result pure-except-trap calls with loop-invariant arguments from
+ * a loop header into its preheader so they execute once before the loop. */
+static bool ipo_hoist_pure_loop_calls(IrModule *m, Arena *arena) {
+    if (!m || !ipo_is_enabled(m) || ipo_is_size(m) || ipo_keep_scopes(m)) return false;
+    const uint32_t n = m->funcs.count;
+    if (!n) return false;
+    bool *pure = ONE_NEW_N(arena, bool, n);
+    bool *has_out = ONE_NEW_N(arena, bool, n);
+    uint32_t *out_idx = ONE_NEW_N(arena, uint32_t, n);
+    uint32_t npure = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        IrFunc *f = m->funcs.items[i];
+        if (!f || f->id >= n) continue;
+        if (ipo_is_pure_except_trap(f, arena, &has_out[f->id], &out_idx[f->id])) {
+            pure[f->id] = true;
+            npure++;
+        }
+    }
+    if (!npure) return false;
+
+    bool changed = false;
+    for (uint32_t i = 0; i < n; i++) {
+        IrFunc *caller = m->funcs.items[i];
+        if (!caller || caller->is_declaration || caller->refused ||
+            caller->stage != IR_CANONICAL || caller->blocks.count < 2)
+            continue;
+        ir_preds(caller);
+        IrLoopInfo *li = ir_loop_build(caller, NULL, arena);
+        if (!li || !li->loops.count) continue;
+        bool cchg = false;
+        for (uint32_t lpi = 0; lpi < li->loops.count; lpi++) {
+            IrLoop *loop = li->loops.items[lpi];
+            IrBlock *hdr = loop->header;
+            if (!hdr) continue;
+            for (IrInst *call = hdr->first, *nx; call; call = nx) {
+                nx = call->next;
+                if (call->op != IR_APPLY_OP || call->operand_count < 1) continue;
+                if (!call->operands[0] || !call->operands[0]->def ||
+                    call->operands[0]->def->op != IR_FUNCTION_REF_OP)
+                    continue;
+                IrFunc *callee = call->operands[0]->def->at.func;
+                if (!callee || callee == caller || callee->id >= n || !pure[callee->id])
+                    continue;
+                bool hout = has_out[callee->id];
+                uint32_t oidx = out_idx[callee->id];
+                ONE_VEC(IrInst *) dead_oa_loads = {0};
+                if (hout) {
+                    if (call->result_count != 0 || call->operand_count <= 1u + oidx) continue;
+                    IrValue *oa = call->operands[1u + oidx];
+                    if (!oa || !oa->is_addr || !oa->def || oa->def->op != IR_ALLOC_STACK_OP)
+                        continue;
+                    bool oa_ok = true;
+                    for (uint32_t ub = 0; ub < caller->blocks.count && oa_ok; ub++) {
+                        for (IrInst *u = caller->blocks.items[ub]->first; u; u = u->next) {
+                            for (uint32_t k = 0; k < u->operand_count; k++) {
+                                if (u->operands[k] != oa) continue;
+                                if (u == call || u->op == IR_DEALLOC_STACK_OP ||
+                                    u->op == IR_DEBUG_VALUE_OP) {
+                                    continue;
+                                }
+                                if (u->op == IR_LOAD_OP && (u->at.flags & IR_F_TRIVIAL) &&
+                                    u->result_count == 1 && u->results[0]->uses == 0) {
+                                    *ONE_PUSH(arena, &dead_oa_loads) = u;
+                                    continue;
+                                }
+                                oa_ok = false;
+                                break;
+                            }
+                            if (!oa_ok) break;
+                        }
+                    }
+                    if (!oa_ok) continue;
+                } else {
+                    if (call->result_count == 1 && call->results[0]->uses != 0) continue;
+                    if (call->result_count > 1) continue;
+                }
+                bool args_ok = true;
+                for (uint32_t k = 1; k < call->operand_count; k++) {
+                    if (hout && k == 1u + oidx) continue;
+                    if (!ipo_can_materialize_in_pre(loop, call->operands[k], 0)) {
+                        args_ok = false;
+                        break;
+                    }
+                }
+                if (!args_ok) continue;
+                IrBlock *pre = ir_loop_insert_preheader(caller, loop, arena);
+                if (!pre || !pre->last || pre->last->op != IR_BR_OP) continue;
+                IrInst *fref_p = ir_insert_before(pre->last, IR_FUNCTION_REF_OP, NULL, 0,
+                                                  &(IrAttrs){.func = callee}, NULL, 0);
+                IrValue *pre_out = NULL;
+                if (hout) {
+                    IrValue *oa = call->operands[1u + oidx];
+                    pre_out = ir_insert_before(pre->last, IR_ALLOC_STACK_OP, NULL, 0,
+                                               &(IrAttrs){.ty = oa->ty}, NULL, 0)->results[0];
+                }
+                IrValue **ops = ONE_NEW_N(arena, IrValue *, call->operand_count);
+                ops[0] = fref_p->results[0];
+                for (uint32_t k = 1; k < call->operand_count; k++) {
+                    if (hout && k == 1u + oidx) ops[k] = pre_out;
+                    else ops[k] = ipo_materialize_in_pre(loop, pre->last, call->operands[k]);
+                }
+                (void)ir_insert_before(pre->last, IR_APPLY_OP, ops, call->operand_count,
+                                       &(IrAttrs){.flags = call->at.flags}, NULL, 0);
+                if (pre_out)
+                    (void)ir_insert_before(pre->last, IR_DEALLOC_STACK_OP, &pre_out, 1,
+                                           NULL, NULL, 0);
+                IrInst *old_fref = call->operands[0]->def;
+                for (uint32_t dl = 0; dl < dead_oa_loads.count; dl++) {
+                    if (dead_oa_loads.items[dl] == nx) nx = nx->next;
+                    ir_remove(dead_oa_loads.items[dl]);
+                }
+                ir_remove(call);
+                if (old_fref && old_fref->result_count == 1 && old_fref->results[0]->uses == 0)
+                    ir_remove(old_fref);
+                cchg = true;
+            }
+        }
+        if (cchg) {
+            (void)ir_opt_scalar_pass(m, caller, arena);
+            (void)ir_opt_cfg_pass(m, caller, arena);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 bool ir_opt_ipo_module(IrModule *m) {
     if (!ipo_is_enabled(m)) return false;
     Arena arena;
@@ -6187,6 +9314,8 @@ bool ir_opt_ipo_module(IrModule *m) {
         if (f->is_declaration || f->refused || f->stage != IR_CANONICAL) continue;
         changed |= ipo_fold_readonly_globals(m, f, &arena);
     }
+    changed |= ipo_fold_pure_const_calls(m, &arena);
+    changed |= ipo_hoist_pure_loop_calls(m, &arena);
 
     /* Discard unreachable clone cycles and unused template helpers. Keep
      * stable function ids for request tables and partitioned emission. */
