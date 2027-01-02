@@ -12,6 +12,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  build-rapid:
+    name: build-rapid
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Build rapid
+        run: make -j3 rapid
+
+      - name: Upload rapid binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapid-bin
+          path: rapid
+          retention-days: 1
+
   sdk-cache:
     name: sdk-cache
     runs-on: macos-26
@@ -64,7 +82,7 @@ jobs:
 
   corpus:
     name: corpus (${{ matrix.shard }}/4)
-    needs: [sdk-cache]
+    needs: [build-rapid, sdk-cache]
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
@@ -80,6 +98,17 @@ jobs:
           xcodebuild -version
           swiftc --version
           echo "XCODE_BUILD=$(xcodebuild -version | tr '\n' '-' | tr ' ' '_')" >> "$GITHUB_ENV"
+
+      - name: Download rapid binary
+        uses: actions/download-artifact@v8
+        with:
+          name: rapid-bin
+          path: .
+
+      - name: Prepare rapid binary
+        run: |
+          chmod +x ./rapid
+          ln -sf ../rapid compiler/rapidc_v6
 
       - name: Restore macOS SDK image cache
         uses: actions/cache/restore@v5

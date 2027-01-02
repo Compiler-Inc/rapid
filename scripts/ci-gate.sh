@@ -66,11 +66,7 @@ if [ -n "$SHARD" ]; then
 fi
 
 if [ -z "$BASELINE" ]; then
-    if xcrun swiftc --version 2>/dev/null | grep -q 'Swift version 6\.3\.' && [ -f "scripts/corpus-known-refusals-swift63.txt" ]; then
-        BASELINE="scripts/corpus-known-refusals-swift63.txt"
-    else
-        BASELINE="scripts/corpus-known-refusals.txt"
-    fi
+    BASELINE="scripts/corpus-known-refusals.txt"
 fi
 
 echo "[ci-gate] root=$REPO_ROOT jobs=$JOBS mem=${RAPIDC_MAX_MEM_MB}MB sec=${RAPIDC_MAX_SEC}s${SHARD:+ shard=$SHARD} baseline=$BASELINE"
@@ -86,8 +82,14 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
 
     echo "[2/6] Building and running unit & proof suites (make -j$JOBS one_test) ..."
     make -j"$JOBS" one_test
-    for bin in build/obj/tests/one/*/test_all build/obj/tests/one/proof_*/test_*; do
+    for bin in build/obj/tests/one/*/test_all; do
         if [ -x "$bin" ]; then
+            echo "  -> $bin"
+            "$bin"
+        fi
+    done
+    for bin in build/obj/tests/one/proof_*/test_*; do
+        if [ -x "$bin" ] && [ "$(basename "$bin")" != "test_all" ]; then
             echo "  -> $bin"
             "$bin"
         fi
@@ -98,7 +100,9 @@ if [ "$CORPUS_ONLY" -eq 0 ]; then
     ./tests/test_ext_rapidc_build
 else
     echo "[1-3/6] Skipping full build, unit/proof, and driver suites (--corpus-only)"
-    if [ ! -x "./rapid" ] || [ ! -e "compiler/rapidc_v6" ]; then
+    if [ -x "./rapid" ]; then
+        ln -sf ../rapid compiler/rapidc_v6
+    else
         echo "  building ./rapid + compiler/rapidc_v6 (make -j$JOBS rapid compiler/rapidc_v6) ..."
         make -j"$JOBS" rapid compiler/rapidc_v6
     fi
