@@ -50,7 +50,21 @@ EmMem em_home(EmFn *e, const IrValue *v) {
         frame_error(e, ONE_WHY_BUG, "fp register-promoted slot accessed as memory home");
         return (EmMem){0};
     }
-    return em_slot(e, e->homes[v->id].offset);
+    const EmHome *home_entry = &e->homes[v->id];
+    if (home_entry->kind == EM_HOME_NONE) {
+        const TlInfo *info = v->ty ? tl_info(e->cx, v->ty, e->f->generics) : NULL;
+        if (v->block && !v->is_addr && info && info->is.known && info->fixed && !info->size)
+            return em_slot(e, 0);
+        frame_error(e, ONE_WHY_BUG, "unhomed value accessed as memory home");
+        return (EmMem){0};
+    }
+    if (e->frame != EM_ASYNC &&
+        (home_entry->kind == EM_HOME_SLOT || home_entry->kind == EM_HOME_FRAME_ADDR) &&
+        !home_entry->offset) {
+        frame_error(e, ONE_WHY_BUG, "zero-offset frame slot accessed as memory home");
+        return (EmMem){0};
+    }
+    return em_slot(e, home_entry->offset);
 }
 
 static bool valid_align(uint32_t n) { return n && n <= 16 && !(n & (n - 1)); }

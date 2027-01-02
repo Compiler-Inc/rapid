@@ -2003,6 +2003,27 @@ static bool check_regalloc_opt(int *checks, int *planted_refused, int *planted_t
                        planted_refused, planted_total);
         cx->refusals.count = fake_st.mark;
 
+        /* Planted bug 4: em_home() refuses an unhomed value (e.g. removed forwarding-block param). */
+        EmPlan plain_plan = {0};
+        EmHome unhomed_homes[2] = {0};
+        EmFn unhomed_e = {.em = em, .cx = cx, .f = &fake_f, .homes = unhomed_homes,
+                          .plan = &plain_plan, .state = &fake_st, .frame = EM_SYNC};
+        (void)em_home(&unhomed_e, &fake_v);
+        record_planted(!em_ok(&unhomed_e),
+                       "regalloc: em_home() refuses unhomed value",
+                       planted_refused, planted_total);
+        cx->refusals.count = fake_st.mark;
+
+        /* Planted bug 5: em_home() refuses a zero-offset EM_SYNC slot (would alias saved x28). */
+        EmHome zero_homes[2] = {[1] = {.kind = EM_HOME_SLOT, .offset = 0, .size = 8, .align = 8}};
+        EmFn zero_e = {.em = em, .cx = cx, .f = &fake_f, .homes = zero_homes,
+                       .plan = &plain_plan, .state = &fake_st, .frame = EM_SYNC};
+        (void)em_home(&zero_e, &fake_v);
+        record_planted(!em_ok(&zero_e),
+                       "regalloc: em_home() refuses zero-offset sync slot",
+                       planted_refused, planted_total);
+        cx->refusals.count = fake_st.mark;
+
         cg_mod_free(cg);
         free(cg);
         one_test_cx_free(cx);
